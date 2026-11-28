@@ -130,7 +130,10 @@ function buildService(doubles: ServiceDoubles = {}) {
       identifier: ProviderConfigService,
       value: doubles.providerConfigService ?? {},
     },
-    { identifier: DanmakuProviderFactory, value: doubles.factory ?? vi.fn() },
+    {
+      identifier: DanmakuProviderFactory,
+      value: { create: doubles.factory ?? vi.fn() },
+    },
     {
       identifier: ManifestRegistry,
       value: doubles.registry ?? {},

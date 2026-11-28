@@ -358,15 +358,19 @@ export class ProviderService {
     return true
   }
 
-  // Only for configs that came from pre-manifest storage (the update that
-  // locked the seed flag, or a restored pre-manifest backup), so a name the
-  // user sets later is never touched.
-  async localizeLegacyBuiltinNames(): Promise<void> {
+  private async getLocalizedManifestNames(): Promise<Map<string, string>> {
     const { lang } = await this.extensionOptions.get()
     const manifests = await this.manifestRegistry.listManifests(
       toManifestLocale(lang)
     )
-    const names = new Map(manifests.map((m) => [m.id, m.name]))
+    return new Map(manifests.map((m) => [m.id, m.name]))
+  }
+
+  // Only for configs that came from pre-manifest storage (the update that
+  // locked the seed flag, or a restored pre-manifest backup), so a name the
+  // user sets later is never touched.
+  async localizeLegacyBuiltinNames(): Promise<void> {
+    const names = await this.getLocalizedManifestNames()
     const configs = await this.providerConfigService.getAll()
     const localized = localizeLegacyBuiltinNames(configs, names)
     if (localized !== configs) {
@@ -455,11 +459,7 @@ export class ProviderService {
       await this.providerConfigService.markSeeded()
       return
     }
-    const { lang } = await this.extensionOptions.get()
-    const manifests = await this.manifestRegistry.listManifests(
-      toManifestLocale(lang)
-    )
-    const names = new Map(manifests.map((m) => [m.id, m.name]))
+    const names = await this.getLocalizedManifestNames()
     const configs: ProviderConfig[] = []
     for (const entry of AUTO_IMPORT_PROVIDERS) {
       const name = names.get(entry.manifestId)

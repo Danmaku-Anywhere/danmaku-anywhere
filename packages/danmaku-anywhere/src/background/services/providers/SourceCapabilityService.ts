@@ -15,10 +15,7 @@ import {
 } from '@/common/providers/sourceCapabilities'
 import { withUrlScheme } from '@/common/utils/link'
 import type { IDanmakuProvider, SourceProvider } from './IDanmakuProvider'
-import {
-  DanmakuProviderFactory,
-  type IDanmakuProviderFactory,
-} from './ProviderFactory'
+import { DanmakuProviderFactory } from './ProviderFactory'
 
 type SourceOperation = 'episodes' | 'danmaku' | 'seasonRefresh'
 
@@ -65,7 +62,7 @@ export class SourceCapabilityService {
     @inject(ProviderConfigService)
     private providerConfigService: ProviderConfigService,
     @inject(DanmakuProviderFactory)
-    private danmakuProviderFactory: IDanmakuProviderFactory,
+    private danmakuProviderFactory: DanmakuProviderFactory,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[SourceCapabilityService]')
@@ -81,11 +78,11 @@ export class SourceCapabilityService {
     if (!config) {
       return { status: 'removed' }
     }
-    return this.danmakuProviderFactory(config).getStatus()
+    return this.danmakuProviderFactory.create(config).getStatus()
   }
 
   async searchProvider(config: ProviderConfig): Promise<IDanmakuProvider> {
-    const provider = this.danmakuProviderFactory(config)
+    const provider = this.danmakuProviderFactory.create(config)
     await this.require(config, provider, 'search')
     return provider
   }
@@ -94,7 +91,7 @@ export class SourceCapabilityService {
     config: ProviderConfig,
     operation: SourceOperation
   ): Promise<SourceProvider> {
-    const provider = this.danmakuProviderFactory(config)
+    const provider = this.danmakuProviderFactory.create(config)
     const status = await this.require(config, provider, operation)
     if (provider.kind === 'searchOnly') {
       throw unsupported(config.name, status, operation)
@@ -107,7 +104,7 @@ export class SourceCapabilityService {
       if (!config.enabled) {
         continue
       }
-      const provider = this.danmakuProviderFactory(config)
+      const provider = this.danmakuProviderFactory.create(config)
       const capabilities = await this.capabilitiesOrNone(config, provider)
       if (capabilities && canMatchBySearch(capabilities)) {
         return config
@@ -126,7 +123,7 @@ export class SourceCapabilityService {
     const configs = await this.providerConfigService.getAll()
     const parsers: UrlParser[] = []
     for (const config of configs) {
-      const provider = this.danmakuProviderFactory(config)
+      const provider = this.danmakuProviderFactory.create(config)
       if (provider.kind === 'searchOnly') {
         continue
       }
@@ -182,7 +179,7 @@ export class SourceCapabilityService {
       if (!config.enabled) {
         continue
       }
-      const provider = this.danmakuProviderFactory(config)
+      const provider = this.danmakuProviderFactory.create(config)
       const capabilities = await this.capabilitiesOrNone(config, provider)
       if (capabilities && qualifies(capabilities)) {
         matching.push(config)

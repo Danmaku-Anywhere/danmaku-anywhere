@@ -79,7 +79,9 @@ describe('createBackgroundContainer', () => {
   it('provides callable factories', () => {
     const testContainer = createBackgroundContainer()
 
-    expect(testContainer.get(DanmakuProviderFactory)).toBeTypeOf('function')
+    expect(testContainer.get(DanmakuProviderFactory)).toBeInstanceOf(
+      DanmakuProviderFactory
+    )
     expect(testContainer.get(OptionsServiceFactory)).toBeTypeOf('function')
     expect(testContainer.get(LoggerSymbol)).toBeDefined()
   })
