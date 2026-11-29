@@ -2,8 +2,8 @@ import {
   type CommentEntity,
   EPISODE_SCHEMA_VERSION,
   type EpisodeMeta,
-  SEASON_SCHEMA_VERSION,
   type Season,
+  SEASON_SCHEMA_VERSION,
   type SeasonInsert,
   stripHtml,
   type WithSeason,
@@ -25,8 +25,8 @@ import type {
   SeasonSearchParams,
   SourceProvider,
 } from './IDanmakuProvider'
-import type { ManifestRegistry } from './ManifestRegistry'
 import { resolveManifestInputs } from './manifestInputs'
+import type { ManifestRegistry } from './ManifestRegistry'
 
 // Manifest output shapes: the canonical fields a search/episodes/danmaku
 // pipeline must emit. The host adds `manifestId` / `providerConfigId` /

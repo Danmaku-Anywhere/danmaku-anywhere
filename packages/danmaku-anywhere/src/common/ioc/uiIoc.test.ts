@@ -72,12 +72,10 @@ describe('createUiContainer', () => {
 
   it('binds the option store descriptors but no store to upgrade in the extension', async () => {
     const { createUiContainer } = await import('./uiIoc')
-    const { OPTION_STORES, OptionStoreDescriptors } = await import(
-      '@/common/options/optionStores'
-    )
-    const { OptionsUpgradeService } = await import(
-      '@/common/options/upgrade/OptionsUpgradeService'
-    )
+    const { OPTION_STORES, OptionStoreDescriptors } =
+      await import('@/common/options/optionStores')
+    const { OptionsUpgradeService } =
+      await import('@/common/options/upgrade/OptionsUpgradeService')
     const container = createUiContainer()
 
     expect(container.get(OptionStoreDescriptors)).toBe(OPTION_STORES)
@@ -87,9 +85,8 @@ describe('createUiContainer', () => {
 
   it('upgrades over RPC in the extension', async () => {
     const { createUiContainer } = await import('./uiIoc')
-    const { RpcOptionsUpgrader } = await import(
-      '@/common/options/upgrade/RpcOptionsUpgrader'
-    )
+    const { RpcOptionsUpgrader } =
+      await import('@/common/options/upgrade/RpcOptionsUpgrader')
 
     expect(createUiContainer().get(OptionsUpgraderSymbol)).toBeInstanceOf(
       RpcOptionsUpgrader
@@ -101,9 +98,8 @@ describe('createUiContainer', () => {
     vi.resetModules()
 
     const { uiContainerModule } = await import('./uiIoc')
-    const { OptionsUpgradeService } = await import(
-      '@/common/options/upgrade/OptionsUpgradeService'
-    )
+    const { OptionsUpgradeService } =
+      await import('@/common/options/upgrade/OptionsUpgradeService')
     const moduleOnly = new Container({
       autobind: true,
       defaultScope: 'Singleton',
@@ -143,12 +139,10 @@ describe('createUiContainer', () => {
   })
 
   it('bootstraps the UI language once per container', async () => {
-    const { defaultExtensionOptions } = await import(
-      '@/common/options/extensionOptions/constant'
-    )
-    const { ExtensionOptionsService: OptionsService } = await import(
-      '@/common/options/extensionOptions/service'
-    )
+    const { defaultExtensionOptions } =
+      await import('@/common/options/extensionOptions/constant')
+    const { ExtensionOptionsService: OptionsService } =
+      await import('@/common/options/extensionOptions/service')
     const { bootstrapUiLanguage, createUiContainer } = await import('./uiIoc')
 
     const firstContainer = createUiContainer()

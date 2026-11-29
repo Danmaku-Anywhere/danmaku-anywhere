@@ -6,8 +6,8 @@ import {
   DanmakuSourceType,
   type DanmakuV3,
   type Episode,
-  type EpisodeV4,
   episodeMigration,
+  type EpisodeV4,
   PROVIDER_TO_BUILTIN_ID,
   type Season,
   stripBuiltinPrefix,
@@ -185,7 +185,9 @@ export class DanmakuAnywhereDb extends Dexie {
         await tx.table('danmakuCache').each(async (item) => {
           // Skip items without episodeTitle, they are invalid under the new schema
           // This can happen in an early implementation of "automatically getting the next episode" where we did not fetch the episode title
-          if (!item.meta.episodeTitle) return
+          if (!item.meta.episodeTitle) {
+            return
+          }
 
           await tx.table('danmaku').add({
             provider: 1,

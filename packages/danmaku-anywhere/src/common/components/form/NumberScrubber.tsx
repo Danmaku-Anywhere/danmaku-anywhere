@@ -34,51 +34,49 @@ export interface NumberScrubberProps {
 
 const StyledOutlinedInput = styled(OutlinedInput, {
   shouldForwardProp: (prop) => prop !== 'isDragging' && prop !== 'bgPosition',
-})<{ isDragging: boolean; bgPosition: string }>(
-  ({ theme, isDragging, bgPosition }) => {
-    const major = isDragging
-      ? theme.palette.text.secondary
-      : theme.palette.text.disabled
-    const minor = isDragging
-      ? theme.palette.text.disabled
-      : theme.palette.divider
-    return {
-      width: '100%',
-      cursor: 'ew-resize',
-      userSelect: 'none',
-      touchAction: 'none',
-      fontFamily: 'monospace',
-      fontSize: theme.typography.body1.fontSize,
-      transition: theme.transitions.create(['background-color', 'box-shadow'], {
-        duration: theme.transitions.duration.shortest,
-      }),
-      backgroundImage: `
+})<{ isDragging: boolean; bgPosition: string }>(({
+  theme,
+  isDragging,
+  bgPosition,
+}) => {
+  const major = isDragging
+    ? theme.palette.text.secondary
+    : theme.palette.text.disabled
+  const minor = isDragging ? theme.palette.text.disabled : theme.palette.divider
+  return {
+    width: '100%',
+    cursor: 'ew-resize',
+    userSelect: 'none',
+    touchAction: 'none',
+    fontFamily: 'monospace',
+    fontSize: theme.typography.body1.fontSize,
+    transition: theme.transitions.create(['background-color', 'box-shadow'], {
+      duration: theme.transitions.duration.shortest,
+    }),
+    backgroundImage: `
       linear-gradient(90deg, transparent 39px, ${major} 39px, ${major} 40px),
       linear-gradient(90deg, transparent 7px, ${minor} 7px, ${minor} 8px)
     `,
-      backgroundSize: '40px 8px, 8px 4px',
-      backgroundRepeat: 'repeat-x, repeat-x',
-      backgroundPosition: bgPosition,
-      backgroundColor: isDragging ? theme.palette.action.hover : 'transparent',
-      boxShadow: isDragging
-        ? `0 0 0 3px ${theme.palette.action.focus}`
-        : 'none',
-      '& .MuiOutlinedInput-input': {
-        textAlign: 'center',
-        pointerEvents: 'none',
-        paddingRight: '14px',
-        paddingLeft: '14px',
-      },
-      '&:hover': {
-        backgroundColor: theme.palette.action.hover,
-        backgroundImage: `
+    backgroundSize: '40px 8px, 8px 4px',
+    backgroundRepeat: 'repeat-x, repeat-x',
+    backgroundPosition: bgPosition,
+    backgroundColor: isDragging ? theme.palette.action.hover : 'transparent',
+    boxShadow: isDragging ? `0 0 0 3px ${theme.palette.action.focus}` : 'none',
+    '& .MuiOutlinedInput-input': {
+      textAlign: 'center',
+      pointerEvents: 'none',
+      paddingRight: '14px',
+      paddingLeft: '14px',
+    },
+    '&:hover': {
+      backgroundColor: theme.palette.action.hover,
+      backgroundImage: `
         linear-gradient(90deg, transparent 39px, ${theme.palette.text.secondary} 39px, ${theme.palette.text.secondary} 40px),
         linear-gradient(90deg, transparent 7px, ${theme.palette.divider} 7px, ${theme.palette.divider} 8px)
       `,
-      },
-    }
+    },
   }
-)
+})
 
 export const NumberScrubber = ({
   value,
@@ -122,9 +120,12 @@ export const NumberScrubber = ({
   }, [value, isEditing])
 
   const clearTimers = useCallback(() => {
-    if (holdTimerRef.current) clearTimeout(holdTimerRef.current as number)
-    if (intervalTimerRef.current)
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current as number)
+    }
+    if (intervalTimerRef.current) {
       clearInterval(intervalTimerRef.current as number)
+    }
     holdTimerRef.current = null
     intervalTimerRef.current = null
     holdDurationRef.current = 0
@@ -185,8 +186,12 @@ export const NumberScrubber = ({
       }
 
       // Manual modifier keys override hold-to-fast
-      if (shiftKey) currentMultiplier = fastStep
-      if (altKey) currentMultiplier = slowStep
+      if (shiftKey) {
+        currentMultiplier = fastStep
+      }
+      if (altKey) {
+        currentMultiplier = slowStep
+      }
 
       // We use a functional approach using the current hook capture of `value`,
       // since onChange expects a number, not a function. Note that for setInterval
@@ -210,7 +215,9 @@ export const NumberScrubber = ({
 
   const startAdjusting = useCallback(
     (direction: 1 | -1, e: React.PointerEvent) => {
-      if (isEditing) return
+      if (isEditing) {
+        return
+      }
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
 
@@ -238,7 +245,9 @@ export const NumberScrubber = ({
   )
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (isEditing) return
+    if (isEditing) {
+      return
+    }
     isDraggingRef.current = true
     setIsDragging(true)
     startXRef.current = e.clientX
@@ -248,12 +257,18 @@ export const NumberScrubber = ({
   }
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDraggingRef.current) return
+    if (!isDraggingRef.current) {
+      return
+    }
 
     const deltaX = e.clientX - startXRef.current
     let multiplier = step
-    if (e.shiftKey) multiplier = fastStep
-    if (e.altKey) multiplier = slowStep
+    if (e.shiftKey) {
+      multiplier = fastStep
+    }
+    if (e.altKey) {
+      multiplier = slowStep
+    }
 
     // Sensitivity
     const steps = Math.round(deltaX / PIXELS_PER_STEP)
@@ -267,7 +282,9 @@ export const NumberScrubber = ({
   }
 
   const handlePointerUp = (e: React.PointerEvent) => {
-    if (!isDraggingRef.current) return
+    if (!isDraggingRef.current) {
+      return
+    }
     isDraggingRef.current = false
     setIsDragging(false)
     e.currentTarget.releasePointerCapture(e.pointerId)
@@ -285,7 +302,9 @@ export const NumberScrubber = ({
   const handleBlur = () => {
     setIsEditing(false)
     let numericValue = Number.parseFloat(inputValue)
-    if (Number.isNaN(numericValue)) numericValue = value
+    if (Number.isNaN(numericValue)) {
+      numericValue = value
+    }
     numericValue = Math.max(min, Math.min(max, numericValue))
     if (numericValue !== value) {
       onChange(numericValue)
@@ -302,13 +321,19 @@ export const NumberScrubber = ({
   }
 
   const handleWheel = useEventCallback((e: WheelEvent) => {
-    if (isEditing) return
+    if (isEditing) {
+      return
+    }
     e.preventDefault()
 
     const delta = e.deltaY > 0 ? -1 : 1
     let multiplier = step
-    if (e.shiftKey) multiplier = fastStep
-    if (e.altKey) multiplier = slowStep
+    if (e.shiftKey) {
+      multiplier = fastStep
+    }
+    if (e.altKey) {
+      multiplier = slowStep
+    }
 
     let newValue = value + delta * multiplier
     newValue = Math.max(min, Math.min(max, newValue))

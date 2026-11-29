@@ -80,7 +80,9 @@ export const FrameManager = () => {
   const videoStateChangeHandler = useEventCallback(
     (frameId: number, data: { playing: boolean; muted: boolean }) => {
       const frame = useStore.getState().frame.allFrames.get(frameId)
-      if (!frame?.videoInfo) return
+      if (!frame?.videoInfo) {
+        return
+      }
       updateFrame(frameId, {
         videoInfo: { ...frame.videoInfo, ...data },
         lastPlayTimestamp: data.playing ? Date.now() : frame.lastPlayTimestamp,
@@ -125,7 +127,9 @@ export const FrameManager = () => {
     const root: HTMLDivElement | null = document.querySelector(
       `#${CONTROLLER_ROOT_ID}`
     )
-    if (!root) return
+    if (!root) {
+      return
+    }
     reparentPopover(
       root,
       document,

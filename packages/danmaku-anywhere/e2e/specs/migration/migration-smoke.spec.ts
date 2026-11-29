@@ -420,11 +420,11 @@ function assertUserOptions(snapshot: OptionsSnapshot): void {
 // Tencent through v1.5.0's providers page. v1.5.0 could not rename a built-in
 // (its schema pins the name), so only the custom names are user-chosen.
 function assertProviderOrder(snapshot: OptionsSnapshot): void {
-  const configs = (snapshot.providerConfig?.data ?? []) as Array<{
+  const configs = (snapshot.providerConfig?.data ?? []) as {
     id: string
     name: string
     enabled: boolean
-  }>
+  }[]
   expect
     .soft(
       configs.map((config) => [config.id, config.enabled]),
@@ -627,12 +627,8 @@ interface SyncSnapshot {
 async function readSyncSnapshot(page: Page): Promise<SyncSnapshot> {
   return page.evaluate(async () => {
     const sync = await chrome.storage.sync.get(null)
-    const pc = sync.providerConfig as
-      | { data?: Array<{ id?: string }> }
-      | undefined
-    const ai = sync.aiProviderConfig as
-      | { data?: Array<{ id?: string }> }
-      | undefined
+    const pc = sync.providerConfig as { data?: { id?: string }[] } | undefined
+    const ai = sync.aiProviderConfig as { data?: { id?: string }[] } | undefined
     return {
       providerConfigIds: (pc?.data ?? []).map((p) => p.id ?? '?').sort(),
       aiProviderConfigIds: (ai?.data ?? []).map((p) => p.id ?? '?').sort(),
@@ -653,11 +649,11 @@ async function readProviderConfigs(
     const sync = await chrome.storage.sync.get('providerConfig')
     const pc = sync.providerConfig as
       | {
-          data?: Array<{
+          data?: {
             id?: string
             manifestId?: string
             configValues?: Record<string, unknown>
-          }>
+          }[]
         }
       | undefined
     return (pc?.data ?? [])
@@ -743,9 +739,7 @@ async function readSeasonConfigIds(page: Page): Promise<string[]> {
             const getAll = tx.objectStore('season').getAll()
             tx.oncomplete = () => {
               db.close()
-              const ids = (
-                getAll.result as Array<{ providerConfigId?: string }>
-              )
+              const ids = (getAll.result as { providerConfigId?: string }[])
                 .map((s) => s.providerConfigId)
                 .filter((id): id is string => typeof id === 'string')
               resolve([...new Set(ids)].sort())

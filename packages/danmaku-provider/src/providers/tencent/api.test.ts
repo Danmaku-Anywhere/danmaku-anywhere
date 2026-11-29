@@ -135,7 +135,9 @@ describe('Tencent', () => {
       const mockFetch = mockFetchResponse(mockData.mockBarrageBaseResponse)
 
       const segmentsResult = await tencentApi.getDanmakuSegments('m00253deqqo')
-      if (!segmentsResult.success) throw segmentsResult.error
+      if (!segmentsResult.success) {
+        throw segmentsResult.error
+      }
       const segmentData = segmentsResult.data
 
       const totalSegments = Object.values(segmentData.segment_index).length
@@ -178,7 +180,9 @@ describe('Tencent', () => {
     it('should return error when data is invalid', async () => {
       mockFetchResponse(mockData.mockBarrageBaseResponse)
       const segmentsResult = await tencentApi.getDanmakuSegments('m00253deqqo')
-      if (!segmentsResult.success) throw segmentsResult.error
+      if (!segmentsResult.success) {
+        throw segmentsResult.error
+      }
       const segmentData = segmentsResult.data
 
       mockFetchResponse(new TextEncoder().encode('invalid').buffer)

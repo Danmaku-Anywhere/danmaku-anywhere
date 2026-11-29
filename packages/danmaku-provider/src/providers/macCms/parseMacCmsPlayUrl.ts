@@ -22,7 +22,9 @@ export const parseMacCmsPlayUrl = (
     entries.forEach((entry) => {
       const [title, url] = entry.split('$')
 
-      if (!url) return
+      if (!url) {
+        return
+      }
 
       parsedPlayUrls.push({
         seasonTitle,

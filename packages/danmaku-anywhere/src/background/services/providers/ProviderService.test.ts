@@ -15,8 +15,8 @@ import { BookmarkService } from '@/background/services/persistence/BookmarkServi
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
 import { DANMAKU_DB_NAME, DanmakuAnywhereDb } from '@/common/db/db'
-import { LoggerSymbol } from '@/common/Logger'
 import { Language } from '@/common/localization/language'
+import { LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
@@ -79,9 +79,10 @@ const MANIFEST_CAPABILITIES = capabilitiesFromManifest({
 })
 
 function available(capabilities: SourceCapabilities) {
-  return vi.fn(
-    async (): Promise<SourceStatus> => ({ status: 'available', capabilities })
-  )
+  return vi.fn(async (): Promise<SourceStatus> => ({
+    status: 'available',
+    capabilities,
+  }))
 }
 
 function makeProvider(overrides: Partial<ProviderDouble> = {}): ProviderDouble {

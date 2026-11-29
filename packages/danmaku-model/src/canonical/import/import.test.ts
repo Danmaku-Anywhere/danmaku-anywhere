@@ -1,46 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { zCommentImport } from '../comment'
 import { parseBackupMany } from './import.js'
-import validCommentData from './test-data/common/validComment.json' with {
-  type: 'json',
-}
+import validCommentData from './test-data/common/validComment.json' with { type: 'json' }
 import v1CustomData from './test-data/v1/custom.json' with { type: 'json' }
-import v1DanDanPlayData from './test-data/v1/danDanPlay.json' with {
-  type: 'json',
-}
+import v1DanDanPlayData from './test-data/v1/danDanPlay.json' with { type: 'json' }
 import v2BilibiliData from './test-data/v2/bilibili.json' with { type: 'json' }
 import v2CustomData from './test-data/v2/custom.json' with { type: 'json' }
-import v2DanDanPlayData from './test-data/v2/danDanPlay.json' with {
-  type: 'json',
-}
+import v2DanDanPlayData from './test-data/v2/danDanPlay.json' with { type: 'json' }
 import v2TencentData from './test-data/v2/tencent.json' with { type: 'json' }
 import v3BilibiliData from './test-data/v3/bilibili.json' with { type: 'json' }
 import v3CustomData from './test-data/v3/custom.json' with { type: 'json' }
-import v3DanDanPlayData from './test-data/v3/danDanPlay.json' with {
-  type: 'json',
-}
+import v3DanDanPlayData from './test-data/v3/danDanPlay.json' with { type: 'json' }
 import v3TencentData from './test-data/v3/tencent.json' with { type: 'json' }
-import builtinBareConfigIdV4Data from './test-data/v4/builtinBareConfigIdRegularEpisodeV4.json' with {
-  type: 'json',
-}
-import builtinWithConfigIdV4Data from './test-data/v4/builtinWithConfigIdRegularEpisodeV4.json' with {
-  type: 'json',
-}
-import customV4EpisodeData from './test-data/v4/customEpisodeV4.json' with {
-  type: 'json',
-}
-import invalidV4Data from './test-data/v4/invalidData.json' with {
-  type: 'json',
-}
-import postManifestV4Data from './test-data/v4/postManifestRegularEpisodeV4.json' with {
-  type: 'json',
-}
-import regularV4EpisodeData from './test-data/v4/regularEpisodeWithSeasonV4.json' with {
-  type: 'json',
-}
-import selfHostedV4Data from './test-data/v4/selfHostedRegularEpisodeV4.json' with {
-  type: 'json',
-}
+import builtinBareConfigIdV4Data from './test-data/v4/builtinBareConfigIdRegularEpisodeV4.json' with { type: 'json' }
+import builtinWithConfigIdV4Data from './test-data/v4/builtinWithConfigIdRegularEpisodeV4.json' with { type: 'json' }
+import customV4EpisodeData from './test-data/v4/customEpisodeV4.json' with { type: 'json' }
+import invalidV4Data from './test-data/v4/invalidData.json' with { type: 'json' }
+import postManifestV4Data from './test-data/v4/postManifestRegularEpisodeV4.json' with { type: 'json' }
+import regularV4EpisodeData from './test-data/v4/regularEpisodeWithSeasonV4.json' with { type: 'json' }
+import selfHostedV4Data from './test-data/v4/selfHostedRegularEpisodeV4.json' with { type: 'json' }
 
 describe('commentSchema', () => {
   it('accepts valid comment', () => {
@@ -104,11 +82,11 @@ describe('commentSchema', () => {
 })
 
 // Updated assert function for the `imported` array structure
-function assertIsImportedDataArray(input: any): asserts input is Array<{
+function assertIsImportedDataArray(input: any): asserts input is {
   type: 'Custom' | 'Regular'
   episode: any
   season?: any
-}> {
+}[] {
   expect(Array.isArray(input)).toBe(true)
   for (const [, item] of input) {
     expect(item).toHaveProperty('type')
@@ -133,7 +111,9 @@ describe('importBackup with legacy data (V1-V3)', () => {
       assertIsImportedDataArray(result.parsed)
       const [, importedItem] = result.parsed[0]
       expect(importedItem.type).toBe('Regular')
-      if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+      if (importedItem.type !== 'Regular') {
+        throw new Error('Unexpected type')
+      }
       expect(importedItem.season.manifestId).toBe('dandanplay')
       expect(importedItem.season.providerConfigId).toBe('dandanplay')
     })
@@ -156,7 +136,9 @@ describe('importBackup with legacy data (V1-V3)', () => {
       assertIsImportedDataArray(result.parsed)
       const [, importedItem] = result.parsed[0]
       expect(importedItem.type).toBe('Regular')
-      if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+      if (importedItem.type !== 'Regular') {
+        throw new Error('Unexpected type')
+      }
       expect(importedItem.season.manifestId).toBe('dandanplay')
       expect(importedItem.season.providerConfigId).toBe('dandanplay')
     })
@@ -177,7 +159,9 @@ describe('importBackup with legacy data (V1-V3)', () => {
       assertIsImportedDataArray(result.parsed)
       const [, importedItem] = result.parsed[0]
       expect(importedItem.type).toBe('Regular')
-      if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+      if (importedItem.type !== 'Regular') {
+        throw new Error('Unexpected type')
+      }
       expect(importedItem.season.manifestId).toBe('bilibili')
       expect(importedItem.season.providerConfigId).toBe('bilibili')
     })
@@ -189,7 +173,9 @@ describe('importBackup with legacy data (V1-V3)', () => {
       assertIsImportedDataArray(result.parsed)
       const [, importedItem] = result.parsed[0]
       expect(importedItem.type).toBe('Regular')
-      if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+      if (importedItem.type !== 'Regular') {
+        throw new Error('Unexpected type')
+      }
       expect(importedItem.season.manifestId).toBe('tencent')
       expect(importedItem.season.providerConfigId).toBe('tencent')
     })
@@ -203,7 +189,9 @@ describe('importBackup with legacy data (V1-V3)', () => {
       assertIsImportedDataArray(result.parsed)
       const [, importedItem] = result.parsed[0]
       expect(importedItem.type).toBe('Regular')
-      if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+      if (importedItem.type !== 'Regular') {
+        throw new Error('Unexpected type')
+      }
       expect(importedItem.season.manifestId).toBe('dandanplay')
       expect(importedItem.season.providerConfigId).toBe('dandanplay')
       expect(importedItem.episode.title).toBe(v3DanDanPlayData.episodeTitle)
@@ -229,7 +217,9 @@ describe('importBackup with legacy data (V1-V3)', () => {
       assertIsImportedDataArray(result.parsed)
       const [, importedItem] = result.parsed[0]
       expect(importedItem.type).toBe('Regular')
-      if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+      if (importedItem.type !== 'Regular') {
+        throw new Error('Unexpected type')
+      }
       expect(importedItem.season.manifestId).toBe('bilibili')
       expect(importedItem.season.providerConfigId).toBe('bilibili')
       expect(importedItem.episode.title).toBe(v3BilibiliData.episodeTitle)
@@ -243,7 +233,9 @@ describe('importBackup with legacy data (V1-V3)', () => {
       assertIsImportedDataArray(result.parsed)
       const [, importedItem] = result.parsed[0]
       expect(importedItem.type).toBe('Regular')
-      if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+      if (importedItem.type !== 'Regular') {
+        throw new Error('Unexpected type')
+      }
       expect(importedItem.season.manifestId).toBe('tencent')
       expect(importedItem.season.providerConfigId).toBe('tencent')
       expect(importedItem.episode.title).toBe(v3TencentData.episodeTitle)
@@ -260,7 +252,9 @@ describe('importBackup with V4 and mixed data', () => {
     expect(backupResult.skipped).toHaveLength(0)
     const [, importedItem] = backupResult.parsed[0]
     expect(importedItem.type).toBe('Regular')
-    if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+    if (importedItem.type !== 'Regular') {
+      throw new Error('Unexpected type')
+    }
     expect(importedItem.season.manifestId).toBe('dandanplay')
     expect(importedItem.season.providerConfigId).toBe('dandanplay')
   })
@@ -292,7 +286,9 @@ describe('importBackup with V4 and mixed data', () => {
     expect(backupResult.skipped).toHaveLength(0)
     const [, importedItem] = backupResult.parsed[0]
     expect(importedItem.type).toBe('Regular')
-    if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+    if (importedItem.type !== 'Regular') {
+      throw new Error('Unexpected type')
+    }
 
     expect(importedItem.episode.title).toBe(regularV4EpisodeData.title)
     expect(importedItem.episode.schemaVersion).toBe(4)
@@ -302,7 +298,9 @@ describe('importBackup with V4 and mixed data', () => {
 
   it('derives manifestId and providerConfigId from the provider tag of a pre-config-id backup', () => {
     const [, importedItem] = parseBackupMany([regularV4EpisodeData]).parsed[0]
-    if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+    if (importedItem.type !== 'Regular') {
+      throw new Error('Unexpected type')
+    }
     expect(importedItem.season.manifestId).toBe('dandanplay')
     expect(importedItem.season.providerConfigId).toBe('dandanplay')
   })
@@ -310,7 +308,9 @@ describe('importBackup with V4 and mixed data', () => {
   it('stamps manifestId and strips the prefix from a v1.5.0 builtin:dandanplay config id', () => {
     const [, importedItem] = parseBackupMany([builtinWithConfigIdV4Data])
       .parsed[0]
-    if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+    if (importedItem.type !== 'Regular') {
+      throw new Error('Unexpected type')
+    }
     expect(importedItem.season.manifestId).toBe('dandanplay')
     expect(importedItem.season.providerConfigId).toBe('dandanplay')
   })
@@ -318,7 +318,9 @@ describe('importBackup with V4 and mixed data', () => {
   it('keeps a bare built-in config id', () => {
     const [, importedItem] = parseBackupMany([builtinBareConfigIdV4Data])
       .parsed[0]
-    if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+    if (importedItem.type !== 'Regular') {
+      throw new Error('Unexpected type')
+    }
     expect(importedItem.season.manifestId).toBe('dandanplay')
     expect(importedItem.season.providerConfigId).toBe('dandanplay')
   })
@@ -327,7 +329,9 @@ describe('importBackup with V4 and mixed data', () => {
     const result = parseBackupMany([selfHostedV4Data])
     expect(result.skipped).toHaveLength(0)
     const [, importedItem] = result.parsed[0]
-    if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+    if (importedItem.type !== 'Regular') {
+      throw new Error('Unexpected type')
+    }
     expect(importedItem.season.manifestId).toBe('dandanplay')
     expect(importedItem.season.providerConfigId).toBe(
       selfHostedV4Data.season.providerConfigId
@@ -336,7 +340,9 @@ describe('importBackup with V4 and mixed data', () => {
 
   it('preserves manifestId and providerConfigId from a current backup', () => {
     const [, importedItem] = parseBackupMany([postManifestV4Data]).parsed[0]
-    if (importedItem.type !== 'Regular') throw new Error('Unexpected type')
+    if (importedItem.type !== 'Regular') {
+      throw new Error('Unexpected type')
+    }
     expect(importedItem.season.manifestId).toBe('dandanplay')
     expect(importedItem.season.providerConfigId).toBe(
       postManifestV4Data.season.providerConfigId
@@ -398,7 +404,9 @@ describe('importBackup with V4 and mixed data', () => {
     // Check first imported item (v3DanDanPlayData)
     const firstItem = backupResult.parsed[0][1]
     expect(firstItem.type).toBe('Regular')
-    if (firstItem.type !== 'Regular') throw new Error('Unexpected type')
+    if (firstItem.type !== 'Regular') {
+      throw new Error('Unexpected type')
+    }
     expect(firstItem.season.manifestId).toBe('dandanplay')
     expect(firstItem.season.providerConfigId).toBe('dandanplay')
     expect(firstItem.episode.title).toBe(v3DanDanPlayData.episodeTitle)

@@ -14,8 +14,8 @@ import type {
   ManifestValidationResult,
 } from '@/common/rpcClient/background/types'
 import { extensionFetchLike } from './extensionFetchLike'
-import { ManifestIncompatibleError } from './ManifestRegistry'
 import { resolveManifestInputs } from './manifestInputs'
+import { ManifestIncompatibleError } from './ManifestRegistry'
 
 // An ad-hoc test run executes an unsaved, user-authored manifest: arbitrary
 // JSONata plus credentialed fetch under the extension's host permissions.

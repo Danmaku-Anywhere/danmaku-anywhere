@@ -2,7 +2,7 @@ import { injectable } from 'inversify'
 import { MAIN_CONTENT_SCRIPT_ID } from '@/background/scripting/ScriptingManager'
 import type { MountMirror } from '@/content/controller/common/devMountMirror'
 import { MOUNT_MIRROR_GLOBAL } from '@/content/controller/common/devMountMirror'
-import { type AnyMethodDef, type DevNamespace, defineMethod } from '../registry'
+import { type AnyMethodDef, defineMethod, type DevNamespace } from '../registry'
 
 export type { MountMirror }
 

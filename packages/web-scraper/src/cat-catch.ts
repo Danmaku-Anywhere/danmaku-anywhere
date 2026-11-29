@@ -17,7 +17,9 @@ function ccGetResponseHeadersValue(headers?: chrome.webRequest.HttpHeader[]) {
 
   for (const item of headers) {
     item.name = item.name.toLowerCase()
-    if (!item.value) continue
+    if (!item.value) {
+      continue
+    }
 
     if (item.name == 'content-length') {
       header.size ??= Number.parseInt(item.value)
@@ -37,12 +39,16 @@ function ccGetResponseHeadersValue(headers?: chrome.webRequest.HttpHeader[]) {
 
 function ccFileNameParse(pathname: string) {
   const lastSegment = pathname.split('/').pop()
-  if (!lastSegment) return [undefined, undefined] as const
+  if (!lastSegment) {
+    return [undefined, undefined] as const
+  }
 
   const fileName = decodeURI(lastSegment)
   const splitFileName = fileName.split('.')
 
-  if (splitFileName.length == 1) return [fileName, undefined] as const
+  if (splitFileName.length == 1) {
+    return [fileName, undefined] as const
+  }
 
   const ext = splitFileName.pop()?.toLowerCase()
 

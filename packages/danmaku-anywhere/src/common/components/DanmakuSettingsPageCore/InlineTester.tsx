@@ -12,8 +12,12 @@ type InlineTesterProps = {
 
 function findFirstMatch(text: string, filters: DanmakuFilter[]) {
   return filters.find((f) => {
-    if (!f.enabled) return false
-    if (f.type === 'text') return text.includes(f.value)
+    if (!f.enabled) {
+      return false
+    }
+    if (f.type === 'text') {
+      return text.includes(f.value)
+    }
     try {
       return new RegExp(f.value).test(text)
     } catch {
@@ -28,7 +32,9 @@ export function InlineTester({ filters }: InlineTesterProps) {
   const [input, setInput] = useState('')
 
   const match = useMemo(() => {
-    if (input.length === 0) return undefined
+    if (input.length === 0) {
+      return undefined
+    }
     return findFirstMatch(input, filters)
   }, [input, filters])
 

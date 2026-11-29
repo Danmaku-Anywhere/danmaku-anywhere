@@ -15,11 +15,11 @@ import { LoggerSymbol } from '@/common/Logger'
 import { AiProviderConfigService } from '@/common/options/aiProviderConfig/service'
 import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
+import { IntegrationPolicyService } from '@/common/options/integrationPolicyStore/service'
 import {
   type IStoreService,
   StoreServiceSymbol,
 } from '@/common/options/IStoreService'
-import { IntegrationPolicyService } from '@/common/options/integrationPolicyStore/service'
 import { NamingRuleService } from '@/common/options/localMatchingRule/service'
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { OptionsServiceFactory } from '@/common/options/OptionsService/OptionServiceFactory'

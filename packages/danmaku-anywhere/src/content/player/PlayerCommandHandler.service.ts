@@ -137,7 +137,9 @@ export class PlayerCommandHandler {
     for (const event of ['play', 'pause', 'volumechange'] as const) {
       this.videoEvent.addVideoEventListener(event, () => {
         const video = this.videoEvent.getVideoElement()
-        if (video) this.sendVideoState(video)
+        if (video) {
+          this.sendVideoState(video)
+        }
       })
     }
 
@@ -312,12 +314,17 @@ export class PlayerCommandHandler {
         logger: this.logger,
         context: { frameId: this.frameId },
         filter: (method, data) => {
-          if (method === 'relay:command:controllerReady') return true
-          if (import.meta.env.DEV) {
-            if (data.frameId === undefined)
-              throw new Error('frameId is required')
+          if (method === 'relay:command:controllerReady') {
+            return true
           }
-          if (data.frameId !== this.frameId) return false
+          if (import.meta.env.DEV) {
+            if (data.frameId === undefined) {
+              throw new Error('frameId is required')
+            }
+          }
+          if (data.frameId !== this.frameId) {
+            return false
+          }
           return true
         },
       }

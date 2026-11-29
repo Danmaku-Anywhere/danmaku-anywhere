@@ -167,7 +167,9 @@ export const useFixedDanmaku = (manager: Manager<ParsedComment>) => {
       },
       plugin: {
         destroyed: () => {
-          if (!activeTokens.delete(token)) return
+          if (!activeTokens.delete(token)) {
+            return
+          }
           stack.remove(slot, placement)
         },
       },
@@ -193,7 +195,9 @@ export const useFixedDanmaku = (manager: Manager<ParsedComment>) => {
       stack.setTrackCount(manager.trackCount)
 
       manager.each((danmaku) => {
-        if (danmaku.type === 'facile') return
+        if (danmaku.type === 'facile') {
+          return
+        }
         danmaku._updatePosition({
           x: (manager.container.width - danmaku.getWidth()) * 0.5,
         })

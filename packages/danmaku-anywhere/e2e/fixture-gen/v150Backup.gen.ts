@@ -139,7 +139,7 @@ function withUserEdits(fresh: Backup): Backup {
   }
 
   const builtins = new Map(
-    (services.providerConfig.data as Array<{ id: string }>).map((config) => [
+    (services.providerConfig.data as { id: string }[]).map((config) => [
       config.id,
       config,
     ])

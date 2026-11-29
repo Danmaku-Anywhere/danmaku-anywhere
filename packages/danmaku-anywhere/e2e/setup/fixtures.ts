@@ -1,4 +1,4 @@
-import { type BrowserContext, test as base, chromium } from '@playwright/test'
+import { test as base, type BrowserContext, chromium } from '@playwright/test'
 import { createHash } from 'crypto'
 import fs from 'fs/promises'
 import os from 'os'

@@ -1,7 +1,16 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "unicorn"],
-  "ignorePatterns": ["legacy", "**/dist", "**/build", "**/dev", "**/extension-profile", "**/patches", "**/code-gen", "**/protobuf.d.ts"],
+  "ignorePatterns": [
+    "legacy",
+    "**/dist",
+    "**/build",
+    "**/dev",
+    "**/extension-profile",
+    "**/patches",
+    "**/code-gen",
+    "**/protobuf.d.ts"
+  ],
   "categories": {
     "correctness": "off"
   },

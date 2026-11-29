@@ -23,7 +23,9 @@ const getHtmlByTag = (tag: string) => {
 
   // Filter out bloated information to reduce the size of the message
   const filterNodeAttributes = (node: Element): string => {
-    if (!(node instanceof HTMLElement)) return node.outerHTML
+    if (!(node instanceof HTMLElement)) {
+      return node.outerHTML
+    }
 
     const element = node
     const clone = element.cloneNode(true) as HTMLElement

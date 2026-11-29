@@ -4,8 +4,8 @@ import {
   type CustomEpisode,
   type CustomEpisodeInsert,
   type CustomEpisodeLite,
-  EPISODE_SCHEMA_VERSION,
   type Episode,
+  EPISODE_SCHEMA_VERSION,
   type EpisodeInsert,
   type EpisodeLite,
   parseBackupMany,
@@ -503,12 +503,16 @@ export class DanmakuService {
   }
 
   async countOlderThan(days: number) {
-    if (days <= 0) return 0
+    if (days <= 0) {
+      return 0
+    }
     return this.purgeableOlderThan(days).collection.count()
   }
 
   async purgeOlderThan(days: number) {
-    if (days <= 0) return 0
+    if (days <= 0) {
+      return 0
+    }
 
     const { threshold, collection } = this.purgeableOlderThan(days)
     const deleteCount = await collection.delete()

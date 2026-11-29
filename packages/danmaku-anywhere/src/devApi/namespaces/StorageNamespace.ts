@@ -1,9 +1,9 @@
 import { injectable } from 'inversify'
 import {
   type AnyMethodDef,
+  defineMethod,
   DevApiError,
   type DevNamespace,
-  defineMethod,
 } from '../registry'
 
 export type StorageArea = 'sync' | 'local' | 'session'

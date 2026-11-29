@@ -41,7 +41,9 @@ export const IntegrationPolicyList = ({
     })
   }
 
-  if (policies.length === 0) return <NothingHere />
+  if (policies.length === 0) {
+    return <NothingHere />
+  }
 
   return (
     <List dense disablePadding>

@@ -27,7 +27,9 @@ async function pickDanmakuFiles(exportRoot) {
   for (const provider of providers) {
     const providerDir = path.join(exportRoot, provider.name)
     const candidates = await collectDanmakuFiles(providerDir)
-    if (candidates.length === 0) continue
+    if (candidates.length === 0) {
+      continue
+    }
     const sized = await Promise.all(
       candidates.map(async (file) => ({
         file,

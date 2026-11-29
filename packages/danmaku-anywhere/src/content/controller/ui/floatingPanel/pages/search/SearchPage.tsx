@@ -98,7 +98,7 @@ function SearchPageContent(): React.ReactElement | null {
     )
   }
 
-  if (selectedSeason && selectedProvider)
+  if (selectedSeason && selectedProvider) {
     return (
       <SeasonDetailsPage
         season={selectedSeason}
@@ -109,6 +109,7 @@ function SearchPageContent(): React.ReactElement | null {
         }}
       />
     )
+  }
 
   return (
     <SearchPageCore

@@ -109,8 +109,9 @@ export class SeasonService {
   }
 
   async delete(filter: SeasonQueryFilter): Promise<void> {
-    if (filter.id === undefined)
+    if (filter.id === undefined) {
       throw new Error('id must be provided for delete operation')
+    }
     const id = filter.id
     await this.db.transaction(
       'rw',

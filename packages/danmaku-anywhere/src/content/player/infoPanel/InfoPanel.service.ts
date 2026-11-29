@@ -5,10 +5,10 @@ import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { PipelineEntry } from '@/common/rpcClient/background/types'
 import { DanmakuLayoutService } from '@/content/player/danmakuLayout/DanmakuLayout.service'
 import { PlayerIdleService } from '@/content/player/idle/PlayerIdle.service'
-import { PlayerInfoPanel } from './PlayerInfoPanel'
 import type { OcclusionEntry } from './panelEntry'
 import { isPanelRendered, usePanelStateStore } from './panelStateStore'
 import { PanelVisibility } from './panelVisibility'
+import { PlayerInfoPanel } from './PlayerInfoPanel'
 
 @injectable('Singleton')
 export class InfoPanelService {

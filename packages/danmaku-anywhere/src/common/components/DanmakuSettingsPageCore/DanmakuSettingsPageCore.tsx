@@ -30,7 +30,9 @@ export function DanmakuSettingsPageCore() {
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   async function update(updater: (draft: Draft<DanmakuOptions>) => void) {
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
+    if (savedTimerRef.current) {
+      clearTimeout(savedTimerRef.current)
+    }
     setSaveStatus('saving')
     try {
       await partialUpdate(produce(config, updater))

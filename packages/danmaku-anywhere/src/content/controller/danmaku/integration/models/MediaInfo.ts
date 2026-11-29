@@ -44,13 +44,16 @@ export class MediaInfo {
   }
 
   private formatSeason() {
-    if (this.seasonDecorator === undefined) return undefined
+    if (this.seasonDecorator === undefined) {
+      return undefined
+    }
     // If season is a number, add an 'S' prefix
     // Otherwise, use the season as is
-    if (this.isNumber(this.seasonDecorator))
+    if (this.isNumber(this.seasonDecorator)) {
       return i18n.t('anime.numericSeason', 'Season {{season}}', {
         season: this.seasonDecorator,
       })
+    }
     return this.seasonDecorator
   }
 
@@ -65,7 +68,9 @@ export class MediaInfo {
    */
   getKey() {
     const title = this.title.trim()
-    if (this.seasonDecorator === undefined) return title
+    if (this.seasonDecorator === undefined) {
+      return title
+    }
 
     const numericSeason = chineseToNumber(this.seasonDecorator)
     const suffix =
@@ -78,7 +83,9 @@ export class MediaInfo {
       episode: this.episode,
     })
 
-    if (this.seasonDecorator === undefined) return `${this.title} ${episode}`
+    if (this.seasonDecorator === undefined) {
+      return `${this.title} ${episode}`
+    }
 
     return `${this.title} ${this.formatSeason()} ${episode}`
   }

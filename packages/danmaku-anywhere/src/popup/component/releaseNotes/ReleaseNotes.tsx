@@ -32,7 +32,9 @@ export const ReleaseNotes = () => {
     return partialUpdate({ showReleaseNotes: false })
   }
 
-  if (!query.isSuccess) return null
+  if (!query.isSuccess) {
+    return null
+  }
 
   return (
     <Dialog

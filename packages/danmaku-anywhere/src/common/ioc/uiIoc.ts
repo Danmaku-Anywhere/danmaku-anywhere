@@ -13,9 +13,9 @@ import {
   maskProviderFactory,
   mockMaskProviderFactory,
 } from '@/content/player/occlusion/maskProviderFactory'
-import { type ILogger, Logger, LoggerSymbol } from '../Logger'
 import { i18n } from '../localization/i18n'
 import { isLanguage } from '../localization/language'
+import { type ILogger, Logger, LoggerSymbol } from '../Logger'
 import { bindOptionStores } from '../options/bindOptionStores'
 import { ExtensionOptionsService } from '../options/extensionOptions/service'
 import { OPTION_STORES, OptionStoreDescriptors } from '../options/optionStores'

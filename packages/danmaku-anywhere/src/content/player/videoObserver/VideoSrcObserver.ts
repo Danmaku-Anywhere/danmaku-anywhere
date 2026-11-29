@@ -9,8 +9,12 @@ export class VideoSrcObserver {
   constructor() {
     this.observer = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
-        if (mutation.type !== 'attributes') continue
-        if (mutation.target.nodeName !== 'VIDEO') continue
+        if (mutation.type !== 'attributes') {
+          continue
+        }
+        if (mutation.target.nodeName !== 'VIDEO') {
+          continue
+        }
         const target = mutation.target as HTMLVideoElement
 
         if (this.currentSrc !== target.src) {

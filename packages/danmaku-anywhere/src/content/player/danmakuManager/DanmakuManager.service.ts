@@ -174,7 +174,9 @@ export class DanmakuManagerService {
   }
 
   private createDanmaku() {
-    if (!this.video || !this.hasComments) return
+    if (!this.video || !this.hasComments) {
+      return
+    }
 
     if (!this.isMounted) {
       this.logger.debug('Mounting danmaku')
@@ -185,7 +187,9 @@ export class DanmakuManagerService {
       this.isMounted = true
     } else {
       // recreate to fix danmaku getting "stuck" on screen
-      if (this.renderer.created) this.renderer.destroy()
+      if (this.renderer.created) {
+        this.renderer.destroy()
+      }
 
       this.renderer.create(this.nodes.container, this.video, this.comments)
     }
@@ -266,7 +270,9 @@ export class DanmakuManagerService {
   }
 
   private attachContainer() {
-    if (this.nodes.container.isConnected) return
+    if (this.nodes.container.isConnected) {
+      return
+    }
     this.nodes.wrapper.appendChild(this.nodes.container)
   }
 

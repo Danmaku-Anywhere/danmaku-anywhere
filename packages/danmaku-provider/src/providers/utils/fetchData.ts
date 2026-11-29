@@ -1,4 +1,4 @@
-import type { ZodType, z } from 'zod'
+import type { z, ZodType } from 'zod'
 import type { DanmakuProviderError } from '../../exceptions/BaseError.js'
 import { HttpException } from '../../exceptions/HttpException.js'
 import { ResponseParseException } from '../../exceptions/ResponseParseException.js'

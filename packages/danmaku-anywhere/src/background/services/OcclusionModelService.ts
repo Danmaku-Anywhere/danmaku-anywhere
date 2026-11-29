@@ -6,7 +6,7 @@ import {
   offeredModels,
   resolveOfferedModel,
 } from '@/common/models/offeredModels'
-import { type ModelEntry, modelDownloadUrl } from '@/common/models/schema'
+import { modelDownloadUrl, type ModelEntry } from '@/common/models/schema'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { RpcException } from '@/common/rpc/types'
 import {

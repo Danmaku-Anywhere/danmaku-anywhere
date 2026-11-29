@@ -139,7 +139,9 @@ export class VideoSkipService {
   }
 
   private showSkipButton(target: SkipTarget) {
-    if (!this.layoutManager.wrapper) return
+    if (!this.layoutManager.wrapper) {
+      return
+    }
 
     this.logger.debug('Creating skip buttons', target)
 

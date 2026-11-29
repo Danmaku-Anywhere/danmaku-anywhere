@@ -38,20 +38,17 @@ export class SeasonMap {
     return input instanceof SeasonMap ? input : SeasonMap.fromSnapshot(input)
   }
 
-  static reviveAll(list: Array<SeasonMap | SeasonMapSnapshot>) {
+  static reviveAll(list: (SeasonMap | SeasonMapSnapshot)[]) {
     return list.map((entry) => SeasonMap.from(entry))
   }
 
-  static findByKey(
-    seasonMaps: Array<SeasonMap | SeasonMapSnapshot>,
-    key: string
-  ) {
+  static findByKey(seasonMaps: (SeasonMap | SeasonMapSnapshot)[], key: string) {
     const hit = seasonMaps.find((item) => item.key === key)
     return hit ? SeasonMap.from(hit) : undefined
   }
 
   static hasMapping(
-    seasonMaps: Array<SeasonMap | SeasonMapSnapshot>,
+    seasonMaps: (SeasonMap | SeasonMapSnapshot)[],
     key: string,
     providerConfigId: string,
     seasonId: number

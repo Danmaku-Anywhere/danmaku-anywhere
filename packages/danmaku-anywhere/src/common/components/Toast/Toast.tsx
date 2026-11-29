@@ -76,7 +76,9 @@ const StackableSnackbar = styled(Snackbar, {
   shouldForwardProp: (prop) =>
     !['stackable', 'pause'].some((key) => key === prop),
 })<StackableSnackbarProps>(({ stackable, index }) => {
-  if (!stackable || index === undefined) return {}
+  if (!stackable || index === undefined) {
+    return {}
+  }
   return {
     '&.MuiSnackbar-root': {
       bottom: `${20 + index * 60}px`,
@@ -113,7 +115,9 @@ export const Toast = (props: ToastProps) => {
           key={`${key}:${revision}`}
           autoHideDuration={duration}
           onClose={(_, reason) => {
-            if (reason === 'clickaway' && props.disableCloseOnClickAway) return
+            if (reason === 'clickaway' && props.disableCloseOnClickAway) {
+              return
+            }
             close(key)
           }}
           slotProps={{

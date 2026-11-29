@@ -57,7 +57,9 @@ function toConsoleArg(arg: unknown): unknown {
 }
 
 function formatArgs(args: unknown[]): string {
-  if (args.length === 0) return ''
+  if (args.length === 0) {
+    return ''
+  }
   if (args.length === 1) {
     if (typeof args[0] === 'string') {
       return args[0]

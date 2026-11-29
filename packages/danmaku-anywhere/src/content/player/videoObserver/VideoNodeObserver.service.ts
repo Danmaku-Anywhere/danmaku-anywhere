@@ -128,7 +128,9 @@ export class VideoNodeObserverService {
     this.observedShadowRoots = new WeakSet()
     this.srcObs.cleanup()
     this.eventListeners.clear()
-    if (this.state.type === 'removing') clearTimeout(this.state.timerId)
+    if (this.state.type === 'removing') {
+      clearTimeout(this.state.timerId)
+    }
     this.stack.clear()
     this.state = { type: 'inactive' }
   }

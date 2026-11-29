@@ -29,8 +29,8 @@ vi.mock('@/common/constants', async (importOriginal) => ({
   },
 }))
 
-import { MockMaskProvider } from './MockMaskProvider'
 import type { IMaskProviderFactory } from './maskProviderFactory'
+import { MockMaskProvider } from './MockMaskProvider'
 import { OcclusionService } from './Occlusion.service'
 import type { OcclusionConfig, OcclusionStatus } from './Occlusion.types'
 import type { MaskProvider } from './types'
@@ -125,7 +125,7 @@ describe('OcclusionService stats', () => {
 
 describe('OcclusionService provider lifecycle', () => {
   it('rebuilds the provider only when the model descriptor changes', () => {
-    const disposes: Array<() => void> = []
+    const disposes: (() => void)[] = []
     const spyFactory: IMaskProviderFactory = () => {
       const dispose = vi.fn()
       disposes.push(dispose)

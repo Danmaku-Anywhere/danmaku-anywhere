@@ -45,7 +45,9 @@ export class DanmakuDebugOverlayService {
       this.unmount()
     }
 
-    if (!this.renderer) return
+    if (!this.renderer) {
+      return
+    }
     const manager = this.renderer.manager
     if (!manager || !this.isDebugEnabled) {
       return
@@ -93,7 +95,9 @@ export class DanmakuDebugOverlayService {
 
   unmount() {
     // Remove plugin from manager
-    if (!this.renderer) return
+    if (!this.renderer) {
+      return
+    }
     const manager = this.renderer.manager
     if (manager) {
       manager.remove(this.DEBUG_PLUGIN_NAME)

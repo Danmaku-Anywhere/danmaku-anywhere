@@ -57,7 +57,9 @@ const zXmlParsedEntry = z
     const [time, mode, , color] = data['_attributes'].p
 
     // discard other modes
-    if (mode === null) return null
+    if (mode === null) {
+      return null
+    }
 
     return {
       p: `${time},${mode},${color}`,
@@ -74,7 +76,9 @@ export const zXmlParsedJson = z
           (
             comment
           ): comment is { p: string; m: string; s: string | undefined } => {
-            if (comment === null) return false
+            if (comment === null) {
+              return false
+            }
             return comment.m !== ''
           }
         )

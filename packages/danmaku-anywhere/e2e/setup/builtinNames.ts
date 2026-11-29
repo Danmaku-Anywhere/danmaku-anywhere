@@ -17,7 +17,7 @@ async function readBuiltinNames(page: Page): Promise<StoredBuiltinNames> {
     ])
     const options = stored.extensionOptions as { data: { lang: string } }
     const configs = stored.providerConfig as {
-      data: Array<{ id: string; name: string }>
+      data: { id: string; name: string }[]
     }
     const names: Record<string, string> = {}
     for (const config of configs.data) {

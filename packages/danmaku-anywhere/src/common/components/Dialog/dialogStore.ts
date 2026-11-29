@@ -64,7 +64,9 @@ const useDialogStoreBase = create<DialogState>((set, get) => ({
           ? state.dialogs[state.dialogs.length - 1].id
           : null)
 
-      if (!targetId) return state
+      if (!targetId) {
+        return state
+      }
 
       if (state.closingIds.includes(targetId)) {
         return state

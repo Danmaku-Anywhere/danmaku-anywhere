@@ -158,7 +158,9 @@ export class MountConfigService implements IStoreService {
 
     const prevConfig = configs.find((item) => item.id === id)
 
-    if (!prevConfig) throw new Error(`Config not found: "${id}"`)
+    if (!prevConfig) {
+      throw new Error(`Config not found: "${id}"`)
+    }
 
     const newConfig = await mountConfigInputSchema.parseAsync({
       ...prevConfig,
@@ -200,7 +202,9 @@ export class MountConfigService implements IStoreService {
 
     const index = configs.findIndex((item) => item.id === id)
 
-    if (index === -1) throw new Error(`Config not found: "${id}" when deleting`)
+    if (index === -1) {
+      throw new Error(`Config not found: "${id}" when deleting`)
+    }
 
     const newData = produce(configs, (draft) => {
       draft.splice(index, 1)

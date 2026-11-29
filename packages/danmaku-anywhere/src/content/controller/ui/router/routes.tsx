@@ -13,9 +13,9 @@ import { CommentsPage } from '@/content/controller/ui/floatingPanel/pages/Commen
 import { DebugPage } from '@/content/controller/ui/floatingPanel/pages/debug'
 import { IntegrationPage } from '@/content/controller/ui/floatingPanel/pages/integrationPolicy/IntegrationPage'
 import { MountPage } from '@/content/controller/ui/floatingPanel/pages/mount/MountPage'
+import { SearchPage } from '@/content/controller/ui/floatingPanel/pages/search/SearchPage'
 import { SelectorPage } from '@/content/controller/ui/floatingPanel/pages/SelectorPage'
 import { StylesPage } from '@/content/controller/ui/floatingPanel/pages/StylesPage'
-import { SearchPage } from '@/content/controller/ui/floatingPanel/pages/search/SearchPage'
 import { TitleMappingPage } from '../floatingPanel/pages/titleMapping/TitleMappingPage'
 
 interface Route {

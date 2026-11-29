@@ -237,7 +237,9 @@ export function createJob<T>(
         .then(() => {
           settled = true
         })
-      if (settled) return
+      if (settled) {
+        return
+      }
 
       try {
         const result = await callback()

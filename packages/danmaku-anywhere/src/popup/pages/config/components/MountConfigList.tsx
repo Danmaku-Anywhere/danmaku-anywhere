@@ -91,7 +91,9 @@ export const MountConfigList = ({ onEdit, onAdd }: MountConfigListProps) => {
       ),
       confirmText: t('common.delete', 'Delete'),
       onConfirm: async () => {
-        if (!config.id) return
+        if (!config.id) {
+          return
+        }
         await remove.mutateAsync(config.id, {
           onSuccess: () => {
             toast.success(t('configs.alert.deleted', 'Config Deleted'))

@@ -79,7 +79,9 @@ export const DraggableContainer = ({
   const modifierRef = useRef(popperModifiers)
 
   const updatePosition = async (x: number, y: number) => {
-    if (!popperInst) return
+    if (!popperInst) {
+      return
+    }
 
     translate.current.x = x
     translate.current.y = y

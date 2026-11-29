@@ -89,7 +89,9 @@ export class ExtStorageService<T> {
 
   #listenToStorageChanges() {
     // listen to storage change from elsewhere and update state
-    if (typeof this.key !== 'string') return
+    if (typeof this.key !== 'string') {
+      return
+    }
 
     const listener: StorageAreaListener = async (changes) => {
       const change = changes[this.key as string]

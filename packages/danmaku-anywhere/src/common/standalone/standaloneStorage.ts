@@ -19,7 +19,9 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
     `${STORAGE_PREFIX}${areaName}:${key}`
 
   const getStorageValue = (key: string): unknown => {
-    if (typeof localStorage === 'undefined') return undefined
+    if (typeof localStorage === 'undefined') {
+      return undefined
+    }
     try {
       const value = localStorage.getItem(getNamespacedKey(key))
       return value === null ? undefined : JSON.parse(value)
@@ -29,7 +31,9 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
   }
 
   const setStorageValue = (key: string, value: unknown) => {
-    if (typeof localStorage === 'undefined') return
+    if (typeof localStorage === 'undefined') {
+      return
+    }
     if (value === undefined) {
       localStorage.removeItem(getNamespacedKey(key))
       return
@@ -38,12 +42,16 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
   }
 
   const removeStorageValue = (key: string) => {
-    if (typeof localStorage === 'undefined') return
+    if (typeof localStorage === 'undefined') {
+      return
+    }
     localStorage.removeItem(getNamespacedKey(key))
   }
 
   const getStorageKeys = (): string[] => {
-    if (typeof localStorage === 'undefined') return []
+    if (typeof localStorage === 'undefined') {
+      return []
+    }
     const prefix = `${STORAGE_PREFIX}${areaName}:`
     const keys: string[] = []
     for (let i = 0; i < localStorage.length; i++) {
@@ -58,7 +66,9 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
   const emitChanges = (
     changes: Record<string, chrome.storage.StorageChange>
   ) => {
-    if (Object.keys(changes).length === 0) return
+    if (Object.keys(changes).length === 0) {
+      return
+    }
     listeners.forEach((listener) => listener(changes))
   }
 
@@ -191,7 +201,9 @@ function parseStored(value: string | null): unknown {
 
 export const getStandaloneStorageArea = (type: string): StorageAreaLike => {
   const existing = standaloneStorageAreas.get(type)
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
   const created = createStandaloneStorageArea(type)
   standaloneStorageAreas.set(type, created)
   return created

@@ -47,7 +47,9 @@ export class CombinedPolicyService {
   async import(config: unknown): Promise<string | undefined> {
     const parseResult = await zCombinedPolicy.safeParseAsync(config)
 
-    if (!parseResult.success) return
+    if (!parseResult.success) {
+      return
+    }
 
     const combinedConfig = parseResult.data
     const integration = combinedConfig.integration
@@ -120,7 +122,9 @@ export class CombinedPolicyService {
   ): Promise<void> {
     const sharedConfig = await decodeShareConfig(code)
     const config = await this.configService.get(targetConfigId)
-    if (!config) throw new Error(`Config not found: "${targetConfigId}"`)
+    if (!config) {
+      throw new Error(`Config not found: "${targetConfigId}"`)
+    }
 
     if (config.integration) {
       const integration = await this.integrationService.get(config.integration)

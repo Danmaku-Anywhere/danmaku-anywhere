@@ -1,8 +1,8 @@
 import { DanDanChConvert } from '@danmaku-anywhere/danmaku-provider/ddp'
 import { produce } from 'immer'
 import { inject, injectable } from 'inversify'
-import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { Language } from '@/common/localization/language'
+import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { defaultExtensionOptions } from '@/common/options/extensionOptions/constant'
 import { defaultKeymap } from '@/common/options/extensionOptions/hotkeys'
 import {

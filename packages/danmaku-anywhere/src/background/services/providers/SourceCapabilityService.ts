@@ -3,7 +3,6 @@ import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { resolveSeasonConfig } from '@/common/providers/resolveSeasonConfig'
-import { SourceError, type SourceProblem } from '@/common/providers/SourceError'
 import {
   canMatchBySearch,
   canResolveMapping,
@@ -13,6 +12,7 @@ import {
   type SourceStatus,
   type UrlSourceAnswer,
 } from '@/common/providers/sourceCapabilities'
+import { SourceError, type SourceProblem } from '@/common/providers/SourceError'
 import { withUrlScheme } from '@/common/utils/link'
 import type { IDanmakuProvider, SourceProvider } from './IDanmakuProvider'
 import { DanmakuProviderFactory } from './ProviderFactory'

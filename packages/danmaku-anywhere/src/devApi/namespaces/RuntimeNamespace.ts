@@ -1,7 +1,7 @@
 import { inject, injectable } from 'inversify'
 import { EXTENSION_VERSION } from '@/common/constants'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
-import { type AnyMethodDef, type DevNamespace, defineMethod } from '../registry'
+import { type AnyMethodDef, defineMethod, type DevNamespace } from '../registry'
 
 export interface RuntimeApi {
   version(): Promise<string>

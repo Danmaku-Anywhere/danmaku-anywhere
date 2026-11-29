@@ -148,7 +148,9 @@ export class DanmakuDensityService {
   }
 
   private handleSeeked() {
-    if (!this.currentVideo) return
+    if (!this.currentVideo) {
+      return
+    }
     this.chart.updateProgress(this.currentVideo.currentTime)
   }
 

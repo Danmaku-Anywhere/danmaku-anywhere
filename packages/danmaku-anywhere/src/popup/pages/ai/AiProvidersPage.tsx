@@ -2,11 +2,11 @@ import { Stack } from '@mui/material'
 import { type ReactElement, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDialog } from '@/common/components/Dialog/dialogStore'
-import { ListAddButton } from '@/common/components/ListAddButton'
 import { ScrollBox } from '@/common/components/layout/ScrollBox'
 import { TabBody } from '@/common/components/layout/TabBody'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { TabToolbar } from '@/common/components/layout/TabToolbar'
+import { ListAddButton } from '@/common/components/ListAddButton'
 import { useToast } from '@/common/components/Toast/toastStore'
 import type {
   AiProviderConfig,
@@ -83,7 +83,9 @@ export const AiProvidersPage = (): ReactElement => {
       ),
       confirmText: t('common.delete', 'Delete'),
       onConfirm: async () => {
-        if (!provider.id) return
+        if (!provider.id) {
+          return
+        }
 
         await remove.mutateAsync(provider.id, {
           onSuccess: () => {

@@ -4,7 +4,9 @@ import type { IntegrationV2 } from './v2.js'
 
 const regexString = z.string().refine(
   (v) => {
-    if (v.length === 0) return true
+    if (v.length === 0) {
+      return true
+    }
     try {
       new RegExp(v)
       return true

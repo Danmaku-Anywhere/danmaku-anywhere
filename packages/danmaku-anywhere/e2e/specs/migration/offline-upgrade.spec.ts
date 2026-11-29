@@ -465,11 +465,11 @@ async function readProviderConfigs(
     const sync = await chrome.storage.sync.get('providerConfig')
     const pc = sync.providerConfig as
       | {
-          data?: Array<{
+          data?: {
             id?: string
             manifestId?: string
             configValues?: Record<string, unknown>
-          }>
+          }[]
         }
       | undefined
     return (pc?.data ?? [])

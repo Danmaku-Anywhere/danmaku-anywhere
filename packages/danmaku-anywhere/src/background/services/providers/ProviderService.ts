@@ -16,8 +16,8 @@ import type {
   DanmakuFetchRequest,
   DanmakuFetchResult,
 } from '@/common/danmaku/dto'
-import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { toManifestLocale } from '@/common/localization/language'
+import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import {
   AUTO_IMPORT_PROVIDERS,

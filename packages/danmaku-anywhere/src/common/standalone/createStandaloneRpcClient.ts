@@ -1,5 +1,5 @@
 import type { RPCClientResponse } from '@/common/rpc/client'
-import type { RPCRecord, RpcContext } from '@/common/rpc/types'
+import type { RpcContext, RPCRecord } from '@/common/rpc/types'
 
 export type StandaloneRpcHandlers<TRecords extends RPCRecord> = Partial<{
   [TKey in keyof TRecords]: (

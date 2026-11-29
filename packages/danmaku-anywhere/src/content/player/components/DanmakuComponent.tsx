@@ -10,7 +10,9 @@ type DanmakuComponentProps = DanmakuRenderProps
 function getGradientStyle(
   gradient: DanmakuComponentProps['gradient']
 ): CSSProperties {
-  if (!gradient) return {}
+  if (!gradient) {
+    return {}
+  }
   const { start, end, stroke } = gradient
   return {
     '--gradient-start': start,
@@ -20,16 +22,22 @@ function getGradientStyle(
 }
 
 function getGradientClass(gradient: DanmakuComponentProps['gradient']) {
-  if (!gradient) return ''
+  if (!gradient) {
+    return ''
+  }
   return gradient.stroke ? 'da-danmaku-gradient-stroke' : 'da-danmaku-gradient'
 }
 
 function CollapseCounter({ count, pulse }: { count: number; pulse: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
-    if (!pulse || count < 2) return
+    if (!pulse || count < 2) {
+      return
+    }
     const el = ref.current
-    if (!el || typeof el.animate !== 'function') return
+    if (!el || typeof el.animate !== 'function') {
+      return
+    }
     el.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], {
       duration: 220,
       easing: 'ease-out',

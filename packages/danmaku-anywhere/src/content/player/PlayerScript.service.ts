@@ -68,8 +68,12 @@ export class PlayerScript {
         logger: this.logger,
         context: { frameId: this.frameId },
         filter: (method, data) => {
-          if (method === 'relay:command:controllerReady') return true
-          if (data.frameId !== this.frameId) return false
+          if (method === 'relay:command:controllerReady') {
+            return true
+          }
+          if (data.frameId !== this.frameId) {
+            return false
+          }
           return true
         },
       }

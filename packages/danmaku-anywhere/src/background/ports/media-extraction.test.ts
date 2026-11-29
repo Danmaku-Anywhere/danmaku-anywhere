@@ -31,8 +31,8 @@ interface FakePort {
 }
 
 function createFakePort(name: string, tabId: number): FakePort {
-  const messageListeners: Array<(msg: unknown) => void> = []
-  const disconnectListeners: Array<(port: chrome.runtime.Port) => void> = []
+  const messageListeners: ((msg: unknown) => void)[] = []
+  const disconnectListeners: ((port: chrome.runtime.Port) => void)[] = []
   const port = {
     name,
     sender: { tab: { id: tabId } },

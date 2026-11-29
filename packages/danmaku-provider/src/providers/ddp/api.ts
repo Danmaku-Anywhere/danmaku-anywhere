@@ -50,10 +50,10 @@ export interface DanDanPlayQueryContext {
   isCustom?: boolean
   auth?: {
     token?: string
-    headers?: Array<{
+    headers?: {
       key: string
       value: string
-    }>
+    }[]
   }
 }
 
@@ -130,7 +130,9 @@ export const searchSearchAnime = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
 
   const data = result.data
   if (!data.success) {
@@ -156,7 +158,9 @@ export const searchSearchEpisodes = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   const data = result.data
 
   if (!data.success) {
@@ -181,7 +185,9 @@ export const commentGetComment = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   return ok(result.data.comments)
 }
 
@@ -204,7 +210,9 @@ export const commentSendComment = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
 
   const data = result.data
 
@@ -228,7 +236,9 @@ export const commentGetExtComment = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   return ok(result.data.comments)
 }
 
@@ -246,7 +256,9 @@ export const commentGetCommentManualWithRelated = async (
     context
   )
 
-  if (!commentsResult.success) return commentsResult
+  if (!commentsResult.success) {
+    return commentsResult
+  }
   const comments = commentsResult.data
 
   if (params.withRelated) {
@@ -299,7 +311,9 @@ export const relatedGetRelated = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   const data = result.data
 
   if (!data.success) {
@@ -321,7 +335,9 @@ export const getBangumiAnime = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   const data = result.data
 
   if (!data.success) {
@@ -348,7 +364,9 @@ export const registerRegisterMainUser = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   const data = result.data
 
   if (!data.success) {
@@ -375,7 +393,9 @@ export const registerResetPassword = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   const data = result.data
 
   if (!data.success) {
@@ -402,7 +422,9 @@ export const registerFindMyId = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   const data = result.data
 
   if (!data.success) {
@@ -429,7 +451,9 @@ export const loginLogin = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   const data = result.data
 
   if (!data.success) {
@@ -451,7 +475,9 @@ export const loginRenewToken = async (
     context
   )
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
   const data = result.data
 
   if (!data.success) {

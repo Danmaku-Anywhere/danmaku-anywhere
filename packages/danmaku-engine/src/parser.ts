@@ -90,7 +90,9 @@ export const transformComment = (
 // returns true if the comment should be filtered out
 export const applyFilter = (comment: string, filters: DanmakuFilter[]) => {
   return filters.some(({ type, value, enabled }) => {
-    if (!enabled) return false
+    if (!enabled) {
+      return false
+    }
 
     switch (type) {
       case 'text':

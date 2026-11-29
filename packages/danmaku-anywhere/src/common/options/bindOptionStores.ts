@@ -2,12 +2,12 @@ import type { ContainerModuleLoadOptions } from 'inversify'
 import { AiProviderConfigService } from './aiProviderConfig/service'
 import { DanmakuOptionsService } from './danmakuOptions/service'
 import { ExtensionOptionsService } from './extensionOptions/service'
+import { IntegrationPolicyService } from './integrationPolicyStore/service'
 import {
   type IStoreService,
   StoreServiceSymbol,
   UpgradableOptionStores,
 } from './IStoreService'
-import { IntegrationPolicyService } from './integrationPolicyStore/service'
 import { NamingRuleService } from './localMatchingRule/service'
 import { MountConfigService } from './mountConfig/service'
 import { ProviderConfigService } from './providerConfig/service'

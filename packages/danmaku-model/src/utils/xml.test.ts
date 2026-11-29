@@ -50,9 +50,7 @@ describe('xmlToJSON', () => {
   })
 
   it('keeps CJK and non-BMP text', () => {
-    expect(textOf(dFile('<d p="1">中文弹幕😀👨‍👩‍👧</d>'))).toBe(
-      '中文弹幕😀👨‍👩‍👧'
-    )
+    expect(textOf(dFile('<d p="1">中文弹幕😀👨‍👩‍👧</d>'))).toBe('中文弹幕😀👨‍👩‍👧')
   })
 
   it('decodes the five predefined entities', () => {

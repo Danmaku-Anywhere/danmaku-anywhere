@@ -3,11 +3,11 @@ import { serializeError } from '../utils/serializeError'
 
 import type {
   AnyRPCDef,
+  RpcContext,
+  RpcOptions,
   RPCPayload,
   RPCRecord,
   RPCResponse,
-  RpcContext,
-  RpcOptions,
 } from './types'
 
 export type RRPServerHandler<TDef extends AnyRPCDef> = (

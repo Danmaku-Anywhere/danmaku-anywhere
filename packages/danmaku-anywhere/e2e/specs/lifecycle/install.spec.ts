@@ -31,41 +31,45 @@ const LOCALIZED_NAMES_BY_ID: Record<string, string> = {
   [PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent]]: '腾讯视频',
 }
 
-test('fresh install: default options seeded, no console errors', {
-  tag: '@smoke',
-}, async ({ context, page, extensionId, da }) => {
-  // Chrome extension IDs are a 32-char base-16 alphabet of a-p.
-  expect(extensionId).toMatch(/^[a-p]{32}$/)
+test(
+  'fresh install: default options seeded, no console errors',
+  {
+    tag: '@smoke',
+  },
+  async ({ context, page, extensionId, da }) => {
+    // Chrome extension IDs are a 32-char base-16 alphabet of a-p.
+    expect(extensionId).toMatch(/^[a-p]{32}$/)
 
-  const options = await da.extensionOptions.get()
-  expect(options.enabled).toBe(true)
-  expect(options.hotkeys).toBeTruthy()
-  expect(options.theme).toBeTruthy()
+    const options = await da.extensionOptions.get()
+    expect(options.enabled).toBe(true)
+    expect(options.hotkeys).toBeTruthy()
+    expect(options.theme).toBeTruthy()
 
-  // Seeding happens after the catalog loads (a network round-trip), so poll
-  // until the preloaded set lands rather than reading once.
-  await expect
-    .poll(async () => {
-      const providers = await da.providerConfig.list()
-      return providers.map((p) => p.id).sort()
-    })
-    .toEqual([...PRELOADED_PROVIDER_IDS].sort())
+    // Seeding happens after the catalog loads (a network round-trip), so poll
+    // until the preloaded set lands rather than reading once.
+    await expect
+      .poll(async () => {
+        const providers = await da.providerConfig.list()
+        return providers.map((p) => p.id).sort()
+      })
+      .toEqual([...PRELOADED_PROVIDER_IDS].sort())
 
-  const providers = await da.providerConfig.list()
-  for (const provider of providers) {
-    expect(provider.name).toBe(LOCALIZED_NAMES_BY_ID[provider.id])
+    const providers = await da.providerConfig.list()
+    for (const provider of providers) {
+      expect(provider.name).toBe(LOCALIZED_NAMES_BY_ID[provider.id])
+    }
+
+    // The providers list runs each configured provider's connectivity probe on
+    // render; mock them so network strict-mode and the console gate stay clean.
+    for (const m of mockLoginProbes()) {
+      await context.route(m.pattern, m.respond)
+    }
+
+    const popup = await Popup.open(page, extensionId, '/providers')
+    for (const id of PRELOADED_PROVIDER_IDS) {
+      await expect(
+        popup.providers.row(LOCALIZED_NAMES_BY_ID[id]).first()
+      ).toBeVisible()
+    }
   }
-
-  // The providers list runs each configured provider's connectivity probe on
-  // render; mock them so network strict-mode and the console gate stay clean.
-  for (const m of mockLoginProbes()) {
-    await context.route(m.pattern, m.respond)
-  }
-
-  const popup = await Popup.open(page, extensionId, '/providers')
-  for (const id of PRELOADED_PROVIDER_IDS) {
-    await expect(
-      popup.providers.row(LOCALIZED_NAMES_BY_ID[id]).first()
-    ).toBeVisible()
-  }
-})
+)
