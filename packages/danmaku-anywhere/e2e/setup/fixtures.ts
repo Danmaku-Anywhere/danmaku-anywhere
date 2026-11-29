@@ -1,4 +1,7 @@
 import { type BrowserContext, test as base, chromium } from '@playwright/test'
+import { createHash } from 'crypto'
+import fs from 'fs/promises'
+import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { mockCatalog } from '../network/catalog'
@@ -14,6 +17,33 @@ import type { NetworkMock } from './profile'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 // e2e/setup/fixtures.ts → ../../build
 const pathToExtension = path.join(__dirname, '..', '..', 'build')
+
+let workerExtensionCopy: Promise<string> | undefined
+
+// Chrome writes indexed declarativeNetRequest rulesets into an unpacked
+// extension's own _metadata folder on every launch. Workers sharing build/
+// race on those files, and the loser fails to load the extension with
+// "Internal error while parsing rules", so no service worker ever starts.
+// Each worker process loads its own copy instead.
+function workerExtensionPath(): Promise<string> {
+  workerExtensionCopy ??= copyExtension()
+  return workerExtensionCopy
+}
+
+async function copyExtension(): Promise<string> {
+  const checkout = createHash('sha1')
+    .update(pathToExtension)
+    .digest('hex')
+    .slice(0, 8)
+  const slot = process.env.TEST_PARALLEL_INDEX ?? '0'
+  const dir = path.join(os.tmpdir(), `da-e2e-extension-${checkout}-${slot}`)
+  await fs.rm(dir, { recursive: true, force: true })
+  await fs.cp(pathToExtension, dir, {
+    recursive: true,
+    filter: (src) => path.basename(src) !== '_metadata',
+  })
+  return dir
+}
 
 interface ContextWatchers {
   console: ConsoleWatcher
@@ -50,11 +80,12 @@ export const test = base.extend<{
   catalogMock: [mockCatalog(), { option: true }],
 
   context: async ({ allowedNetworkOrigins, catalogMock }, use) => {
+    const extensionPath = await workerExtensionPath()
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
       args: [
-        `--disable-extensions-except=${pathToExtension}`,
-        `--load-extension=${pathToExtension}`,
+        `--disable-extensions-except=${extensionPath}`,
+        `--load-extension=${extensionPath}`,
       ],
     })
     const consoleWatcher = attachConsoleWatcher(context)
