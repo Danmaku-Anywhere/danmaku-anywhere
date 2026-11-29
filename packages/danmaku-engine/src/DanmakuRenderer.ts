@@ -114,7 +114,7 @@ export class DanmakuRenderer {
           node.style.fontFamily = this.config.style.fontFamily
 
           Object.entries(danmaku.data.style).forEach(([key, value]) => {
-            // biome-ignore lint/suspicious/noExplicitAny: key is a CSS property
+            // oxlint-disable-next-line typescript/no-explicit-any -- key is a CSS property
             node.style[key as any] = value
           })
 

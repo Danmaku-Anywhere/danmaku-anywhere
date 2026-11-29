@@ -1,4 +1,4 @@
-/** biome-ignore-all lint/suspicious/noExplicitAny: no access to previous type when upgrading */
+/* oxlint-disable typescript/no-explicit-any -- no access to previous type when upgrading */
 import { produce } from 'immer'
 
 export function migrateMountConfigV4V5(data: any, context: any): any {

@@ -26,11 +26,12 @@
     "fallow": "fallow"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
     "@changesets/cli": "^3.0.3",
     "fallow": "3.49.0",
     "knip": "6.48.0",
     "lefthook": "^2.2.4",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
     "typescript": "^7.0.2"
   },
   "packageManager": "pnpm@11.2.2"

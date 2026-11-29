@@ -122,7 +122,7 @@ function CustomEpisodeListInner({
   filter,
 }: CustomSeasonListItemProps) {
   // TODO: Add MacCms as a provider type
-  // biome-ignore lint/suspicious/noExplicitAny: temporary
+  // oxlint-disable-next-line typescript/no-explicit-any -- temporary
   const episodes = (season as any).episodes as MacCmsParsedPlayUrl[]
 
   return (

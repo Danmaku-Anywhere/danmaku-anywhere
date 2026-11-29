@@ -21,7 +21,7 @@ export type RPCServerHandlers<TRecords extends RPCRecord> = {
   [TKey in keyof TRecords]: RRPServerHandler<TRecords[TKey]>
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: the input can be any type
+// oxlint-disable-next-line typescript/no-explicit-any -- the input can be any type
 type Filter = (method: string, input: any) => boolean
 
 interface CreateRpcServerOptions<TContext extends RpcContext> {

@@ -84,7 +84,7 @@ export function deserializeError(json: ErrorJson): Error {
     const knownKeys = ['type', 'name', 'message', 'stack', 'cause']
     for (const [key, value] of Object.entries(errorJson)) {
       if (!knownKeys.includes(key)) {
-        // biome-ignore lint/suspicious/noExplicitAny: assigning unknown properties to error
+        // oxlint-disable-next-line typescript/no-explicit-any -- assigning unknown properties to error
         ;(error as any)[key] = value
       }
     }

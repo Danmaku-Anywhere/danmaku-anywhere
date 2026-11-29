@@ -83,7 +83,7 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
   }
 
   return {
-    // biome-ignore lint/suspicious/noExplicitAny: match chrome signature
+    // oxlint-disable-next-line typescript/no-explicit-any -- match chrome signature
     async get(keys?: any) {
       if (keys === null || keys === undefined) {
         const result: Record<string, unknown> = {}
@@ -118,7 +118,7 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
       })
       emitChanges(changes)
     },
-    // biome-ignore lint/suspicious/noExplicitAny: match chrome signature
+    // oxlint-disable-next-line typescript/no-explicit-any -- match chrome signature
     async getBytesInUse(keys?: any) {
       return 0
     },

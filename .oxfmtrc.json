@@ -1,0 +1,76 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": true,
+  "jsxSingleQuote": false,
+  "quoteProps": "as-needed",
+  "trailingComma": "es5",
+  "tabWidth": 2,
+  "useTabs": false,
+  "printWidth": 80,
+  "endOfLine": "lf",
+  "arrowParens": "always",
+  "bracketSpacing": true,
+  "bracketSameLine": false,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "legacy",
+    "**/dist",
+    "**/build",
+    "**/dev",
+    "**/extension-profile",
+    "**/patches",
+    "**/code-gen",
+    "**/protobuf.d.ts",
+    "**/*.md",
+    "**/*.html",
+    "**/*.yml",
+    "**/*.yaml"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "**/*.jsonc"
+      ],
+      "options": {
+        "trailingComma": "none"
+      }
+    },
+    {
+      "files": [
+        "**/*.css"
+      ],
+      "options": {
+        "singleQuote": false
+      }
+    }
+  ],
+  "sortImports": {
+    "newlinesBetween": false,
+    "partitionByNewline": true,
+    "customGroups": [
+      {
+        "groupName": "node",
+        "elementNamePattern": [
+          "node:*",
+          "node:*/*",
+          "node:*/*/*"
+        ]
+      }
+    ],
+    "groups": [
+      "node",
+      [
+        "builtin",
+        "external"
+      ],
+      "internal",
+      [
+        "parent",
+        "sibling",
+        "index"
+      ],
+      "unknown"
+    ]
+  }
+}

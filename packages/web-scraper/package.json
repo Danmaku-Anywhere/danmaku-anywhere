@@ -15,7 +15,7 @@
   "types": "dist/src/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "lint": "biome check --fix",
+    "lint": "oxlint --fix && oxfmt",
     "test": "vitest run",
     "type-check": "tsc --noEmit"
   },

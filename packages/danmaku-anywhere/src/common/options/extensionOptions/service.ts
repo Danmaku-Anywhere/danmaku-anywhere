@@ -91,7 +91,7 @@ export class ExtensionOptionsService implements IStoreService {
               draft.danmakuSources.dandanplay.enabled = true
               draft.danmakuSources.bilibili = {
                 enabled: false,
-                // biome-ignore lint/suspicious/noExplicitAny: deprecated field
+                // oxlint-disable-next-line typescript/no-explicit-any -- deprecated field
               } as any
             }
           }),

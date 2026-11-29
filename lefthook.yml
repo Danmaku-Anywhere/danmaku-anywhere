@@ -1,9 +1,13 @@
-# lint staged files with biome
 pre-commit:
-  commands:
-    check:
-      glob: "*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc}"
-      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true --colors=off {staged_files}
+  piped: true
+  jobs:
+    - name: lint
+      glob: "*.{js,ts,cjs,mjs,cts,mts,jsx,tsx}"
+      run: pnpm exec oxlint --fix {staged_files}
+      stage_fixed: true
+    - name: format
+      glob: "*.{js,ts,cjs,mjs,cts,mts,jsx,tsx,json,jsonc,css}"
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
 
 skip_output:

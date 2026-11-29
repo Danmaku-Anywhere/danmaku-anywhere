@@ -47,9 +47,6 @@ jobs:
       - name: Build dependencies
         run: pnpm build:packages
 
-      - name: Setup Biome
-        uses: biomejs/setup-biome@v2
-
       - name: Type check
         run: pnpm type-check
 

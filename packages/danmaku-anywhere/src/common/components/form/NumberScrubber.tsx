@@ -285,7 +285,7 @@ export const NumberScrubber = ({
   const handleBlur = () => {
     setIsEditing(false)
     let numericValue = Number.parseFloat(inputValue)
-    if (isNaN(numericValue)) numericValue = value
+    if (Number.isNaN(numericValue)) numericValue = value
     numericValue = Math.max(min, Math.min(max, numericValue))
     if (numericValue !== value) {
       onChange(numericValue)

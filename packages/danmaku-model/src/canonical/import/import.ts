@@ -30,7 +30,6 @@ const zImportV3 = z
         episode: episodeMigration.customV3ToV4(data),
       }
     }
-    // biome-ignore lint/correctness/noUnusedVariables: remove the seasonId
     const { seasonId, ...rest } = episodeMigration.v3ToV4(data, 0)
     return {
       type: 'Regular',

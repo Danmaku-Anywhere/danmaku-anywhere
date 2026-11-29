@@ -40,7 +40,7 @@ export class MediaInfo {
   }
 
   private isNumber(value: string) {
-    return !isNaN(Number.parseInt(value))
+    return !Number.isNaN(Number.parseInt(value))
   }
 
   private formatSeason() {

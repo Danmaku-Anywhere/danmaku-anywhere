@@ -32,7 +32,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "lint": "biome check --fix",
+    "lint": "oxlint --fix && oxfmt",
     "type-check": "tsc --noEmit",
     "test": "vitest run"
   },

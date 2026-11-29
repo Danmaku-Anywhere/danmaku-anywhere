@@ -20,7 +20,7 @@ export interface UpgradeContext {
   defer: (write: DeferredWrite) => void
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: used for data migration where the previous options type is lost
+// oxlint-disable-next-line typescript/no-explicit-any -- used for data migration where the previous options type is lost
 export type PrevOptions = any
 
 export interface Version {

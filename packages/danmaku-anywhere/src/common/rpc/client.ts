@@ -55,7 +55,7 @@ const createPayload = <TInput>(
 
 // Intentionally cast: optional calls return undefined data, which doesn't match
 // the declared output type. All optional callers should discard the return value.
-// biome-ignore lint/suspicious/noExplicitAny: see above
+// oxlint-disable-next-line typescript/no-explicit-any -- see above
 const emptyResponse = { data: undefined, context: {} } as RPCClientResponse<any>
 
 const handleRpcResponse = <TRecords extends RPCRecord>(

@@ -81,7 +81,7 @@ test.describe('migration swap', () => {
   test.describe.configure({ mode: 'serial' })
   test.setTimeout(120_000)
 
-  test('prior install, seed via UI, swap, upgrade preserves seeded data', async (// biome-ignore lint/correctness/noEmptyPattern: Playwright fixtures arg
+  test('prior install, seed via UI, swap, upgrade preserves seeded data', async (// oxlint-disable-next-line eslint/no-empty-pattern -- Playwright fixtures arg
   {}, testInfo) => {
     const tmpRoot = path.join(
       os.tmpdir(),

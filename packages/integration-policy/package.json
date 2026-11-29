@@ -31,7 +31,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "lint": "biome check --fix",
+    "lint": "oxlint --fix && oxfmt",
     "type-check": "tsc --noEmit",
     "test": "vitest run"
   },

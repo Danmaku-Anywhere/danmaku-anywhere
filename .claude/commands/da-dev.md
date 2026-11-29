@@ -51,7 +51,7 @@ Make the changes. Apply these:
 
 ### 4. Verify
 
-`pnpm lint` already runs `tsc`, so it covers type-check and biome. Tests default to changed-package scope (`pnpm --filter '...[origin/master]' test`). For extension changes, the `verifying-changes` skill owns which tier to run, the red-before-green rule and the summary to paste into the PR Test plan.
+`pnpm lint` already runs `tsc`, so it covers type-check, oxlint and oxfmt. Tests default to changed-package scope (`pnpm --filter '...[origin/master]' test`). For extension changes, the `verifying-changes` skill owns which tier to run, the red-before-green rule and the summary to paste into the PR Test plan.
 
 #### Extension: open dev browser (for the human)
 

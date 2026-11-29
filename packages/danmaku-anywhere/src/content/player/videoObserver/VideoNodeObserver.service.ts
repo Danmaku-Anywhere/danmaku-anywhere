@@ -98,7 +98,7 @@ export class VideoNodeObserverService {
     if (!this.eventListeners.has(event)) {
       this.eventListeners.set(event, new Set())
     }
-    // biome-ignore lint/style/noNonNullAssertion: checked using has
+    // oxlint-disable-next-line typescript/no-non-null-assertion -- checked using has
     this.eventListeners.get(event)!.add(listener)
   }
 

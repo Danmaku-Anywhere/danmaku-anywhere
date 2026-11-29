@@ -68,7 +68,7 @@ export class VideoEventService {
         new Set([callback as VideoEventCallback])
       )
     } else {
-      // biome-ignore lint/style/noNonNullAssertion: checked with has()
+      // oxlint-disable-next-line typescript/no-non-null-assertion -- checked with has()
       this.videoEventListeners.get(event)!.add(callback as VideoEventCallback)
     }
 
@@ -87,7 +87,7 @@ export class VideoEventService {
       if (this.activeVideoElement) {
         this.activeVideoElement.removeEventListener(event, callback)
       }
-      // biome-ignore lint/style/noNonNullAssertion: checked with has()
+      // oxlint-disable-next-line typescript/no-non-null-assertion -- checked with has()
       this.videoEventListeners
         .get(event)!
         .delete(callback as VideoEventCallback)
@@ -109,7 +109,7 @@ export class VideoEventService {
     if (!this.timeEventListeners.has(callback)) {
       this.timeEventListeners.set(callback, new Set([timeEvent]))
     } else {
-      // biome-ignore lint/style/noNonNullAssertion: checked with has()
+      // oxlint-disable-next-line typescript/no-non-null-assertion -- checked with has()
       this.timeEventListeners.get(callback)!.add(timeEvent)
     }
   }
@@ -122,7 +122,7 @@ export class VideoEventService {
     const currentTime = video.currentTime
     const duration = video.duration
 
-    if (duration === 0 || isNaN(duration)) {
+    if (duration === 0 || Number.isNaN(duration)) {
       return
     }
 

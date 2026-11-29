@@ -6,16 +6,15 @@ Related repos: the web app (Angular, `Danmaku-Anywhere/web`) installs `danmaku-m
 
 ## Commands
 
-- Prefer scripts in `package.json` over ad-hoc commands: `pnpm type-check` not `tsc`, `pnpm lint` not `biome check`. For a CLI that has no script, use `pnpx`, never `npx`.
+- Prefer scripts in `package.json` over ad-hoc commands: `pnpm type-check` not `tsc`, `pnpm lint` not `oxlint`. For a CLI that has no script, use `pnpx`, never `npx`.
 - Translation keys: `cd packages/danmaku-anywhere && pnpm i18n extract`.
 - Run `pnpm build:packages` before running the extension in dev mode.
 - Never run the extension's full e2e suite locally; CI does. Which specs to run is in `packages/danmaku-anywhere/e2e/AGENTS.md`.
 
 ## Code style
 
-Biome enforces formatting and imports (`pnpm lint`). Beyond that:
+oxlint and oxfmt enforce lint rules, formatting, import order and braces on every `if` body (`pnpm lint`). Rules live in `.oxlintrc.json` and `.oxfmtrc.json` at the root. Beyond that:
 
-- Always put an `if` body in a block on the next line, even for early returns.
 - Use `function` declarations for named and exported functions; arrow functions for callbacks.
 - No syntax soup: no dense ternary chains, nested ternaries, chained optional calls, `{ ...base, ...(cond && { x }) }`, or inline `&&` for non-trivial JSX branches. Use early returns, a lookup, or a named variable.
 - Expected failures return `{ success: true, data } | { success: false, error }`, the shape `danmaku-provider` already uses.
