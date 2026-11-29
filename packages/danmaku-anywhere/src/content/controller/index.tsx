@@ -10,7 +10,9 @@ import { queryClient } from '@/common/queries/queryClient'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { SystemTheme, Theme } from '@/common/theme/Theme'
 import { App } from './App'
+
 import '@/common/localization/i18n'
+
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { createPortal } from 'react-dom'
 import { IS_DA_PROD } from '@/common/constants'

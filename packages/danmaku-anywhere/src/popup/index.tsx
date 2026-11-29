@@ -8,7 +8,9 @@ import { injectFonts } from '@/common/fonts'
 import { queryClient } from '@/common/queries/queryClient'
 import { Theme } from '@/common/theme/Theme'
 import { App } from './App'
+
 import '@/common/localization/i18n'
+
 import { EnvironmentContext } from '@/common/environment/context'
 import {
   bootstrapUiLanguage,

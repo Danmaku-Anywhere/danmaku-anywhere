@@ -4,7 +4,9 @@ import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useToast } from '@/common/components/Toast/toastStore'
+
 import '@/common/localization/i18n'
+
 import type { GenericEpisode } from '@danmaku-anywhere/danmaku-model'
 import type { IntegrationPolicy } from '@/common/options/integrationPolicyStore/schema'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
