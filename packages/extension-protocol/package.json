@@ -1,6 +1,6 @@
 {
   "name": "@danmaku-anywhere/extension-protocol",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Messages exchanged between the Danmaku Anywhere extension and the pages it talks to",
   "author": "Mr-Quin",
   "repository": {
