@@ -23,7 +23,7 @@
   // Bundlers and tsc swap the extension, fallow does not.
   "ignoreUnresolvedImports": ["@danmaku-anywhere/danmaku-provider/*"],
   // Read through import.meta.glob and a template-literal import, which fallow cannot follow.
-  "ignoreDependencies": ["@mr-quin/dango-manifests"],
+  "ignoreDependencies": ["@danmaku-anywhere/dango-manifests"],
   // An interface merged with a const of the same name. Only the const is imported
   // elsewhere, but TypeScript requires both halves to be exported together.
   "ignoreExports": [

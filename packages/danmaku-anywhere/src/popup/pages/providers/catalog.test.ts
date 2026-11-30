@@ -1,4 +1,4 @@
-import type { ConfigSchema } from '@mr-quin/dango'
+import type { ConfigSchema } from '@danmaku-anywhere/dango'
 import { describe, expect, it } from 'vitest'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import type { ProviderManifestInfo } from '@/common/rpcClient/background/types'

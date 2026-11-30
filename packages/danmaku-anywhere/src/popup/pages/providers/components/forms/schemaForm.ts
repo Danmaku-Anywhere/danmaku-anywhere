@@ -2,7 +2,7 @@ import {
   type ConfigIssue,
   type ConfigSchema,
   validateConfig,
-} from '@mr-quin/dango'
+} from '@danmaku-anywhere/dango'
 import { i18n } from '@/common/localization/i18n'
 import { isBuiltinConfig } from '@/common/options/providerConfig/displayName'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'

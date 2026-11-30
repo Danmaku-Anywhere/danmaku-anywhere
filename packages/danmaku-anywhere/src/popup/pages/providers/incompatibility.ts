@@ -1,4 +1,4 @@
-import type { ManifestIncompatibility } from '@mr-quin/dango'
+import type { ManifestIncompatibility } from '@danmaku-anywhere/dango'
 import type { TFunction } from 'i18next'
 
 export function incompatibilityMessage(

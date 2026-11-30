@@ -1,4 +1,8 @@
 import type {
+  ConfigSchema,
+  ManifestIncompatibility,
+} from '@danmaku-anywhere/dango'
+import type {
   Bookmark,
   CommentEntity,
   CustomEpisode,
@@ -20,7 +24,6 @@ import type {
   KazumiSearchResult,
   SetHeaderRule,
 } from '@danmaku-anywhere/extension-protocol'
-import type { ConfigSchema, ManifestIncompatibility } from '@mr-quin/dango'
 import type {
   GenericVodSearchData,
   MatchEpisodeInput,

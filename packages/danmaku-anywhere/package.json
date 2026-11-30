@@ -46,6 +46,8 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.96",
+    "@danmaku-anywhere/dango": "^0.11.0",
+    "@danmaku-anywhere/dango-manifests": "^0.11.0",
     "@danmaku-anywhere/danmaku-engine": "workspace:*",
     "@danmaku-anywhere/danmaku-model": "workspace:*",
     "@danmaku-anywhere/danmaku-provider": "workspace:*",
@@ -64,8 +66,6 @@
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@hookform/resolvers": "^7.0.9",
     "@mediapipe/tasks-vision": "1.2.3",
-    "@mr-quin/dango": "^0.10.1",
-    "@mr-quin/dango-manifests": "^0.10.1",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@mui/system": "^9.6.0",

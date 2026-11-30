@@ -1,4 +1,4 @@
-import { ManifestRunner } from '@mr-quin/dango'
+import { ManifestRunner } from '@danmaku-anywhere/dango'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ManifestSandbox,

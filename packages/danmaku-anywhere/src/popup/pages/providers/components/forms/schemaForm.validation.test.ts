@@ -1,4 +1,4 @@
-import type { ConfigSchema } from '@mr-quin/dango'
+import type { ConfigSchema } from '@danmaku-anywhere/dango'
 import { describe, expect, it, vi } from 'vitest'
 import { validateConfigValues, validateScalar } from './schemaForm'
 

@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import type { ManifestRunner } from '@danmaku-anywhere/dango'
 import {
   type CommentEntity,
   DanmakuSourceType,
@@ -6,7 +7,6 @@ import {
   LEGACY_MACCMS_ID,
   type WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
-import type { ManifestRunner } from '@mr-quin/dango'
 import { fakeBrowser } from '@webext-core/fake-browser'
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

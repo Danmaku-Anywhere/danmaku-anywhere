@@ -5,7 +5,7 @@ import {
   type Manifest,
   type ManifestIncompatibility,
   ManifestRunner,
-} from '@mr-quin/dango'
+} from '@danmaku-anywhere/dango'
 import { inject, injectable } from 'inversify'
 import { z } from 'zod'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'

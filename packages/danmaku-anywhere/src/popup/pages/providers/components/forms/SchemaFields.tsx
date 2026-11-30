@@ -1,4 +1,4 @@
-import type { ConfigSchema } from '@mr-quin/dango'
+import type { ConfigSchema } from '@danmaku-anywhere/dango'
 import { Remove } from '@mui/icons-material'
 import {
   Box,

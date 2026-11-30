@@ -3,7 +3,7 @@ import {
   ManifestRunner,
   type RunOptions,
   zManifest,
-} from '@mr-quin/dango'
+} from '@danmaku-anywhere/dango'
 import { injectable } from 'inversify'
 import type {
   ManifestTestDanmakuInput,

@@ -1,3 +1,4 @@
+import type { ManifestRunner, RunOptions } from '@danmaku-anywhere/dango'
 import {
   type CommentEntity,
   EPISODE_SCHEMA_VERSION,
@@ -9,7 +10,6 @@ import {
   type WithSeason,
   zCommentEntity,
 } from '@danmaku-anywhere/danmaku-model'
-import type { ManifestRunner, RunOptions } from '@mr-quin/dango'
 import type { z } from 'zod'
 import type { DanmakuFetchByMeta } from '@/common/danmaku/dto'
 import type { ILogger } from '@/common/Logger'

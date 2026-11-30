@@ -1,3 +1,4 @@
+import { getDisplayStrings } from '@danmaku-anywhere/dango'
 import type {
   CustomSeason,
   EpisodeMeta,
@@ -5,7 +6,6 @@ import type {
   SeasonInsert,
   WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
-import { getDisplayStrings } from '@mr-quin/dango'
 import { inject, injectable } from 'inversify'
 import { BookmarkService } from '@/background/services/persistence/BookmarkService'
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'

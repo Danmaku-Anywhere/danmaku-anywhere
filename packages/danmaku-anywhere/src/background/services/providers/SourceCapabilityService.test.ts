@@ -1,5 +1,5 @@
+import { ManifestRunner, zManifest } from '@danmaku-anywhere/dango'
 import { LEGACY_MACCMS_ID } from '@danmaku-anywhere/danmaku-model'
-import { ManifestRunner, zManifest } from '@mr-quin/dango'
 import { describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { LoggerSymbol } from '@/common/Logger'

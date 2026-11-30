@@ -1,4 +1,4 @@
-import { getDisplayStrings, zManifest } from '@mr-quin/dango'
+import { getDisplayStrings, zManifest } from '@danmaku-anywhere/dango'
 import { describe, expect, it } from 'vitest'
 import { bundledManifestRaw } from '@/background/services/providers/bundledCatalog'
 import { Language, toManifestLocale } from '@/common/localization/language'

@@ -1,4 +1,4 @@
-import type { FetchLike } from '@mr-quin/dango'
+import type { FetchLike } from '@danmaku-anywhere/dango'
 import {
   consumeSetCookies,
   getCookiesForHost,
