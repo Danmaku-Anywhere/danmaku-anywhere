@@ -65,11 +65,12 @@ function stripSeason(title: string, season: string): string {
 
 const TRAILING_SEPARATORS = /[-\s.:|·•・｜：–]+$/
 
-function coerceToNumber(val: string | number): number {
+function coerceToNumber(val: string | number): number | undefined {
   if (typeof val === 'number') {
     return val
   }
-  return chineseToNumber(val) ?? Number.parseInt(val, 10)
+  const parsed = chineseToNumber(val) ?? Number.parseInt(val, 10)
+  return Number.isFinite(parsed) ? parsed : undefined
 }
 
 export class MediaParser {
