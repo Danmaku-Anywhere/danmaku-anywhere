@@ -49,7 +49,7 @@ export function OptionsUpgradeFailed() {
                   >
                     <strong>{localizedStoreName(failure.store)}</strong>
                     {': '}
-                    {describeOptionsProblem(failure.problem)}
+                    {describeOptionsProblem(failure.problem, failure.store)}
                   </Typography>
                 ))}
               </Box>
