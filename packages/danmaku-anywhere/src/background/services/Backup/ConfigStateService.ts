@@ -12,6 +12,7 @@ import {
   type IStoreService,
   StoreServiceSymbol,
 } from '@/common/options/IStoreService'
+import { OptionsStorageError } from '@/common/options/OptionsService/OptionsStorageError'
 import type {
   DeferredWrite,
   StoreSnapshot,
@@ -31,6 +32,10 @@ type PayloadCheck =
 type EntriesCheck =
   | { ok: true; data: unknown[]; droppedEntries: number }
   | { ok: false; error: string }
+
+function storageProblemOf(error: unknown) {
+  return error instanceof OptionsStorageError ? error.problem : undefined
+}
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -174,6 +179,7 @@ export class ConfigStateService {
         result.details[service.name] = {
           success: false,
           error: describeError(error),
+          storageProblem: storageProblemOf(error),
         }
       }
     }
@@ -194,6 +200,7 @@ export class ConfigStateService {
           result.details[name] = {
             success: false,
             error: describeError(error),
+            storageProblem: storageProblemOf(error),
           }
         }
       })
