@@ -263,7 +263,7 @@ function ArrayField({ name, schema, readOnly }: SchemaFieldProps) {
   )
 }
 
-export function SchemaField(props: SchemaFieldProps) {
+function SchemaField(props: SchemaFieldProps) {
   switch (getFieldKind(props.schema)) {
     case 'select':
       return <SelectField {...props} />
