@@ -1,9 +1,8 @@
 <div align="center">
-  <img width="128" height="128" src="./assets/logo.png">
-  <h1>
-    弹幕任何地方
-  </h1>
-  <p><em>Danmaku Anywhere</em></p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.png">
+    <img alt="弹幕任何地方 Danmaku Anywhere" src="./assets/banner-light.png">
+  </picture>
   <p align="center">
     <a href="https://github.com/Danmaku-Anywhere/danmaku-anywhere/releases">
       <img alt="GitHub Release" src="https://img.shields.io/github/v/release/Danmaku-Anywhere/danmaku-anywhere?style=flat-square&logo=github">
@@ -23,11 +22,6 @@
 
 > 没有弹幕怎么看番？
 > **弹幕任何地方**是一个开源项目，旨在为你喜爱的几乎任何视频网站添加弹幕。
-
-此项目包含多个子项目：
-
-- [浏览器扩展 - 给几乎任何网站添加弹幕](#extension)
-- [Web 应用 - 基于 Kazumi 规则的视频采集网站](#app)
 
 ## 目录
 
