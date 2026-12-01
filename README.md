@@ -1,8 +1,6 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.png">
-    <img alt="弹幕任何地方 Danmaku Anywhere" src="./assets/banner-light.png">
-  </picture>
+  <img alt="弹幕任何地方 Danmaku Anywhere" src="./assets/banner-light.png#gh-light-mode-only">
+  <img alt="弹幕任何地方 Danmaku Anywhere" src="./assets/banner-dark.png#gh-dark-mode-only">
   <p align="center">
     <a href="https://github.com/Danmaku-Anywhere/danmaku-anywhere/releases">
       <img alt="GitHub Release" src="https://img.shields.io/github/v/release/Danmaku-Anywhere/danmaku-anywhere?style=flat-square&logo=github">
