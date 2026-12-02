@@ -20,7 +20,7 @@
 
 > 没有弹幕怎么看番？
 >
-> **弹幕任何地方**是一款开源浏览器扩展，能在 Plex、Emby、Jellyfin、飞牛影视、YouTube 等几乎任何视频网站上显示弹幕。它会从弹弹play、B 站等来源自动搜索并匹配你正在看的视频的弹幕，全程在浏览器里完成，无需安装桌面客户端。
+> **弹幕任何地方**是一款开源浏览器扩展，能在 Plex、Emby、Jellyfin、飞牛影视、YouTube 等几乎任何视频网站上显示弹幕，全程在浏览器里完成，无需安装桌面客户端。
 
 **立即安装：** [Chrome 商店](https://chromewebstore.google.com/detail/danmaku-anywhere/jnflbkkmffognjjhibkjnomjedogmdpo?hl=zh) · [Edge 商店](https://microsoftedge.microsoft.com/addons/detail/danmaku-anywhere/alcoddhlgdbhlljlnhckhomdcgbnmanf) · [Firefox 附加组件](https://addons.mozilla.org/zh-CN/firefox/addon/danmaku-anywhere/) · [Android 等其他方式](#installation)
 
