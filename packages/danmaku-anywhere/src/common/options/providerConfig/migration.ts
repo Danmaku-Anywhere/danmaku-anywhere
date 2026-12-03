@@ -1,3 +1,4 @@
+import { isPrivateHost } from '@danmaku-anywhere/dango'
 import {
   DanmakuSourceType,
   LEGACY_MACCMS_ID,
@@ -10,6 +11,7 @@ import {
   autoImportToProviderConfig,
   PROXY_DDP_BASE_URL,
 } from './constant'
+import { isBuiltinConfig } from './displayName'
 import { type ProviderConfig, providerConfigSchema } from './schema'
 
 // Names for built-ins migrated from storage older than the manifest catalog.
@@ -397,5 +399,34 @@ export function migrateDropDeadProviderFields(
       isBuiltIn?: unknown
     }
     return rest
+  })
+}
+
+function pointsAtPrivateHost(config: ProviderConfig): boolean {
+  const baseUrl = config.configValues?.baseUrl
+  if (typeof baseUrl !== 'string' || !URL.canParse(baseUrl)) {
+    return false
+  }
+  return isPrivateHost(new URL(baseUrl).hostname)
+}
+
+// Before the per-config opt-in, a custom server on the LAN just worked, so a
+// config already pointed at one keeps working after the upgrade.
+export function migrateAllowLocalOrigins(
+  data: ProviderConfig[]
+): ProviderConfig[] {
+  if (!Array.isArray(data)) {
+    return data
+  }
+  return data.map((config) => {
+    if (
+      config === null ||
+      typeof config !== 'object' ||
+      isBuiltinConfig(config) ||
+      !pointsAtPrivateHost(config)
+    ) {
+      return config
+    }
+    return { ...config, allowLocalOrigins: true }
   })
 }

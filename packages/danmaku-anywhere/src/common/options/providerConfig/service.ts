@@ -14,6 +14,7 @@ import { isServiceWorker } from '@/common/utils/utils'
 import {
   defaultProviderConfigs,
   ensureBuiltinProviders,
+  migrateAllowLocalOrigins,
   migrateBuiltinPrefixedProviderIds,
   migrateDanDanPlayApiBaseUrl,
   migrateDropDeadProviderFields,
@@ -91,7 +92,7 @@ export class ProviderConfigService implements IStoreService {
           }
         },
       })
-      .version(LATEST_PROVIDER_CONFIG_VERSION, {
+      .version(5, {
         upgrade: (data) => {
           try {
             return migrateDropDeadProviderFields(data)
@@ -100,6 +101,19 @@ export class ProviderConfigService implements IStoreService {
             // configs over it.
             console.error(
               '[providerConfig] dead-field migration failed, leaving configs unchanged:',
+              error
+            )
+            return data
+          }
+        },
+      })
+      .version(LATEST_PROVIDER_CONFIG_VERSION, {
+        upgrade: (data) => {
+          try {
+            return migrateAllowLocalOrigins(data)
+          } catch (error) {
+            console.error(
+              '[providerConfig] local-origins migration failed, leaving configs unchanged:',
               error
             )
             return data

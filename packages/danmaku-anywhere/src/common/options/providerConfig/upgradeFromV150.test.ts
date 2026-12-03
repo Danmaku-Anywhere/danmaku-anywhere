@@ -60,8 +60,8 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
     stored = await upgradeFrom(1, readFixtureRecords())
   })
 
-  it('ends at version 5', () => {
-    expect(stored.version).toBe(5)
+  it('ends at version 6', () => {
+    expect(stored.version).toBe(6)
   })
 
   it('keeps the six records in the order v1.5.0 stored them', () => {
@@ -257,7 +257,7 @@ describe('providerConfig upgrade edge cases', () => {
       ...records.slice(3),
     ])
 
-    expect(stored.version).toBe(5)
+    expect(stored.version).toBe(6)
     expect(stored.data).toHaveLength(6)
     expect(stored.data).toEqual(clean.data)
   })
@@ -278,7 +278,7 @@ describe('providerConfig upgrade edge cases', () => {
     ])
   })
 
-  it('leaves a store that is already at version 5 unchanged, including a trailing /api', async () => {
+  it('leaves a store that is already at version 6 unchanged, including a trailing /api', async () => {
     const current: ProviderConfig[] = [
       {
         id: 'dandanplay',
@@ -299,9 +299,71 @@ describe('providerConfig upgrade edge cases', () => {
       },
     ]
 
-    const stored = await upgradeFrom(5, current)
+    const stored = await upgradeFrom(6, current)
 
-    expect(stored).toEqual({ version: 5, data: current })
+    expect(stored).toEqual({ version: 6, data: current })
+  })
+
+  it('allows local origins for a v1.5.0 custom DanDanPlay server on the LAN', async () => {
+    const selfHosted = recordById(SELF_HOSTED_ID)
+
+    const stored = await upgradeFrom(1, [
+      {
+        ...selfHosted,
+        options: {
+          ...selfHosted.options,
+          baseUrl: 'http://192.168.1.10:8080/api',
+        },
+      },
+      recordById(SECOND_COMPAT_ID),
+      recordById('builtin:dandanplay'),
+    ])
+
+    const byId = new Map(stored.data.map((c) => [c.id, c]))
+    expect(byId.get(SELF_HOSTED_ID)?.allowLocalOrigins).toBe(true)
+    expect(byId.get(SECOND_COMPAT_ID)).not.toHaveProperty('allowLocalOrigins')
+    expect(byId.get('dandanplay')).not.toHaveProperty('allowLocalOrigins')
+  })
+
+  it('allows local origins for a version 5 custom server on loopback, but not for a built-in', async () => {
+    const stored = await upgradeFrom(5, [
+      {
+        id: 'dandanplay',
+        manifestId: 'dandanplay',
+        name: 'DanDanPlay',
+        enabled: true,
+        configValues: { baseUrl: 'http://localhost:8080' },
+      },
+      {
+        id: 'loopback',
+        manifestId: 'dandanplay',
+        name: 'Loopback',
+        enabled: true,
+        configValues: { baseUrl: 'http://localhost:7766' },
+      },
+      {
+        id: 'public',
+        manifestId: 'dandanplay',
+        name: 'Public',
+        enabled: true,
+        configValues: { baseUrl: 'https://ddp.example' },
+      },
+      {
+        id: 'no-url',
+        manifestId: 'user:custom',
+        name: 'No URL',
+        enabled: true,
+        configValues: { baseUrl: 'not a url' },
+      },
+    ])
+
+    expect(stored.version).toBe(6)
+    expect(stored.data.map((c) => [c.id, c.allowLocalOrigins])).toEqual([
+      ['dandanplay', undefined],
+      ['loopback', true],
+      ['public', undefined],
+      ['no-url', undefined],
+    ])
   })
 
   it('keeps a non-default chConvert the user picked on the built-in DanDanPlay', async () => {

@@ -97,7 +97,7 @@ describe('restoring a backup with pre-providerConfig extensionOptions', () => {
       droppedEntries: 0,
     })
     expect(await readStored('providerConfig')).toEqual({
-      version: 5,
+      version: 6,
       data: derivedProviders,
     })
     expect((await readStored('extensionOptions'))?.data).not.toHaveProperty(

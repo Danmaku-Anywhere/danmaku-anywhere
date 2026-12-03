@@ -37,8 +37,8 @@ import { launchExtension } from '../../setup/swapExtension'
  * ran without errors and kept the data: every options store parses against its
  * current schema and keeps the user's values, sources keep their order and
  * enabled flags, every season is keyed by a bare provider config id with a
- * manifestId (the self-hosted one keeps its uuid), and title mappings follow
- * the prefix strip.
+ * manifestId (the self-hosted one keeps its uuid), title mappings follow
+ * the prefix strip, and custom servers on public hosts keep local origins off.
  *
  * Two non-obvious mechanics, both documented in e2e/AGENTS.md:
  *   - userDataDir lives under os.tmpdir() to dodge Windows MAX_PATH.
@@ -640,6 +640,7 @@ interface StoredProviderConfig {
   id: string
   manifestId: string
   configValues?: Record<string, unknown>
+  allowLocalOrigins?: boolean
 }
 
 async function readProviderConfigs(
@@ -713,6 +714,13 @@ function assertCustomDdpConfigs(configs: StoredProviderConfig[]): void {
     byBaseUrl.get(PUBLIC_COMPAT_DDP_BASE_URL)?.configValues?.auth,
     'the unauthenticated compatible server kept its empty auth block'
   ).toEqual({ enabled: false, headers: [] })
+
+  for (const config of configs) {
+    expect(
+      config.allowLocalOrigins,
+      `${config.configValues?.baseUrl} is a public host, so the upgrade leaves local origins off`
+    ).toBeUndefined()
+  }
 }
 
 function assertMacCmsConfig(config: StoredProviderConfig | undefined): void {

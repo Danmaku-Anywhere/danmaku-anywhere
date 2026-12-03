@@ -118,8 +118,8 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
   it('stores the derived providers at the current providerConfig version', async () => {
     const service = await upgradeLegacyProfile(unconfiguredCustom)
 
-    expect((await readStoredProviders()).version).toBe(5)
-    expect(service.options.latestVersion).toBe(5)
+    expect((await readStoredProviders()).version).toBe(6)
+    expect(service.options.latestVersion).toBe(6)
   })
 
   it('appends a MacCMS source when the legacy custom source was configured', async () => {
@@ -194,7 +194,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
       .upgrade()
 
     expect(providersAtLatestExtensionOptions).toEqual({
-      version: 5,
+      version: 6,
       data: derivedBuiltins,
     })
   })
