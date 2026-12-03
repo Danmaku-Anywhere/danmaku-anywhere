@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fakeBrowser } from '@webext-core/fake-browser'
-import { Suspense } from 'react'
+import { Component, type ReactNode, Suspense } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { queryClient } from '@/common/queries/queryClient'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { enforceSyncQuota } from '@/tests/syncQuota'
@@ -17,7 +17,8 @@ import { OptionsUpgradeService } from './upgrade/OptionsUpgradeService'
  * An option hook suspends until every option store is upgraded, wherever it
  * renders, so a root without the readiness gate never reads a store in its
  * old shape. The danmaku options hook reads and writes the logical store
- * whatever items it is split over.
+ * whatever items it is split over, and waits out a split store that does not
+ * add up yet instead of failing.
  */
 
 function config(name: string): ProviderConfig {
@@ -80,6 +81,18 @@ function FilterCount() {
   return <span>{data.filters.length}</span>
 }
 
+class ErrorText extends Component<{ children: ReactNode }> {
+  override state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  override render() {
+    return this.state.failed ? 'error' : this.props.children
+  }
+}
+
 // The app's client, which applies a mutation's invalidations and follows
 // storage changes.
 function renderFilterCount() {
@@ -87,9 +100,11 @@ function renderFilterCount() {
   root = createRoot(element)
   root.render(
     <QueryClientProvider client={queryClient}>
-      <Suspense fallback="loading">
-        <FilterCount />
-      </Suspense>
+      <ErrorText>
+        <Suspense fallback="loading">
+          <FilterCount />
+        </Suspense>
+      </ErrorText>
     </QueryClientProvider>
   )
   return element
@@ -115,6 +130,33 @@ it('saves a block list larger than one sync item through the danmaku options hoo
     .get(DanmakuOptionsService)
     .get()
   await saveDanmakuOptions?.({ ...current, filters: filters(800) })
+
+  await vi.waitFor(() => {
+    expect(element.textContent).toBe('800')
+  })
+})
+
+it('waits for a split store whose chunks do not add up yet instead of failing', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  await createUpgradeContainer({ ready: false })
+    .get(OptionsUpgradeService)
+    .upgrade()
+  const service = createUpgradeContainer().get(DanmakuOptionsService)
+  await service.update({ filters: filters(800) })
+  const lastChunk = 'danmakuOptions.filters.1'
+  const stored = (await fakeBrowser.storage.sync.get(lastChunk))[lastChunk]
+  expect(stored).toBeTypeOf('string')
+  await fakeBrowser.storage.sync.set({ [lastChunk]: 'torn' })
+  // Retries only delay the error boundary by a few seconds.
+  const defaults = queryClient.getDefaultOptions()
+  queryClient.setDefaultOptions({ queries: { retry: false } })
+  onTestFinished(() => queryClient.setDefaultOptions(defaults))
+
+  const element = renderFilterCount()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(element.textContent).toBe('loading')
+
+  await fakeBrowser.storage.sync.set({ [lastChunk]: stored })
 
   await vi.waitFor(() => {
     expect(element.textContent).toBe('800')

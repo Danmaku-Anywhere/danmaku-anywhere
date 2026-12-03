@@ -1,10 +1,13 @@
 import type { Locator, Page } from '@playwright/test'
+import { uiText } from '../setup/i18n'
 
 export class DanmakuSettingsPage {
   constructor(private readonly page: Page) {}
 
   async openBlockTab(): Promise<void> {
-    await this.page.getByRole('tab', { name: /^(Block|屏蔽)$/ }).click()
+    await this.page
+      .getByRole('tab', { name: uiText('danmakuFilter.blockTab') })
+      .click()
   }
 
   // A rule row's text is truncated with an ellipsis, so the full rule is

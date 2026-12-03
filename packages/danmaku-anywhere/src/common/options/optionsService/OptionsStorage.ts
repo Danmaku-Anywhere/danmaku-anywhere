@@ -2,6 +2,7 @@ import {
   type ExtStorageType,
   getStorageArea,
 } from '@/common/storage/getStorageArea'
+import { IncompleteStoreError } from './IncompleteStoreError'
 import {
   decodeEnvelope,
   encodeEnvelope,
@@ -39,6 +40,30 @@ export class OptionsStorage<T> {
     const area = getStorageArea(this.location.area)
     const existing = this.splittable ? await this.readItems() : {}
     await area.set(encodeEnvelope(this.location, envelope, existing))
+  }
+
+  // A split store reads as incomplete while another device's write is still
+  // syncing in, so this waits for the read that adds up. The watch starts
+  // before the first read so a chunk landing in between is not missed.
+  readWhole(): Promise<Options<T> | undefined> {
+    return new Promise((resolve, reject) => {
+      const stop = this.watch((envelope) => {
+        stop()
+        resolve(envelope)
+      })
+      this.read().then(
+        (envelope) => {
+          stop()
+          resolve(envelope)
+        },
+        (error: unknown) => {
+          if (!(error instanceof IncompleteStoreError)) {
+            stop()
+            reject(error)
+          }
+        }
+      )
+    })
   }
 
   watch(listener: (envelope: Options<T> | undefined) => void): () => void {

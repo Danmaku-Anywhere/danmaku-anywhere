@@ -7,7 +7,7 @@ import { getStandaloneStorageArea } from './standaloneStorage'
  * Events for another area or outside the extension's prefix are ignored. A
  * set that runs out of localStorage quota part way through puts back what it
  * already wrote and tells no listener, the way chrome.storage applies a set
- * as a whole.
+ * as a whole, even when the old values only fit once the new ones are gone.
  */
 
 function otherTabWrites(key: string, oldValue: unknown, newValue: unknown) {
@@ -97,5 +97,41 @@ describe('standalone storage area', () => {
     })
     expect(listener).not.toHaveBeenCalled()
     area.onChanged.removeListener(listener)
+  })
+
+  it('puts back a set that ran out of room after moving space between keys', async () => {
+    localStorage.clear()
+    const area = getStandaloneStorageArea('sync')
+    await area.set({ a: 'x'.repeat(100), b: 'y'.repeat(10) })
+    const capacity = 130
+    const setItem = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string
+    ) {
+      let used = value.length
+      for (let i = 0; i < this.length; i++) {
+        const other = this.key(i)
+        if (other !== null && other !== key) {
+          used += this.getItem(other)?.length ?? 0
+        }
+      }
+      if (used > capacity) {
+        throw new DOMException('quota', 'QuotaExceededError')
+      }
+      setItem.call(this, key, value)
+    })
+
+    await expect(
+      area.set({ a: 'x'.repeat(10), b: 'y'.repeat(100), c: 'z'.repeat(50) })
+    ).rejects.toThrow('quota')
+
+    vi.mocked(Storage.prototype.setItem).mockRestore()
+    expect(await area.get(['a', 'b', 'c'])).toEqual({
+      a: 'x'.repeat(100),
+      b: 'y'.repeat(10),
+      c: undefined,
+    })
   })
 })

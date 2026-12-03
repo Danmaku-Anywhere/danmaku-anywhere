@@ -23,7 +23,7 @@ export function useOptionStoreQuery<T>(store: OptionStoreDescriptor) {
   const query = useSuspenseQuery({
     queryKey,
     queryFn: async (): Promise<Options<T>> => {
-      const envelope = await storage.read()
+      const envelope = await storage.readWhole()
       // useQuery does not accept undefined as data
       if (envelope === undefined) {
         throw new Error(`Option store ${store.key} is not stored`)

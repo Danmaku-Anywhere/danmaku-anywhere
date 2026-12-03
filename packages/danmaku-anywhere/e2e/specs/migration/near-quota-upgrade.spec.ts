@@ -4,12 +4,14 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+import { defaultDanmakuOptions } from '../../../src/common/options/danmakuOptions/constant'
 import { MigrationLegacyPopup } from '../../pom/legacy/v1.5.0/MigrationLegacyPopup'
 import { Popup } from '../../pom/Popup'
 import { MIGRATION_EXTENSION_ID } from '../../setup/extensionKey'
 import {
   dismissReleaseNotes,
   readOptionsSnapshot,
+  schemaViolations,
 } from '../../setup/migrationState'
 import {
   migrationErrors,
@@ -22,8 +24,8 @@ import {
  * A v1.5.0 user whose danmakuOptions sync item is just under Chrome's 8 KB
  * item limit, from a long block list, upgrades to the current build. The popup
  * gets past the upgrade screen, the Block tab lists their first and last
- * rules, every rule survives with nothing else lost, and no sync item ends up
- * over the limit.
+ * rules, every rule survives with nothing else lost, every store passes its
+ * current schema, and no sync item ends up over the limit.
  */
 
 const BACKUP_GZ = path.join(
@@ -125,6 +127,15 @@ async function run({
   ).toBeVisible()
 
   const upgraded = await readOptionsSnapshot(page)
+  expect(await schemaViolations(page, upgraded)).toEqual({})
+  const danmakuData = upgraded.danmakuOptions
+    ?.data as typeof defaultDanmakuOptions
+  expect(Object.keys(danmakuData).sort()).toEqual(
+    Object.keys(defaultDanmakuOptions).sort()
+  )
+  expect(Object.keys(danmakuData.collapse).sort()).toEqual(
+    Object.keys(defaultDanmakuOptions.collapse).sort()
+  )
   expect(upgraded.danmakuOptions?.data).toMatchObject({
     filters,
     customCss: seeded.data.customCss,

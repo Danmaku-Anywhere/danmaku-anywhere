@@ -30,6 +30,20 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
     }
   }
 
+  const getRawValue = (key: string): string | null => {
+    if (typeof localStorage === 'undefined') {
+      return null
+    }
+    return localStorage.getItem(getNamespacedKey(key))
+  }
+
+  const setRawValue = (key: string, raw: string) => {
+    if (typeof localStorage === 'undefined') {
+      return
+    }
+    localStorage.setItem(getNamespacedKey(key), raw)
+  }
+
   const setStorageValue = (key: string, value: unknown) => {
     if (typeof localStorage === 'undefined') {
       return
@@ -124,15 +138,24 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
     // the keys already written.
     async set(items: Record<string, unknown>) {
       const changes: Record<string, chrome.storage.StorageChange> = {}
+      const previous = new Map<string, string | null>()
       try {
         for (const [key, value] of Object.entries(items)) {
-          const oldValue = getStorageValue(key)
-          changes[key] = { oldValue, newValue: value }
+          previous.set(key, getRawValue(key))
+          changes[key] = { oldValue: getStorageValue(key), newValue: value }
           setStorageValue(key, value)
         }
       } catch (error) {
-        for (const [key, { oldValue }] of Object.entries(changes)) {
-          setStorageValue(key, oldValue)
+        // Putting back a value that was larger can itself run out of quota
+        // while later keys still hold their new values, so every key written
+        // is cleared before any old value goes back.
+        for (const key of previous.keys()) {
+          removeStorageValue(key)
+        }
+        for (const [key, raw] of previous) {
+          if (raw !== null) {
+            setRawValue(key, raw)
+          }
         }
         throw error
       }
