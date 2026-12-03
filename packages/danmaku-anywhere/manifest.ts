@@ -1,5 +1,5 @@
 import { defineManifest } from '@crxjs/vite-plugin'
-import { getBuildContext } from './scripts/getBuildContext'
+import { getBuildContext } from './scripts/get-build-context'
 import {
   getAppUrls,
   getExternallyConnectablePatterns,

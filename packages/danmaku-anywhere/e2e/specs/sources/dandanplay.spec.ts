@@ -1,7 +1,7 @@
 import { mockDandanplay } from '../../network/dandanplay'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**

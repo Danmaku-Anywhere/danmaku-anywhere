@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 import { PLACEHOLDER_RE } from './patternUtils'
 
 const hasPlaceholder = (p: string) => {

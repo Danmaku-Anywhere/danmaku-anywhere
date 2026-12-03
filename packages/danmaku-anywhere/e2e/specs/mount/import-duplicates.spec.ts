@@ -1,6 +1,7 @@
 import { ImportPage } from '../../pom/ImportPage'
 import { expect, test } from '../../setup/fixtures'
-import { loadTextFixture } from '../../setup/fixtures-loader'
+import { loadTextFixture } from '../../setup/fixturesLoader'
+import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -33,7 +34,7 @@ test('re-importing the same files skips them and says how many', async ({
   await importPage.result.confirm()
 
   await expect(importPage.result.alreadyImported()).toHaveText(
-    /^(Skipped 2 files already in the library|已跳过 2 个弹幕库中已有的文件)$/
+    uiText('importPage.alreadyImported', { count: 2 })
   )
   expect(await da.episode.listCustom()).toHaveLength(2)
 })

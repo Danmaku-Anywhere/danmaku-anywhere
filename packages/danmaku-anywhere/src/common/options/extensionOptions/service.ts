@@ -13,8 +13,8 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { extensionOptionsDescriptor } from '@/common/options/optionStores'
 import { migrateDanmakuSourcesToProviders } from '@/common/options/providerConfig/migration'
 import { ColorMode } from '@/common/theme/enums'

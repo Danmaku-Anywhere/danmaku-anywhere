@@ -5,7 +5,8 @@ import {
   makeBilibiliSeason,
 } from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture, loadTextFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture, loadTextFixture } from '../../setup/fixturesLoader'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -45,7 +46,7 @@ test('mount tree: refresh metadata replaces stale season info', async ({
 
   await popup.mount.openItemMenu(seasonItem, 'refresh')
 
-  await popup.toast.expectSuccess(/Success|成功/)
+  await popup.toast.expectSuccess(uiTextPart('common.success'))
   await expect(seasonItem).not.toContainText(STALE_TITLE)
 
   await expect

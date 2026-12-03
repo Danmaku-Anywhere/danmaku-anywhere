@@ -10,6 +10,7 @@ import { useActiveTabInfo } from '@/popup/hooks/useActiveTabInfo'
 import { useIsConnected } from '@/popup/hooks/useIsConnected'
 
 export type MountAvailability =
+  | { kind: 'checking' }
   | { kind: 'pending' }
   | { kind: 'connected' }
   | { kind: 'unsupported' }
@@ -88,7 +89,8 @@ function deriveAvailability(inputs: AvailabilityInputs): MountAvailability {
       name: info.name,
     }))
     .with({ isConnected: true }, () => ({ kind: 'connected' }))
-    .otherwise(() => ({ kind: 'pending' }))
+    .with({ isConnected: false }, () => ({ kind: 'pending' }))
+    .otherwise(() => ({ kind: 'checking' }))
 }
 
 export function useMountAvailability(): MountAvailability {

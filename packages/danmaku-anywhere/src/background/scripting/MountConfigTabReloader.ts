@@ -4,12 +4,10 @@ import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
 
 /**
- * When the user adds a new mount config (or enables an existing one), existing
- * tabs that match the new patterns do not automatically get the freshly
- * registered content script — `chrome.scripting.registerContentScripts` only
- * affects future navigations. This manager diffs mount config changes and
- * reloads any open tabs that newly match, so the user doesn't have to refresh
- * manually.
+ * Registering or unregistering content scripts only affects future
+ * navigations, so open tabs keep whatever they loaded with. This diffs the
+ * enabled patterns on every mount config change and reloads tabs that newly
+ * match one, or that stopped matching all of them.
  */
 @injectable('Singleton')
 export class MountConfigTabReloader {
@@ -60,34 +58,51 @@ export class MountConfigTabReloader {
     }
 
     const nextPatterns = collectEnabledPatterns(configs)
-    const addedPatterns: string[] = []
-    for (const pattern of nextPatterns) {
-      if (!this.previousEnabledPatterns.has(pattern)) {
-        addedPatterns.push(pattern)
-      }
-    }
+    const addedPatterns = difference(nextPatterns, this.previousEnabledPatterns)
+    const removedPatterns = difference(
+      this.previousEnabledPatterns,
+      nextPatterns
+    )
     this.previousEnabledPatterns = nextPatterns
 
-    if (addedPatterns.length === 0) {
-      return
+    const tabsToReload = new Map<number, chrome.tabs.Tab>()
+    for (const tab of await this.queryTabs(addedPatterns)) {
+      addTab(tabsToReload, tab)
     }
 
-    await this.reloadTabsMatching(addedPatterns)
+    const stillMatching = new Set<number | undefined>()
+    if (removedPatterns.length > 0) {
+      for (const tab of await this.queryTabs([...nextPatterns])) {
+        stillMatching.add(tab.id)
+      }
+    }
+    for (const tab of await this.queryTabs(removedPatterns)) {
+      if (!stillMatching.has(tab.id)) {
+        addTab(tabsToReload, tab)
+      }
+    }
+
+    await this.reloadTabs([...tabsToReload.values()])
   }
 
-  private async reloadTabsMatching(patterns: string[]) {
-    let tabs: chrome.tabs.Tab[]
-    try {
-      // chrome.tabs.query accepts a string array, deduping matches for us.
-      tabs = await chrome.tabs.query({ url: patterns })
-    } catch (error) {
-      this.logger.debug('Failed to query tabs for patterns', {
-        patterns,
-        error,
-      })
-      return
+  // One query per pattern, since chrome.tabs.query rejects the whole call if
+  // any pattern in the list is invalid.
+  private async queryTabs(patterns: string[]): Promise<chrome.tabs.Tab[]> {
+    const tabs: chrome.tabs.Tab[] = []
+    for (const pattern of patterns) {
+      try {
+        tabs.push(...(await chrome.tabs.query({ url: pattern })))
+      } catch (error) {
+        this.logger.debug('Failed to query tabs for pattern', {
+          pattern,
+          error,
+        })
+      }
     }
+    return tabs
+  }
 
+  private async reloadTabs(tabs: chrome.tabs.Tab[]) {
     for (const tab of tabs) {
       if (tab.id === undefined) {
         continue
@@ -113,4 +128,14 @@ function collectEnabledPatterns(configs: MountConfig[]): Set<string> {
     }
   }
   return patterns
+}
+
+function difference(a: Set<string>, b: Set<string>): string[] {
+  return [...a].filter((pattern) => !b.has(pattern))
+}
+
+function addTab(tabs: Map<number, chrome.tabs.Tab>, tab: chrome.tabs.Tab) {
+  if (tab.id !== undefined) {
+    tabs.set(tab.id, tab)
+  }
 }

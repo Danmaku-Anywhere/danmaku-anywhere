@@ -59,12 +59,12 @@ export const MatchingSteps = () => {
     const isAiMode = activeConfig.mode === 'ai'
 
     const checkIntegrationStep = {
-      label: t('integration.steps.configAvailable', 'Integration Available'),
+      label: t('integration.steps.configAvailable', 'Automation Set Up'),
       icon: () => <Settings />,
       completed: !!activeIntegration,
       error: !activeIntegration,
       description: activeIntegration
-        ? t('integration.steps.configAvailablePass', 'Integration is available')
+        ? t('integration.steps.configAvailablePass', 'Automation is set up')
         : t(
             'integration.steps.configAvailableFail',
             'Integration is not configured.'
@@ -79,7 +79,7 @@ export const MatchingSteps = () => {
               sx={{ mt: 1 }}
               fullWidth
             >
-              {t('integration.editConfig', 'Edit Integration')}
+              {t('integration.editConfig', 'Edit Automation')}
             </Button>
           )
         }
@@ -97,7 +97,7 @@ export const MatchingSteps = () => {
               size="small"
               onClick={() => toggleEditor(true)}
             >
-              {t('integration.createConfig', 'Create Integration')}
+              {t('integration.createConfig', 'Set Up Automation')}
             </Button>
             <Typography
               variant="body2"
@@ -160,7 +160,7 @@ export const MatchingSteps = () => {
     const configPermissiveStep = {
       label: t(
         'integration.steps.checkMountConfigPermissive',
-        'Check Mount Config'
+        'Check URL Pattern'
       ),
       icon: () => <SmartToy />,
       completed: !isPermissive,
@@ -169,7 +169,7 @@ export const MatchingSteps = () => {
         isPermissive &&
         t(
           'integration.steps.checkMountConfigPermissiveFail',
-          'Mount config is too permissive, please change the pattern to be more restrictive.'
+          'The URL pattern is too broad. Narrow it down to the video pages.'
         ),
     }
 

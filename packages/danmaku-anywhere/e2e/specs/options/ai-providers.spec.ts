@@ -1,5 +1,6 @@
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -17,14 +18,12 @@ test('the built-in AI provider row is not editable', async ({
   await applyProfile(context, da, {})
 
   await Popup.open(page, extensionId, '/ai-providers')
-  const row = page.getByText(/^(Danmaku Anywhere AI|弹幕任何地方AI)$/)
+  const row = page.getByText(uiText('ai.builtInName'))
   await expect(row).toBeVisible()
 
   await row.click()
 
-  await expect(page.getByText(/^(Edit Provider|编辑AI源)$/)).toBeHidden()
+  await expect(page.getByText(uiText('ai.editProvider'))).toBeHidden()
   await expect(row).toBeVisible()
-  await expect(
-    page.getByText(/Provided by Danmaku Anywhere|由弹幕任何地方提供/)
-  ).toBeVisible()
+  await expect(page.getByText(uiTextPart('ai.builtInHint'))).toBeVisible()
 })

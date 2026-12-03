@@ -43,8 +43,6 @@ export const IntegrationEditor = (): ReactElement => {
     setIsPicking(showSelector)
   }, [showSelector, setIsPicking])
 
-  const isEdit = !!activePolicy
-
   const { toggleEditor } = useStore.use.integrationForm()
 
   const defaultValues =
@@ -80,11 +78,7 @@ export const IntegrationEditor = (): ReactElement => {
       )
     },
     onSuccess: () => {
-      if (isEdit) {
-        toast.success(t('configs.alert.updated'))
-      } else {
-        toast.success(t('configs.alert.created'))
-      }
+      toast.success(t('common.saved', 'Saved'))
       toggleEditor()
     },
     onError: (error) => {
@@ -116,7 +110,7 @@ export const IntegrationEditor = (): ReactElement => {
           <TabToolbar
             title={t(
               'integrationPolicyPage.editor.title',
-              'Configure Integration'
+              'Configure Automation'
             )}
             showBackButton
             onGoBack={() => toggleEditor()}

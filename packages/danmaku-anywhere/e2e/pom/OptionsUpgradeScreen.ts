@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+import { uiText } from '../setup/i18n'
+
 export class OptionsUpgradeScreen {
   constructor(private readonly page: Page) {}
 
@@ -12,7 +14,7 @@ export class OptionsUpgradeScreen {
   }
 
   retryButton(): Locator {
-    return this.failed().getByRole('button', { name: /^(Retry|重试)$/ })
+    return this.failed().getByRole('button', { name: uiText('common.retry') })
   }
 
   async expectUpgraded(options: { timeout?: number } = {}): Promise<void> {

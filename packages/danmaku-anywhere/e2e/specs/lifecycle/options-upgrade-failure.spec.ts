@@ -1,7 +1,7 @@
 import type { BrowserContext, Worker } from '@playwright/test'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Popup } from '../../pom/Popup'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import {
   buildFixtureIntegrationPolicy,

@@ -1,7 +1,8 @@
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
+import { uiText, uiTextPart, uiTextStart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedFixtureIntegration,
@@ -22,15 +23,28 @@ const ORIGIN = 'https://da-test.invalid'
 const NATIVE_URL = `${ORIGIN}/native/`
 const MOUNT_PATTERN = `${ORIGIN}/*`
 
-const EPISODE_1_MOUNTED =
-  /^(Mounted DA Integration Test Episode 1: 3 comments|已装填 DA Integration Test 第1集：3 条弹幕)$/
-const EPISODE_2_MOUNTED =
-  /^(Mounted DA Integration Test Episode 2: 3 comments|已装填 DA Integration Test 第2集：3 条弹幕)$/
-const FINDING =
-  /^(Finding danmaku for DA Integration Test Episode 1…|正在为 DA Integration Test 第1集 查找弹幕…)$/
+function episodeName(episode: number): RegExp {
+  return new RegExp(
+    `DA Integration Test (?:${uiTextPart('anime.numericEpisode', { episode }).source})`
+  )
+}
+
+function mounted(episode: number): RegExp {
+  return uiText('danmaku.alert.mounted', {
+    name: episodeName(episode),
+    count: 3,
+  })
+}
+
+const EPISODE_1_MOUNTED = mounted(1)
+const EPISODE_2_MOUNTED = mounted(2)
+const FINDING = uiText('integration.alert.finding', { name: episodeName(1) })
 // Not anchored at the end: a DanDanPlay toast also carries its Refresh button.
-const MOUNTED_FROM_SOURCE = /^(Mounted .+: \d+ comments|已装填 .+：\d+ 条弹幕)/
-const HIDDEN = /^(Danmaku hidden|弹幕已隐藏)/
+const MOUNTED_FROM_SOURCE = uiTextStart('danmaku.alert.mounted', {
+  name: /.+/,
+  count: /\d+/,
+})
+const HIDDEN = uiTextStart('danmaku.alert.hidden')
 
 const DDP_SEARCH_URL = /\/ddp\/api\/v2\/search\/anime/
 const DDP_BANGUMI_URL = /\/ddp\/api\/v2\/bangumi\//

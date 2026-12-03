@@ -3,7 +3,7 @@ import type {
   DanmakuOptions as DanmakuEngineOptions,
 } from '@danmaku-anywhere/danmaku-engine'
 
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 
 export type OcclusionQuality = 'low' | 'medium' | 'high'
 

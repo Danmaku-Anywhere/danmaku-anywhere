@@ -58,7 +58,7 @@ export const routes: Route[] = [
   },
   {
     tab: PopupTab.Policy,
-    name: () => i18n.t('tabs.integration', 'Integration'),
+    name: () => i18n.t('tabs.integration', 'Automation'),
     icon: <IntegrationInstructionsOutlinedIcon />,
     element: <IntegrationPage />,
   },

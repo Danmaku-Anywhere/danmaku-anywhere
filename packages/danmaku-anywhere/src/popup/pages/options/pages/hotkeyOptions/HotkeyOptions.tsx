@@ -6,7 +6,7 @@ import {
   HOTKEY_LABELS,
 } from '@/common/options/extensionOptions/hotkeys'
 import { useHotkeyOptions } from '@/common/options/extensionOptions/useHotkeyOptions'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { SettingsGroup } from '@/popup/pages/options/components/settings/SettingsGroup'
 import { HotkeyInput } from '@/popup/pages/options/pages/hotkeyOptions/components/HotkeyInput'

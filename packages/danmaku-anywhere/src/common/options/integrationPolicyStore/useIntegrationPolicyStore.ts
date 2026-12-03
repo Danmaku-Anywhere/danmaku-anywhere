@@ -6,7 +6,7 @@ import type {
   IntegrationInput,
 } from '@/common/options/integrationPolicyStore/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 import { integrationPolicyDescriptor } from '@/common/options/optionStores'
 import { useOptionStoreQuery } from '@/common/options/useOptionStoreQuery'
 import { createDownload } from '@/common/utils/utils'

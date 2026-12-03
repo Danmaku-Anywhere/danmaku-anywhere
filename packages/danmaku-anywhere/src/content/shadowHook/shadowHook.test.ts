@@ -51,6 +51,20 @@ describe('attachShadow hook', () => {
     )
   })
 
+  it('wraps attachShadow once when injected a second time', async () => {
+    vi.resetModules()
+    await import('./index.iife')
+    const listener = vi.fn()
+    document.addEventListener(SHADOW_ROOT_ATTACHED_EVENT, listener, true)
+    const host = document.createElement('div')
+    document.body.append(host)
+
+    host.attachShadow({ mode: 'open' })
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    document.removeEventListener(SHADOW_ROOT_ATTACHED_EVENT, listener, true)
+  })
+
   it('passes through the native error for a second root on one host', () => {
     const host = document.createElement('div')
     host.attachShadow({ mode: 'open' })

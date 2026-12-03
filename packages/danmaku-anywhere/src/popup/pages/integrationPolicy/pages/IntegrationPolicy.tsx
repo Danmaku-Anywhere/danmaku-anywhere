@@ -20,7 +20,7 @@ export const IntegrationPolicy = () => {
     <>
       <TabLayout>
         <TabToolbar
-          title={t('integrationPolicyPage.name', 'Integration Policy')}
+          title={t('integrationPolicyPage.name', 'Automation')}
           showBackButton
           onGoBack={goBack}
         />

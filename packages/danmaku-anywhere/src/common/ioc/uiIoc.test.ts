@@ -8,12 +8,12 @@ import {
   type IStoreService,
   StoreServiceSymbol,
 } from '@/common/options/IStoreService'
-import { OptionsServiceFactory } from '@/common/options/OptionsService/OptionServiceFactory'
-import { ReadinessService } from '@/common/options/ReadinessService/ReadinessService'
+import { OptionsServiceFactory } from '@/common/options/optionsService/OptionServiceFactory'
+import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { OptionsUpgraderSymbol } from '@/common/options/upgrade/OptionsUpgrader'
-import { FrameRegistry } from '@/content/controller/danmaku/frame/FrameRegistry.service'
+import { FrameRegistry } from '@/content/controller/danmaku/frame/FrameRegistry'
 import { MaskProviderFactory } from '@/content/player/occlusion/maskProviderFactory'
-import { PlayerScript } from '@/content/player/PlayerScript.service'
+import { PlayerScript } from '@/content/player/PlayerScript'
 
 /**
  * UI IoC wiring must be constructible independently of its default export.

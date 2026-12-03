@@ -1,6 +1,7 @@
 import type { ProviderConfig } from '../../../src/common/options/providerConfig/schema'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -33,7 +34,9 @@ test('installed: multiple dandanplay configs group into instances', async ({
 
   await Popup.open(page, extensionId, '/providers')
 
-  await expect(page.getByText(/2 instances|2 个实例/)).toBeVisible()
+  await expect(
+    page.getByText(uiTextPart('providers.installed.instances', { count: 2 }))
+  ).toBeVisible()
   await expect(page.getByText('Home NAS')).toBeVisible()
 
   const ddp = (await da.providerConfig.list()).filter(

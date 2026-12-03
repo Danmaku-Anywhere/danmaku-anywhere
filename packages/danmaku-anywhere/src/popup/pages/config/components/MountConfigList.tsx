@@ -96,13 +96,13 @@ export const MountConfigList = ({ onEdit, onAdd }: MountConfigListProps) => {
         }
         await remove.mutateAsync(config.id, {
           onSuccess: () => {
-            toast.success(t('configs.alert.deleted', 'Config Deleted'))
+            toast.success(t('configs.alert.deleted', 'Site removed'))
           },
           onError: (e) => {
             toast.error(
               t(
                 'configs.alert.deleteError',
-                'Failed to delete config: {{message}}',
+                'Failed to remove site: {{message}}',
                 { message: e.message }
               )
             )

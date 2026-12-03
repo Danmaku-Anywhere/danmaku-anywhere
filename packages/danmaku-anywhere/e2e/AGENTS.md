@@ -131,9 +131,11 @@ Add methods to a POM rather than reaching into selectors from a spec. If a spec 
 
 ### Locale-stable matchers
 
-Toast text and dialog title/body are i18n-translated. Prefer `popup.toast.expectSuccess` / `expectError` (which scope by `data-severity`) over raw text matching. When asserting message text, use a regex that matches both locales: see `SeasonDetailsPage.expectCommentCountToBe` (matches `条弹幕` and `comments`).
+Never write UI wording into a spec or POM, in either language. Address elements by testid or role first. When the text itself is what you assert, or a role needs an accessible name, build the matcher from the translation key with `uiText(key, vars?)` (whole text, anchored) or `uiTextPart(key, vars?)` (substring) from `e2e/setup/i18n.ts`. Both match every shipped locale, take the same interpolation and plural options as `t()`, and are typed against the key set, so rewording a string changes nothing and renaming a key fails `pnpm type-check`. Text that is not translated (seeded names, show titles, file names) stays a literal.
 
-Anchor such a regex and point it at the element that holds the text, not at an ancestor. Playwright matches a regex against an element's whole text content, and adjacent nodes concatenate with no separator: an episode row numbered 1 whose caption reads `0条弹幕` matches as `10条弹幕`, so a count assertion on the row passes on zero comments. That is why the count caption carries its own `comment-count` testid.
+Toasts: prefer `popup.toast.expectSuccess` / `expectError` (which scope by `data-severity`) over raw text matching.
+
+Point a text matcher at the element that holds the text, not at an ancestor. Playwright matches a regex against an element's whole text content, and adjacent nodes concatenate with no separator: an episode row numbered 1 whose caption reads `0 comments` matches as `10 comments`, so a count assertion on the row passes on zero comments. That is why the count caption carries its own `comment-count` testid.
 
 ## Migration specs
 
@@ -155,12 +157,12 @@ Chrome's IDB / LevelDB silently breaks on Windows paths over `MAX_PATH` (260 cha
 
 ### Seed data
 
-The smoke seeds state by driving v1.5.0's own popup UI through `e2e/poms/legacy/v1.5.0/MigrationLegacyPopup`. Two traps:
+The smoke seeds state by driving v1.5.0's own popup UI through `e2e/pom/legacy/v1.5.0/MigrationLegacyPopup`. Two traps:
 
 - `addTitleMapping(snapshot)` sends v1.5.0's `seasonMapAdd` RPC because v1.5.0 only creates a seasonMap row from the content script's floating panel.
 - `backup.json.gz` (under `e2e/fixtures/migration/`) must be an export from v1.5.0 itself. An export from a later build is restored verbatim by v1.5.0, and the migration steps in between then never run.
 
-Regenerate `backup.json.gz` with `pnpm exec playwright test --config e2e/fixture-gen/playwright.config.ts`; the migration specs assert on the values in `v150Backup.gen.ts`, so change both together. Regenerate `danmaku.zip` with `scripts/prepareMigrationFixtures.mjs <export-root>`. The script renames entries so filenames do not leak watch history; keep it that way, since the repo is public.
+Regenerate `backup.json.gz` with `pnpm exec playwright test --config e2e/fixture-gen/playwright.config.ts`; the migration specs assert on the values in `v150Backup.gen.ts`, so change both together. Regenerate `danmaku.zip` with `scripts/prepare-migration-fixtures.mjs <export-root>`. The script renames entries so filenames do not leak watch history; keep it that way, since the repo is public.
 
 ### Asserting post-swap
 
@@ -172,4 +174,4 @@ Combine three gates, since none alone is sufficient: an error gate (throwing mig
 
 Use `upgradeToCurrentBuild(context, currentExt)` (`e2e/setup/priorInstall.ts`), not a bare `swapExtension`: it returns once the current popup gets past its upgrade screen, and a spec that reads storage right after a bare swap can catch a half-upgraded store.
 
-Vendored POMs for the prior release's UI live under `e2e/poms/legacy/<version>/` and are frozen. Never share them with current POMs.
+Vendored POMs for the prior release's UI live under `e2e/pom/legacy/<version>/` and are frozen. Never share them with current POMs.

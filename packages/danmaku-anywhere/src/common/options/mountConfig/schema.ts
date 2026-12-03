@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 import { getRandomUUID, validateOrigin } from '@/common/utils/utils'
 import { BUILT_IN_AI_PROVIDER_ID } from '../aiProviderConfig/constant'
 

@@ -1,7 +1,8 @@
 import { ImportResultDialog } from '../../pom/ImportResultDialog'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
-import { loadTextFixture } from '../../setup/fixtures-loader'
+import { loadTextFixture } from '../../setup/fixturesLoader'
+import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -58,10 +59,10 @@ test('/import route renders standalone and runs a full file import', async ({
   await page.locator('#root').waitFor({ state: 'visible' })
 
   await expect(
-    page.getByRole('button', { name: /^(Pick files|选择文件)$/ })
+    page.getByRole('button', { name: uiText('importPage.pickFiles') })
   ).toBeVisible()
   await expect(
-    page.getByRole('button', { name: /^(Pick folder|选择文件夹)$/ })
+    page.getByRole('button', { name: uiText('importPage.pickFolder') })
   ).toBeVisible()
 
   const fileInput = page.locator('input[type="file"][accept]')

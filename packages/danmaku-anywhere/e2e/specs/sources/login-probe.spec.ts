@@ -1,5 +1,6 @@
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -12,8 +13,8 @@ import { applyProfile } from '../../setup/profile'
 
 // Probe-warning matchers used only here; the providers list has no POM for the
 // sign-in callout and a single spec doesn't warrant one.
-const ATTENTION = /Optional sign-in|可选登录/
-const SIGN_IN = /^(Sign in|登录)$/
+const ATTENTION = uiTextPart('providers.attention.optionalTitle')
+const SIGN_IN = uiText('providers.attention.signIn')
 
 const NAV_URL = /api\.bilibili\.com\/x\/web-interface\/nav/
 const TENCENT_DETAILS_URL =

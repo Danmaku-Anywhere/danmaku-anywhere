@@ -17,7 +17,7 @@ import {
   requestOptionsUpgrade,
   uiContainer,
 } from '@/common/ioc/uiIoc'
-import { PopupReadinessGate } from './component/PopupReadinessGate'
+import { PopupReadinessGate } from './components/PopupReadinessGate'
 
 const bootstrap = () => {
   bootstrapUiLanguage(uiContainer)

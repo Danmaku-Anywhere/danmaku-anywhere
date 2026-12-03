@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+import { uiText } from '../setup/i18n'
+
 const SELECTORS = {
   searchInput: '[data-testid="search-input"]',
   searchSubmit: '[data-testid="search-submit"]',
@@ -82,10 +84,7 @@ export class SearchPage {
     return this.page.locator('[data-testid="search-retry"]')
   }
 
-  // Anchored so a count like 2 doesn't match 12/22; matches both locales.
   resultCount(count: number): Locator {
-    return this.page.getByText(
-      new RegExp(`^(${count} results|${count} 个结果)$`)
-    )
+    return this.page.getByText(uiText('searchPage.resultsCount', { count }))
   }
 }

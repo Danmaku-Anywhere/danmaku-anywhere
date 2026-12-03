@@ -36,7 +36,7 @@ export const IntegrationPolicyList = ({
       confirmText: t('common.delete', 'Delete'),
       onConfirm: async () => {
         await remove(policy.id)
-        toast.success(t('configs.alert.deleted', 'Config Deleted'))
+        toast.success(t('common.deleted', 'Deleted'))
       },
     })
   }

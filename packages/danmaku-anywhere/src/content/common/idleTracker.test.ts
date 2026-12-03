@@ -88,6 +88,23 @@ describe('IdleTracker', () => {
     tracker.destroy()
   })
 
+  it('counts activity that the page stops from bubbling', () => {
+    const target = document.createElement('div')
+    const child = document.createElement('div')
+    target.append(child)
+    child.addEventListener('mousemove', (event) => event.stopPropagation())
+    const tracker = new IdleTracker(target, { idleMs: 1000 })
+
+    activity(target)
+    vi.advanceTimersByTime(1000)
+    expect(tracker.getActive()).toBe(false)
+
+    activity(child)
+    expect(tracker.getActive()).toBe(true)
+
+    tracker.destroy()
+  })
+
   it('notifies all subscribers on state transitions and stops on unsubscribe', () => {
     const target = document.createElement('div')
     const tracker = new IdleTracker(target, { idleMs: 1000 })

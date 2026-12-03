@@ -6,7 +6,7 @@ import { mockDandanplay, mockDandanplayCustom } from '../../network/dandanplay'
 import { mockTencent } from '../../network/tencent'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
-import { loadJsonFixture, loadTextFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture, loadTextFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**

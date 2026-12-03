@@ -2,7 +2,7 @@ import { use } from 'react'
 import { useInjectService } from '@/common/hooks/useInjectService'
 import { useSuspenseExtStorageQuery } from '@/common/storage/hooks/useSuspenseExtStorageQuery'
 import type { OptionStoreDescriptor } from './optionStores'
-import { ReadinessService } from './ReadinessService/ReadinessService'
+import { ReadinessService } from './readinessService/ReadinessService'
 
 // Reads an option store's envelope, suspending until every store has been
 // upgraded so the UI never reads or writes a store in its old shape.

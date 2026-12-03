@@ -3,7 +3,7 @@ import type { BrowserContext, Route } from '@playwright/test'
 import type { ExtensionOptions } from '../../src/common/options/extensionOptions/schema'
 import type { ProviderConfig } from '../../src/common/options/providerConfig/schema'
 import type { StorageArea } from '../../src/devApi/namespaces/StorageNamespace'
-import type { DaClient } from './da-client'
+import type { DaClient } from './daClient'
 
 // The built-in DDP provider points baseUrl at the proxy's /ddp mount. The
 // network mock matches on the /ddp/api/v2 path, so the host is arbitrary here.

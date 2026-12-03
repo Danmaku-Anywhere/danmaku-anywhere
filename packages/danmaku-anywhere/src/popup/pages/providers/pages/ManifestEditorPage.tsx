@@ -21,7 +21,7 @@ import type { ManifestValidationIssue } from '@/common/rpcClient/background/type
 import { DOCS_PATHS } from '@/common/utils/docsPaths'
 import { tryCatchSync } from '@/common/utils/tryCatch'
 import { docsLink } from '@/common/utils/utils'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { useGoBack } from '@/popup/hooks/useGoBack'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { createConfigFromManifest, manifestNeedsConfigForm } from '../catalog'
