@@ -17,18 +17,29 @@ import { SearchMatchingStrategy } from './SearchMatchingStrategy'
  * Search matching sends the bare show title as the keyword and uses the
  * season the page parser found to pick among the results: exactly one result
  * on that season is mapped and resolved, otherwise the user disambiguates with
- * the season's results listed first. Without a season the single-result
- * auto-map behaves as before.
+ * the season's results listed first. Among several results on the season, a
+ * TV entry wins over movies and OVAs, and a result with fewer episodes than
+ * the page's episode is ruled out. When nothing is on the season, the search
+ * runs again with the season in the keyword. Without a season the
+ * single-result auto-map behaves as before.
  */
 
 const providerConfig = makeProviderConfig()
 
-function insert(title: string, alternativeTitles?: string[]): SeasonInsert {
-  return makeSeasonInsert({ title, indexedId: title, alternativeTitles })
+function insert(
+  title: string,
+  overrides: Partial<SeasonInsert> = {}
+): SeasonInsert {
+  return makeSeasonInsert({ title, indexedId: title, ...overrides })
 }
 
-function build(results: SeasonInsert[]) {
-  const search = vi.fn(async () => results)
+function build(
+  results: SeasonInsert[],
+  seasonKeywordResults: SeasonInsert[] = []
+) {
+  const search = vi.fn(async ({ keyword }: { keyword: string }) =>
+    keyword === 'Show' ? results : seasonKeywordResults
+  )
   const add = vi.fn(async (_map: SeasonMap) => undefined)
   const resolveEpisode = vi.fn(async (season: Season, episode: number) => ({
     title: `${season.title} ${episode}`,
@@ -87,6 +98,7 @@ describe('SearchMatchingStrategy', () => {
     await strategy.match(input())
 
     expect(search).toHaveBeenCalledWith({ keyword: 'Show' })
+    expect(search).toHaveBeenCalledTimes(1)
   })
 
   it('maps and resolves the only result on the wanted season', async () => {
@@ -110,7 +122,7 @@ describe('SearchMatchingStrategy', () => {
   it('reads the season from an alternative title', async () => {
     const { strategy, resolveEpisode } = build([
       insert('Show'),
-      insert('進撃の巨人', ['进击的巨人 第二季']),
+      insert('進撃の巨人', { alternativeTitles: ['进击的巨人 第二季'] }),
     ])
 
     const result = await strategy.match(input())
@@ -187,6 +199,85 @@ describe('SearchMatchingStrategy', () => {
     )
 
     expect(titles(result)).toEqual(['Show', 'Show 第二季'])
+  })
+
+  it('picks the TV entry over movies and OVAs on the same season', async () => {
+    const { strategy, resolveEpisode } = build([
+      insert('Show The Movie', { type: 'movie' }),
+      insert('Show', { type: 'tvseries' }),
+      insert('Show OVA', { type: 'ova' }),
+      insert('Show 第二季', { type: 'tvseries' }),
+    ])
+
+    const result = await strategy.match(input({ seasonDecorator: 'S1' }))
+
+    expect(result?.status).toBe('success')
+    expect(resolveEpisode).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Show' }),
+      3
+    )
+  })
+
+  it('rules out a result with fewer episodes than the page episode', async () => {
+    const { strategy, resolveEpisode } = build([
+      insert('Show Season 2', { episodeCount: 12 }),
+      insert('Show 第二季', { episodeCount: 24 }),
+    ])
+
+    const result = await strategy.match(input({ episodeNumber: 13 }))
+
+    expect(result?.status).toBe('success')
+    expect(resolveEpisode).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Show 第二季' }),
+      13
+    )
+  })
+
+  it('lists the narrowed results first when several remain', async () => {
+    const { strategy } = build([
+      insert('Show Season 2', { type: 'movie' }),
+      insert('Show', { type: 'tvseries' }),
+      insert('Show 第二季', { type: 'tvseries' }),
+      insert('Show S2', { type: 'tvseries' }),
+    ])
+
+    const result = await strategy.match(input())
+
+    expect(titles(result)).toEqual([
+      'Show 第二季',
+      'Show S2',
+      'Show Season 2',
+      'Show',
+    ])
+  })
+
+  it('searches again with the season in the keyword when nothing is on the season', async () => {
+    const { strategy, search, add, resolveEpisode } = build(
+      [insert('Show'), insert('Show: Arc Name')],
+      [insert('Show: Arc Name')]
+    )
+
+    const result = await strategy.match(input())
+
+    expect(search).toHaveBeenLastCalledWith({ keyword: 'Show S2' })
+    expect(result?.status).toBe('success')
+    expect(add.mock.calls[0][0]).toMatchObject({ key: 'Show S2' })
+    expect(resolveEpisode).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Show: Arc Name' }),
+      3
+    )
+  })
+
+  it('disambiguates with the first results when the season keyword is still ambiguous', async () => {
+    const { strategy, add } = build(
+      [insert('Show'), insert('Show: Arc Name')],
+      [insert('Show: Arc Name'), insert('Show: Other Arc')]
+    )
+
+    const result = await strategy.match(input())
+
+    expect(titles(result)).toEqual(['Show', 'Show: Arc Name'])
+    expect(add).not.toHaveBeenCalled()
   })
 
   it('reports notFound when the search returns nothing', async () => {

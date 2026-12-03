@@ -69,6 +69,7 @@ export function useEpisodeMatching(toast: EpisodeToast) {
       label: media.toString(),
       seasons,
       pageSeason: pageSeasonOf(media),
+      pageEpisode: media.episode,
       apply: async (season) => {
         if (applying || !run.isCurrent()) {
           return

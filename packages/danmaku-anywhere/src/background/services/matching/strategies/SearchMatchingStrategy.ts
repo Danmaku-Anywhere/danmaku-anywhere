@@ -3,7 +3,11 @@ import { inject, injectable } from 'inversify'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
 import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
 import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
-import { parseSeasonNumber, rankBySeason } from '@/common/anime/seasonRank'
+import {
+  narrowCandidates,
+  parseSeasonNumber,
+  rankBySeason,
+} from '@/common/anime/seasonRank'
 import { isCustomSeason } from '@/common/danmaku/utils'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { SeasonMap } from '@/common/seasonMap/SeasonMap'
@@ -32,7 +36,7 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
   }
 
   async match(input: MatchEpisodeInput): Promise<MatchEpisodeResult | null> {
-    const { title, mapKey, episodeNumber, seasonDecorator } = input
+    const { title, mapKey, episodeNumber } = input
 
     const autoProvider =
       await this.sourceCapabilities.getFirstSearchMatchProvider()
@@ -46,16 +50,22 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
       return null
     }
 
-    this.logger.debug(`Searching for season: ${title}`)
-    const foundSeasonInserts = await service.search({ keyword: title })
+    const search = async (keyword: string) => {
+      this.logger.debug(`Searching for season: ${keyword}`)
+      return this.seasonService.bulkUpsert(await service.search({ keyword }))
+    }
 
-    const foundSeasons = await this.seasonService.bulkUpsert(foundSeasonInserts)
+    const foundSeasons = await search(title)
 
     if (foundSeasons.length === 0) {
       return { status: 'notFound', data: null, cause: 'No seasons found' }
     }
 
-    const { chosen, ordered } = this.pickBySeason(foundSeasons, seasonDecorator)
+    const { chosen, ordered } = await this.pickBySeason(
+      foundSeasons,
+      input,
+      search
+    )
 
     if (chosen) {
       this.logger.debug('Single season found, auto-mapping', chosen)
@@ -96,10 +106,11 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     }
   }
 
-  private pickBySeason(
+  private async pickBySeason(
     foundSeasons: Season[],
-    seasonDecorator: string | undefined
-  ): { chosen: Season | undefined; ordered: Season[] } {
+    { mapKey, episodeNumber, seasonDecorator }: MatchEpisodeInput,
+    search: (keyword: string) => Promise<Season[]>
+  ): Promise<{ chosen: Season | undefined; ordered: Season[] }> {
     const wanted =
       seasonDecorator === undefined ? null : parseSeasonNumber(seasonDecorator)
 
@@ -110,11 +121,30 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
       }
     }
 
-    const { matches, others } = rankBySeason(foundSeasons, wanted)
-    this.logger.debug(`Season ${wanted}: ${matches.length} results match`)
-    return {
-      chosen: matches.length === 1 ? matches[0] : undefined,
-      ordered: [...matches, ...others],
+    const { matches } = rankBySeason(foundSeasons, wanted)
+    const candidates = narrowCandidates(matches, episodeNumber)
+    this.logger.debug(
+      `Season ${wanted}: ${matches.length} results match, ${candidates.length} remain`
+    )
+    const ordered = [
+      ...candidates,
+      ...foundSeasons.filter((season) => !candidates.includes(season)),
+    ]
+
+    if (candidates.length === 1) {
+      return { chosen: candidates[0], ordered }
     }
+
+    // A sequel titled only by its arc name reads as season 1. The map key is
+    // the title with the season appended ("Show S2"), which the provider
+    // narrows to that season itself.
+    if (matches.length === 0) {
+      const retried = narrowCandidates(await search(mapKey), episodeNumber)
+      if (retried.length === 1) {
+        return { chosen: retried[0], ordered }
+      }
+    }
+
+    return { chosen: undefined, ordered }
   }
 }

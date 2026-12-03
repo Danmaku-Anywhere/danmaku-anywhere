@@ -28,6 +28,7 @@ export interface SeasonOffer {
   seasons: Season[]
   // The season number the page shows, when it names one the parser can read.
   pageSeason?: number
+  pageEpisode?: number
   apply: (season: Season) => Promise<void>
 }
 

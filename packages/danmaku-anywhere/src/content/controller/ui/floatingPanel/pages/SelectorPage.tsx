@@ -13,7 +13,11 @@ import {
 } from '@mui/material'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { rankBySeason, seasonNumberOf } from '@/common/anime/seasonRank'
+import {
+  narrowCandidates,
+  rankBySeason,
+  seasonNumberOf,
+} from '@/common/anime/seasonRank'
 import { ScrollBox } from '@/common/components/layout/ScrollBox'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { PosterThumb } from '@/common/components/SearchPageCore/SeasonResultRow'
@@ -51,12 +55,20 @@ interface SeasonGroups {
   others: Season[]
 }
 
-function groupSeasons({ seasons, pageSeason }: SeasonSelection): SeasonGroups {
+function groupSeasons({
+  seasons,
+  pageSeason,
+  pageEpisode,
+}: SeasonSelection): SeasonGroups {
   if (pageSeason === undefined) {
     return { likely: [], others: seasons }
   }
-  const { matches, others } = rankBySeason(seasons, pageSeason)
-  return { likely: matches, others }
+  const { matches } = rankBySeason(seasons, pageSeason)
+  const likely = narrowCandidates(matches, pageEpisode)
+  return {
+    likely,
+    others: seasons.filter((season) => !likely.includes(season)),
+  }
 }
 
 function SeasonSelector({ selection }: { selection: SeasonSelection }) {

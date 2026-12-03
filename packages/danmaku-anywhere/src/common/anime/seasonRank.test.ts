@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { parseSeasonNumber, rankBySeason } from './seasonRank'
+import { narrowCandidates, parseSeasonNumber, rankBySeason } from './seasonRank'
 
 /**
  * Season numbers read out of show titles and the decorator the page parser
  * hands over, in the formats DanDanPlay and video sites use: S2, Season 2,
  * 2nd Season, 第二季, 第2季 and a trailing Roman numeral. Ranking splits
  * search results into the ones on the wanted season and the rest, where a
- * title with no season marker counts as season 1.
+ * title with no season marker counts as season 1. Narrowing drops movies,
+ * OVAs and specials when another candidate remains, and any candidate with
+ * fewer episodes than the page's episode number.
  */
 
 describe('parseSeasonNumber', () => {
@@ -86,5 +88,37 @@ describe('rankBySeason', () => {
       matches: [],
       others: [show, second],
     })
+  })
+})
+
+describe('narrowCandidates', () => {
+  const tv = { type: 'tvseries' }
+  const movie = { type: 'movie' }
+  const ova = { type: 'OVA' }
+  const special = { type: 'tvspecial' }
+  const music = { type: 'musicvideo' }
+  const bangumi = { type: '番剧' }
+
+  it('drops movies, OVAs, specials and music videos when another candidate remains', () => {
+    expect(narrowCandidates([movie, tv, ova, special, music])).toEqual([tv])
+  })
+
+  it('keeps types it does not know', () => {
+    expect(narrowCandidates([movie, bangumi])).toEqual([bangumi])
+  })
+
+  it('drops nothing when every candidate is a non-TV type', () => {
+    expect(narrowCandidates([movie, ova])).toEqual([movie, ova])
+  })
+
+  it('drops candidates with fewer episodes than the page episode', () => {
+    const short = { type: 'tvseries', episodeCount: 12 }
+    const long = { type: 'tvseries', episodeCount: 24 }
+    expect(narrowCandidates([short, long], 13)).toEqual([long])
+  })
+
+  it('keeps candidates whose episode count is unknown', () => {
+    const short = { type: 'tvseries', episodeCount: 12 }
+    expect(narrowCandidates([short, tv], 13)).toEqual([tv])
   })
 })

@@ -130,3 +130,33 @@ export function rankBySeason<T extends TitledSeason>(
   }
   return { matches, others }
 }
+
+const NON_TV_TYPES = ['movie', 'ova', 'tvspecial', 'musicvideo']
+
+interface Candidate {
+  type: string
+  episodeCount?: number
+}
+
+/**
+ * Narrows the results on the page's season: movies, OVAs and specials give
+ * way to any other result, and a result with fewer episodes than the page's
+ * episode number is dropped.
+ */
+export function narrowCandidates<T extends Candidate>(
+  candidates: T[],
+  episodeNumber?: number
+): T[] {
+  const tv = candidates.filter(
+    (candidate) => !NON_TV_TYPES.includes(candidate.type.toLowerCase())
+  )
+  const preferred = tv.length > 0 ? tv : candidates
+  if (episodeNumber === undefined) {
+    return preferred
+  }
+  return preferred.filter(
+    (candidate) =>
+      candidate.episodeCount === undefined ||
+      candidate.episodeCount >= episodeNumber
+  )
+}
