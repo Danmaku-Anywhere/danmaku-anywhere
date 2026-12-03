@@ -15,8 +15,6 @@ import { applyProfile } from '../../setup/profile'
  */
 
 const ORIGIN = 'https://da-test.invalid'
-const NO_CONFIG =
-  /^(Danmaku Anywhere is not enabled on this site yet|尚未在此网站启用弹幕任何地方)$/
 
 async function getTabId(context: BrowserContext): Promise<number> {
   const [sw] = context.serviceWorkers()
@@ -42,14 +40,14 @@ test('a dismissed no-config banner stays closed for that site', async ({
   const tabId = await getTabId(context)
 
   const popupPage = await context.newPage()
-  await Popup.open(popupPage, extensionId, '/mount', { detached: true, tabId })
-  const banner = popupPage.getByText(NO_CONFIG)
+  const popup = await Popup.open(popupPage, extensionId, '/mount', {
+    detached: true,
+    tabId,
+  })
+  const banner = popup.mount.banner('noConfig')
   await expect(banner).toBeVisible()
 
-  await popupPage
-    .getByRole('alert')
-    .getByRole('button', { name: /^(Close|关闭)$/ })
-    .click()
+  await popup.mount.bannerDismiss().click()
   await expect(banner).toBeHidden()
 
   await popupPage.reload()
@@ -74,13 +72,10 @@ test('Enable on the not-enabled banner sets up the site and connects the page', 
     detached: true,
     tabId,
   })
-  const banner = popupPage.getByText(NO_CONFIG)
+  const banner = popup.mount.banner('noConfig')
   await expect(banner).toBeVisible()
 
-  await popupPage
-    .getByRole('alert')
-    .getByRole('button', { name: /^(Enable|启用)$/ })
-    .click()
+  await popup.mount.bannerCta().click()
 
   await da.mount.waitForRegistration(`${ORIGIN}/*`, 5_000)
   await expect(banner).toBeHidden()

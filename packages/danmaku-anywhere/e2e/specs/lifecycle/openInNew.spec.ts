@@ -108,14 +108,10 @@ test('a detached page checks the tab it was opened for', async ({
   const videoTabId = await getTabId(context, 'https://da-test.invalid/*')
 
   const detached = await context.newPage()
-  await Popup.open(detached, extensionId, '/mount', {
+  const popup = await Popup.open(detached, extensionId, '/mount', {
     detached: true,
     tabId: videoTabId,
   })
 
-  await expect(
-    detached.getByText(
-      /^(Danmaku Anywhere is not enabled on this site yet|尚未在此网站启用弹幕任何地方)$/
-    )
-  ).toBeVisible()
+  await expect(popup.mount.banner('noConfig')).toBeVisible()
 })

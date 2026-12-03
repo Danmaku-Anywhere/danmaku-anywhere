@@ -196,6 +196,7 @@ export const MountAvailabilityBanner = (): ReactElement => {
     >
       {descriptor && (
         <Alert
+          data-testid={`mount-banner-${displayedAvailability?.kind}`}
           severity={descriptor.severity}
           square
           action={
@@ -234,6 +235,7 @@ function AlertActions({ t, onDismiss, cta, ctaDisabled }: AlertActionsProps) {
         <Button
           onClick={cta.onClick}
           disabled={ctaDisabled}
+          data-testid="mount-banner-cta"
           size="small"
           color="inherit"
           variant="text"
@@ -245,6 +247,7 @@ function AlertActions({ t, onDismiss, cta, ctaDisabled }: AlertActionsProps) {
         size="small"
         color="inherit"
         onClick={onDismiss}
+        data-testid="mount-banner-dismiss"
         aria-label={t('common.close', 'Close')}
       >
         <Close fontSize="small" />

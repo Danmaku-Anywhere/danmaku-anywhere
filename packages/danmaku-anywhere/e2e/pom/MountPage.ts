@@ -11,13 +11,30 @@ const SELECTORS = {
   bulkDelete: '[data-testid="mount-bulk-delete"]',
   noMatches: '[data-testid="library-no-matches"]',
   mountHint: '[data-testid="library-mount-hint"]',
+  banner: (kind: string) => `[data-testid="mount-banner-${kind}"]`,
+  bannerCta: '[data-testid="mount-banner-cta"]',
+  bannerDismiss: '[data-testid="mount-banner-dismiss"]',
 }
+
+type BannerKind = 'noConfig' | 'disabledConfig' | 'disabled' | 'unsupported'
 
 const FILTER = /^(Search|搜索)$/
 const CLEAR_FILTER = /^(Clear filter|清除筛选)$/
 
 export class MountPage {
   constructor(private readonly page: Page) {}
+
+  banner(kind: BannerKind): Locator {
+    return this.page.locator(SELECTORS.banner(kind))
+  }
+
+  bannerCta(): Locator {
+    return this.page.locator(SELECTORS.bannerCta)
+  }
+
+  bannerDismiss(): Locator {
+    return this.page.locator(SELECTORS.bannerDismiss)
+  }
 
   treeItem(id: string): Locator {
     return this.page.locator(SELECTORS.treeItem(id))
