@@ -8,10 +8,6 @@ import {
   OptionStoreDescriptors,
 } from '../optionStores'
 import {
-  parseStoreFailures,
-  type StoreFailure,
-} from '../upgrade/upgradeFailure'
-import {
   failedOnThisBuild,
   STALE_RUN_MS,
   staleAt,
@@ -25,7 +21,7 @@ import {
 export type ReadinessState =
   | { status: 'pending' }
   | { status: 'ready' }
-  | { status: 'failed'; message: string; stores: StoreFailure[] }
+  | { status: 'failed'; message: string }
 
 export interface ReadinessGate {
   waitUntilReady(): Promise<void>
@@ -204,28 +200,18 @@ function toState(status: OptionStoresStatus, now: number): ReadinessState {
     return {
       status: 'failed',
       message: `Incomplete option stores: ${status.incomplete.join(', ')}`,
-      stores: status.incomplete.map((store) => {
-        return { store, problem: 'options.incomplete' }
-      }),
     }
   }
   const run = failedOnThisBuild(status.run, now)
   if (run) {
-    return {
-      status: 'failed',
-      message: run.message,
-      stores: parseStoreFailures(run.stores),
-    }
+    return { status: 'failed', message: run.message }
   }
   return PENDING
 }
 
 function isSameState(a: ReadinessState, b: ReadinessState): boolean {
   if (a.status === 'failed' && b.status === 'failed') {
-    return (
-      a.message === b.message &&
-      JSON.stringify(a.stores) === JSON.stringify(b.stores)
-    )
+    return a.message === b.message
   }
   return a.status === b.status
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chromeItemBytes } from '@/tests/syncQuota'
-import { OptionsStorageError } from './OptionsStorageError'
+import { IncompleteStoreError } from './IncompleteStoreError'
 import {
   chunkKey,
   decodeEnvelope,
@@ -49,11 +49,8 @@ function expectIncomplete(read: () => unknown) {
   } catch (caught) {
     error = caught
   }
-  expect(error).toBeInstanceOf(OptionsStorageError)
-  expect(error).toMatchObject({
-    problem: 'options.incomplete',
-    store: 'store',
-  })
+  expect(error).toBeInstanceOf(IncompleteStoreError)
+  expect(error).toMatchObject({ store: 'store' })
 }
 
 describe('encodeEnvelope and decodeEnvelope', () => {

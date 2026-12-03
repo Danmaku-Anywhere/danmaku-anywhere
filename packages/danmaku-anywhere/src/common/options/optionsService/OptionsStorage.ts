@@ -3,14 +3,6 @@ import {
   getStorageArea,
 } from '@/common/storage/getStorageArea'
 import {
-  QUOTA_BYTES_PER_ITEM,
-  storedItemBytes,
-} from '@/common/storage/syncQuota'
-import {
-  classifyStorageFailure,
-  OptionsStorageError,
-} from './OptionsStorageError'
-import {
   decodeEnvelope,
   encodeEnvelope,
   isLayoutKey,
@@ -46,23 +38,7 @@ export class OptionsStorage<T> {
   async write(envelope: Options<T>): Promise<void> {
     const area = getStorageArea(this.location.area)
     const existing = this.splittable ? await this.readItems() : {}
-    const items = encodeEnvelope(this.location, envelope, existing)
-    if (this.location.area === 'sync') {
-      for (const [key, value] of Object.entries(items)) {
-        if (storedItemBytes(key, value) > QUOTA_BYTES_PER_ITEM) {
-          throw new OptionsStorageError('options.itemTooLarge', this.key)
-        }
-      }
-    }
-    try {
-      await area.set(items)
-    } catch (error) {
-      const problem = classifyStorageFailure(error)
-      if (problem) {
-        throw new OptionsStorageError(problem, this.key, { cause: error })
-      }
-      throw error
-    }
+    await area.set(encodeEnvelope(this.location, envelope, existing))
   }
 
   watch(listener: (envelope: Options<T> | undefined) => void): () => void {

@@ -90,7 +90,7 @@ describe('OptionsManager', () => {
       danmakuOptions: { data: defaultDanmakuOptions, version: 1 },
     })
     vi.spyOn(fakeBrowser.storage.sync, 'set').mockRejectedValueOnce(
-      new Error('IO error')
+      new Error('QUOTA_BYTES quota exceeded')
     )
     const container = createBackgroundContainer()
     const readiness = container.get(ReadinessService)

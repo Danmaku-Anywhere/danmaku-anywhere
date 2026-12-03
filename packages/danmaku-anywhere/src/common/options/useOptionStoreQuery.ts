@@ -1,20 +1,16 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { use, useMemo } from 'react'
-import { useToast } from '@/common/components/Toast/toastStore'
 import { useInjectService } from '@/common/hooks/useInjectService'
 import { storageQueryKeys } from '@/common/queries/queryKeys'
 import { OptionsStorage } from './optionsService/OptionsStorage'
-import { OptionsStorageError } from './optionsService/OptionsStorageError'
 import type { Options } from './optionsService/types'
 import type { OptionStoreDescriptor } from './optionStores'
 import { ReadinessService } from './readinessService/ReadinessService'
-import { describeSaveFailure } from './storeMessages'
 
 // Reads an option store's envelope, suspending until every store has been
 // upgraded so the UI never reads or writes a store in its old shape.
 export function useOptionStoreQuery<T>(store: OptionStoreDescriptor) {
   const readiness = useInjectService(ReadinessService)
-  const { toast } = useToast()
   // Always the same promise, so once it has resolved React reads it without
   // suspending, and the hook calls use() on every render as React requires.
   use(readiness.waitUntilReady())
@@ -39,11 +35,6 @@ export function useOptionStoreQuery<T>(store: OptionStoreDescriptor) {
   const update = useMutation({
     mutationFn: (envelope: Options<T>) => storage.write(envelope),
     meta: { invalidates: [queryKey] },
-    onError: (error) => {
-      if (error instanceof OptionsStorageError) {
-        toast.error(describeSaveFailure(error.problem, error.store))
-      }
-    },
   })
 
   return { ...query, update }

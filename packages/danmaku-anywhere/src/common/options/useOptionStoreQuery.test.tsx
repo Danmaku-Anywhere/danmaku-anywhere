@@ -3,7 +3,6 @@ import { fakeBrowser } from '@webext-core/fake-browser'
 import { Suspense } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
-import { useToast } from '@/common/components/Toast/toastStore'
 import { queryClient } from '@/common/queries/queryClient'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { enforceSyncQuota } from '@/tests/syncQuota'
@@ -18,8 +17,7 @@ import { OptionsUpgradeService } from './upgrade/OptionsUpgradeService'
  * An option hook suspends until every option store is upgraded, wherever it
  * renders, so a root without the readiness gate never reads a store in its
  * old shape. The danmaku options hook reads and writes the logical store
- * whatever items it is split over, and a write the sync quota refuses is
- * reported in an error toast.
+ * whatever items it is split over.
  */
 
 function config(name: string): ProviderConfig {
@@ -121,28 +119,4 @@ it('saves a block list larger than one sync item through the danmaku options hoo
   await vi.waitFor(() => {
     expect(element.textContent).toBe('800')
   })
-})
-
-it('shows an error toast when the sync quota refuses a danmaku options write', async () => {
-  enforceSyncQuota()
-  await createUpgradeContainer({ ready: false })
-    .get(OptionsUpgradeService)
-    .upgrade()
-  const element = renderFilterCount()
-  await vi.waitFor(() => {
-    expect(element.textContent).toBe('0')
-  })
-  const current = await createUpgradeContainer()
-    .get(DanmakuOptionsService)
-    .get()
-
-  await expect(
-    saveDanmakuOptions?.({ ...current, filters: filters(5000) })
-  ).rejects.toThrow()
-
-  expect(useToast.getState().notifications.at(-1)).toMatchObject({
-    severity: 'error',
-    message: 'optionsStorage.saveFailed',
-  })
-  expect(element.textContent).toBe('0')
 })

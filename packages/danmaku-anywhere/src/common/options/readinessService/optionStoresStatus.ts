@@ -1,5 +1,5 @@
 import { getStorageArea } from '@/common/storage/getStorageArea'
-import { OptionsStorageError } from '../optionsService/OptionsStorageError'
+import { IncompleteStoreError } from '../optionsService/IncompleteStoreError'
 import { isStoredAtVersion } from '../optionsService/storedVersion'
 import { decodeEnvelope, layoutItems } from '../optionsService/storeLayout'
 import type { OptionStoreDescriptor } from '../optionStores'
@@ -34,7 +34,7 @@ export async function readOptionStoresStatus(
       const envelope = decodeEnvelope(store, layoutItems(store, items))
       return isStoredAtVersion(envelope, store.latestVersion)
     } catch (error) {
-      if (!(error instanceof OptionsStorageError)) {
+      if (!(error instanceof IncompleteStoreError)) {
         throw error
       }
       incomplete.push(store.key)

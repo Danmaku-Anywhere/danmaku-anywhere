@@ -107,32 +107,10 @@ describe('ReadinessService', () => {
     expect(await settledState(readiness)).toEqual({
       status: 'failed',
       message: 'QUOTA_BYTES quota exceeded',
-      stores: [],
     })
   })
 
-  it('reports which stores the failed run could not upgrade and why', async () => {
-    await storeAt(alpha, 1)
-    await recordRun({
-      ...failedRun,
-      stores: [
-        { store: 'alpha', problem: 'options.storeFull' },
-        { store: 'beta', problem: 'noSuchProblem' },
-        'garbage',
-      ] as never,
-    })
-    const readiness = createReadiness([alpha])
-
-    expect(await settledState(readiness)).toMatchObject({
-      status: 'failed',
-      stores: [
-        { store: 'alpha', problem: 'options.storeFull' },
-        { store: 'beta', problem: 'unknown' },
-      ],
-    })
-  })
-
-  it('reports a split store whose chunks do not add up as incomplete, and ready once they do', async () => {
+  it('fails while the chunks of a split store do not add up, and is ready once they do', async () => {
     const split: OptionStoreDescriptor = {
       key: 'split',
       area: 'sync',
@@ -148,9 +126,9 @@ describe('ReadinessService', () => {
     await fakeBrowser.storage.sync.set({ ...items, [lastChunk]: 'torn' })
     const readiness = createReadiness([split])
 
-    expect(await settledState(readiness)).toMatchObject({
+    expect(await settledState(readiness)).toEqual({
       status: 'failed',
-      stores: [{ store: 'split', problem: 'options.incomplete' }],
+      message: 'Incomplete option stores: split',
     })
 
     await fakeBrowser.storage.sync.set({ [lastChunk]: items[lastChunk] })

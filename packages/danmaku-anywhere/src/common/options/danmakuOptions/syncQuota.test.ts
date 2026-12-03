@@ -1,6 +1,5 @@
 import { fakeBrowser } from '@webext-core/fake-browser'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { OptionsStorageError } from '@/common/options/optionsService/OptionsStorageError'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { chromeItemBytes, enforceSyncQuota } from '@/tests/syncQuota'
@@ -14,8 +13,8 @@ import { DanmakuOptionsService } from './service'
  * user whose single danmakuOptions item is just under the 8 KB item limit
  * upgrades through the coordinator without losing a filter, and every item
  * stays under the limit. A typical store stays one item, a block list past
- * the limit is split, and a write past the whole area's quota rejects with a
- * typed storeFull error and leaves the stored options as they were.
+ * the limit is split, and a write past the whole area's quota rejects and
+ * leaves the stored options as they were.
  */
 
 type Filter = DanmakuOptions['filters'][number]
@@ -107,17 +106,13 @@ describe('danmakuOptions under the sync quota', () => {
     expect((await service.get()).filters).toEqual(rules(600))
   })
 
-  it('rejects a write past the area quota with storeFull and keeps what was stored', async () => {
+  it('rejects a write past the area quota and keeps what was stored', async () => {
     const service = createUpgradeContainer().get(DanmakuOptionsService)
     await service.options.upgrade()
     await service.update({ filters: rules(10) })
 
-    const error = await service
-      .update({ filters: rules(3000) })
-      .catch((reason: unknown) => reason)
+    await expect(service.update({ filters: rules(3000) })).rejects.toThrow()
 
-    expect(error).toBeInstanceOf(OptionsStorageError)
-    expect(error).toMatchObject({ problem: 'options.storeFull', store: KEY })
     expect((await service.get()).filters).toEqual(rules(10))
   })
 })
