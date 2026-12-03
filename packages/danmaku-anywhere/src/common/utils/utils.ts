@@ -115,7 +115,9 @@ export const matchWithPinyin = (inputString: string, searchString: string) => {
   const lowerCaseSearchString = searchString.toLocaleLowerCase()
 
   // string search
-  if (lowerCaseInputString.includes(lowerCaseSearchString)) return true
+  if (lowerCaseInputString.includes(lowerCaseSearchString)) {
+    return true
+  }
 
   // pinyin match
   const pinyinMatches = matchPinyin(lowerCaseInputString, lowerCaseSearchString)
@@ -160,9 +162,15 @@ export const docsLink = (path: string) => {
 
 export const getOS = () => {
   const { userAgent } = navigator
-  if (userAgent.includes('Windows')) return 'Windows'
-  if (userAgent.includes('Mac OS')) return 'MacOS'
-  if (userAgent.includes('Linux')) return 'Linux'
+  if (userAgent.includes('Windows')) {
+    return 'Windows'
+  }
+  if (userAgent.includes('Mac OS')) {
+    return 'MacOS'
+  }
+  if (userAgent.includes('Linux')) {
+    return 'Linux'
+  }
   return 'Unknown'
 }
 

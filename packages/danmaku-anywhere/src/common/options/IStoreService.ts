@@ -1,9 +1,9 @@
 import type { ZodType } from 'zod'
-import type { OptionsService } from './OptionsService/OptionsService'
+import type { OptionsService } from './optionsService/OptionsService'
 import type { OptionStoreDescriptor } from './optionStores'
 
 export interface IStoreService {
-  // biome-ignore lint/suspicious/noExplicitAny: generic options service
+  // oxlint-disable-next-line typescript/no-explicit-any -- generic options service
   options: OptionsService<any>
   name: string
   descriptor: OptionStoreDescriptor

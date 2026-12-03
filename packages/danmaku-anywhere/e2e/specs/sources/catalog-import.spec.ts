@@ -2,6 +2,7 @@ import { mockCatalog } from '../../network/catalog'
 import { mockLoginProbes } from '../../network/loginProbes'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -33,7 +34,7 @@ test('catalog: refresh surfaces an uninstalled source and import installs it', a
 
   await popup.providers.import(iqiyiName)
 
-  await popup.toast.expectSuccess(/Source created|弹幕源已创建/)
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.created'))
   await expect(popup.providers.importButton(iqiyiName)).toBeHidden()
   await expect(popup.providers.row(iqiyiName)).toBeVisible()
 

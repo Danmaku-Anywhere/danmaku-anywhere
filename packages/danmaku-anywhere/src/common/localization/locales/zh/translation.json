@@ -91,6 +91,7 @@
       "dayUnit_other": "天"
     },
     "enable": "启用",
+    "enableEverywhereTooltip": "在所有网站上启用或禁用弹幕任何地方",
     "export": "导出",
     "failed": "失败",
     "filter": "过滤",
@@ -133,13 +134,13 @@
       },
       "description": "说明",
       "helper": {
-        "mediaQuery": "用来选择视频节点，一般为“video”",
+        "mediaQuery": "用来选择视频元素的 CSS 选择器，一般为“video”",
         "urlPattern": "用来匹配视频页面，一般为视频网站的网址。格式：https://example.com/*。"
       },
       "integrationMode": {
         "setupIncomplete": "配置未完成"
       },
-      "mediaQuery": "视频节点",
+      "mediaQuery": "视频元素",
       "name": "名称",
       "pattern": "模式",
       "patternRequired": "至少需要一个网址模式",
@@ -155,7 +156,7 @@
       "tooPermissive": "匹配模式过于宽松，AI功能将被禁用",
       "urlPatterns": "URL 模式"
     },
-    "goCreate": "创建一个",
+    "goCreate": "添加配置",
     "import": {
       "error": "导入失败：{{message}}",
       "fileUpload": "上传文件",
@@ -168,7 +169,7 @@
     "importShareCode": "导入分享码",
     "importShareCodePlaceholder": "粘贴分享码",
     "name": "装填配置",
-    "noConfigs": "这里还没有配置…"
+    "noConfigs": "还没有装填配置。在视频网站上启用弹幕任何地方后，它会出现在这里。"
   },
   "configs": {
     "alert": {
@@ -285,7 +286,7 @@
     "unknown": "出错啦！"
   },
   "floatingButton": {
-    "label": "打开 Danmaku Anywhere"
+    "label": "打开弹幕任何地方"
   },
   "form": {
     "precision": {
@@ -358,19 +359,19 @@
       "systemPrompt": "系统提示词"
     },
     "alert": {
-      "aiDisabledTooPermissive": "AI已禁用：匹配模式过于宽松",
+      "aiDisabledTooPermissive": "AI已禁用：网址模式过于宽松",
       "finding": "正在为 {{name}} 查找弹幕…",
       "matchError": "匹配剧集失败：{{message}}",
       "noEpisodeFound": "未找到匹配的剧集：{{title}}",
-      "noIntegration": "未设置自动化配置",
+      "noIntegration": "此网站的自动化尚未设置完成，请在“自动化”页面完成设置",
       "openSearch": "打开搜索页面",
       "sourceUnreachable": "无法连接到 {{source}}",
       "sourceUnreachableUnnamed": "无法连接到弹幕源",
       "usingAI": "正在使用AI解析"
     },
     "autoMode": "自动模式",
-    "createConfig": "创建自动化配置",
-    "editConfig": "编辑自动化配置",
+    "createConfig": "设置自动化",
+    "editConfig": "编辑自动化",
     "editor": {
       "selectorRuleItem": {
         "invalidXPath": "XPath无效或者没有找到匹配的节点",
@@ -396,14 +397,14 @@
     "steps": {
       "aiRequest": "AI请求",
       "aiRequestPass": "AI请求成功",
-      "checkMountConfigPermissive": "检查装填配置",
-      "checkMountConfigPermissiveFail": "匹配模式过于宽松，请调整匹配模式",
+      "checkMountConfigPermissive": "检查网址模式",
+      "checkMountConfigPermissiveFail": "网址模式过于宽松，请将其限定到视频页面",
       "checkVideo": "检查视频",
       "checkVideoFail": "未检测到视频",
       "checkVideoPass": "检测到视频",
-      "configAvailable": "自动化配置可用",
-      "configAvailableFail": "没有自动化配置",
-      "configAvailablePass": "自动化配置可用",
+      "configAvailable": "自动化已设置",
+      "configAvailableFail": "尚未设置自动化",
+      "configAvailablePass": "自动化已设置",
       "enableAi": "启用AI",
       "enableAiPass": "AI已启用",
       "integrationEnabled": "启用自动模式",
@@ -441,12 +442,14 @@
   },
   "mountPage": {
     "alert": {
-      "createMountConfig": "创建装填配置",
-      "disabledMountConfig": "装填配置“{{name}}”已禁用",
-      "enableMountConfig": "启用配置",
-      "extensionDisabled": "弹幕任何地方已禁用",
-      "noMountConfig": "该网站暂无装填配置",
-      "pageUnsupported": "该类型页面无法装填弹幕"
+      "enable": "启用",
+      "enabledOnSite": "已在此网站启用，正在刷新页面…",
+      "extensionDisabled": "弹幕任何地方已在所有网站禁用",
+      "pageNotConnected": "正在等待页面连接。如果一直没有连接，请刷新页面。",
+      "pageUnsupported": "该类型页面无法装填弹幕",
+      "reload": "刷新",
+      "siteDisabled": "弹幕任何地方已在此网站禁用",
+      "siteNotEnabled": "尚未在此网站启用弹幕任何地方"
     },
     "clearFilter": "清除筛选",
     "confirmDeleteMultiple_other": "确定要删除{{count}}个弹幕吗？",
@@ -767,6 +770,11 @@
     },
     "filter": {
       "placeholder": "筛选弹幕源"
+    },
+    "incompatible": {
+      "apiVersion": "使用了 API 版本 {{version}}，当前版本的扩展不支持。",
+      "engineVersion": "需要 {{version}} 或更高版本的引擎。请更新扩展后使用。",
+      "title": "部分弹幕源无法在当前版本运行"
     },
     "installed": {
       "addDefaultInstance": "添加默认实例",

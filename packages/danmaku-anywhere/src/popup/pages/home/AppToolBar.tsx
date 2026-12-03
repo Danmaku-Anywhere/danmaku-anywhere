@@ -17,7 +17,7 @@ import { usePlatformInfo } from '@/common/hooks/usePlatformInfo'
 import { resolveTargetTab } from '@/common/rpc/targetTab'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { TOOLBAR_MIN_HEIGHT } from '@/common/theme/sakura'
-import { ThemeToggle } from '@/popup/component/ThemeToggle'
+import { ThemeToggle } from '@/popup/components/ThemeToggle'
 import { EnableExtensionToggle } from './EnableExtensionToggle'
 
 export const AppToolBar = () => {

@@ -5,8 +5,8 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { aiProviderConfigDescriptor } from '@/common/options/optionStores'
 import { invariant } from '@/common/utils/utils'
 import { BUILT_IN_AI_PROVIDER, BUILT_IN_AI_PROVIDER_ID } from './constant'

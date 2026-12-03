@@ -1,7 +1,7 @@
 import { Box } from '@mui/material'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { CloudBackupSection } from './components/CloudBackupSection'
 import { LocalBackupSection } from './components/LocalBackupSection'

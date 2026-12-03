@@ -1,4 +1,4 @@
-import type { ConfigSchema } from '@mr-quin/dango'
+import type { ConfigSchema } from '@danmaku-anywhere/dango'
 import { OpenInNew } from '@mui/icons-material'
 import {
   Alert,
@@ -21,7 +21,7 @@ import type { ManifestValidationIssue } from '@/common/rpcClient/background/type
 import { DOCS_PATHS } from '@/common/utils/docsPaths'
 import { tryCatchSync } from '@/common/utils/tryCatch'
 import { docsLink } from '@/common/utils/utils'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { useGoBack } from '@/popup/hooks/useGoBack'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { createConfigFromManifest, manifestNeedsConfigForm } from '../catalog'
@@ -30,6 +30,7 @@ import {
   useManifestSource,
   useSaveUserManifest,
 } from '../hooks/useManifestEditor'
+import { incompatibilityMessage } from '../incompatibility'
 import { STARTER_MANIFEST, stringifyManifest } from '../manifestEditor'
 
 type EditorMode = 'create' | 'edit' | 'view'
@@ -303,7 +304,9 @@ function ManifestEditor({
                 {issues.map((issue, index) => (
                   <li key={`${issue.path}:${issue.message}:${index}`}>
                     {issue.path ? `${issue.path}: ` : ''}
-                    {issue.message}
+                    {issue.incompatibility
+                      ? incompatibilityMessage(t, issue.incompatibility)
+                      : issue.message}
                   </li>
                 ))}
               </Stack>

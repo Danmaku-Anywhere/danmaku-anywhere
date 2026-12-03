@@ -191,7 +191,9 @@ export const bindVideo =
           break
         case 'top':
         case 'bottom': {
-          if (manager.isFreeze()) break
+          if (manager.isFreeze()) {
+            break
+          }
           const config = getConfig()
           const fixedCommentMode = config.specialComments[comment.mode]
           if (fixedCommentMode === 'normal') {
@@ -212,7 +214,9 @@ export const bindVideo =
 
     const emitHead = (original: ParsedComment, index: number) => {
       const decision = ctx.decisions[index]
-      if (!decision || decision.kind !== 'head') return
+      if (!decision || decision.kind !== 'head') {
+        return
+      }
       const annotation = ctx.onHeadEmit(index)
       if (!annotation) {
         emitNormal(original, 0)
@@ -227,7 +231,9 @@ export const bindVideo =
         const headBumps = ctx.bumpsByHead.get(index)
         if (headBumps) {
           const initial = latestCountAt(headBumps, offsetTime)
-          if (initial > 1) annotation.store.setCount(initial)
+          if (initial > 1) {
+            annotation.store.setCount(initial)
+          }
         }
       }
 
@@ -251,7 +257,9 @@ export const bindVideo =
       progress: number
     ) => {
       const decision = ctx.decisions[index]
-      if (!decision) return
+      if (!decision) {
+        return
+      }
       switch (decision.kind) {
         case 'block':
         case 'dedupe':
@@ -284,9 +292,13 @@ export const bindVideo =
       // Emit before bumps so same-timestamp absorbs find their head registered.
       while (cursor < comments.length) {
         const comment = comments[cursor]
-        if (comment.time > offsetTime) break
+        if (comment.time > offsetTime) {
+          break
+        }
         let progress = (offsetTime - comment.time) / DURATION_S
-        if (progress < 0.1) progress = 0
+        if (progress < 0.1) {
+          progress = 0
+        }
         if (documentVisible) {
           emitDanmaku(comment, cursor, progress)
         }
@@ -301,12 +313,22 @@ export const bindVideo =
       const cursorStartTime = offsetTime - DURATION_S
       for (const headIndex of ctx.heads) {
         const headTime = comments[headIndex]?.time
-        if (headTime === undefined) continue
-        if (headTime > offsetTime) break
-        if (headTime >= cursorStartTime) continue
+        if (headTime === undefined) {
+          continue
+        }
+        if (headTime > offsetTime) {
+          break
+        }
+        if (headTime >= cursorStartTime) {
+          continue
+        }
         const decision = ctx.decisions[headIndex]
-        if (!decision || decision.kind !== 'head') continue
-        if (decision.endTime <= offsetTime) continue
+        if (!decision || decision.kind !== 'head') {
+          continue
+        }
+        if (decision.endTime <= offsetTime) {
+          continue
+        }
         emitHead(comments[headIndex], headIndex)
       }
     }
@@ -348,7 +370,9 @@ export const bindVideo =
 
     const handlePlay = () => {
       pauseDuringSettle = false
-      if (manager.isFreeze()) manager.unfreeze()
+      if (manager.isFreeze()) {
+        manager.unfreeze()
+      }
       manager.startPlaying()
       handleTimeupdate()
     }

@@ -1,5 +1,5 @@
+import type { ConfigSchema } from '@danmaku-anywhere/dango'
 import { PROVIDER_TO_BUILTIN_ID } from '@danmaku-anywhere/danmaku-model'
-import type { ConfigSchema } from '@mr-quin/dango'
 import { DanmakuSourceType } from '@/common/danmaku/enums'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import type { ProviderManifestInfo } from '@/common/rpcClient/background/types'

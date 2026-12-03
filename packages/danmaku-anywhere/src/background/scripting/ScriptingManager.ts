@@ -55,7 +55,9 @@ export class ScriptingManager {
     chrome.runtime.onInstalled.addListener(() => this.syncFromStoredConfigs())
 
     this.mountConfigService.options.onChange(async (configs) => {
-      if (!configs) return
+      if (!configs) {
+        return
+      }
 
       await q.run(() => this.handleContentScriptRegistration(configs))
     })

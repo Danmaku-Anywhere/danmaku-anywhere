@@ -8,14 +8,16 @@ import { injectFonts } from '@/common/fonts'
 import { queryClient } from '@/common/queries/queryClient'
 import { Theme } from '@/common/theme/Theme'
 import { App } from './App'
+
 import '@/common/localization/i18n'
+
 import { EnvironmentContext } from '@/common/environment/context'
 import {
   bootstrapUiLanguage,
   requestOptionsUpgrade,
   uiContainer,
 } from '@/common/ioc/uiIoc'
-import { PopupReadinessGate } from './component/PopupReadinessGate'
+import { PopupReadinessGate } from './components/PopupReadinessGate'
 
 const bootstrap = () => {
   bootstrapUiLanguage(uiContainer)

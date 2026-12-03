@@ -6,8 +6,8 @@ import {
   seedV150Store,
 } from '@/tests/v150Backup'
 import { AiProviderConfigService } from './aiProviderConfig/service'
-import type { IStoreService } from './IStoreService'
 import { IntegrationPolicyService } from './integrationPolicyStore/service'
+import type { IStoreService } from './IStoreService'
 import { MountConfigService } from './mountConfig/service'
 
 /**

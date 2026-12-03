@@ -76,7 +76,9 @@ export abstract class MediaObserver {
   }
 
   off(event: IntegrationEventKey, listener: Fn) {
-    if (!this.subscriptions.has(event)) return
+    if (!this.subscriptions.has(event)) {
+      return
+    }
     this.subscriptions.get(event)?.delete(listener)
   }
 

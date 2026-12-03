@@ -6,7 +6,7 @@ import {
   loadBinaryFixture,
   loadJsonFixture,
   loadTextFixture,
-} from '../../setup/fixtures-loader'
+} from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**

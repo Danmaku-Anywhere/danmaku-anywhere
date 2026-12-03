@@ -1,5 +1,5 @@
 import type { PipelineEntry } from '@/common/rpcClient/background/types'
-import type { OcclusionStatusReason } from '@/content/player/occlusion/Occlusion.types'
+import type { OcclusionStatusReason } from '@/content/player/occlusion/types'
 
 // pipeline is pushed from the controller; occlusion is written locally.
 export type PanelSource = 'pipeline' | 'occlusion'

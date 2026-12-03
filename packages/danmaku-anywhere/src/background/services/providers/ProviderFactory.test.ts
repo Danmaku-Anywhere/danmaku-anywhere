@@ -1,9 +1,9 @@
+import type { ManifestRunner } from '@danmaku-anywhere/dango'
 import {
   DanmakuSourceType,
   LEGACY_MACCMS_ID,
   PROVIDER_TO_BUILTIN_ID,
 } from '@danmaku-anywhere/danmaku-model'
-import type { ManifestRunner } from '@mr-quin/dango'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { LoggerSymbol } from '@/common/Logger'
@@ -15,10 +15,7 @@ import {
   manifestRunOptions,
 } from './ManifestProviderService'
 import { ManifestRegistry } from './ManifestRegistry'
-import {
-  DanmakuProviderFactory,
-  type IDanmakuProviderFactory,
-} from './ProviderFactory'
+import { DanmakuProviderFactory } from './ProviderFactory'
 
 /**
  * ProviderFactory dispatches on `config.manifestId` and constructs either
@@ -41,7 +38,7 @@ const mockRunner = {
 }
 
 const getRunner = vi.fn<ManifestRegistry['getRunner']>(
-  async () => mockRunner as unknown as ManifestRunner // lint-specs-allow-cast: ManifestRunner (from @mr-quin/dango) has private fields; double only implements the methods this suite exercises
+  async () => mockRunner as unknown as ManifestRunner // lint-specs-allow-cast: ManifestRunner (from @danmaku-anywhere/dango) has private fields; double only implements the methods this suite exercises
 )
 
 vi.mock('./MacCmsProviderService', () => ({
@@ -58,7 +55,7 @@ beforeEach(() => {
   mockRunner.runDanmaku.mockClear()
 })
 
-function buildFactory(): IDanmakuProviderFactory {
+function buildFactory(): DanmakuProviderFactory {
   return createTestContainer(
     [backgroundContainerModule],
     [
@@ -84,7 +81,7 @@ function customDdp(opts: {
 describe('ProviderFactory dispatch', () => {
   it('routes built-in DanDanPlay to the dandanplay manifest', async () => {
     const factory = buildFactory()
-    const service = factory({
+    const service = factory.create({
       id: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.DanDanPlay],
       manifestId: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.DanDanPlay],
       name: 'DanDanPlay',
@@ -98,7 +95,7 @@ describe('ProviderFactory dispatch', () => {
 
   it('routes Bilibili and threads danmakuFormat from configValues', async () => {
     const factory = buildFactory()
-    const service = factory({
+    const service = factory.create({
       id: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili],
       manifestId: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili],
       name: 'Bilibili',
@@ -118,7 +115,7 @@ describe('ProviderFactory dispatch', () => {
 
   it('routes Tencent without extraInputs', async () => {
     const factory = buildFactory()
-    const service = factory({
+    const service = factory.create({
       id: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent],
       manifestId: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent],
       name: 'Tencent',
@@ -132,7 +129,7 @@ describe('ProviderFactory dispatch', () => {
 
   it('routes a custom DanDanPlay server through the dandanplay manifest with configValues threaded through', async () => {
     const factory = buildFactory()
-    const service = factory(
+    const service = factory.create(
       customDdp({
         baseUrl: 'https://my-ddp.example',
         auth: { enabled: true, headers: [{ key: 'X-A', value: '1' }] },
@@ -154,13 +151,15 @@ describe('ProviderFactory dispatch', () => {
     const factory = buildFactory()
     const lan = customDdp({ baseUrl: 'http://192.168.1.10:8080' })
 
-    await factory({ ...lan, allowLocalOrigins: true }).search({ keyword: 'x' })
+    await factory
+      .create({ ...lan, allowLocalOrigins: true })
+      .search({ keyword: 'x' })
     expect(mockRunner.runSearch).toHaveBeenLastCalledWith(
       { q: 'x', baseUrl: 'http://192.168.1.10:8080' },
       { allowPrivateHosts: true }
     )
 
-    await factory(lan).search({ keyword: 'x' })
+    await factory.create(lan).search({ keyword: 'x' })
     expect(mockRunner.runSearch).toHaveBeenLastCalledWith(
       { q: 'x', baseUrl: 'http://192.168.1.10:8080' },
       {}
@@ -169,7 +168,7 @@ describe('ProviderFactory dispatch', () => {
 
   it('routes legacy MacCMS to MacCmsProviderService (not ManifestProviderService)', async () => {
     const factory = buildFactory()
-    const service = factory({
+    const service = factory.create({
       id: LEGACY_MACCMS_ID,
       manifestId: LEGACY_MACCMS_ID,
       name: 'MacCMS',
@@ -182,7 +181,7 @@ describe('ProviderFactory dispatch', () => {
 
   it('resolves a non-built-in catalog manifestId to ManifestProviderService with the tag derived from the manifestId', async () => {
     const factory = buildFactory()
-    const service = factory({
+    const service = factory.create({
       id: 'iqiyi-1',
       manifestId: 'iqiyi',
       name: 'iQIYI',

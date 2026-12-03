@@ -11,8 +11,8 @@ import { TreeItemDragAndDropOverlay } from '@mui/x-tree-view/TreeItemDragAndDrop
 import { TreeItemIcon } from '@mui/x-tree-view/TreeItemIcon'
 import { TreeItemProvider } from '@mui/x-tree-view/TreeItemProvider'
 import {
-  type UseTreeItemParameters,
   useTreeItem,
+  type UseTreeItemParameters,
 } from '@mui/x-tree-view/useTreeItem'
 import { forwardRef, type Ref, useMemo, useState } from 'react'
 import { useDanmakuTreeContext } from '@/common/components/DanmakuSelector/tree/DanmakuTreeContext'
@@ -36,7 +36,8 @@ const StyledTreeContent = styled(TreeItemContent)({
 })
 
 interface CustomTreeItemProps
-  extends Omit<UseTreeItemParameters, 'rootRef'>,
+  extends
+    Omit<UseTreeItemParameters, 'rootRef'>,
     Omit<React.HTMLAttributes<HTMLLIElement>, 'onFocus'> {}
 
 export const DanmakuTreeItem = forwardRef(function CustomTreeItem(

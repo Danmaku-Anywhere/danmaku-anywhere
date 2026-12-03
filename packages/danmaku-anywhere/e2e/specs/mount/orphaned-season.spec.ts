@@ -9,6 +9,7 @@ import {
   makeBilibiliSeason,
 } from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -57,7 +58,7 @@ test('deleting a provider orphans its season but keeps it viewable', async ({
   await Popup.open(page, extensionId, '/providers')
   await popup.providers.deleteProvider(/Bilibili|B站/)
   await popup.dialog.confirm()
-  await popup.toast.expectSuccess(/Source deleted|弹幕源已删除/)
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.deleted'))
 
   expect((await da.season.get(season.id))?.id).toBe(season.id)
   expect((await da.episode.get(ep.id))?.commentCount).toBe(COMMENTS.length)

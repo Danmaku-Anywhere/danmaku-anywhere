@@ -34,7 +34,9 @@ export class EpisodeResolutionService {
     )
 
     const match = await service.findEpisode(season, episodeNumber)
-    if (match) return match
+    if (match) {
+      return match
+    }
 
     throw new Error(
       `Episode ${episodeNumber} not found in season: ${season.title}`

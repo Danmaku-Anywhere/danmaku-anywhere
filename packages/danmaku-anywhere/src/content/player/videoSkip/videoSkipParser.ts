@@ -19,7 +19,9 @@ function parseTimestampsFromComment(comment: CommentEntity): SkipTarget | null {
 }
 
 function mergeOverlappingTargets(candidates: SkipTarget[]): SkipTarget[] {
-  if (candidates.length === 0) return []
+  if (candidates.length === 0) {
+    return []
+  }
 
   const normalizedStart = (t: SkipTarget) => Math.min(t.startTime, t.endTime)
   const sorted = candidates

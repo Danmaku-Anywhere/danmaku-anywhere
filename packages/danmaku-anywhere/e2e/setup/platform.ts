@@ -1,5 +1,5 @@
 import type { BrowserContext } from '@playwright/test'
-import { waitForServiceWorker } from './da-client'
+import { waitForServiceWorker } from './daClient'
 
 // The popup reads the platform from the SW on each request, so patching the
 // worker is enough for the popup. Boot-time reads already happened.

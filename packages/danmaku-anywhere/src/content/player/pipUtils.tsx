@@ -50,7 +50,9 @@ export const moveElement = (element: HTMLElement, root: HTMLElement) => {
   root.appendChild(element)
 
   return () => {
-    if (!parent) element.remove()
+    if (!parent) {
+      element.remove()
+    }
     parent?.appendChild(element)
   }
 }

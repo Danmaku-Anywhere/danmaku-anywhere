@@ -40,7 +40,9 @@ export const useDanmakuTreeActions = ({
 
   const handleMountMultiple = () => {
     const { allEpisodes } = getSelection()
-    if (allEpisodes.length === 0) return
+    if (allEpisodes.length === 0) {
+      return
+    }
 
     onMount(allEpisodes)
     treeRef.current?.clearSelection()

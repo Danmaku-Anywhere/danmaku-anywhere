@@ -146,7 +146,9 @@ export const RecordEditor = ({
             )}
             rules={{
               validate: (value) => {
-                if (valueType !== 'json') return true
+                if (valueType !== 'json') {
+                  return true
+                }
                 try {
                   JSON.parse(value || 'null')
                   return true

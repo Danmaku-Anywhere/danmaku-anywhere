@@ -1,4 +1,4 @@
-import { createHashRouter, type RouteObject, redirect } from 'react-router'
+import { createHashRouter, redirect, type RouteObject } from 'react-router'
 import { ImportConfigPage } from '@/popup/pages/config/pages/import/ImportConfigPage'
 import { AdvancedOptions } from '@/popup/pages/options/pages/advanced/AdvancedOptions'
 import { AuthPage } from '@/popup/pages/options/pages/auth/AuthPage'

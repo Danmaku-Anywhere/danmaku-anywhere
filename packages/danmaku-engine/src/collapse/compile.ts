@@ -100,7 +100,9 @@ export function compile(
   const allGroups: Group[] = []
 
   for (let i = 0; i < items.length; i++) {
-    if (decisions[i] !== undefined) continue
+    if (decisions[i] !== undefined) {
+      continue
+    }
     const item = items[i]
 
     let key: string | undefined
@@ -141,7 +143,9 @@ export function compile(
   const heads: number[] = []
   for (const group of allGroups) {
     if (group.indices.length < minCount) {
-      for (const idx of group.indices) decisions[idx] = { kind: 'normal' }
+      for (const idx of group.indices) {
+        decisions[idx] = { kind: 'normal' }
+      }
       continue
     }
     const headIndex = group.indices[0]
@@ -186,9 +190,13 @@ export function createGroupStore(): GroupStore {
       return state
     },
     setCount(n) {
-      if (n <= state.count) return
+      if (n <= state.count) {
+        return
+      }
       state = { count: n }
-      for (const l of listeners) l()
+      for (const l of listeners) {
+        l()
+      }
     },
   }
 }

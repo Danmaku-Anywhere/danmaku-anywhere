@@ -1,4 +1,4 @@
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 
 export interface SearchHistoryData {
   entries: string[] // newest first, max 50 unique entries

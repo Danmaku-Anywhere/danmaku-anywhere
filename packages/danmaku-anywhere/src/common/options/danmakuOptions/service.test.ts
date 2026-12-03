@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
-import { migrateOptions } from '@/common/options/OptionsService/migrationOptions'
-import { OptionsService } from '@/common/options/OptionsService/OptionsService'
+import { migrateOptions } from '@/common/options/optionsService/migrationOptions'
+import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import type {
   PrevOptions,
   Version,
-} from '@/common/options/OptionsService/types'
+} from '@/common/options/optionsService/types'
 import { createTestContainer } from '@/tests/createTestContainer'
 import { silentLogger } from '@/tests/silentLogger'
 import { defaultCollapseConfig } from './constant'

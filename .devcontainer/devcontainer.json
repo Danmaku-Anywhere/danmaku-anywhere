@@ -44,7 +44,7 @@
         "ms-vscode.vscode-typescript-next",
         "bradlc.vscode-tailwindcss",
         "esbenp.prettier-vscode",
-        "biomejs.biome",
+        "oxc.oxc-vscode",
 
         "ms-vscode.vscode-json",
 
@@ -83,11 +83,10 @@
         "typescript.preferences.preferTypeOnlyAutoImports": true,
         "typescript.suggest.autoImports": true,
         "typescript.updateImportsOnFileMove.enabled": "always",
-        "editor.defaultFormatter": "biomejs.biome",
+        "editor.defaultFormatter": "oxc.oxc-vscode",
         "editor.formatOnSave": true,
         "editor.codeActionsOnSave": {
-          "source.organizeImports.biome": "explicit",
-          "source.fixAll.biome": "explicit"
+          "source.fixAll.oxc": "explicit"
         },
         "files.associations": {
           "*.ts": "typescript",

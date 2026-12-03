@@ -61,7 +61,7 @@ function runStep<T>(step: MigrationStep<T>): T {
 // pre-v21) to the new providerConfig array. Called from extensionOptions v21
 // migration; idempotent because v21 only runs once on upgrade.
 export function migrateDanmakuSourcesToProviders(
-  // biome-ignore lint/suspicious/noExplicitAny: legacy input shape
+  // oxlint-disable-next-line typescript/no-explicit-any -- legacy input shape
   oldSources: any
 ): ProviderConfig[] {
   try {
@@ -177,7 +177,7 @@ export function migrateDanmakuSourcesToProviders(
 // flat-shape refactor — they have configs stored under `options.X` with a
 // `type` discriminator.
 export function migrateProviderConfigsToFlat(
-  // biome-ignore lint/suspicious/noExplicitAny: legacy input shape
+  // oxlint-disable-next-line typescript/no-explicit-any -- legacy input shape
   data: any[]
 ): ProviderConfig[] {
   if (!Array.isArray(data)) {
@@ -328,7 +328,7 @@ export function migrateBuiltinPrefixedProviderIds(
     byId.set(id, { ...config, id, manifestId })
     order.push(id)
   }
-  // biome-ignore lint/style/noNonNullAssertion: ids in `order` were just set
+  // oxlint-disable-next-line typescript/no-non-null-assertion -- ids in `order` were just set
   return order.map((id) => byId.get(id)!)
 }
 

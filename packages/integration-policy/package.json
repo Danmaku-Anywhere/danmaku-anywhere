@@ -30,15 +30,15 @@
     }
   },
   "scripts": {
-    "build": "tsgo -p tsconfig.build.json",
-    "lint": "biome check --fix",
-    "type-check": "tsgo --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "oxlint --fix && oxfmt",
+    "type-check": "tsc --noEmit",
     "test": "vitest run"
   },
   "peerDependencies": {
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.2"
   }
 }

@@ -18,11 +18,13 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   e2e:
-    # ubuntu-latest is Ubuntu 26.04 now, which the Playwright in the lockfile
-    # cannot install Chromium on. Lift the pin once Playwright is 1.64 or later.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     strategy:
       matrix:
         node-version: [26.x]

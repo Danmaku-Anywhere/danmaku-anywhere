@@ -13,14 +13,14 @@ import {
   type MountConfigInput,
 } from '@/common/options/mountConfig/schema'
 import { useEditMountConfig } from '@/common/options/mountConfig/useMountConfig'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { useGoBack } from '@/popup/hooks/useGoBack'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { useStore } from '@/popup/store'
 import { MountConfigAutomationStep } from '../components/MountConfigAutomationStep'
 import { MountConfigBasicStep } from '../components/MountConfigBasicStep'
 import type { MountConfigForm } from '../components/types'
-import { EMPTY_INTEGRATION_VALUE } from '../emptyIntegrationValue.constant'
+import { EMPTY_INTEGRATION_VALUE } from '../emptyIntegrationValue'
 
 const toForm = (config: MountConfigInput): MountConfigForm => {
   return {
@@ -133,7 +133,7 @@ export const MountConfigEditor = ({
         { id: config.id, config: toUpdate },
         {
           onSuccess: () => {
-            toast.success(t('configs.alert.updated', 'Config Updated'))
+            toast.success(t('configs.alert.updated', 'Site updated'))
             goBack()
           },
           onError: (error) => {
@@ -144,7 +144,7 @@ export const MountConfigEditor = ({
     }
     return create.mutate(toUpdate, {
       onSuccess: () => {
-        toast.success(t('configs.alert.created', 'Config Created'))
+        toast.success(t('configs.alert.created', 'Site added'))
         goBack()
       },
       onError: (error) => {
@@ -180,7 +180,7 @@ export const MountConfigEditor = ({
             ? t('configPage.editor.title.edit', 'Edit {{name}}', {
                 name: config.name,
               })
-            : t('configPage.editor.title.create', 'Add Config')
+            : t('configPage.editor.title.create', 'Add Site')
         }
       />
       <Box

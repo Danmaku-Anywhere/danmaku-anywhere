@@ -122,7 +122,9 @@ export class MediaParser {
   }
 
   private tryApplyNamedGroups(ctx: ParsingContext, regexes: string[]): boolean {
-    if (!regexes || regexes.length === 0) return false
+    if (!regexes || regexes.length === 0) {
+      return false
+    }
 
     const match = mediaRegexMatcher.runUserRegex(ctx.originalTitle, regexes)
 

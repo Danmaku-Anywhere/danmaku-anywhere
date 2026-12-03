@@ -2,7 +2,7 @@ import { DanDanChConvert } from '@danmaku-anywhere/danmaku-provider/ddp'
 import { z } from 'zod'
 
 import { Language } from '@/common/localization/language'
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 import { ColorMode } from '@/common/theme/enums'
 
 /**

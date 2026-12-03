@@ -9,7 +9,7 @@ import {
 } from '../../src/common/options/integrationPolicyStore/schema'
 import { LATEST_INTEGRATION_POLICY_VERSION } from '../../src/common/options/integrationPolicyStore/version'
 import { LATEST_MOUNT_CONFIG_VERSION } from '../../src/common/options/mountConfig/version'
-import type { DaClient } from './da-client'
+import type { DaClient } from './daClient'
 import { applyProfile } from './profile'
 
 export interface IntegrationSeedInput {

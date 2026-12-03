@@ -36,12 +36,14 @@ export const IntegrationPolicyList = ({
       confirmText: t('common.delete', 'Delete'),
       onConfirm: async () => {
         await remove(policy.id)
-        toast.success(t('configs.alert.deleted', 'Config Deleted'))
+        toast.success(t('common.deleted', 'Deleted'))
       },
     })
   }
 
-  if (policies.length === 0) return <NothingHere />
+  if (policies.length === 0) {
+    return <NothingHere />
+  }
 
   return (
     <List dense disablePadding>

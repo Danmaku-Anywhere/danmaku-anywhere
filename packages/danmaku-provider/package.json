@@ -58,22 +58,22 @@
   "scripts": {
     "test": "vitest run",
     "protobuf:compile": "pbjs -t static-module -w es6 -o src/protobuf/protobuf.js src/protobuf/definition/bilibili.dm.proto && pbts -o src/protobuf/protobuf.d.ts src/protobuf/protobuf.js",
-    "build": "pnpm protobuf:compile && tsgo && copyfiles src/protobuf/protobuf.js src/protobuf/protobuf.d.ts dist",
-    "lint": "tsgo && biome check --fix",
-    "lint:ci": "biome ci",
-    "type-check": "tsgo --noEmit",
-    "dev": "tsgo -w",
+    "build": "pnpm protobuf:compile && tsc && node -e \"for (const f of ['protobuf.js', 'protobuf.d.ts']) { require('node:fs').cpSync('src/protobuf/' + f, 'dist/src/protobuf/' + f) }\"",
+    "lint": "tsc && oxlint --fix && oxfmt",
+    "lint:ci": "oxlint && oxfmt --check",
+    "type-check": "tsc --noEmit",
+    "dev": "tsc -w",
     "openapi-ts": "openapi-ts"
   },
   "dependencies": {
     "@danmaku-anywhere/danmaku-model": "workspace:^",
-    "protobufjs": "^8.8.0",
-    "zod": "^4.6.5"
+    "protobufjs": "^8.8.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
-    "copyfiles": "^2.4.1",
-    "protobufjs-cli": "^2.7.0",
-    "vitest": "^5.0.3"
+    "protobufjs-cli": "^2.7.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

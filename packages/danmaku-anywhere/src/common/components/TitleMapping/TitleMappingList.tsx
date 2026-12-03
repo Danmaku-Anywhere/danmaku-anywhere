@@ -3,8 +3,8 @@ import { Chip, IconButton, Tooltip } from '@mui/material'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DraggableList } from '@/common/components/DraggableList'
-import { ListItemPrimaryStack } from '@/common/components/ListItemPrimaryStack'
 import { TabBody } from '@/common/components/layout/TabBody'
+import { ListItemPrimaryStack } from '@/common/components/ListItemPrimaryStack'
 import type { SeasonMap } from '@/common/seasonMap/SeasonMap'
 
 type TitleMappingListProps = {

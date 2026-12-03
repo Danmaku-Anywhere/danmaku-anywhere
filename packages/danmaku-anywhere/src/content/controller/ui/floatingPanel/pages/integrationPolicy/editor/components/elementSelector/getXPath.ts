@@ -108,7 +108,7 @@ function xPathIndex(node: Node): number {
     return 0
   } // Root node - no siblings.
   let hasSameNamedElements
-  // biome-ignore lint/style/useForOf: copied code
+  // oxlint-disable-next-line typescript/prefer-for-of -- copied code
   for (let i = 0; i < siblings.length; ++i) {
     if (areNodesSimilar(node, siblings[i]) && siblings[i] !== node) {
       hasSameNamedElements = true
@@ -119,7 +119,7 @@ function xPathIndex(node: Node): number {
     return 0
   }
   let ownIndex = 1 // XPath indices start with 1.
-  // biome-ignore lint/style/useForOf: copied code
+  // oxlint-disable-next-line typescript/prefer-for-of -- copied code
   for (let i = 0; i < siblings.length; ++i) {
     if (areNodesSimilar(node, siblings[i])) {
       if (siblings[i] === node) {

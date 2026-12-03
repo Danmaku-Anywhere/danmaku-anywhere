@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { OcclusionStatusReason } from './Occlusion.types'
 import { occlusionStatusText } from './occlusionStatusText'
+import type { OcclusionStatusReason } from './types'
 
 /**
  * The user-facing copy shared by the occlusion toasts and the info panel row.

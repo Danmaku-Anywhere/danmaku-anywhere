@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { createGzip } from 'node:zlib'
 import { expect, test } from '@playwright/test'
 import migrationConfig from '../migration.config.json' with { type: 'json' }
-import { MigrationLegacyPopup } from '../poms/legacy/v1.5.0/MigrationLegacyPopup'
+import { MigrationLegacyPopup } from '../pom/legacy/v1.5.0/MigrationLegacyPopup'
 import { MIGRATION_EXTENSION_ID } from '../setup/extensionKey'
 import { ensurePriorRelease } from '../setup/priorRelease'
 import { launchExtension } from '../setup/swapExtension'
@@ -139,7 +139,7 @@ function withUserEdits(fresh: Backup): Backup {
   }
 
   const builtins = new Map(
-    (services.providerConfig.data as Array<{ id: string }>).map((config) => [
+    (services.providerConfig.data as { id: string }[]).map((config) => [
       config.id,
       config,
     ])

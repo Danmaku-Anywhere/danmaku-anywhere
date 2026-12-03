@@ -1,5 +1,5 @@
+import { ManifestRunner, zManifest } from '@danmaku-anywhere/dango'
 import { LEGACY_MACCMS_ID } from '@danmaku-anywhere/danmaku-model'
-import { ManifestRunner, zManifest } from '@mr-quin/dango'
 import { describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { LoggerSymbol } from '@/common/Logger'
@@ -258,18 +258,21 @@ describe('SourceCapabilityService gates', () => {
     ['episodes', ['search'], 'episodesUnsupported'],
     ['danmaku', ['search', 'episodes'], 'danmakuUnsupported'],
     ['seasonRefresh', FULL, 'seasonRefreshUnsupported'],
-  ] as const)('refuses %s for a manifest without that pipeline', async (operation, pipelines, problem) => {
-    const config = makeConfig('partial')
-    const service = build([config], [makeRunner('partial', [...pipelines])])
+  ] as const)(
+    'refuses %s for a manifest without that pipeline',
+    async (operation, pipelines, problem) => {
+      const config = makeConfig('partial')
+      const service = build([config], [makeRunner('partial', [...pipelines])])
 
-    await expect(
-      service.sourceProvider(config, operation)
-    ).rejects.toMatchObject({
-      name: 'SourceError',
-      problem,
-      sourceName: config.name,
-    })
-  })
+      await expect(
+        service.sourceProvider(config, operation)
+      ).rejects.toMatchObject({
+        name: 'SourceError',
+        problem,
+        sourceName: config.name,
+      })
+    }
+  )
 
   it('refuses source operations on legacy MacCMS', async () => {
     const config = makeConfig(LEGACY_MACCMS_ID)

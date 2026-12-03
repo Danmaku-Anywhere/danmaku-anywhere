@@ -20,7 +20,9 @@ export const STAGE_DURATION_MS = 5000
 /** In-place array replacement that avoids `push(...src)`'s arg-count overflow on large arrays. */
 function replaceInPlace<T>(target: T[], source: readonly T[]) {
   target.length = source.length
-  for (let i = 0; i < source.length; i++) target[i] = source[i]
+  for (let i = 0; i < source.length; i++) {
+    target[i] = source[i]
+  }
 }
 
 export type DanmakuRenderProps = {
@@ -58,7 +60,9 @@ export class DanmakuRenderer {
     comments: CommentEntity[],
     config?: Partial<DanmakuOptions>
   ): void {
-    if (this.created) this.destroy()
+    if (this.created) {
+      this.destroy()
+    }
 
     this.container = container
     this.media = media
@@ -114,7 +118,7 @@ export class DanmakuRenderer {
           node.style.fontFamily = this.config.style.fontFamily
 
           Object.entries(danmaku.data.style).forEach(([key, value]) => {
-            // biome-ignore lint/suspicious/noExplicitAny: key is a CSS property
+            // oxlint-disable-next-line typescript/no-explicit-any -- key is a CSS property
             node.style[key as any] = value
           })
 
@@ -164,7 +168,9 @@ export class DanmakuRenderer {
     const prevConfig = this.config
     this.config = this.mergeConfig(config)
 
-    if (!this.manager) return
+    if (!this.manager) {
+      return
+    }
 
     const collapseChanged = !deepEqual(
       prevConfig.collapse,
@@ -207,14 +213,18 @@ export class DanmakuRenderer {
 
   private createHeadAnnotation(headIndex: number): CollapseAnnotation | null {
     const d = this.decisions[headIndex]
-    if (!d || d.kind !== 'head') return null
+    if (!d || d.kind !== 'head') {
+      return null
+    }
     const store = createGroupStore()
     this.headStores.set(headIndex, store)
     return { label: d.label, pulse: d.pulse, store, headIndex }
   }
 
   private updateOptions = () => {
-    if (!this.manager) return
+    if (!this.manager) {
+      return
+    }
     this.manager.updateOptions({
       trackHeight: this.config.trackHeight,
       limits: {
@@ -232,7 +242,9 @@ export class DanmakuRenderer {
   }
 
   private setArea = () => {
-    if (!this.manager) return
+    if (!this.manager) {
+      return
+    }
     this.manager.setArea({
       y: {
         start: `${this.config.area.yStart}%`,
@@ -267,7 +279,9 @@ export class DanmakuRenderer {
   }
 
   private mergeConfig = (config?: Partial<DanmakuOptions>): DanmakuOptions => {
-    if (!config) return this.config
+    if (!config) {
+      return this.config
+    }
     const style = { ...this.config.style, ...config.style }
     const collapse = config.collapse
       ? { ...this.config.collapse, ...config.collapse }
@@ -316,7 +330,9 @@ export class DanmakuRenderer {
   }
 
   resize(): void {
-    if (!this.manager) return
+    if (!this.manager) {
+      return
+    }
     this.manager.format()
     if (!this.manager.isFreeze()) {
       this.manager.freeze()

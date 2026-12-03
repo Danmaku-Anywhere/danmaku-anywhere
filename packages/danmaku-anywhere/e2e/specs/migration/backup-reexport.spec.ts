@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import type { Download } from '@playwright/test'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiText } from '../../setup/i18n'
 
 /**
  * Restores the v1.5.0 backup, exports it, and restores the export, which holds
@@ -21,7 +22,7 @@ const BACKUP_GZ = path.join(
   'backup.json.gz'
 )
 
-const IMPORT_SUCCESS = /^(Import success|成功导入备份)$/
+const IMPORT_SUCCESS = uiText('optionsPage.backup.alert.importSuccess')
 
 test.beforeEach(async ({ context }) => {
   await context.route('**/auth/get-session*', (route) =>

@@ -73,7 +73,9 @@ export const zBilibiliBangumiInfoResponse = zBilibiliApiResponseBase.extend({
       episodes: z.array(zBilibiliEpisode).transform((episodes) => {
         return episodes.filter((episode) => {
           // remove trailers
-          if (/预告/.test(episode.badge)) return false
+          if (/预告/.test(episode.badge)) {
+            return false
+          }
           return true
         })
       }),
@@ -118,7 +120,9 @@ export const zBilibiliCommentProto = z.object({
         })
         .transform((data) => {
           // discard other modes
-          if (data.mode === null) return null
+          if (data.mode === null) {
+            return null
+          }
 
           return {
             p: `${data.progress / 1000},${data.mode},${data.color}`,

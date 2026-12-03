@@ -20,15 +20,15 @@ import {
   syncFrame,
   unmountQuietly,
 } from '@/content/controller/common/danmakuCommands'
-import { FrameRegistry } from '@/content/controller/danmaku/frame/FrameRegistry.service'
+import { FrameRegistry } from '@/content/controller/danmaku/frame/FrameRegistry'
 import { selectBestFrame } from '@/content/controller/danmaku/frame/selectBestFrame'
 import { useMigrateDanmaku } from '@/content/controller/danmaku/frame/useMigrateDanmaku'
 import { usePreloadNextEpisode } from '@/content/controller/danmaku/frame/usePreloadNextEpisode'
 import { getLatestPipelineEntry } from '@/content/controller/danmaku/panelState/latestPipelineEntry'
 import { panelEntryForFrame } from '@/content/controller/danmaku/panelState/panelEntryForFrame'
 import { useStore } from '@/content/controller/store/store'
-import type { OcclusionStatus } from '@/content/player/occlusion/Occlusion.types'
 import { occlusionStatusText } from '@/content/player/occlusion/occlusionStatusText'
+import type { OcclusionStatus } from '@/content/player/occlusion/types'
 
 const logger = Logger.sub('[FrameManager]')
 const frameRegistry = uiContainer.get(FrameRegistry)
@@ -80,7 +80,9 @@ export const FrameManager = () => {
   const videoStateChangeHandler = useEventCallback(
     (frameId: number, data: { playing: boolean; muted: boolean }) => {
       const frame = useStore.getState().frame.allFrames.get(frameId)
-      if (!frame?.videoInfo) return
+      if (!frame?.videoInfo) {
+        return
+      }
       updateFrame(frameId, {
         videoInfo: { ...frame.videoInfo, ...data },
         lastPlayTimestamp: data.playing ? Date.now() : frame.lastPlayTimestamp,
@@ -125,7 +127,9 @@ export const FrameManager = () => {
     const root: HTMLDivElement | null = document.querySelector(
       `#${CONTROLLER_ROOT_ID}`
     )
-    if (!root) return
+    if (!root) {
+      return
+    }
     reparentPopover(
       root,
       document,

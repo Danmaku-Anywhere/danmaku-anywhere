@@ -2,7 +2,7 @@ import type { ProviderConfig } from '../../../src/common/options/providerConfig/
 import { mockDandanplayCustom } from '../../network/dandanplay'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**

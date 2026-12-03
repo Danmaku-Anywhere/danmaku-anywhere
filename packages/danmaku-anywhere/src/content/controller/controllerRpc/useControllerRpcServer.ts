@@ -24,11 +24,15 @@ export const useControllerRpcServer = () => {
       ping: async () => true,
       danmakuMount: async (episodes) => {
         const success = await handleSetDanmaku(episodes)
-        if (!success) throw new Error('Failed to mount danmaku')
+        if (!success) {
+          throw new Error('Failed to mount danmaku')
+        }
       },
       danmakuUnmount: async () => {
         const success = handleUnsetDanmaku()
-        if (!success) throw new Error('Failed to unmount danmaku')
+        if (!success) {
+          throw new Error('Failed to unmount danmaku')
+        }
       },
       danmakuGetState: async () => {
         return handleGetDanmakuState() ?? null

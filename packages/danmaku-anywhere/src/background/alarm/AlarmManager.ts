@@ -23,7 +23,9 @@ export class AlarmManager {
 
   setup() {
     this.extensionOptionsService.onChange(async (extensionOptions) => {
-      if (!extensionOptions) return
+      if (!extensionOptions) {
+        return
+      }
 
       const { retentionPolicy } = extensionOptions
 

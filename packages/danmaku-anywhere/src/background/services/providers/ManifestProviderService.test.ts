@@ -1,9 +1,9 @@
+import type { ManifestRunner } from '@danmaku-anywhere/dango'
 import {
   type CommentEntity,
   EPISODE_SCHEMA_VERSION,
   SEASON_SCHEMA_VERSION,
 } from '@danmaku-anywhere/danmaku-model'
-import type { ManifestRunner } from '@mr-quin/dango'
 import { describe, expect, it, vi } from 'vitest'
 import type { DanmakuFetchByMeta } from '@/common/danmaku/dto'
 import type { ILogger } from '@/common/Logger'
@@ -38,7 +38,7 @@ function makeRunner(returns: Record<string, unknown>): ManifestRunner {
     configDefaults: vi.fn(
       () => (returns.configDefaults as Record<string, unknown>) ?? {}
     ),
-  } as unknown as ManifestRunner // lint-specs-allow-cast: ManifestRunner (from @mr-quin/dango) has private fields; double only implements the methods this suite exercises
+  } as unknown as ManifestRunner // lint-specs-allow-cast: ManifestRunner (from @danmaku-anywhere/dango) has private fields; double only implements the methods this suite exercises
 }
 
 function makeRegistry(runner: ManifestRunner): ManifestRegistry {

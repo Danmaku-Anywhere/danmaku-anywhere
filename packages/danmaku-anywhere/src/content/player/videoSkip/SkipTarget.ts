@@ -7,10 +7,7 @@ export class SkipTarget {
   private shown = false
   private closed = false
 
-  constructor(opts: {
-    startTime: number
-    endTime: number
-  }) {
+  constructor(opts: { startTime: number; endTime: number }) {
     this.startTime = Math.min(opts.startTime, opts.endTime)
     this.endTime = Math.max(opts.startTime, opts.endTime)
   }

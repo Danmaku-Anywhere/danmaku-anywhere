@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getExternallyConnectablePatterns } from '@/common/appUrls'
+import { getAppUrls, getExternallyConnectablePatterns } from '@/common/appUrls'
 
 /**
  * The externally_connectable patterns are what the browser uses to decide which
@@ -21,5 +21,13 @@ describe('getExternallyConnectablePatterns', () => {
     })
 
     expect(devOnly).toEqual(['http://localhost:4321/*'])
+  })
+})
+
+describe('getAppUrls', () => {
+  it('runs the app bridge on web previews in production builds', () => {
+    expect(getAppUrls(false)).toContain(
+      'https://*.danmaku-preview.weeblify.app/*'
+    )
   })
 })

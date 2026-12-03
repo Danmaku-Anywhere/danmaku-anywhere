@@ -2,9 +2,9 @@ import { FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision'
 import type { InferenceSession, Tensor } from 'onnxruntime-web/webgpu'
 import { TRUSTED_MODEL_ORIGIN } from '@/common/models/baseline'
 import {
+  modelDownloadUrl,
   type ModelEntry,
   type ModelPreprocessing,
-  modelDownloadUrl,
 } from '@/common/models/schema'
 import { hasWebGpuAdapter } from '@/common/models/webgpu'
 import { fetchAndCacheFile } from '@/common/storage/opfsFileCache'

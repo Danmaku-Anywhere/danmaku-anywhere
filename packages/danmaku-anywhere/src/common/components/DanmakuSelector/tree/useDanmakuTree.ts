@@ -185,7 +185,7 @@ export const useDanmakuTree = (
 
         const folderPath = pathParts.join('/')
         if (folderMap.has(folderPath)) {
-          // biome-ignore lint/style/noNonNullAssertion: safe assertion since we just checked
+          // oxlint-disable-next-line typescript/no-non-null-assertion -- safe assertion since we just checked
           return folderMap.get(folderPath)!.children
         }
 

@@ -2,7 +2,8 @@
 // free of browser and import.meta.env dependencies.
 const APP_URLS = [
   'https://danmaku.weeblify.app/*', // prod
-  'https://*.quinfish.workers.dev/*', // staging
+  'https://*.danmaku-preview.weeblify.app/*', // branch previews
+  'https://*.quinfish.workers.dev/*', // workers.dev preview aliases
 ]
 
 const DEV_APP_URLS = [

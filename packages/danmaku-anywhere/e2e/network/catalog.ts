@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { getDisplayStrings, zManifest } from '@mr-quin/dango'
+import { getDisplayStrings, zManifest } from '@danmaku-anywhere/dango'
 import type { Route } from '@playwright/test'
 import { toManifestLocale } from '../../src/common/localization/language'
 import type { NetworkMock } from '../setup/profile'
@@ -18,7 +18,7 @@ function manifestFile(id: string): string {
 
 function loadManifest(id: string): { apiVersion: number; version: string } {
   const resolved = nodeRequire.resolve(
-    `@mr-quin/dango-manifests/manifests/${id}.json`
+    `@danmaku-anywhere/dango-manifests/manifests/${id}.json`
   )
   return JSON.parse(readFileSync(resolved, 'utf-8'))
 }

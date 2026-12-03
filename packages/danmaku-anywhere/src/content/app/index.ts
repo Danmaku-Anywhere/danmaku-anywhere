@@ -69,8 +69,12 @@ window.addEventListener(
     if (!isAllowedAppOrigin(event.origin)) {
       return
     }
-    if (event.data?.source !== DA_EXT_SOURCE_APP) return
-    if (event.data?.type === 'response') return
+    if (event.data?.source !== DA_EXT_SOURCE_APP) {
+      return
+    }
+    if (event.data?.type === 'response') {
+      return
+    }
 
     const request = event.data
 

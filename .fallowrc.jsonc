@@ -23,7 +23,7 @@
   // Bundlers and tsc swap the extension, fallow does not.
   "ignoreUnresolvedImports": ["@danmaku-anywhere/danmaku-provider/*"],
   // Read through import.meta.glob and a template-literal import, which fallow cannot follow.
-  "ignoreDependencies": ["@mr-quin/dango-manifests"],
+  "ignoreDependencies": ["@danmaku-anywhere/dango-manifests"],
   // An interface merged with a const of the same name. Only the const is imported
   // elsewhere, but TypeScript requires both halves to be exported together.
   "ignoreExports": [
@@ -32,7 +32,18 @@
       "exports": ["EnvironmentContext"]
     }
   ],
+  // Services start through container.get(Service).setup(), a call fallow
+  // cannot trace through the Inversify container.
+  "usedClassMembers": ["setup"],
+  // Specs reach POM methods through the composed Popup (popup.appBar.x()),
+  // a property chain fallow does not resolve, so every member reads as unused.
+  "overrides": [
+    {
+      "files": ["packages/danmaku-anywhere/e2e/pom/**"],
+      "rules": { "unused-class-members": "off" }
+    }
+  ],
   "duplicates": {
-    "ignore": ["packages/bangumi-api/src/*.d.ts", "**/test/mockData.ts"]
+    "ignore": ["**/test/mockData.ts"]
   }
 }

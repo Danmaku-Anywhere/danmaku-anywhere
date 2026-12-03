@@ -1,3 +1,4 @@
+import { getDisplayStrings } from '@danmaku-anywhere/dango'
 import type {
   CustomSeason,
   EpisodeMeta,
@@ -5,7 +6,6 @@ import type {
   SeasonInsert,
   WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
-import { getDisplayStrings } from '@mr-quin/dango'
 import { inject, injectable } from 'inversify'
 import { BookmarkService } from '@/background/services/persistence/BookmarkService'
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
@@ -16,8 +16,8 @@ import type {
   DanmakuFetchRequest,
   DanmakuFetchResult,
 } from '@/common/danmaku/dto'
-import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { toManifestLocale } from '@/common/localization/language'
+import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import {
   AUTO_IMPORT_PROVIDERS,
@@ -317,6 +317,7 @@ export class ProviderService {
   async listManifests(locale?: string): Promise<ProviderManifestList> {
     return {
       manifests: await this.manifestRegistry.listManifests(locale),
+      incompatible: await this.manifestRegistry.listIncompatible(),
       lastCheckedAt: await this.manifestRegistry.getLastCheckedAt(),
     }
   }
@@ -359,15 +360,19 @@ export class ProviderService {
     return true
   }
 
-  // Only for configs that came from pre-manifest storage (the update that
-  // locked the seed flag, or a restored pre-manifest backup), so a name the
-  // user sets later is never touched.
-  async localizeLegacyBuiltinNames(): Promise<void> {
+  private async getLocalizedManifestNames(): Promise<Map<string, string>> {
     const { lang } = await this.extensionOptions.get()
     const manifests = await this.manifestRegistry.listManifests(
       toManifestLocale(lang)
     )
-    const names = new Map(manifests.map((m) => [m.id, m.name]))
+    return new Map(manifests.map((m) => [m.id, m.name]))
+  }
+
+  // Only for configs that came from pre-manifest storage (the update that
+  // locked the seed flag, or a restored pre-manifest backup), so a name the
+  // user sets later is never touched.
+  async localizeLegacyBuiltinNames(): Promise<void> {
+    const names = await this.getLocalizedManifestNames()
     const configs = await this.providerConfigService.getAll()
     const localized = localizeLegacyBuiltinNames(configs, names)
     if (localized !== configs) {
@@ -456,11 +461,7 @@ export class ProviderService {
       await this.providerConfigService.markSeeded()
       return
     }
-    const { lang } = await this.extensionOptions.get()
-    const manifests = await this.manifestRegistry.listManifests(
-      toManifestLocale(lang)
-    )
-    const names = new Map(manifests.map((m) => [m.id, m.name]))
+    const names = await this.getLocalizedManifestNames()
     const configs: ProviderConfig[] = []
     for (const entry of AUTO_IMPORT_PROVIDERS) {
       const name = names.get(entry.manifestId)

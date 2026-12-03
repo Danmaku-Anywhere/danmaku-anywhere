@@ -1,4 +1,4 @@
-import { type Core, clarity } from 'clarity-js'
+import { clarity, type Core } from 'clarity-js'
 
 export abstract class TrackingService {
   abstract identify(userId: string): void

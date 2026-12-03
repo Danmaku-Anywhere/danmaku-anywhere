@@ -1,18 +1,22 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+import { uiText, uiTextPart } from '../setup/i18n'
+
 const SELECTORS = {
   drilldownButton: '[data-testid="drilldown-menu-button"]',
   menuItem: (id: string) => `[data-testid="drilldown-menu-item-${id}"]`,
 }
 
-const ADD = /^(Add|添加)$/
-const NEXT = /^(Next|下一步)$/
-const SAVE = /^(Save|保存)$/
-const ADD_PATTERN = /^(Add Pattern|添加模式)$/
-const NAME_LABEL = /Name|名称/
-const PATTERN_LABEL = /(Pattern|模式) 1/
-const IMPORT_SHARE_CODE = /^(Import Share Code|导入分享码)$/
-const SHARE_CODE_PLACEHOLDER = /^(Paste code here|粘贴分享码)$/
+const ADD = uiText('common.add')
+const NEXT = uiText('common.next')
+const SAVE = uiText('common.save')
+const ADD_PATTERN = uiText('configPage.editor.addPattern')
+const NAME_LABEL = uiTextPart('configPage.editor.name')
+const PATTERN_LABEL = new RegExp(
+  `(?:${uiTextPart('configPage.editor.pattern').source}) 1`
+)
+const IMPORT_SHARE_CODE = uiText('configPage.importShareCode')
+const SHARE_CODE_PLACEHOLDER = uiText('configPage.importShareCodePlaceholder')
 
 // POM for the mount-config list (#/config) and the stepper-based config editor
 // (#/config/add, #/config/edit). List rows carry no testid, so they are

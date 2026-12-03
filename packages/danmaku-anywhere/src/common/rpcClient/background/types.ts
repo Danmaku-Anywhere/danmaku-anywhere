@@ -1,4 +1,8 @@
 import type {
+  ConfigSchema,
+  ManifestIncompatibility,
+} from '@danmaku-anywhere/dango'
+import type {
   Bookmark,
   CommentEntity,
   CustomEpisode,
@@ -20,7 +24,6 @@ import type {
   KazumiSearchResult,
   SetHeaderRule,
 } from '@danmaku-anywhere/extension-protocol'
-import type { ConfigSchema } from '@mr-quin/dango'
 import type {
   GenericVodSearchData,
   MatchEpisodeInput,
@@ -72,7 +75,7 @@ import type {
   UrlSourceAnswer,
 } from '@/common/providers/sourceCapabilities'
 import type { SeasonMapSnapshot } from '@/common/seasonMap/SeasonMap'
-import type { OcclusionStatus } from '@/content/player/occlusion/Occlusion.types'
+import type { OcclusionStatus } from '@/content/player/occlusion/types'
 import type { RPCDef } from '../../rpc/types'
 
 type IconSetDto =
@@ -128,8 +131,16 @@ export interface ProviderManifestInfo {
   kind: 'preinstalled' | 'user' | 'bundled'
 }
 
+export interface IncompatibleManifestInfo {
+  id: string
+  name: string
+  version?: string
+  incompatibility: ManifestIncompatibility
+}
+
 export interface ProviderManifestList {
   manifests: ProviderManifestInfo[]
+  incompatible: IncompatibleManifestInfo[]
   lastCheckedAt: number | null
 }
 
@@ -142,6 +153,7 @@ export interface ManifestUpdate {
 export interface ManifestValidationIssue {
   path: string
   message: string
+  incompatibility?: ManifestIncompatibility
 }
 
 export type ManifestValidationResult =

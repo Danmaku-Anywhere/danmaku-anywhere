@@ -1,6 +1,6 @@
 {
   "name": "@danmaku-anywhere/danmaku-model",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Shared danmaku data model and XML conversion",
   "author": "Mr-Quin",
   "repository": {
@@ -32,20 +32,21 @@
   },
   "scripts": {
     "test": "vitest run",
-    "build": "tsgo",
-    "lint": "tsgo && biome check --fix",
-    "lint:ci": "biome ci",
-    "type-check": "tsgo --noEmit",
-    "dev": "tsgo -w"
+    "build": "tsc",
+    "lint": "tsc && oxlint --fix && oxfmt",
+    "lint:ci": "oxlint && oxfmt --check",
+    "type-check": "tsc --noEmit",
+    "dev": "tsc -w"
   },
   "dependencies": {
-    "xml-js": "^1.6.11"
+    "@nodable/entities": "^3.1.0",
+    "fast-xml-parser": "^5.12.1"
   },
   "peerDependencies": {
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "vitest": "^5.0.3",
-    "zod": "^4.6.5"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

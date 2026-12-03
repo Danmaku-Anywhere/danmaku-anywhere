@@ -29,12 +29,12 @@ export async function swapExtension(
     throw new Error('swapExtension: no browser instance on context')
   }
   const cdp = await browser.newBrowserCDPSession()
-  // biome-ignore lint/suspicious/noExplicitAny: CDP Extensions domain isn't typed
   const result = (await cdp.send(
+    // oxlint-disable-next-line typescript/no-explicit-any -- CDP Extensions domain isn't typed
     'Extensions.loadUnpacked' as any,
     {
       path: extensionPath,
-      // biome-ignore lint/suspicious/noExplicitAny: see above
+      // oxlint-disable-next-line typescript/no-explicit-any -- see above
     } as any
   )) as { id?: string }
   if (result?.id !== MIGRATION_EXTENSION_ID) {

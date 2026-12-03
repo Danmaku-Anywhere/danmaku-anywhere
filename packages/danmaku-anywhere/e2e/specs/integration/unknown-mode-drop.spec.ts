@@ -1,5 +1,5 @@
 import { IntegrationPage } from '../../pom/IntegrationPage'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import {
   buildFixtureIntegrationPolicy,

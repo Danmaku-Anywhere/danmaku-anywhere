@@ -7,6 +7,7 @@ import { ImportPage } from '../../pom/ImportPage'
 import { Popup } from '../../pom/Popup'
 import { assertBuiltinNamesLocalized } from '../../setup/builtinNames'
 import { expect, test } from '../../setup/fixtures'
+import { uiText } from '../../setup/i18n'
 
 /**
  * Migrate-on-import: the current build ingests a v1.5.0 backup and danmaku
@@ -60,7 +61,9 @@ test('current build migrates an imported v1.5.0 backup and danmaku export', asyn
     mimeType: 'application/json',
     buffer: backup,
   })
-  await popup.toast.expectSuccess(/^(Import success|成功导入备份)$/)
+  await popup.toast.expectSuccess(
+    uiText('optionsPage.backup.alert.importSuccess')
+  )
 
   // The library would load poster images this spec has no mocks for.
   await assertBuiltinNamesLocalized(context, extensionId, {

@@ -6,7 +6,7 @@ import type {
   IntegrationInput,
 } from '@/common/options/integrationPolicyStore/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 import { integrationPolicyDescriptor } from '@/common/options/optionStores'
 import { useOptionStoreQuery } from '@/common/options/useOptionStoreQuery'
 import { createDownload } from '@/common/utils/utils'
@@ -32,7 +32,9 @@ export const useIntegrationPolicyStore = () => {
 
       const prevPolicy = policies.find((item) => item.id === id)
 
-      if (!prevPolicy) throw new Error(`Policy not found: "${id}"`)
+      if (!prevPolicy) {
+        throw new Error(`Policy not found: "${id}"`)
+      }
 
       // replace the stored config with the new one
       const newData = produce(policies, (draft) => {
@@ -62,7 +64,9 @@ export const useIntegrationPolicyStore = () => {
 
       const index = configs.findIndex((item) => item.id === id)
 
-      if (index === -1) throw new Error(`Policy not found: "${id}"`)
+      if (index === -1) {
+        throw new Error(`Policy not found: "${id}"`)
+      }
 
       const newData = produce(configs, (draft) => {
         draft.splice(index, 1)

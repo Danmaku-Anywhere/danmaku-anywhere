@@ -2,8 +2,8 @@
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { getBuildContext } from './scripts/getBuildContext'
-import { dropOcclusionRuntimes } from './scripts/vendorRuntimeAssets'
+import { getBuildContext } from './scripts/get-build-context'
+import { dropOcclusionRuntimes } from './scripts/vendor-runtime-assets'
 
 const { browser, appVersion } = getBuildContext()
 

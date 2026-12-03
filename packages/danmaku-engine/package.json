@@ -11,17 +11,17 @@
   "types": "src/index.d.ts",
   "scripts": {
     "test": "vitest run",
-    "build": "tsgo",
-    "lint": "tsgo&& biome check --fix",
-    "lint:ci": "biome ci",
-    "type-check": "tsgo --noEmit",
-    "dev": "tsgo -w"
+    "build": "tsc",
+    "lint": "tsc && oxlint --fix && oxfmt",
+    "lint:ci": "oxlint && oxfmt --check",
+    "type-check": "tsc --noEmit",
+    "dev": "tsc -w"
   },
   "dependencies": {
     "@danmaku-anywhere/danmaku-model": "workspace:*",
     "@mr-quin/danmu": "0.20.0-rc.4"
   },
   "devDependencies": {
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.2"
   }
 }

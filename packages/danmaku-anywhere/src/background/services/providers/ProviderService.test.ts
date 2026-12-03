@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import type { ManifestRunner } from '@danmaku-anywhere/dango'
 import {
   type CommentEntity,
   DanmakuSourceType,
@@ -6,7 +7,6 @@ import {
   LEGACY_MACCMS_ID,
   type WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
-import type { ManifestRunner } from '@mr-quin/dango'
 import { fakeBrowser } from '@webext-core/fake-browser'
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,8 +15,8 @@ import { BookmarkService } from '@/background/services/persistence/BookmarkServi
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
 import { DANMAKU_DB_NAME, DanmakuAnywhereDb } from '@/common/db/db'
-import { LoggerSymbol } from '@/common/Logger'
 import { Language } from '@/common/localization/language'
+import { LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
@@ -78,9 +78,10 @@ const MANIFEST_CAPABILITIES = capabilitiesFromManifest({
 })
 
 function available(capabilities: SourceCapabilities) {
-  return vi.fn(
-    async (): Promise<SourceStatus> => ({ status: 'available', capabilities })
-  )
+  return vi.fn(async (): Promise<SourceStatus> => ({
+    status: 'available',
+    capabilities,
+  }))
 }
 
 function makeProvider(overrides: Partial<ProviderDouble> = {}): ProviderDouble {
@@ -129,7 +130,10 @@ function buildService(doubles: ServiceDoubles = {}) {
       identifier: ProviderConfigService,
       value: doubles.providerConfigService ?? {},
     },
-    { identifier: DanmakuProviderFactory, value: doubles.factory ?? vi.fn() },
+    {
+      identifier: DanmakuProviderFactory,
+      value: { create: doubles.factory ?? vi.fn() },
+    },
     {
       identifier: ManifestRegistry,
       value: doubles.registry ?? {},
@@ -834,6 +838,7 @@ describe('ProviderService.refreshCatalog', () => {
       applyUpdates,
       recordChecked,
       listManifests,
+      listIncompatible: async () => [],
       getLastCheckedAt,
       batchChanges: async <T>(run: () => Promise<T>): Promise<T> => {
         batchDepth += 1
@@ -961,6 +966,7 @@ describe('ProviderService.refreshCatalog', () => {
       applyUpdates: vi.fn(async () => {}),
       recordChecked,
       listManifests,
+      listIncompatible: async () => [],
       getLastCheckedAt,
       batchChanges: runBatch,
     }
@@ -997,6 +1003,7 @@ describe('ProviderService.refreshCatalog', () => {
       applyUpdates: vi.fn(async () => {}),
       recordChecked: vi.fn(async () => {}),
       listManifests,
+      listIncompatible: async () => [],
       getLastCheckedAt,
       batchChanges: runBatch,
     }
@@ -1087,6 +1094,7 @@ describe('ProviderService.seedDefaultProviders', () => {
       getPendingUpdates,
       recordChecked,
       listManifests,
+      listIncompatible: async () => [],
       batchChanges: runBatch,
     }
 

@@ -17,9 +17,9 @@ import {
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
-import type { PrevOptions } from '@/common/options/OptionsService/types'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
+import type { PrevOptions } from '@/common/options/optionsService/types'
 import { mountConfigDescriptor } from '@/common/options/optionStores'
 import { getRandomUUID } from '@/common/utils/utils'
 import { BUILT_IN_AI_PROVIDER_ID } from '../aiProviderConfig/constant'
@@ -158,7 +158,9 @@ export class MountConfigService implements IStoreService {
 
     const prevConfig = configs.find((item) => item.id === id)
 
-    if (!prevConfig) throw new Error(`Config not found: "${id}"`)
+    if (!prevConfig) {
+      throw new Error(`Config not found: "${id}"`)
+    }
 
     const newConfig = await mountConfigInputSchema.parseAsync({
       ...prevConfig,
@@ -200,7 +202,9 @@ export class MountConfigService implements IStoreService {
 
     const index = configs.findIndex((item) => item.id === id)
 
-    if (index === -1) throw new Error(`Config not found: "${id}" when deleting`)
+    if (index === -1) {
+      throw new Error(`Config not found: "${id}" when deleting`)
+    }
 
     const newData = produce(configs, (draft) => {
       draft.splice(index, 1)

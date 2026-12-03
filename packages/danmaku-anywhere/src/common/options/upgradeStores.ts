@@ -1,6 +1,6 @@
 import type { ILogger } from '@/common/Logger'
 import type { IStoreService } from './IStoreService'
-import type { StoreSnapshot } from './OptionsService/types'
+import type { StoreSnapshot } from './optionsService/types'
 
 // Steps that read other stores get every store's data as it was when the run
 // started. The run stops at the first store that fails, and bindOptionStores

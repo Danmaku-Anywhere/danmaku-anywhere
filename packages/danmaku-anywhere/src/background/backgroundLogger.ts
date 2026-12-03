@@ -1,5 +1,5 @@
 import { createLogger } from '@/common/Logger'
-import type { LogService } from './services/Logging/Log.service'
+import type { LogService } from './services/logging/LogService'
 
 let logService: LogService | null = null
 

@@ -9,11 +9,11 @@ import { DANMAKU_DB_NAME } from '../../../src/common/db/db'
 import { mockCatalog, offlineCatalog } from '../../network/catalog'
 import { mockDandanplay } from '../../network/dandanplay'
 import { mockLoginProbes } from '../../network/loginProbes'
+import { MigrationLegacyPopup } from '../../pom/legacy/v1.5.0/MigrationLegacyPopup'
 import { Popup } from '../../pom/Popup'
-import { MigrationLegacyPopup } from '../../poms/legacy/v1.5.0/MigrationLegacyPopup'
-import type { ConsoleWatcher } from '../../setup/console-watcher'
+import type { ConsoleWatcher } from '../../setup/consoleWatcher'
 import { MIGRATION_EXTENSION_ID } from '../../setup/extensionKey'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { dismissReleaseNotes } from '../../setup/migrationState'
 import {
   migrationErrors,
@@ -65,7 +65,7 @@ const OFFLINE_ERROR_PATTERNS = [
 
 test.setTimeout(120_000)
 
-test('prior install, swap with an unreachable catalog, built-in danmaku still fetches, self-hosted keeps its config id, later sync lands cleanly', async (// biome-ignore lint/correctness/noEmptyPattern: Playwright fixtures arg
+test('prior install, swap with an unreachable catalog, built-in danmaku still fetches, self-hosted keeps its config id, later sync lands cleanly', async (// oxlint-disable-next-line eslint/no-empty-pattern -- Playwright fixtures arg
 {}, testInfo) => {
   await withPriorInstall(testInfo, run)
 })
@@ -465,11 +465,11 @@ async function readProviderConfigs(
     const sync = await chrome.storage.sync.get('providerConfig')
     const pc = sync.providerConfig as
       | {
-          data?: Array<{
+          data?: {
             id?: string
             manifestId?: string
             configValues?: Record<string, unknown>
-          }>
+          }[]
         }
       | undefined
     return (pc?.data ?? [])

@@ -69,7 +69,6 @@ async function installHeaderRule(
 
   const ruleId = await nextSessionRuleId()
 
-  // biome-ignore lint/correctness/noUndeclaredVariables: browser is defined in firefox
   const isChrome = typeof browser === 'undefined'
 
   const resourceTypes: (

@@ -7,7 +7,9 @@ export const EXTERNALLY_CONNECTABLE_PATTERNS = getExternallyConnectablePatterns(
 
 export const IS_EXTERNALLY_CONNECTABLE = EXTERNALLY_CONNECTABLE_PATTERNS.some(
   (pattern) => {
-    if (typeof window === 'undefined') return false
+    if (typeof window === 'undefined') {
+      return false
+    }
     return matchUrl(window.location.href, pattern)
   }
 )

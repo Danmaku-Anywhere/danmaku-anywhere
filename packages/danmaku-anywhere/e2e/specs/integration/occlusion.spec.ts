@@ -5,13 +5,13 @@ import {
 } from '../../../src/common/options/danmakuOptions/constant'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
 } from '../../setup/integration'
-import { routeMedia } from '../../setup/media-route'
+import { routeMedia } from '../../setup/mediaRoute'
 import { applyProfile } from '../../setup/profile'
 
 /**

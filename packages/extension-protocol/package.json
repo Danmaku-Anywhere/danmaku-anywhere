@@ -1,6 +1,6 @@
 {
   "name": "@danmaku-anywhere/extension-protocol",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Messages exchanged between the Danmaku Anywhere extension and the pages it talks to",
   "author": "Mr-Quin",
   "repository": {
@@ -31,9 +31,9 @@
     }
   },
   "scripts": {
-    "build": "tsgo",
-    "lint": "biome check --fix",
-    "type-check": "tsgo --noEmit",
+    "build": "tsc",
+    "lint": "oxlint --fix && oxfmt",
+    "type-check": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
@@ -43,7 +43,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "vitest": "^5.0.3",
-    "zod": "^4.6.5"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

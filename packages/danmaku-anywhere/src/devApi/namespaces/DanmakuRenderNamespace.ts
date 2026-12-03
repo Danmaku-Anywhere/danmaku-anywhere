@@ -1,6 +1,6 @@
 import { injectable } from 'inversify'
 import { RENDER_LOG_GLOBAL } from '@/content/player/danmakuManager/devRenderLog'
-import { type AnyMethodDef, type DevNamespace, defineMethod } from '../registry'
+import { type AnyMethodDef, defineMethod, type DevNamespace } from '../registry'
 
 export interface DanmakuRenderApi {
   rendered(tabId?: number): Promise<string[]>

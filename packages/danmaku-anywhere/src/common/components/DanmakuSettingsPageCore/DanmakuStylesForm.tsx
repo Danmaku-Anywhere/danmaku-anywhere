@@ -461,7 +461,9 @@ export const DanmakuStylesForm = ({
             )}
             value={[yStart, yEnd]}
             onChange={(_e, newValue, activeThumb) => {
-              if (!Array.isArray(newValue)) return
+              if (!Array.isArray(newValue)) {
+                return
+              }
 
               const minDist = 10
               const minVal = 0

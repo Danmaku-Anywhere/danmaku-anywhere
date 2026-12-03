@@ -30,7 +30,7 @@ function isBackupFileProblem(value: unknown): value is BackupFileProblem {
 export function getBackupFileProblem(
   error: unknown
 ): BackupFileProblem | undefined {
-  for (let current = error; current instanceof Error; ) {
+  for (let current = error; current instanceof Error;) {
     if (
       current.name === BACKUP_FILE_ERROR_NAME &&
       'problem' in current &&

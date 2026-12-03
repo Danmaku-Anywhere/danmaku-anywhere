@@ -118,7 +118,9 @@ export const CaptureKeypress = ({
       onBlur={handleBlur}
       {...withStopPropagation({
         onKeyDownCapture: (e) => {
-          if (disabled) return
+          if (disabled) {
+            return
+          }
 
           if (e.key === 'Backspace') {
             handleAnimation()
@@ -136,11 +138,17 @@ export const CaptureKeypress = ({
             return
           }
 
-          if (e.ctrlKey || e.metaKey || e.altKey) return
-          if (e.key.length > 1) return
+          if (e.ctrlKey || e.metaKey || e.altKey) {
+            return
+          }
+          if (e.key.length > 1) {
+            return
+          }
 
           // no leading spaces
-          if (!value && e.key === ' ') return
+          if (!value && e.key === ' ') {
+            return
+          }
 
           updateValue(e.key)
         },

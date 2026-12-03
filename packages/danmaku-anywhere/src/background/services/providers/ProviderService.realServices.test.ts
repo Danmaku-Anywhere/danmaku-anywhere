@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { ManifestRunner } from '@mr-quin/dango'
+import { ManifestRunner } from '@danmaku-anywhere/dango'
 import { fakeBrowser } from '@webext-core/fake-browser'
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

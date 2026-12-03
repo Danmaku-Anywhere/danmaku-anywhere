@@ -6,7 +6,9 @@ export const useMatchMountConfig = (url?: string) => {
   const { matchByUrl } = useMountConfig()
 
   return useMemo(() => {
-    if (!url) return
+    if (!url) {
+      return
+    }
     const match = matchByUrl(url)
     return match
   }, [url, matchByUrl])

@@ -11,10 +11,10 @@ import { err, ok, type Result } from '../../result.js'
 import { createThrottle } from '../utils/createThrottle.js'
 import { fetchData } from '../utils/fetchData.js'
 import type {
-  BiliBiliSearchParams,
-  BiliBiliSearchType,
   BilibiliBangumiInfo,
   BilibiliMedia,
+  BiliBiliSearchParams,
+  BiliBiliSearchType,
   BilibiliUserInfo,
 } from './schema.js'
 import {
@@ -44,7 +44,9 @@ export const getCurrentUser = async (): Promise<
     responseSchema: zBilibiliUserInfo,
   })
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
 
   return ok(result.data.data)
 }
@@ -66,7 +68,9 @@ const search = async (
     responseSchema: zBilibiliSearchResponse,
   })
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
 
   return ensureSelectData(result.data, 'data', (data) => data.result)
 }
@@ -83,8 +87,12 @@ export const searchMedia = async (
     search(params, 'media_bangumi'),
   ])
 
-  if (!ftResult.success) return ftResult
-  if (!bangumiResult.success) return bangumiResult
+  if (!ftResult.success) {
+    return ftResult
+  }
+  if (!bangumiResult.success) {
+    return bangumiResult
+  }
 
   return ok([...ftResult.data, ...bangumiResult.data])
 }
@@ -112,7 +120,9 @@ export const getBangumiInfo = async ({
     responseSchema: zBilibiliBangumiInfoResponse,
   })
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
 
   return ensureSelectData(result.data, 'result', (data) => data)
 }
@@ -130,7 +140,9 @@ export const getDanmakuXml = async (
     responseSchema: zGenericXml,
   })
 
-  if (!response.success) return response
+  if (!response.success) {
+    return response
+  }
 
   return response
 }
@@ -235,7 +247,9 @@ export async function* getDanmakuProtoSegment(
 
 // Evenly pick a sample from an array up to a limit
 const sample = <T>(arr: T[], limit: number): T[] => {
-  if (arr.length <= limit) return arr
+  if (arr.length <= limit) {
+    return arr
+  }
 
   const sample: T[] = []
   const step = Math.ceil(arr.length / limit)

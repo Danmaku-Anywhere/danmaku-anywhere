@@ -1,6 +1,7 @@
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
+import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -34,7 +35,7 @@ const LOGGED_OUT_NAV = {
 test.describe('unreachable source', () => {
   test.use({
     expectedConsoleErrors: [
-      /\[RpcManager\] Error in RPC handler.*Failed to fetch/,
+      /\[RpcManager\] Error in RPC handler.*network request failed for /,
     ],
   })
 
@@ -58,11 +59,10 @@ test.describe('unreachable source', () => {
     await popup.search.submit('frieren')
 
     await expect(
-      page.getByText(
-        /Couldn't reach .+\. Check your connection|无法连接.+请检查网络/
-      )
+      page.getByText(uiTextPart('searchPage.error.network', { name: /.+/ }))
     ).toBeVisible()
     await expect(page.getByText('Failed to fetch')).toHaveCount(0)
+    await expect(page.getByText(/network request failed/)).toHaveCount(0)
     await expect(popup.search.retryButton).toBeVisible()
   })
 })
@@ -134,13 +134,15 @@ test('a logged-out source with no results asks for a sign-in', async ({
   await popup.search.submit('frieren')
 
   await expect(
-    page.getByText(/needs you to sign in to search|需要登录才能搜索/)
+    page.getByText(uiTextPart('searchPage.signInRequired', { name: /.+/ }))
   ).toBeVisible()
   await expect(page.getByTestId('search-sign-in')).toHaveAttribute(
     'href',
     /^https:\/\/.*bilibili\.com/
   )
-  await expect(page.getByText(/No results found|没有找到结果/)).toHaveCount(0)
+  await expect(
+    page.getByText(uiTextPart('searchPage.error.noResultFound'))
+  ).toHaveCount(0)
 })
 
 test.describe('url parse failure', () => {
@@ -171,16 +173,18 @@ test.describe('url parse failure', () => {
     )
 
     const failure = page.getByTestId('parse-error')
-    await expect(failure).toContainText(
-      /Couldn't parse this URL|无法解析此链接/
-    )
-    await expect(page.getByText(/URL detected|检测到链接/)).toHaveCount(0)
+    await expect(failure).toContainText(uiTextPart('searchPage.parse.failed'))
     await expect(
-      failure.getByRole('button', { name: /^(Retry|重试)$/ })
+      page.getByText(uiTextPart('searchPage.parse.urlDetected'))
+    ).toHaveCount(0)
+    await expect(
+      failure.getByRole('button', { name: uiText('searchPage.retrySearch') })
     ).toBeVisible()
 
     await failure
-      .getByRole('button', { name: /Search by title instead|改为按标题搜索/ })
+      .getByRole('button', {
+        name: uiTextPart('searchPage.parse.searchInstead'),
+      })
       .click()
     await expect(popup.search.input).toHaveValue('')
     await expect(failure).toBeHidden()

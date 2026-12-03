@@ -62,7 +62,9 @@ export function sortSelectors(
 ): string[] {
   return selectors
     .sort((a, b) => {
-      if (a.quick === b.quick) return 0
+      if (a.quick === b.quick) {
+        return 0
+      }
       return a.quick ? -1 : 1
     })
     .map((s) => s.value)

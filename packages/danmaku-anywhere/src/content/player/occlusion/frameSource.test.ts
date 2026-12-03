@@ -45,11 +45,9 @@ function makeSource(
 describe('FrameSource', () => {
   it('reports pending and re-classifies while the video cannot be classified yet', async () => {
     const video = asVideo(makeVideo())
-    const createStrategy = vi.fn(
-      (): FramePlan => ({
-        kind: 'pending',
-      })
-    )
+    const createStrategy = vi.fn((): FramePlan => ({
+      kind: 'pending',
+    }))
     const source = makeSource(createStrategy, { now: 0 })
 
     expect(await source.read(video, notStale)).toEqual({ status: 'pending' })
@@ -62,9 +60,10 @@ describe('FrameSource', () => {
     const { strategy } = stubStrategy(
       resolving({ status: 'frame', frame: frameOf(video) })
     )
-    const createStrategy = vi.fn(
-      (): FramePlan => ({ kind: 'strategy', strategy })
-    )
+    const createStrategy = vi.fn((): FramePlan => ({
+      kind: 'strategy',
+      strategy,
+    }))
     const source = makeSource(createStrategy, { now: 0 })
 
     expect(await source.read(video, notStale)).toEqual({
@@ -85,12 +84,10 @@ describe('FrameSource', () => {
       resolving({ status: 'frame', frame: frameOf(video) })
     )
     const strategies = [first.strategy, second.strategy]
-    const createStrategy = vi.fn(
-      (): FramePlan => ({
-        kind: 'strategy',
-        strategy: strategies.shift() as FrameStrategy,
-      })
-    )
+    const createStrategy = vi.fn((): FramePlan => ({
+      kind: 'strategy',
+      strategy: strategies.shift() as FrameStrategy,
+    }))
     const source = makeSource(createStrategy, { now: 0 })
 
     await source.read(video, notStale)
@@ -127,12 +124,10 @@ describe('FrameSource', () => {
       stubStrategy(resolving(unavailable)).strategy,
       stubStrategy(resolving(unavailable)).strategy,
     ]
-    const createStrategy = vi.fn(
-      (): FramePlan => ({
-        kind: 'strategy',
-        strategy: strategies.shift() as FrameStrategy,
-      })
-    )
+    const createStrategy = vi.fn((): FramePlan => ({
+      kind: 'strategy',
+      strategy: strategies.shift() as FrameStrategy,
+    }))
     const clock = { now: 0 }
     const source = makeSource(createStrategy, clock)
 
@@ -158,12 +153,10 @@ describe('FrameSource', () => {
 
   it('disables the video once the retries run out', async () => {
     const video = asVideo(makeVideo())
-    const createStrategy = vi.fn(
-      (): FramePlan => ({
-        kind: 'strategy',
-        strategy: stubStrategy(resolving(unavailable)).strategy,
-      })
-    )
+    const createStrategy = vi.fn((): FramePlan => ({
+      kind: 'strategy',
+      strategy: stubStrategy(resolving(unavailable)).strategy,
+    }))
     const clock = { now: 0 }
     const source = makeSource(createStrategy, clock)
 
@@ -186,12 +179,10 @@ describe('FrameSource', () => {
       stubStrategy(resolving({ status: 'frame', frame: frameOf(video) }))
         .strategy,
     ]
-    const createStrategy = vi.fn(
-      (): FramePlan => ({
-        kind: 'strategy',
-        strategy: strategies.shift() as FrameStrategy,
-      })
-    )
+    const createStrategy = vi.fn((): FramePlan => ({
+      kind: 'strategy',
+      strategy: strategies.shift() as FrameStrategy,
+    }))
     const clock = { now: 0 }
     const source = makeSource(createStrategy, clock)
 
@@ -222,9 +213,10 @@ describe('FrameSource', () => {
     const { strategy, dispose } = stubStrategy(
       resolving({ status: 'frame', frame: frameOf(video) })
     )
-    const createStrategy = vi.fn(
-      (): FramePlan => ({ kind: 'strategy', strategy })
-    )
+    const createStrategy = vi.fn((): FramePlan => ({
+      kind: 'strategy',
+      strategy,
+    }))
     const source = makeSource(createStrategy, { now: 0 })
 
     await source.read(video, notStale)

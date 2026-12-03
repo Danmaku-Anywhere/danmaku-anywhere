@@ -35,7 +35,7 @@ export const EmptyMountConfigList = ({
           variant="text"
           sx={{ textTransform: 'none' }}
         >
-          {t('configPage.goCreate', 'Go create one')}
+          {t('configPage.goCreate', 'Add a site')}
         </Button>
       </Stack>
       <SuspenseImage

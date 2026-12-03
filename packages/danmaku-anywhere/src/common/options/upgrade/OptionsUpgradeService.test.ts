@@ -8,9 +8,9 @@ import {
   StoreServiceSymbol,
   UpgradableOptionStores,
 } from '@/common/options/IStoreService'
-import { OptionsService } from '@/common/options/OptionsService/OptionsService'
+import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { OptionStoreDescriptors } from '@/common/options/optionStores'
-import { ReadinessService } from '@/common/options/ReadinessService/ReadinessService'
+import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { silentLogger } from '@/tests/silentLogger'
 import { OptionsUpgradeService } from './OptionsUpgradeService'
 import { UPGRADE_RUN_KEY, type UpgradeRun } from './upgradeRun'

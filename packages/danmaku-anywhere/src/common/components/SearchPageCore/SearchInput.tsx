@@ -1,7 +1,7 @@
 import { Close, History, Link, Search } from '@mui/icons-material'
 import {
-  Autocomplete,
   alpha,
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -291,8 +291,7 @@ export function SearchInput({
   )
 }
 
-interface HistoryDropdownPaperProps
-  extends React.HTMLAttributes<HTMLDivElement> {
+interface HistoryDropdownPaperProps extends React.HTMLAttributes<HTMLDivElement> {
   onClearHistory?: () => void
   hasEntries?: boolean
 }

@@ -1,15 +1,15 @@
+import type { ManifestRunner, RunOptions } from '@danmaku-anywhere/dango'
 import {
   type CommentEntity,
   EPISODE_SCHEMA_VERSION,
   type EpisodeMeta,
-  SEASON_SCHEMA_VERSION,
   type Season,
+  SEASON_SCHEMA_VERSION,
   type SeasonInsert,
   stripHtml,
   type WithSeason,
   zCommentEntity,
 } from '@danmaku-anywhere/danmaku-model'
-import type { ManifestRunner, RunOptions } from '@mr-quin/dango'
 import type { z } from 'zod'
 import type { DanmakuFetchByMeta } from '@/common/danmaku/dto'
 import type { ILogger } from '@/common/Logger'
@@ -25,8 +25,8 @@ import type {
   SeasonSearchParams,
   SourceProvider,
 } from './IDanmakuProvider'
-import type { ManifestRegistry } from './ManifestRegistry'
 import { resolveManifestInputs } from './manifestInputs'
+import type { ManifestRegistry } from './ManifestRegistry'
 
 // Manifest output shapes: the canonical fields a search/episodes/danmaku
 // pipeline must emit. The host adds `manifestId` / `providerConfigId` /
