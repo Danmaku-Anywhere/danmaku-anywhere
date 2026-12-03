@@ -25,7 +25,7 @@ let workerExtensionCopy: Promise<string> | undefined
 // race on those files, and the loser fails to load the extension with
 // "Internal error while parsing rules", so no service worker ever starts.
 // Each worker process loads its own copy instead.
-function workerExtensionPath(): Promise<string> {
+export function workerExtensionPath(): Promise<string> {
   workerExtensionCopy ??= copyExtension()
   return workerExtensionCopy
 }
