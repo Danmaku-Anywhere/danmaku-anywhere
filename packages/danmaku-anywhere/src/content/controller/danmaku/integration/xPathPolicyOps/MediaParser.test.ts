@@ -39,6 +39,24 @@ describe('MediaParser', () => {
     })
   })
 
+  describe('an episode regex that matches text without a number', () => {
+    it('leaves the episode unknown', () => {
+      const input = createInput('Frieren', [], {
+        episode: { value: 'Special', regex: ['Special'] },
+      })
+
+      expect(parser.parse(input).episode).toBeUndefined()
+    })
+
+    it('keeps the whole title as the search title', () => {
+      const input = createInput('Frieren', [], {
+        episode: { value: 'Episode 2', regex: ['.*'] },
+      })
+
+      expect(parser.parse(input).searchTitle).toBe('Frieren')
+    })
+  })
+
   describe('Strategy: User Regex (Named Groups)', () => {
     it('uses the title group when an earlier group matched nothing', () => {
       const input = createInput('Frieren | Netflix', [

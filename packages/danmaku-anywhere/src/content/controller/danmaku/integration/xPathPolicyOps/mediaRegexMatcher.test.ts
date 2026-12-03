@@ -31,6 +31,19 @@ describe('mediaRegexMatcher', () => {
       ).toBe('5')
       expect(mediaRegexMatcher.runUserRegex('A2B', ['\\d'])?.value).toBe('2')
     })
+
+    it('skips a pattern that matches only the empty string', () => {
+      expect(mediaRegexMatcher.runUserRegex('Episode 2', ['\\d*'])).toBeNull()
+      expect(
+        mediaRegexMatcher.runUserRegex('Episode 2', ['\\d*', '(\\d+)'])?.value
+      ).toBe('2')
+    })
+
+    it('keeps a match whose first group is empty', () => {
+      expect(
+        mediaRegexMatcher.runUserRegex('Frieren', ['(\\d*)Frieren'])
+      ).toMatchObject({ value: '', raw: 'Frieren' })
+    })
   })
 
   describe('findCommonSeason', () => {

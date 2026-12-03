@@ -50,6 +50,22 @@ describe('EpisodeMatchingService', () => {
     }
   )
 
+  it('passes an episode number that crossed the message channel as NaN to the strategies as unknown', async () => {
+    const { service, seen } = build()
+    const received: MatchEpisodeInput = JSON.parse(
+      JSON.stringify({
+        mapKey: 'Show',
+        title: 'Show',
+        episodeNumber: Number.NaN,
+      })
+    )
+
+    await service.findMatchingEpisodes(received)
+
+    expect(received.episodeNumber).toBeNull()
+    expect(seen[0].episodeNumber).toBeUndefined()
+  })
+
   it('keeps a finite episode number', async () => {
     const { service, seen } = build()
 

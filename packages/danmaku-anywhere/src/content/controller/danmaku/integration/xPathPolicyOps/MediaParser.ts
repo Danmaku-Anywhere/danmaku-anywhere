@@ -165,8 +165,9 @@ export class MediaParser {
         input.episode?.regex ?? [],
         'episode'
       )
-      if (match) {
-        ctx.result.episode = coerceToNumber(match.value)
+      const episode = match ? coerceToNumber(match.value) : undefined
+      if (match && episode !== undefined) {
+        ctx.result.episode = episode
         ctx.episodeMatchIndex = match.index
 
         // Check if the match contains a season identifier
