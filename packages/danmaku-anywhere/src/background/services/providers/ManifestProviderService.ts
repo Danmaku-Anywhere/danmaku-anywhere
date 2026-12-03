@@ -104,9 +104,7 @@ export interface ManifestProviderConfig {
   allowLocalOrigins?: boolean
 }
 
-// The engine blocks private and loopback hosts unless told otherwise. Only a
-// config the user explicitly opted in lifts that block, and only for its own
-// runs; the manifest's hosts allowlist still applies either way.
+// Lifting the private-host block leaves the manifest's hosts allowlist in force.
 export function manifestRunOptions(allowLocalOrigins?: boolean): RunOptions {
   if (allowLocalOrigins === true) {
     return { allowPrivateHosts: true }

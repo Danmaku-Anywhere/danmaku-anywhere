@@ -9,7 +9,8 @@ import { applyProfile } from '../../setup/profile'
  * The provider config editor renders configSchema fields in English and zh,
  * enforces their constraints, and saves configValues. Built-in DanDanPlay hides
  * its server fields; only custom sources get the local-network toggle, off by
- * default. A manifest that fails to load shows an error with retry.
+ * default, and saving it on or off persists. A manifest that fails to load
+ * shows an error with retry.
  */
 
 const customDdp: ProviderConfig = {
@@ -196,6 +197,38 @@ test('a custom source opts into local network servers per config', async ({
 
   const saved = await da.providerConfig.get('custom-ddp-form')
   expect(saved?.allowLocalOrigins).toBe(true)
+})
+
+test('a custom source turns local network servers back off', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    customProviders: [
+      {
+        ...customDdp,
+        configValues: {
+          ...customDdp.configValues,
+          baseUrl: 'http://192.168.1.10:8080',
+        },
+        allowLocalOrigins: true,
+      },
+    ],
+  })
+
+  const popup = await Popup.open(page, extensionId, '/providers')
+  await popup.providers.edit('My DDP Server')
+
+  await expect(popup.providers.localOriginsToggle()).toBeChecked()
+  await popup.providers.localOriginsToggle().uncheck()
+  await popup.providers.save()
+
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.updated'))
+
+  const saved = await da.providerConfig.get('custom-ddp-form')
+  expect(saved?.allowLocalOrigins).toBe(false)
 })
 
 const labelledManifest = {
