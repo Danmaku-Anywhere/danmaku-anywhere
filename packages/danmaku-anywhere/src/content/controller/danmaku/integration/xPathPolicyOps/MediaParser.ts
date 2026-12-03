@@ -65,11 +65,12 @@ function stripSeason(title: string, season: string): string {
 
 const TRAILING_SEPARATORS = /[-\s.:|·•・｜：–]+$/
 
-function coerceToNumber(val: string | number): number {
+function coerceToNumber(val: string | number): number | undefined {
   if (typeof val === 'number') {
     return val
   }
-  return chineseToNumber(val) ?? Number.parseInt(val, 10)
+  const parsed = chineseToNumber(val) ?? Number.parseInt(val, 10)
+  return Number.isFinite(parsed) ? parsed : undefined
 }
 
 export class MediaParser {
@@ -164,8 +165,9 @@ export class MediaParser {
         input.episode?.regex ?? [],
         'episode'
       )
-      if (match) {
-        ctx.result.episode = coerceToNumber(match.value)
+      const episode = match ? coerceToNumber(match.value) : undefined
+      if (match && episode !== undefined) {
+        ctx.result.episode = episode
         ctx.episodeMatchIndex = match.index
 
         // Check if the match contains a season identifier
