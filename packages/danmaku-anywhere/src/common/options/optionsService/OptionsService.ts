@@ -65,11 +65,9 @@ export class OptionsService<T extends OptionsSchema> {
     return this
   }
 
-  // Data that cannot be migrated rejects with OptionsMigrationError and stays
-  // as it was, for the user to retry or reset. A storage error propagates the
-  // same way. Writes deferred by the steps land before this store is
-  // persisted, so if one fails the old data is still here for the next attempt
-  // to migrate again.
+  // Writes deferred by the steps land before this store is persisted, so if
+  // one fails the old data is still here for the next attempt to migrate
+  // again.
   async upgrade(stores: StoreSnapshot = {}): Promise<void> {
     if (this.versions.length === 0) {
       throw new Error('Cannot upgrade without any versions')
@@ -131,7 +129,6 @@ export class OptionsService<T extends OptionsSchema> {
     ).data
   }
 
-  // Writes the defaults at the latest version without waiting for readiness.
   resetUnblocked(): Promise<void> {
     return this.reset()
   }

@@ -98,17 +98,22 @@ export class OptionsUpgradeService implements OptionsUpgrader {
     })
   }
 
-  // Refuses unless the copy saved for this reset is still kept, so a store
-  // is never reset without its data being saved first.
+  // Refuses unless the copy is still kept and still matches the store. A
+  // synced store can change from another device between the two calls, and
+  // that change would otherwise be reset without a copy.
   async resetStore(key: string, copyId: string): Promise<void> {
     const service = this.findStore(key)
     await navigator.locks.request('options-upgrade', async () => {
       const copies = (await this.recovery.read()) ?? []
-      const saved = copies.some((copy) => {
-        return copy.id === copyId && copy.store === key
+      const copy = copies.find((saved) => {
+        return saved.id === copyId && saved.store === key
       })
-      if (!saved) {
+      if (!copy) {
         throw new Error(`No recovery copy ${copyId} of ${key} to reset from`)
+      }
+      const stored = await service.options.readStoredUnblocked()
+      if (JSON.stringify(stored) !== JSON.stringify(copy.envelope)) {
+        throw new Error(`${key} changed after recovery copy ${copyId}`)
       }
       this.logger.debug(`Resetting ${key}`)
       await service.options.resetUnblocked()
@@ -206,8 +211,7 @@ export class OptionsUpgradeService implements OptionsUpgrader {
           attempts: attempt.attempts,
           failedAt: Date.now(),
           message: migration.message,
-          store: migration.store,
-          problem: 'migration',
+          migrationStore: migration.store,
         })
       }
       return this.runRecord.set({

@@ -51,7 +51,7 @@ test('a store the upgrade cannot migrate is kept, named, and reset with a recove
     popup.optionsUpgrade.failedStore('providerConfig')
   ).toContainText(
     uiTextStart('optionsUpgrade.migrationFailed', {
-      name: uiTextPart('optionsUpgrade.store.providerConfig'),
+      name: uiTextPart('tabs.providers'),
     })
   )
   expect(await da.storage.get('sync', 'providerConfig')).toEqual(

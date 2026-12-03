@@ -14,10 +14,12 @@ import {
 /**
  * Exercises the provider-config migrations from the shipped releases:
  * - `migrateDanmakuSourcesToProviders`: pre-v21 `danmakuSources` blob →
- *   flat ProviderConfig[] with bare built-in ids.
+ *   flat ProviderConfig[] with bare built-in ids, throwing on a source it
+ *   cannot read.
  * - `migrateProviderConfigsToFlat`: v1.4/v1.5 discriminated-union
  *   ProviderConfig records → flat shape (idempotent on already-flat input,
- *   drops corrupted records). The stored `id` is preserved verbatim; the
+ *   drops entries that are not objects, throws on any other record it cannot
+ *   convert). The stored `id` is preserved verbatim; the
  *   freshly-derived `manifestId` uses bare built-in ids.
  * - `migrateBuiltinPrefixedProviderIds`: strips the legacy `builtin:` prefix
  *   from stored `id`/`manifestId` and de-duplicates the resulting list.

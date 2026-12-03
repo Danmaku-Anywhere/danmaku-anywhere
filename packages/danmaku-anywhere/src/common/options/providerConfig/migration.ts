@@ -42,6 +42,16 @@ function pruneUndefined(obj: Record<string, unknown>): Record<string, unknown> {
   return out
 }
 
+// One entry of the legacy danmakuSources blob, as each source wrote it
+interface LegacySource {
+  enabled?: boolean
+  chConvert?: DanDanChConvert
+  danmakuTypePreference?: string
+  baseUrl?: string
+  danmuicuBaseUrl?: string
+  stripColor?: boolean
+}
+
 // One-shot bridge from the legacy `danmakuSources` blob (extensionOptions
 // pre-v21) to the new providerConfig array. Called from extensionOptions v21
 // migration; idempotent because v21 only runs once on upgrade.
@@ -61,8 +71,9 @@ export function migrateDanmakuSourcesToProviders(
   return providers
 }
 
-// oxlint-disable-next-line typescript/no-explicit-any -- legacy input shape
-function migrateLegacyDanDanPlay(old: any): ProviderConfig {
+function migrateLegacyDanDanPlay(
+  old: LegacySource | undefined
+): ProviderConfig {
   if (!old) {
     return builtInDanDanPlayProvider
   }
@@ -76,8 +87,7 @@ function migrateLegacyDanDanPlay(old: any): ProviderConfig {
   }
 }
 
-// oxlint-disable-next-line typescript/no-explicit-any -- legacy input shape
-function migrateLegacyBilibili(old: any): ProviderConfig {
+function migrateLegacyBilibili(old: LegacySource | undefined): ProviderConfig {
   if (!old) {
     return builtInBilibiliProvider
   }
@@ -90,8 +100,7 @@ function migrateLegacyBilibili(old: any): ProviderConfig {
   }
 }
 
-// oxlint-disable-next-line typescript/no-explicit-any -- legacy input shape
-function migrateLegacyTencent(old: any): ProviderConfig {
+function migrateLegacyTencent(old: LegacySource | undefined): ProviderConfig {
   if (!old) {
     return builtInTencentProvider
   }
@@ -102,8 +111,9 @@ function migrateLegacyTencent(old: any): ProviderConfig {
   }
 }
 
-// oxlint-disable-next-line typescript/no-explicit-any -- legacy input shape
-function migrateLegacyMacCms(old: any): ProviderConfig | null {
+function migrateLegacyMacCms(
+  old: LegacySource | undefined
+): ProviderConfig | null {
   if (!old) {
     return null
   }

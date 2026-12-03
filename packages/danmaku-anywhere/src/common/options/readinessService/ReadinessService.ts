@@ -23,9 +23,7 @@ export type ReadinessState =
   | {
       status: 'failed'
       message: string
-      // Set when a store holds data its migration cannot handle
-      store?: string
-      problem?: 'migration'
+      migrationStore?: string
     }
 
 export interface ReadinessGate {
@@ -200,8 +198,7 @@ function toState(status: OptionStoresStatus, now: number): ReadinessState {
     return {
       status: 'failed',
       message: run.message,
-      store: run.store,
-      problem: run.problem,
+      migrationStore: run.migrationStore,
     }
   }
   return PENDING
@@ -209,9 +206,7 @@ function toState(status: OptionStoresStatus, now: number): ReadinessState {
 
 function isSameState(a: ReadinessState, b: ReadinessState): boolean {
   if (a.status === 'failed' && b.status === 'failed') {
-    return (
-      a.message === b.message && a.store === b.store && a.problem === b.problem
-    )
+    return a.message === b.message && a.migrationStore === b.migrationStore
   }
   return a.status === b.status
 }

@@ -107,7 +107,7 @@ describe('migrateMountConfigV4V5', () => {
     )
   })
 
-  it('throws on a config whose integration policy it cannot read', () => {
+  it('treats an integration policy it cannot read as one without AI', () => {
     const config = {
       patterns: ['https://a.example.com/*'],
       mediaQuery: 'video',
@@ -115,11 +115,12 @@ describe('migrateMountConfigV4V5', () => {
       integration: 'policy-1',
     }
 
-    expect(() => {
-      return migrateMountConfigV4V5([config], {
-        xpathPolicy: [{ id: 'policy-1' }],
-      })
-    }).toThrow()
+    expect(
+      migrateMountConfigV4V5([config], { xpathPolicy: [{ id: 'policy-1' }] })
+    ).toEqual([{ ...config, mode: 'xpath' }])
+    expect(
+      migrateMountConfigV4V5([config], { xpathPolicy: { not: 'a list' } })
+    ).toEqual([config])
   })
 
   it('drops an entry that is not an object and keeps the rest', () => {

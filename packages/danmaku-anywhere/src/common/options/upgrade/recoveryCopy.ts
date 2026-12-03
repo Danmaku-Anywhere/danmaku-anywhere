@@ -1,6 +1,6 @@
-// What an option store held when the user chose to reset it. Copies are kept
-// in storage.local under OPTIONS_RECOVERY_KEY, oldest first, and never
-// replaced, so a store reset twice still has the data from before the first.
+// Copies are appended, never replaced, so a store reset twice still has the
+// data from before the first, until it is among the oldest past
+// MAX_RECOVERY_COPIES.
 export interface OptionsRecoveryCopy {
   id: string
   store: string

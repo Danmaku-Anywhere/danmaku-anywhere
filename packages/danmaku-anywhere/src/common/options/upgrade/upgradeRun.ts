@@ -12,9 +12,8 @@ export type UpgradeRun =
       attempts: number
       failedAt: number
       message: string
-      // Set when a store holds data its migration cannot handle
-      store?: string
-      problem?: 'migration'
+      // The store whose data a migration step could not handle
+      migrationStore?: string
     }
 
 export const UPGRADE_RUN_KEY = 'optionsUpgradeRun'
@@ -101,7 +100,7 @@ export function canRetryAutomatically(
   if (settled.status === 'running') {
     return true
   }
-  if (settled.problem === 'migration') {
+  if (settled.migrationStore !== undefined) {
     return false
   }
   const delay = FIRST_RETRY_DELAY_MS * 4 ** (settled.attempts - 1)

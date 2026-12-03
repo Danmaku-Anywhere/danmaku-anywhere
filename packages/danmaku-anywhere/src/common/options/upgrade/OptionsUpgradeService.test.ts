@@ -13,7 +13,7 @@ import { OptionStoreDescriptors } from '@/common/options/optionStores'
 import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { silentLogger } from '@/tests/silentLogger'
 import { OptionsUpgradeService } from './OptionsUpgradeService'
-import { OPTIONS_RECOVERY_KEY } from './recoveryCopy'
+import { MAX_RECOVERY_COPIES, OPTIONS_RECOVERY_KEY } from './recoveryCopy'
 import { UPGRADE_RUN_KEY, type UpgradeRun } from './upgradeRun'
 
 /**
@@ -361,8 +361,7 @@ describe('OptionsUpgradeService', () => {
 
     expect(await readRaw(UPGRADE_RUN_KEY)).toMatchObject({
       status: 'failed',
-      store: 'beta',
-      problem: 'migration',
+      migrationStore: 'beta',
       message: expect.stringContaining('negative count'),
     })
     expect(await readRaw('beta')).toEqual({ data: { count: -1 }, version: 1 })
@@ -370,8 +369,7 @@ describe('OptionsUpgradeService', () => {
     await vi.waitFor(() => {
       expect(readiness.getState()).toMatchObject({
         status: 'failed',
-        store: 'beta',
-        problem: 'migration',
+        migrationStore: 'beta',
       })
     })
   })
@@ -430,5 +428,29 @@ describe('OptionsUpgradeService', () => {
     const second = await upgrader.saveRecoveryCopy('alpha')
 
     expect(await readRaw(OPTIONS_RECOVERY_KEY)).toEqual([first, second])
+  })
+
+  it('refuses a reset once the store changed after its recovery copy', async () => {
+    await storeV1('alpha', -1)
+    const { upgrader } = setup(['alpha'])
+    const copy = await upgrader.saveRecoveryCopy('alpha')
+    await storeV1('alpha', -2)
+
+    await expect(upgrader.resetStore('alpha', copy.id)).rejects.toThrow(
+      /changed/
+    )
+
+    expect(await readRaw('alpha')).toEqual({ data: { count: -2 }, version: 1 })
+  })
+
+  it('keeps only the newest recovery copies', async () => {
+    await storeV1('alpha', -1)
+    const { upgrader } = setup(['alpha'])
+    const copies = []
+    for (let i = 0; i < MAX_RECOVERY_COPIES + 1; i++) {
+      copies.push(await upgrader.saveRecoveryCopy('alpha'))
+    }
+
+    expect(await readRaw(OPTIONS_RECOVERY_KEY)).toEqual(copies.slice(1))
   })
 })

@@ -22,13 +22,10 @@ interface MigrationFailure {
 function migrationFailureOf(
   readiness: ReadinessState
 ): MigrationFailure | undefined {
-  if (readiness.status !== 'failed' || readiness.problem !== 'migration') {
+  if (readiness.status !== 'failed' || readiness.migrationStore === undefined) {
     return undefined
   }
-  if (readiness.store === undefined) {
-    return undefined
-  }
-  return { store: readiness.store, message: readiness.message }
+  return { store: readiness.migrationStore, message: readiness.message }
 }
 
 export function OptionsUpgradeFailed() {
@@ -42,8 +39,12 @@ export function OptionsUpgradeFailed() {
   const reset = useMutation({
     mutationFn: async (store: string) => {
       const copy = await upgrader.saveRecoveryCopy(store)
-      await downloadRecoveryCopy(copy)
-      await upgrader.resetStore(store, copy.id)
+      // A Save As dialog closes the popup, so the reset is sent before the
+      // download starts. The copy stays on the Backup page either way.
+      await Promise.all([
+        upgrader.resetStore(store, copy.id),
+        downloadRecoveryCopy(copy),
+      ])
     },
   })
 

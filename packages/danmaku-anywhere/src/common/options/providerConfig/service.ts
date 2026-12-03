@@ -65,8 +65,8 @@ export class ProviderConfigService implements IStoreService {
       })
   }
 
-  // A reset leaves the list empty, so the next catalog sync seeds the
-  // built-in sources again.
+  // A reset leaves the list empty, and only an unset flag lets seeding fill
+  // it with the built-in sources again.
   async afterReset(): Promise<void> {
     await this.seededFlag.delete()
   }
