@@ -564,7 +564,7 @@ describe('ConfigStateService over chrome.storage', () => {
     })
     const options = new OptionsService<{ value: string }>(
       readiness,
-      name,
+      { key: name, area: 'sync' },
       { value: 'default' },
       silentLogger
     ).version(1, { upgrade: (data) => data })

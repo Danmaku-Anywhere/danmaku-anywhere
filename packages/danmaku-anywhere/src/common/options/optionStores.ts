@@ -14,6 +14,9 @@ export interface OptionStoreDescriptor {
   readonly key: string
   readonly area: 'sync' | 'local'
   readonly latestVersion: number
+  // Top-level fields of an object store that move to chunked items of their
+  // own once the store outgrows one sync item (see storeLayout)
+  readonly parts?: readonly string[]
 }
 
 export const extensionOptionsDescriptor = {
@@ -26,6 +29,7 @@ export const danmakuOptionsDescriptor = {
   key: 'danmakuOptions',
   area: 'sync',
   latestVersion: LATEST_DANMAKU_OPTIONS_VERSION,
+  parts: ['filters', 'customCss', 'collapse'],
 } as const satisfies OptionStoreDescriptor
 
 export const integrationPolicyDescriptor = {

@@ -1,17 +1,41 @@
-import { use } from 'react'
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
+import { use, useMemo } from 'react'
 import { useInjectService } from '@/common/hooks/useInjectService'
-import { useSuspenseExtStorageQuery } from '@/common/storage/hooks/useSuspenseExtStorageQuery'
+import { storageQueryKeys } from '@/common/queries/queryKeys'
+import { OptionsStorage, readWhole } from './optionsService/OptionsStorage'
+import type { Options } from './optionsService/types'
 import type { OptionStoreDescriptor } from './optionStores'
 import { ReadinessService } from './readinessService/ReadinessService'
 
 // Reads an option store's envelope, suspending until every store has been
 // upgraded so the UI never reads or writes a store in its old shape.
-export function useOptionStoreQuery<TEnvelope>(store: OptionStoreDescriptor) {
+export function useOptionStoreQuery<T>(store: OptionStoreDescriptor) {
   const readiness = useInjectService(ReadinessService)
   // Always the same promise, so once it has resolved React reads it without
   // suspending, and the hook calls use() on every render as React requires.
   use(readiness.waitUntilReady())
-  return useSuspenseExtStorageQuery<TEnvelope>(store.key, {
-    storageType: store.area,
+
+  const storage = useMemo(() => {
+    return new OptionsStorage<T>(store)
+  }, [store])
+  const queryKey = storageQueryKeys.external(store.area, [store.key])
+
+  const query = useSuspenseQuery({
+    queryKey,
+    queryFn: async (): Promise<Options<T>> => {
+      const envelope = await readWhole(storage)
+      // useQuery does not accept undefined as data
+      if (envelope === undefined) {
+        throw new Error(`Option store ${store.key} is not stored`)
+      }
+      return envelope
+    },
   })
+
+  const update = useMutation({
+    mutationFn: (envelope: Options<T>) => storage.write(envelope),
+    meta: { invalidates: [queryKey] },
+  })
+
+  return { ...query, update }
 }
