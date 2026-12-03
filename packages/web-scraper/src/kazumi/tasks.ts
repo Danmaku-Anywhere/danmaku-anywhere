@@ -10,14 +10,40 @@ import {
   kazumiSearchApi,
 } from './api.js'
 
-type XPathStepResult<T, Step extends keyof KazumiPolicy> =
-  | { success: true; data: T }
-  | { success: false; error: Step }
+type XPathStep =
+  | 'searchList'
+  | 'searchName'
+  | 'searchResult'
+  | 'chapterRoads'
+  | 'chapterResult'
 
-function invalidXPathError(policy: KazumiPolicy, step: keyof KazumiPolicy) {
-  return new Error(
-    `Invalid XPath in rule ${policy.name}, ${step}: ${policy[step]}`
-  )
+function findInvalidXPath(expressions: Partial<Record<XPathStep, string>>) {
+  for (const [step, xpath] of Object.entries(expressions)) {
+    try {
+      document.createExpression(xpath)
+    } catch {
+      return step as XPathStep
+    }
+  }
+  return null
+}
+
+async function assertValidXPath(
+  tabId: number,
+  policy: KazumiPolicy,
+  expressions: Partial<Record<XPathStep, string>>
+) {
+  const [injection] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: findInvalidXPath,
+    args: [expressions],
+  })
+  const step = injection?.result
+  if (step) {
+    throw new Error(
+      `Invalid XPath in rule ${policy.name}, ${step}: ${policy[step]}`
+    )
+  }
 }
 
 export const kazumiSearch = async (
@@ -39,30 +65,17 @@ export const kazumiSearch = async (
 
   const { tabId } = tabResource
 
+  await assertValidXPath(tabId, policy, {
+    searchList: policy.searchList,
+    searchName: `.${policy.searchName}`,
+    searchResult: `.${policy.searchResult}`,
+  })
+
   const task = () =>
-    chrome.scripting.executeScript<
-      string[],
-      XPathStepResult<
-        KazumiSearchResult[],
-        'searchList' | 'searchName' | 'searchResult'
-      >
-    >({
+    chrome.scripting.executeScript<string[], KazumiSearchResult[]>({
       target: { tabId },
       func: (searchList, searchName, searchResult) => {
         // helper functions must be inlined in the function body
-        const findInvalidStep = <Step extends string>(
-          steps: Record<Step, string>
-        ) => {
-          for (const [step, xpath] of Object.entries<string>(steps)) {
-            try {
-              document.createExpression(xpath)
-            } catch {
-              return step as Step
-            }
-          }
-          return null
-        }
-
         const evaluateXPath = (
           xpath: string,
           contextNode: Node = document
@@ -103,18 +116,9 @@ export const kazumiSearch = async (
           }
         }
 
-        const invalidStep = findInvalidStep({
-          searchList,
-          searchName: `.${searchName}`,
-          searchResult: `.${searchResult}`,
-        })
-        if (invalidStep) {
-          return { success: false, error: invalidStep }
-        }
-
         const searchListNodes = evaluateXPath(searchList)
 
-        const data = searchListNodes
+        return searchListNodes
           .map((listNode) => {
             // prepend "." to match from the current node instead of document root
             const nameNode = evaluateXpathSingle(`.${searchName}`, listNode)
@@ -130,8 +134,6 @@ export const kazumiSearch = async (
             return { name, url }
           })
           .filter((result) => result !== null) satisfies KazumiSearchResult[]
-
-        return { success: true, data }
       },
       args: [policy.searchList, policy.searchName, policy.searchResult],
     })
@@ -143,15 +145,12 @@ export const kazumiSearch = async (
   Logger.debug('Looking for search results in page', searchUrl)
 
   const results = await job.run()
-  const result = results[0].result
 
-  if (!result) {
-    throw new Error('Failed to search content')
+  if (results[0].result) {
+    return results[0].result
   }
-  if (!result.success) {
-    throw invalidXPathError(policy, result.error)
-  }
-  return result.data
+
+  throw new Error('Failed to search content')
 }
 
 export const kazumiGetChapters = async (
@@ -167,27 +166,16 @@ export const kazumiGetChapters = async (
 
   const { tabId } = tabResource
 
+  await assertValidXPath(tabId, policy, {
+    chapterRoads: policy.chapterRoads,
+    chapterResult: `.${policy.chapterResult}`,
+  })
+
   const task = () =>
-    chrome.scripting.executeScript<
-      string[],
-      XPathStepResult<KazumiChapterResult[][], 'chapterRoads' | 'chapterResult'>
-    >({
+    chrome.scripting.executeScript<string[], KazumiChapterResult[][]>({
       target: { tabId },
       func: (chapterRoads, chapterResult) => {
         // helper functions must be inlined in the function body
-        const findInvalidStep = <Step extends string>(
-          steps: Record<Step, string>
-        ) => {
-          for (const [step, xpath] of Object.entries<string>(steps)) {
-            try {
-              document.createExpression(xpath)
-            } catch {
-              return step as Step
-            }
-          }
-          return null
-        }
-
         const evaluateXPath = (
           xpath: string,
           contextNode: Node = document
@@ -211,17 +199,9 @@ export const kazumiGetChapters = async (
           return nodes
         }
 
-        const invalidStep = findInvalidStep({
-          chapterRoads,
-          chapterResult: `.${chapterResult}`,
-        })
-        if (invalidStep) {
-          return { success: false, error: invalidStep }
-        }
-
         const chapterRoadNodes = evaluateXPath(chapterRoads)
 
-        const data = chapterRoadNodes
+        return chapterRoadNodes
           .map((roadNode) => {
             const chapterNodes = evaluateXPath(`.${chapterResult}`, roadNode)
 
@@ -246,8 +226,6 @@ export const kazumiGetChapters = async (
               ) satisfies KazumiChapterResult[]
           })
           .filter((playList) => playList.length > 0)
-
-        return { success: true, data }
       },
       args: [policy.chapterRoads, policy.chapterResult],
     })
@@ -259,13 +237,10 @@ export const kazumiGetChapters = async (
   Logger.debug('Looking for play lists in page', contentUrl)
 
   const results = await job.run()
-  const result = results[0].result
 
-  if (!result) {
-    throw new Error('No chapters found')
+  if (results[0].result) {
+    return results[0].result
   }
-  if (!result.success) {
-    throw invalidXPathError(policy, result.error)
-  }
-  return result.data
+
+  throw new Error('No chapters found')
 }

@@ -168,11 +168,6 @@ describe('rules stored before modes existed', () => {
   })
 })
 
-/**
- * The xpath steps run against the page DOM. A selector that is not valid
- * XPath must reject at once with the rule, the step and the selector, instead
- * of retrying until the job times out.
- */
 describe('xpath steps', () => {
   beforeEach(() => {
     document.body.innerHTML = `
@@ -237,6 +232,16 @@ describe('xpath steps', () => {
       kazumiGetChapters('https://example.com/show', policy)
     ).rejects.toThrow(
       "Invalid XPath in rule TvTFun, chapterRoads: //ol[@class*='tvt-watch-episodes']"
+    )
+  }, 1000)
+
+  it('kazumiGetChapters names chapterResult when that selector is not XPath', async () => {
+    const policy = { ...pagePolicy, chapterResult: "//a[@href^='https']" }
+
+    await expect(
+      kazumiGetChapters('https://example.com/show', policy)
+    ).rejects.toThrow(
+      "Invalid XPath in rule TvTFun, chapterResult: //a[@href^='https']"
     )
   }, 1000)
 
