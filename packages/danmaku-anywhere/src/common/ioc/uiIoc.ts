@@ -6,7 +6,7 @@ import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
   optionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
+} from '@/common/options/optionsService/OptionServiceFactory'
 import {
   type IMaskProviderFactory,
   MaskProviderFactory,

@@ -4,7 +4,7 @@ import { createBackgroundContainer } from '@/background/ioc'
 import { defaultDanmakuOptions } from '@/common/options/danmakuOptions/constant'
 import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
-import { ReadinessService } from '@/common/options/ReadinessService/ReadinessService'
+import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
 import { OptionsManager } from './OptionsManager'
 

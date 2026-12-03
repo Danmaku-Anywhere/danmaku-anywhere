@@ -1,6 +1,7 @@
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
 import { expect, test } from '../../setup/fixtures'
+import { uiText, uiTextPart } from '../../setup/i18n'
 import {
   FIXTURE_FIRST_TEXT,
   FIXTURE_SEEK_TIME_S,
@@ -19,11 +20,10 @@ const ORIGIN = 'https://da-test.invalid'
 const NATIVE_URL = `${ORIGIN}/native/`
 const MOUNT_PATTERN = `${ORIGIN}/*`
 
-const HIDDEN =
-  /^(Danmaku hidden \(Shift\+B to show\)|弹幕已隐藏（按 Shift\+B 显示）)$/
-const SHOWN = /^(Danmaku shown|弹幕已显示)$/
-const UNMOUNTED = /^(Danmaku Unmounted|弹幕已卸载)$/
-const EPISODE_2_MOUNTED = /(Episode 2|第2集)/
+const HIDDEN = uiText('danmaku.alert.hiddenWithHotkey', { hotkey: 'Shift+B' })
+const SHOWN = uiText('danmaku.alert.shown')
+const UNMOUNTED = uiText('danmaku.alert.unmounted')
+const EPISODE_2_MOUNTED = uiTextPart('anime.numericEpisode', { episode: 2 })
 
 async function openWithoutButton(
   integrationPage: IntegrationPage,

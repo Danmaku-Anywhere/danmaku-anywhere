@@ -1,5 +1,6 @@
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -21,7 +22,7 @@ test('an invalid share code keeps the import dialog open', async ({
   await popup.config.importShareCode('definitely not a share code')
   await popup.dialog.confirm()
 
-  await popup.toast.expectError(/This share code is not valid|分享码无效/)
+  await popup.toast.expectError(uiTextPart('configPage.import.invalidCode'))
   await expect(page.getByText(/base64/)).toBeHidden()
   await popup.dialog.expectVisible()
   await expect(popup.config.shareCodeInput()).toHaveValue(

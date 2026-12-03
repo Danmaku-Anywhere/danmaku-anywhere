@@ -33,7 +33,7 @@ import { i18n } from '@/common/localization/i18n'
 import { useExtensionOptions } from '@/common/options/extensionOptions/useExtensionOptions'
 import { docsLink } from '@/common/utils/utils'
 import { IMAGE_ASSETS } from '@/images/ImageAssets'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 
 interface ResourceLinkContext {

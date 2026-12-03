@@ -35,6 +35,14 @@
   // Services start through container.get(Service).setup(), a call fallow
   // cannot trace through the Inversify container.
   "usedClassMembers": ["setup"],
+  // Specs reach POM methods through the composed Popup (popup.appBar.x()),
+  // a property chain fallow does not resolve, so every member reads as unused.
+  "overrides": [
+    {
+      "files": ["packages/danmaku-anywhere/e2e/pom/**"],
+      "rules": { "unused-class-members": "off" }
+    }
+  ],
   "duplicates": {
     "ignore": ["**/test/mockData.ts"]
   }

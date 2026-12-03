@@ -1,10 +1,10 @@
 import { fakeBrowser } from '@webext-core/fake-browser'
 import { describe, expect, it, vi } from 'vitest'
-import { OptionsService } from '@/common/options/OptionsService/OptionsService'
+import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { PROXY_DDP_BASE_URL } from '@/common/options/providerConfig/constant'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
-import { ReadinessService } from '@/common/options/ReadinessService/ReadinessService'
+import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import {
   failNextProviderWrite,

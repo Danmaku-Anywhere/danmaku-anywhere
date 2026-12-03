@@ -1,8 +1,9 @@
 import { defaultDanmakuOptions } from '../../../src/common/options/danmakuOptions/constant'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
-import { getDaClient } from '../../setup/da-client'
+import { getDaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
@@ -291,7 +292,7 @@ test.describe('unrecoverable cross-origin source', () => {
       timeout: 15_000,
     })
 
-    await toast.expectError(/could not read this video|无法读取该视频/, {
+    await toast.expectError(uiTextPart('stylePage.occlusionError.unreadable'), {
       timeout: 40_000,
     })
     const playheadBefore = await videoCurrentTime(page)

@@ -230,10 +230,9 @@ export class IntegrationPage {
   // Outside an element in fullscreen the page is inert, and an inert button
   // drops out of the accessibility tree while still being drawn.
   floatingButton({ includeInert = false } = {}): Locator {
-    return this.page.getByRole('button', {
-      name: /^(Open Danmaku Anywhere|打开 Danmaku Anywhere)$/,
-      includeHidden: includeInert,
-    })
+    return this.page
+      .getByRole('button', { includeHidden: includeInert })
+      .and(this.page.getByTestId('floating-button'))
   }
 
   controllerWindow(): Locator {

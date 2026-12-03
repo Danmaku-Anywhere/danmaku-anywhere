@@ -14,13 +14,13 @@ import {
   EXTERNAL_RPC_ALLOWLIST,
   gateExternalHandlers,
 } from '@/background/rpc/externalRpc'
-import { BackupService } from '@/background/services/Backup/BackupService.service'
+import { BackupService } from '@/background/services/backup/BackupService'
 import { DataManagementService } from '@/background/services/DataManagementService'
 import { GenAIService } from '@/background/services/GenAIService'
 import { IconService } from '@/background/services/IconService'
-import { ImageCacheService } from '@/background/services/ImageCache/ImageCache.service'
+import { ImageCacheService } from '@/background/services/imageCache/ImageCacheService'
 import { KazumiService } from '@/background/services/KazumiService'
-import { LogService } from '@/background/services/Logging/Log.service'
+import { LogService } from '@/background/services/logging/LogService'
 import { OcclusionModelService } from '@/background/services/OcclusionModelService'
 import { BookmarkService } from '@/background/services/persistence/BookmarkService'
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
@@ -51,7 +51,7 @@ import type {
 } from '@/common/rpcClient/background/types'
 import { relayFrameClient } from '@/common/rpcClient/controller/client'
 import { SeasonMap } from '@/common/seasonMap/SeasonMap'
-import { DebugFileService } from '../services/DebugFile/DebugFile.service'
+import { DebugFileService } from '../services/debugFile/DebugFileService'
 import { EpisodeMatchingService } from '../services/matching/EpisodeMatchingService'
 import { ProviderService } from '../services/providers/ProviderService'
 

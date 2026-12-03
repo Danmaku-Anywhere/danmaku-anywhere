@@ -2,9 +2,9 @@ import type { Page } from '@playwright/test'
 import { mockTencent } from '../../network/tencent'
 import type { DanmakuViewerPage } from '../../pom/DanmakuViewerPage'
 import { Popup } from '../../pom/Popup'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**

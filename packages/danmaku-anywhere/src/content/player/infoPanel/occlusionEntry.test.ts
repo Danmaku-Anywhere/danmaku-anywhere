@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { OcclusionStatusReason } from '@/content/player/occlusion/Occlusion.types'
+import type { OcclusionStatusReason } from '@/content/player/occlusion/types'
 import { OcclusionEntryDeriver } from './occlusionEntry'
 
 /**

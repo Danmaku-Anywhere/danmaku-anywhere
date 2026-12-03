@@ -34,7 +34,9 @@ export class IdleTracker {
     this.idleMs = options.idleMs ?? DEFAULT_IDLE_MS
     this.shouldCount = options.shouldCount
     this.onActivity = (event) => this.handleActivity(event)
-    target.addEventListener('mousemove', this.onActivity)
+    // Capture, because players often stop mousemove from bubbling out of
+    // their controls.
+    target.addEventListener('mousemove', this.onActivity, { capture: true })
     target.addEventListener('touchmove', this.onActivity, {
       capture: true,
       passive: true,
@@ -57,7 +59,9 @@ export class IdleTracker {
 
   destroy(): void {
     clearTimeout(this.timeoutId)
-    this.target.removeEventListener('mousemove', this.onActivity)
+    this.target.removeEventListener('mousemove', this.onActivity, {
+      capture: true,
+    })
     this.target.removeEventListener('touchmove', this.onActivity, {
       capture: true,
     })

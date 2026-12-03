@@ -11,10 +11,10 @@ export class OptionsPage {
     await this.menuRow(name).click()
   }
 
-  // Exact match so a row's caption leaf is selected rather than its
-  // enclosing button (whose text also contains the title).
-  subtitle(text: string): Locator {
-    return this.page.getByText(text, { exact: true })
+  // Pass an anchored pattern (`uiText`) so a row's caption leaf is selected
+  // rather than its enclosing button, whose text also contains the title.
+  subtitle(text: RegExp): Locator {
+    return this.page.getByText(text)
   }
 
   // Player page renders its toggles in settingConfigs.player order:

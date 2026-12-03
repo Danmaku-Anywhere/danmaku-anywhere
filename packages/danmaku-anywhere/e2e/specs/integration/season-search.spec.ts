@@ -3,9 +3,10 @@ import { IntegrationPage } from '../../pom/IntegrationPage'
 import { SearchPage } from '../../pom/SearchPage'
 import { SelectorPage } from '../../pom/SelectorPage'
 import { Toast } from '../../pom/Toast'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
+import { uiTextPart, uiTextStart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
@@ -143,14 +144,18 @@ test('the only result on the page season mounts from a bare-title search', async
   ])
 
   const toast = new Toast(page)
-  await toast.expectSuccess(
-    new RegExp(
-      `^(Mounted .*${SHOW} 第二季.*: 4 comments|已装填 .*${SHOW} 第二季.*：4 条弹幕)`
-    ),
-    { timeout: 15_000 }
-  )
+  await toast.expectSuccess(mountedPattern(`${SHOW} 第二季`), {
+    timeout: 15_000,
+  })
   expect(keywords).toEqual([SHOW])
 })
+
+function mountedPattern(title: string): RegExp {
+  return uiTextStart('danmaku.alert.mounted', {
+    name: new RegExp(`.*${title}.*`),
+    count: 4,
+  })
+}
 
 const AMBIGUOUS_ANIMES: Anime[] = [
   { animeId: 1001, animeTitle: SHOW },
@@ -184,8 +189,12 @@ test('two results on the page season open the selector with them first', async (
 
   await expect(selector.likelyGroup().locator(rows)).toHaveCount(2)
   await expect(selector.othersGroup().locator(rows)).toHaveCount(2)
-  await expect(rows.nth(0)).toContainText(/Season 2|第2季/)
-  await expect(rows.nth(2)).toContainText(/Season 1|第1季/)
+  await expect(rows.nth(0)).toContainText(
+    uiTextPart('anime.numericSeason', { season: 2 })
+  )
+  await expect(rows.nth(2)).toContainText(
+    uiTextPart('anime.numericSeason', { season: 1 })
+  )
 })
 
 test('one click on a row mounts that season', async ({ context, page, da }) => {
@@ -203,12 +212,9 @@ test('one click on a row mounts that season', async ({ context, page, da }) => {
   await selector.options('DanDanPlay').nth(1).click()
 
   const toast = new Toast(page)
-  await toast.expectSuccess(
-    new RegExp(
-      `^(Mounted .*${SHOW} Season 2.*: 4 comments|已装填 .*${SHOW} Season 2.*：4 条弹幕)`
-    ),
-    { timeout: 15_000 }
-  )
+  await toast.expectSuccess(mountedPattern(`${SHOW} Season 2`), {
+    timeout: 15_000,
+  })
   await expect(integrationPage.controllerWindow()).toBeHidden()
 })
 

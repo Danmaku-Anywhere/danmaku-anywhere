@@ -5,8 +5,8 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { providerConfigDescriptor } from '@/common/options/optionStores'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'

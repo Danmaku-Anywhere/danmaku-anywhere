@@ -17,9 +17,9 @@ import {
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
-import type { PrevOptions } from '@/common/options/OptionsService/types'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
+import type { PrevOptions } from '@/common/options/optionsService/types'
 import { mountConfigDescriptor } from '@/common/options/optionStores'
 import { getRandomUUID } from '@/common/utils/utils'
 import { BUILT_IN_AI_PROVIDER_ID } from '../aiProviderConfig/constant'

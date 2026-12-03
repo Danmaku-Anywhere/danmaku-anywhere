@@ -10,7 +10,7 @@ import {
 import { TabBody } from '@/common/components/layout/TabBody'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { TabToolbar } from '@/common/components/layout/TabToolbar'
-import { FileUpload } from '@/popup/component/FileUpload'
+import { FileUpload } from '@/popup/components/FileUpload'
 
 export const ImportPageCore = () => {
   const { t } = useTranslation()

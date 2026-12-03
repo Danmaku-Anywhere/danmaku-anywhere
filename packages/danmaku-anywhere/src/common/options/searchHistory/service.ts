@@ -4,8 +4,8 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { searchHistoryDescriptor } from '@/common/options/optionStores'
 import { defaultSearchHistory, MAX_SEARCH_HISTORY_ENTRIES } from './constant'
 import type { SearchHistoryData } from './schema'

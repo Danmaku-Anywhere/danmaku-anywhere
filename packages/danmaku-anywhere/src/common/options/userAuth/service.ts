@@ -4,8 +4,8 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { userAuthDescriptor } from '@/common/options/optionStores'
 import { defaultUserAuthState, type UserAuthState } from './schema'
 import { LATEST_USER_AUTH_VERSION } from './version'

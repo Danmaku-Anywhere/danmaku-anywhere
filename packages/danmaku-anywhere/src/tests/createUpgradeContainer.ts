@@ -4,7 +4,7 @@ import { LoggerSymbol } from '@/common/Logger'
 import {
   type ReadinessGate,
   ReadinessService,
-} from '@/common/options/ReadinessService/ReadinessService'
+} from '@/common/options/readinessService/ReadinessService'
 import {
   createTestContainer,
   type TestContainerOverride,

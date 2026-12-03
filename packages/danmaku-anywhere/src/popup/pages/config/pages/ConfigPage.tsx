@@ -42,7 +42,7 @@ export const ConfigPage = () => {
   return (
     <>
       <TabLayout>
-        <TabToolbar title={t('configPage.name', 'Configs')}>
+        <TabToolbar title={t('configPage.name', 'Sites')}>
           <ConfigActions onAdd={handleAddConfig} />
         </TabToolbar>
         <TabBody>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 
 // Flat shape: per-source quirks live in `configValues` validated by the
 // manifest's `configSchema`. The host doesn't need to know what fields are

@@ -1,3 +1,4 @@
+import { SHADOW_HOOK_MARKER } from '@/content/common/shadowDom/shadowHookMarker'
 import { SHADOW_ROOT_ATTACHED_EVENT } from '@/content/common/shadowDom/shadowRootAttachedEvent'
 
 // Runs in the page's main world so it sees the page's own attachShadow calls,
@@ -32,4 +33,10 @@ const hooked = {
   },
 }
 
-Element.prototype.attachShadow = hooked.attachShadow
+// The background checks for the marker to tell whether this script ran, and
+// may inject it a second time, which must not wrap attachShadow twice.
+const marker = Symbol.for(SHADOW_HOOK_MARKER)
+if (!(marker in window)) {
+  Object.defineProperty(window, marker, { value: true })
+  Element.prototype.attachShadow = hooked.attachShadow
+}

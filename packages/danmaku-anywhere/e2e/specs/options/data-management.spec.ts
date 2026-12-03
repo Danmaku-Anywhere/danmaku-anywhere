@@ -4,6 +4,7 @@ import {
   makeBilibiliSeason,
 } from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
+import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -26,9 +27,9 @@ test.beforeEach(async ({ context }) => {
     })
   )
 })
-const PURGE_NOW = /^(Purge Now|立即清理)$/
+const PURGE_NOW = uiText('optionsPage.retentionPolicy.purgeNow')
 
-async function seedEpisodes(da: import('../../setup/da-client').DaClient) {
+async function seedEpisodes(da: import('../../setup/daClient').DaClient) {
   const season = await da.season.add(makeBilibiliSeason())
   const old = await Promise.all(
     [1300001, 1300002].map((cid, i) =>
@@ -63,7 +64,12 @@ test('purge now confirms with the episode count before deleting', async ({
   const popup = await Popup.open(page, extensionId, '/options/data-management')
   await page.getByRole('button', { name: PURGE_NOW }).click()
 
-  await popup.dialog.expectBody(/Delete 2 downloaded episodes|将删除2集/)
+  await popup.dialog.expectBody(
+    uiTextPart('optionsPage.retentionPolicy.purgeConfirm.content', {
+      count: 2,
+      days: 30,
+    })
+  )
   await popup.dialog.cancel()
   await popup.dialog.expectHidden()
   expect(await da.episode.get(old[0].id)).toBeDefined()
@@ -71,7 +77,11 @@ test('purge now confirms with the episode count before deleting', async ({
   await page.getByRole('button', { name: PURGE_NOW }).click()
   await popup.dialog.confirm()
 
-  await popup.toast.expectSuccess(/2 episodes deleted|已删除2集/)
+  await popup.toast.expectSuccess(
+    uiTextPart('optionsPage.retentionPolicy.alert.nEpisodesDeleted', {
+      count: 2,
+    })
+  )
   await expect.poll(() => da.episode.get(old[0].id)).toBeUndefined()
   await expect.poll(() => da.episode.get(old[1].id)).toBeUndefined()
   expect(await da.episode.get(recent.id)).toBeDefined()
@@ -95,7 +105,7 @@ test('purge now is disabled while the retention policy is off', async ({
 
   await expect(page.getByRole('button', { name: PURGE_NOW })).toBeDisabled()
   await expect(
-    page.getByText(/Turn on the retention policy|开启保留策略后/)
+    page.getByText(uiTextPart('optionsPage.retentionPolicy.purgeDisabled'))
   ).toBeVisible()
   expect(await da.episode.get(old[0].id)).toBeDefined()
 })

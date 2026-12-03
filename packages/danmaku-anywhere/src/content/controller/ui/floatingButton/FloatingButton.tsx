@@ -143,6 +143,7 @@ export const FloatingButton = forwardRef<
                   >
                     <StyledFab
                       size="small"
+                      data-testid="floating-button"
                       aria-label={t(
                         'floatingButton.label',
                         'Open Danmaku Anywhere'

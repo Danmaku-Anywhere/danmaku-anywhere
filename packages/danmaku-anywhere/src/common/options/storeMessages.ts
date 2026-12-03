@@ -14,14 +14,14 @@ export function localizedStoreName(name: string): string {
     case 'danmakuOptions':
       return i18n.t('tabs.style', 'Danmaku Settings')
     case 'mountConfig':
-      return i18n.t('configPage.name', 'Configs')
+      return i18n.t('configPage.name', 'Sites')
     case 'providerConfig':
       return i18n.t('tabs.providers', 'Sources')
     case 'aiProviderConfig':
       return i18n.t('tabs.aiProviders', 'AI Providers')
     case 'integrationPolicy':
     case 'xpathPolicy':
-      return i18n.t('integrationPolicyPage.name', 'Integration Policy')
+      return i18n.t('integrationPolicyPage.name', 'Automation')
     case 'localMatchingRule':
       return i18n.t(
         'optionsPage.backup.store.localMatchingRule',

@@ -1,5 +1,5 @@
 import { i18n } from '@/common/localization/i18n'
-import type { OcclusionStatusReason } from './Occlusion.types'
+import type { OcclusionStatusReason } from './types'
 
 export function occlusionStatusText(reason: OcclusionStatusReason): string {
   switch (reason) {

@@ -22,7 +22,7 @@ import {
   CombinedPolicyService,
 } from '@/common/options/combinedPolicy'
 import { configQueryKeys } from '@/common/queries/queryKeys'
-import { PreFormat } from '@/popup/component/PreFormat'
+import { PreFormat } from '@/popup/components/PreFormat'
 
 type MountConfigPreset = { config: CombinedPolicy; hash: string; file: string }
 
@@ -110,7 +110,7 @@ export const PresetsList = () => {
     },
     {
       field: 'hasIntegration',
-      headerName: t('configPage.import.hasIntegration', 'Includes Integration'),
+      headerName: t('configPage.import.hasIntegration', 'Includes automation'),
       flex: 1,
       renderCell: (params) => {
         return params.value ? (
@@ -192,10 +192,7 @@ export const PresetsList = () => {
 
               {selectedPreset.integration && (
                 <Typography variant="overline" gutterBottom>
-                  {t(
-                    'configPage.import.hasIntegration',
-                    'Includes Integration'
-                  )}
+                  {t('configPage.import.hasIntegration', 'Includes automation')}
                 </Typography>
               )}
 

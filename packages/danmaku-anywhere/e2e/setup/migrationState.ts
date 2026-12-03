@@ -6,9 +6,10 @@ import { extensionOptionsSchema } from '../../src/common/options/extensionOption
 import { zIntegration } from '../../src/common/options/integrationPolicyStore/schema'
 import { namingRuleOptionsSchema } from '../../src/common/options/localMatchingRule/schema'
 import { mountConfigInputListSchema } from '../../src/common/options/mountConfig/schema'
-import { decodeEnvelope } from '../../src/common/options/OptionsService/storeLayout'
+import { decodeEnvelope } from '../../src/common/options/optionsService/storeLayout'
 import { OPTION_STORES as OPTION_STORE_LAYOUTS } from '../../src/common/options/optionStores'
 import { providerConfigSchema } from '../../src/common/options/providerConfig/schema'
+import { uiText } from './i18n'
 
 const OPTION_STORES = {
   extensionOptions: { area: 'sync', key: 'extensionOptions' },
@@ -113,7 +114,7 @@ export async function dismissReleaseNotes(page: Page): Promise<void> {
       timeout: 15_000,
     })
     .toBe(true)
-  await page.getByRole('button', { name: /^(OK|知道了)$/ }).click()
+  await page.getByRole('button', { name: uiText('common.acknowledge') }).click()
   await expect
     .poll(() => readShowReleaseNotes(page), {
       message: 'dismissing the release notes turned them off',

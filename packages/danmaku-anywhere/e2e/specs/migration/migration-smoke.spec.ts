@@ -12,10 +12,10 @@ import { DANMAKU_DB_NAME } from '../../../src/common/db/db'
 import migrationConfig from '../../migration.config.json' with { type: 'json' }
 import { mockCatalog } from '../../network/catalog'
 import { ImportPage } from '../../pom/ImportPage'
+import { MigrationLegacyPopup } from '../../pom/legacy/v1.5.0/MigrationLegacyPopup'
 import { Popup } from '../../pom/Popup'
-import { MigrationLegacyPopup } from '../../poms/legacy/v1.5.0/MigrationLegacyPopup'
 import { assertBuiltinNamesLocalized } from '../../setup/builtinNames'
-import { attachConsoleWatcher } from '../../setup/console-watcher'
+import { attachConsoleWatcher } from '../../setup/consoleWatcher'
 import { MIGRATION_EXTENSION_ID } from '../../setup/extensionKey'
 import {
   dismissReleaseNotes,

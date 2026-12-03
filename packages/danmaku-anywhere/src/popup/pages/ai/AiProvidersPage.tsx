@@ -13,7 +13,7 @@ import type {
   AiProviderConfigInput,
 } from '@/common/options/aiProviderConfig/schema'
 import { useEditAiProviderConfig } from '@/common/options/aiProviderConfig/useAiProviderConfig'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { AiProviderConfigList } from './components/AiProviderConfigList'
 import { AiProviderForm } from './components/AiProviderForm'

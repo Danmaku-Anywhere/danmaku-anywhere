@@ -1,6 +1,6 @@
 import { fakeBrowser } from '@webext-core/fake-browser'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { OptionsStorageError } from '@/common/options/OptionsService/OptionsStorageError'
+import { OptionsStorageError } from '@/common/options/optionsService/OptionsStorageError'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { chromeItemBytes, enforceSyncQuota } from '@/tests/syncQuota'

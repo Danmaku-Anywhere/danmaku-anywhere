@@ -4,7 +4,7 @@ import { useHotkeys } from 'react-hotkeys-hook'
 import { Navigate, useLocation } from 'react-router'
 
 import type { Integration } from '@/common/options/integrationPolicyStore/schema'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 
 export const IntegrationPolicyEditor = () => {

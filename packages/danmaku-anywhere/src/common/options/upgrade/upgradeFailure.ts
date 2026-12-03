@@ -2,7 +2,7 @@ import {
   isOptionsStorageProblem,
   OptionsStorageError,
   type OptionsStorageProblem,
-} from '../OptionsService/OptionsStorageError'
+} from '../optionsService/OptionsStorageError'
 
 export type UpgradeProblem = OptionsStorageProblem | 'unknown'
 

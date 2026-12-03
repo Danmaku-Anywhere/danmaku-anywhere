@@ -1,6 +1,6 @@
 import type { ILogger } from '@/common/Logger'
 import type { IStoreService } from './IStoreService'
-import type { StoreSnapshot } from './OptionsService/types'
+import type { StoreSnapshot } from './optionsService/types'
 import {
   OptionsUpgradeError,
   type StoreFailure,

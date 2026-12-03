@@ -7,7 +7,7 @@ import {
   type ManifestChange,
   subscribeDataChange,
 } from '@/common/messaging/dataChangeChannel'
-import { isLayoutKey } from '@/common/options/OptionsService/storeLayout'
+import { isLayoutKey } from '@/common/options/optionsService/storeLayout'
 import {
   type ExtStorageType,
   getStorageArea,

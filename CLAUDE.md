@@ -19,6 +19,16 @@ oxlint and oxfmt enforce lint rules, formatting, import order and braces on ever
 - No syntax soup: no dense ternary chains, nested ternaries, chained optional calls, `{ ...base, ...(cond && { x }) }`, or inline `&&` for non-trivial JSX branches. Use early returns, a lookup, or a named variable.
 - Expected failures return `{ success: true, data } | { success: false, error }`, the shape `danmaku-provider` already uses.
 
+## File names
+
+- A file is named after its main export: `PascalCase` for components and classes (`VideoSkipService.ts`, `SearchPage.tsx`), `camelCase` for everything else (`useSeasons.ts`, `matchPattern.ts`).
+- Folders under `src/` are `camelCase`. A folder holding one component and its parts takes the component's name (`components/DanmakuSelector/`).
+- A dotted segment is for tools and test scenarios only: `.test`, `.spec`, `.d`, `.config`, `.gen`, `.iife`, `.prod`, or `Foo.scenario.test.ts`. Never use it to say what a file holds (`.service`, `.types`, `.interface`, `.constant`).
+- Unit tests are `*.test.ts(x)` next to their source. e2e specs are `kebab-case.spec.ts`; e2e helpers and page objects follow the `src/` rules.
+- Scripts under `scripts/` are `kebab-case`.
+
+`unicorn/filename-case` in `.oxlintrc.json` checks the file-level rules; folder names and dotted segments are on you.
+
 ## Comments
 
 - Default to no comments. Write one only for a hidden constraint, a subtle invariant, or a workaround, in plain full sentences.

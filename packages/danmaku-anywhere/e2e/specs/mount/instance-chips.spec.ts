@@ -2,8 +2,9 @@ import { Language } from '../../../src/common/localization/language'
 import type { ProviderConfig } from '../../../src/common/options/providerConfig/schema'
 import { Popup } from '../../pom/Popup'
 import { makeBilibiliEpisode } from '../../setup/bilibiliSeed'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
+import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -94,7 +95,7 @@ test('a new dandanplay instance does not default to the built-in name', async ({
   await popup.providers.addDanDanPlayProvider()
 
   await expect(popup.providers.nameField()).toHaveValue(
-    /^(Self-hosted DanDanPlay|自建弹弹play)$/
+    uiText('providers.instance.defaultName')
   )
 })
 
@@ -123,6 +124,10 @@ test('a self-hosted mirror of the proxy URL is not labelled built-in', async ({
 
   await expect(popup.providers.row('My DDP Mirror')).toBeVisible()
   await expect(
-    popup.providers.row(/^(DanDanPlay|弹弹play) \((Built-in|内置)\)$/)
+    popup.providers.row(
+      new RegExp(
+        `^(?:DanDanPlay|弹弹play) \\((?:${uiTextPart('providers.installed.builtIn').source})\\)$`
+      )
+    )
   ).toBeVisible()
 })

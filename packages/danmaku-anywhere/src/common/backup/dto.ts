@@ -1,4 +1,4 @@
-import type { OptionsStorageProblem } from '@/common/options/OptionsService/OptionsStorageError'
+import type { OptionsStorageProblem } from '@/common/options/optionsService/OptionsStorageError'
 export interface ServiceBackupData<T> {
   version: number
   data: T
