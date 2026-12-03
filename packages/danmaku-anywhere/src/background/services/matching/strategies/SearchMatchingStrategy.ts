@@ -135,9 +135,8 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
       return { chosen: candidates[0], ordered }
     }
 
-    // A sequel titled only by its arc name reads as season 1. The map key is
-    // the title with the season appended ("Show S2"), which the provider
-    // narrows to that season itself.
+    // The map key is the title with the season appended ("Show S2"), which
+    // the provider narrows to that season itself.
     if (matches.length === 0) {
       const retried = narrowCandidates(await search(mapKey), episodeNumber)
       if (retried.length === 1) {

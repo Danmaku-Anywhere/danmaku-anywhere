@@ -7,8 +7,8 @@ import { narrowCandidates, parseSeasonNumber, rankBySeason } from './seasonRank'
  * 2nd Season, 第二季, 第2季 and a trailing Roman numeral. Ranking splits
  * search results into the ones on the wanted season and the rest, where a
  * title with no season marker counts as season 1. Narrowing drops movies,
- * OVAs and specials when another candidate remains, and any candidate with
- * fewer episodes than the page's episode number.
+ * OVAs and specials, and candidates with fewer episodes than the page's
+ * episode number, as long as one candidate remains.
  */
 
 describe('parseSeasonNumber', () => {
@@ -117,8 +117,14 @@ describe('narrowCandidates', () => {
     expect(narrowCandidates([short, long], 13)).toEqual([long])
   })
 
-  it('keeps candidates whose episode count is unknown', () => {
+  it('keeps candidates whose episode count is unknown or 0', () => {
     const short = { type: 'tvseries', episodeCount: 12 }
-    expect(narrowCandidates([short, tv], 13)).toEqual([tv])
+    const airing = { type: 'tvseries', episodeCount: 0 }
+    expect(narrowCandidates([short, tv, airing], 13)).toEqual([tv, airing])
+  })
+
+  it('keeps the candidates when every one has fewer episodes than the page episode', () => {
+    const short = { type: 'tvseries', episodeCount: 12 }
+    expect(narrowCandidates([short], 27)).toEqual([short])
   })
 })

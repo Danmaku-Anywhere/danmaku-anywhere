@@ -138,25 +138,29 @@ interface Candidate {
   episodeCount?: number
 }
 
+function keepUnlessEmpty<T>(candidates: T[], keep: (candidate: T) => boolean) {
+  const kept = candidates.filter(keep)
+  return kept.length > 0 ? kept : candidates
+}
+
 /**
- * Narrows the results on the page's season: movies, OVAs and specials give
- * way to any other result, and a result with fewer episodes than the page's
- * episode number is dropped.
+ * Each rule only drops candidates while at least one remains. An episode
+ * count of 0 means the provider does not know it yet.
  */
 export function narrowCandidates<T extends Candidate>(
   candidates: T[],
   episodeNumber?: number
 ): T[] {
-  const tv = candidates.filter(
+  const tv = keepUnlessEmpty(
+    candidates,
     (candidate) => !NON_TV_TYPES.includes(candidate.type.toLowerCase())
   )
-  const preferred = tv.length > 0 ? tv : candidates
   if (episodeNumber === undefined) {
-    return preferred
+    return tv
   }
-  return preferred.filter(
+  return keepUnlessEmpty(
+    tv,
     (candidate) =>
-      candidate.episodeCount === undefined ||
-      candidate.episodeCount >= episodeNumber
+      !candidate.episodeCount || candidate.episodeCount >= episodeNumber
   )
 }
