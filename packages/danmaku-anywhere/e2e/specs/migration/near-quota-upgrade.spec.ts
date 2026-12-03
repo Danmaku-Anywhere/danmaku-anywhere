@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+import { MigrationLegacyPopup } from '../../pom/legacy/v1.5.0/MigrationLegacyPopup'
 import { Popup } from '../../pom/Popup'
-import { MigrationLegacyPopup } from '../../poms/legacy/v1.5.0/MigrationLegacyPopup'
 import { MIGRATION_EXTENSION_ID } from '../../setup/extensionKey'
 import {
   dismissReleaseNotes,
