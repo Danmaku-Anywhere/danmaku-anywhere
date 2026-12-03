@@ -36,6 +36,7 @@ import type { EpisodeFetchBySeasonParams } from '@/common/danmaku/dto'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import { providerConfigDescriptor } from '@/common/options/optionStores'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
 import type { TabRPCClientMethod } from '@/common/rpc/client'
@@ -438,6 +439,17 @@ export class RpcManager {
       },
       optionsUpgrade: async () => {
         return this.optionsUpgradeService.upgrade()
+      },
+      optionsSaveRecoveryCopy: async (store) => {
+        return this.optionsUpgradeService.saveRecoveryCopy(store)
+      },
+      optionsResetStore: async ({ store, copyId }) => {
+        await this.optionsUpgradeService.resetStore(store, copyId)
+        if (store === providerConfigDescriptor.key) {
+          void this.providerService.seedDefaultProviders().catch((error) => {
+            this.logger.error('Failed to seed sources after a reset', error)
+          })
+        }
       },
       bookmarkGetAll: async () => {
         return this.bookmarkService.getAll()

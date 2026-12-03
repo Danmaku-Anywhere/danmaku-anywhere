@@ -3,6 +3,7 @@ import type { ExtStorageType } from '@/common/storage/getStorageArea'
 import { ExtStorageService } from '../../storage/ExtStorageService'
 import type { ReadinessGate } from '../readinessService/ReadinessService'
 import { migrateOptions } from './migrationOptions'
+import { OptionsMigrationError } from './OptionsMigrationError'
 import { isStoredAtVersion } from './storedVersion'
 import type {
   DeferredWrite,
@@ -64,10 +65,11 @@ export class OptionsService<T extends OptionsSchema> {
     return this
   }
 
-  // Data that cannot be migrated is replaced with defaults. A storage error is
-  // not bad data: it propagates and the stored value stays as it was. Writes
-  // deferred by the steps land before this store is persisted, so if one fails
-  // the old data is still here for the next attempt to migrate again.
+  // Data that cannot be migrated rejects with OptionsMigrationError and stays
+  // as it was, for the user to retry or reset. A storage error propagates the
+  // same way. Writes deferred by the steps land before this store is
+  // persisted, so if one fails the old data is still here for the next attempt
+  // to migrate again.
   async upgrade(stores: StoreSnapshot = {}): Promise<void> {
     if (this.versions.length === 0) {
       throw new Error('Cannot upgrade without any versions')
@@ -89,6 +91,13 @@ export class OptionsService<T extends OptionsSchema> {
       return
     }
 
+    if (!isOptionsEnvelope(stored)) {
+      throw new OptionsMigrationError(
+        this.key,
+        'The stored value is not an options envelope'
+      )
+    }
+
     const deferred: DeferredWrite[] = []
     let upgraded: Options<T>
     try {
@@ -100,9 +109,11 @@ export class OptionsService<T extends OptionsSchema> {
         { stores, defer: (write) => deferred.push(write) }
       )
     } catch (error) {
-      this.logger.error('Failed to upgrade options, reset to default', error)
-      await this.reset()
-      return
+      throw new OptionsMigrationError(
+        this.key,
+        error instanceof Error ? error.message : String(error),
+        { cause: error }
+      )
     }
 
     for (const write of deferred) {
@@ -111,8 +122,6 @@ export class OptionsService<T extends OptionsSchema> {
     await this.queueOperation(() => this.storageService.set(upgraded))
   }
 
-  // Unlike upgrade(), a failing step throws instead of resetting the store to
-  // defaults.
   migrate(data: PrevOptions, version: number, context: UpgradeContext): T {
     return migrateOptions<T>(
       { data, version },
@@ -120,6 +129,11 @@ export class OptionsService<T extends OptionsSchema> {
       this.logger,
       context
     ).data
+  }
+
+  // Writes the defaults at the latest version without waiting for readiness.
+  resetUnblocked(): Promise<void> {
+    return this.reset()
   }
 
   // Replaces the data at the latest version without waiting for readiness,
@@ -278,4 +292,16 @@ export class OptionsService<T extends OptionsSchema> {
       return acc
     })
   }
+}
+
+// Unversioned options predate versioning and count as version 0, but a version
+// that is there has to be one a step can start from.
+function isOptionsEnvelope(stored: unknown): boolean {
+  if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) {
+    return false
+  }
+  if (!('version' in stored) || stored.version === undefined) {
+    return true
+  }
+  return Number.isInteger(stored.version) && Number(stored.version) >= 0
 }

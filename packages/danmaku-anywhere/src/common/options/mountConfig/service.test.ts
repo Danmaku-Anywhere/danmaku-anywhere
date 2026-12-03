@@ -13,9 +13,10 @@ import { MountConfigService } from './service'
 
 /**
  * Drives the real mountConfig upgrade chain (defined inline in
- * MountConfigService) against corrupted/non-array stored shapes, to prove
- * that one bad record no longer costs the user every mount config. The v4 to
- * v5 step treats an absent integration policy store as an empty one.
+ * MountConfigService) against corrupted stored shapes. An entry that is not an
+ * object is dropped; a stored value that is not a list, or a config a step
+ * cannot handle, throws so the upgrade fails and keeps the data. The v4 to v5
+ * step treats an absent integration policy store as an empty one.
  */
 
 // Resolving the real MountConfigService registers its .version(n, ...) upgrade
@@ -43,7 +44,7 @@ function upgrade(data: PrevOptions, fromVersion: number) {
 }
 
 describe('mountConfig upgrade chain (v1 to latest)', () => {
-  it('migrates valid configs while dropping a corrupted record instead of throwing', () => {
+  it('migrates valid configs while dropping an entry that is not an object', () => {
     const validA = {
       patterns: ['https://a.example.com/*'],
       mediaQuery: 'video',
@@ -72,14 +73,10 @@ describe('mountConfig upgrade chain (v1 to latest)', () => {
     expect(b.name).toBe('plex')
   })
 
-  it('does not throw and yields an empty list when the stored value is not an array', () => {
-    expect(() => upgrade(null, 1)).not.toThrow()
-    expect(() => upgrade('corrupted', 1)).not.toThrow()
-    expect(() => upgrade({ not: 'an array' }, 1)).not.toThrow()
-
-    expect(upgrade(null, 1).data).toEqual([])
-    expect(upgrade('corrupted', 1).data).toEqual([])
-    expect(upgrade({ not: 'an array' }, 1).data).toEqual([])
+  it('throws when the stored value is not a list', () => {
+    expect(() => upgrade(null, 1)).toThrow()
+    expect(() => upgrade('corrupted', 1)).toThrow()
+    expect(() => upgrade({ not: 'an array' }, 1)).toThrow()
   })
 
   it('preserves a fully valid list end to end', () => {
@@ -108,5 +105,36 @@ describe('migrateMountConfigV4V5', () => {
     expect(migrateMountConfigV4V5([config], {})).toEqual(
       migrateMountConfigV4V5([config], { xpathPolicy: [] })
     )
+  })
+
+  it('throws on a config whose integration policy it cannot read', () => {
+    const config = {
+      patterns: ['https://a.example.com/*'],
+      mediaQuery: 'video',
+      name: 'A',
+      integration: 'policy-1',
+    }
+
+    expect(() => {
+      return migrateMountConfigV4V5([config], {
+        xpathPolicy: [{ id: 'policy-1' }],
+      })
+    }).toThrow()
+  })
+
+  it('drops an entry that is not an object and keeps the rest', () => {
+    const config = {
+      patterns: ['https://a.example.com/*'],
+      mediaQuery: 'video',
+      name: 'A',
+    }
+
+    expect(migrateMountConfigV4V5([null, 'junk', config], {})).toEqual([
+      { ...config, mode: 'manual' },
+    ])
+  })
+
+  it('throws when the stored value is not a list', () => {
+    expect(() => migrateMountConfigV4V5({ not: 'a list' }, {})).toThrow()
   })
 })

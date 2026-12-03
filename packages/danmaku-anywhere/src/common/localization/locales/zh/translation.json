@@ -543,11 +543,15 @@
       "latestRevision": "最新",
       "localBackup": "本地备份",
       "noCloudBackups": "暂无云备份。创建一个开始使用。",
+      "recoveryCopies": "恢复副本",
+      "recoveryCopySaved": "重置前保存于 {{date}}",
       "restoreConfirmDesc": "恢复此备份将覆盖你当前的设置。确定要继续吗？",
       "restoreConfirmTitle": "恢复设置？",
       "store": {
         "extensionOptions": "通用设置",
-        "localMatchingRule": "命名规则"
+        "localMatchingRule": "命名规则",
+        "searchHistory": "搜索记录",
+        "userAuth": "登录信息"
       }
     },
     "danmakuSource": {
@@ -666,7 +670,15 @@
   },
   "optionsUpgrade": {
     "failed": "你的设置未能更新到此版本，原有设置已保留。",
-    "openToRetry": "弹幕任何地方未能更新设置，点击打开后重试。"
+    "migrationFailed": "{{name}}中的数据无法被此版本读取。",
+    "openToRetry": "弹幕任何地方未能更新设置，点击打开后重试。",
+    "reset": {
+      "button": "重置{{name}}",
+      "confirm": "重置",
+      "description": "{{name}}中现有的数据会先保存为恢复副本并下载为文件，然后{{name}}恢复为默认设置。",
+      "failed": "重置未完成，请重试。",
+      "title": "重置{{name}}？"
+    }
   },
   "providers": {
     "add": {

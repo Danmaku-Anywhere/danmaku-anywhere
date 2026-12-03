@@ -262,20 +262,43 @@ describe('providerConfig upgrade edge cases', () => {
     expect(stored.data).toEqual(clean.data)
   })
 
-  it('drops a record of an unrecognized type and keeps the other records', async () => {
-    const stored = await upgradeFrom(1, [
+  it('fails on a record of a type v1.5.0 never wrote and keeps every record', async () => {
+    const records = [
       ...readFixtureRecords(),
       { id: 'mystery', name: 'Mystery', enabled: true, type: 'Unknown' },
-    ])
+    ]
 
-    expect(stored.data.map((c) => c.id)).toEqual([
-      SELF_HOSTED_ID,
-      'bilibili',
-      'dandanplay',
-      MACCMS_ID,
-      'tencent',
-      SECOND_COMPAT_ID,
-    ])
+    await expect(upgradeFrom(1, records)).rejects.toThrow(/Unknown/)
+
+    const entry = await fakeBrowser.storage.sync.get('providerConfig')
+    expect(entry.providerConfig).toEqual({ version: 1, data: records })
+  })
+
+  it('fails on a flat record that does not match the schema and keeps every record', async () => {
+    const records = [
+      ...readFixtureRecords(),
+      {
+        id: 'custom-1',
+        manifestId: 'dandanplay',
+        name: 42,
+        enabled: true,
+        configValues: {},
+      },
+    ]
+
+    await expect(upgradeFrom(1, records)).rejects.toThrow(/schema/)
+
+    const entry = await fakeBrowser.storage.sync.get('providerConfig')
+    expect(entry.providerConfig).toEqual({ version: 1, data: records })
+  })
+
+  it('fails on a stored value that is not a list and keeps it', async () => {
+    const value = { notAList: true }
+
+    await expect(upgradeFrom(1, value)).rejects.toThrow(/not a list/)
+
+    const entry = await fakeBrowser.storage.sync.get('providerConfig')
+    expect(entry.providerConfig).toEqual({ version: 1, data: value })
   })
 
   it('leaves a store that is already at version 5 unchanged, including a trailing /api', async () => {

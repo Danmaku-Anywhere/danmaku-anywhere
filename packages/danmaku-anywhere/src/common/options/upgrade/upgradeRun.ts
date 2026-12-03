@@ -12,6 +12,9 @@ export type UpgradeRun =
       attempts: number
       failedAt: number
       message: string
+      // Set when a store holds data its migration cannot handle
+      store?: string
+      problem?: 'migration'
     }
 
 export const UPGRADE_RUN_KEY = 'optionsUpgradeRun'
@@ -80,8 +83,9 @@ export function failedOnThisBuild(
 }
 
 // Startup and worker wakes retry a failed upgrade on their own only a few
-// times, with a growing delay. Retry in the UI and an extension update always
-// run.
+// times, with a growing delay, and never one that failed on data a migration
+// cannot handle, since that fails the same way every time. Retry in the UI
+// and an extension update always run.
 export function canRetryAutomatically(
   run: UpgradeRun | undefined,
   now: number
@@ -96,6 +100,9 @@ export function canRetryAutomatically(
   }
   if (settled.status === 'running') {
     return true
+  }
+  if (settled.problem === 'migration') {
+    return false
   }
   const delay = FIRST_RETRY_DELAY_MS * 4 ** (settled.attempts - 1)
   return now - settled.failedAt >= delay
