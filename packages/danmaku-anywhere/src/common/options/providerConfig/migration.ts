@@ -42,14 +42,19 @@ function pruneUndefined(obj: Record<string, unknown>): Record<string, unknown> {
   return out
 }
 
-// One entry of the legacy danmakuSources blob, as each source wrote it
-interface LegacySource {
-  enabled?: boolean
-  chConvert?: DanDanChConvert
-  danmakuTypePreference?: string
-  baseUrl?: string
-  danmuicuBaseUrl?: string
-  stripColor?: boolean
+interface MigrationStep<T> {
+  label: string
+  build: () => T
+  fallback: T
+}
+
+function runStep<T>(step: MigrationStep<T>): T {
+  try {
+    return step.build()
+  } catch (error) {
+    console.error(`Failed to migrate ${step.label}:`, error)
+    return step.fallback
+  }
 }
 
 // One-shot bridge from the legacy `danmakuSources` blob (extensionOptions
@@ -59,79 +64,111 @@ export function migrateDanmakuSourcesToProviders(
   // oxlint-disable-next-line typescript/no-explicit-any -- legacy input shape
   oldSources: any
 ): ProviderConfig[] {
-  const providers: ProviderConfig[] = [
-    migrateLegacyDanDanPlay(oldSources.dandanplay),
-    migrateLegacyBilibili(oldSources.bilibili),
-    migrateLegacyTencent(oldSources.tencent),
-  ]
-  const macCms = migrateLegacyMacCms(oldSources.custom)
-  if (macCms !== null) {
-    providers.push(macCms)
-  }
-  return providers
-}
+  try {
+    const providers: ProviderConfig[] = []
 
-function migrateLegacyDanDanPlay(
-  old: LegacySource | undefined
-): ProviderConfig {
-  if (!old) {
-    return builtInDanDanPlayProvider
-  }
-  return {
-    ...builtInDanDanPlayProvider,
-    enabled: old.enabled ?? true,
-    configValues: pruneUndefined({
-      baseUrl: PROXY_DDP_BASE_URL,
-      chConvert: old.chConvert ?? DanDanChConvert.None,
-    }),
-  }
-}
+    providers.push(
+      runStep({
+        label: 'DanDanPlay provider',
+        fallback: builtInDanDanPlayProvider,
+        build: () => {
+          if (!oldSources.dandanplay) {
+            return builtInDanDanPlayProvider
+          }
+          return {
+            ...builtInDanDanPlayProvider,
+            enabled: oldSources.dandanplay.enabled ?? true,
+            configValues: pruneUndefined({
+              baseUrl: PROXY_DDP_BASE_URL,
+              chConvert:
+                oldSources.dandanplay.chConvert ?? DanDanChConvert.None,
+            }),
+          }
+        },
+      })
+    )
 
-function migrateLegacyBilibili(old: LegacySource | undefined): ProviderConfig {
-  if (!old) {
-    return builtInBilibiliProvider
-  }
-  return {
-    ...builtInBilibiliProvider,
-    enabled: old.enabled ?? false,
-    configValues: pruneUndefined({
-      danmakuFormat: old.danmakuTypePreference,
-    }),
-  }
-}
+    providers.push(
+      runStep({
+        label: 'Bilibili provider',
+        fallback: builtInBilibiliProvider,
+        build: () => {
+          if (!oldSources.bilibili) {
+            return builtInBilibiliProvider
+          }
+          return {
+            ...builtInBilibiliProvider,
+            enabled: oldSources.bilibili.enabled ?? false,
+            configValues: pruneUndefined({
+              danmakuFormat: oldSources.bilibili.danmakuTypePreference,
+            }),
+          }
+        },
+      })
+    )
 
-function migrateLegacyTencent(old: LegacySource | undefined): ProviderConfig {
-  if (!old) {
-    return builtInTencentProvider
-  }
-  return {
-    ...builtInTencentProvider,
-    enabled: old.enabled ?? false,
-    configValues: {},
-  }
-}
+    providers.push(
+      runStep({
+        label: 'Tencent provider',
+        fallback: builtInTencentProvider,
+        build: () => {
+          if (!oldSources.tencent) {
+            return builtInTencentProvider
+          }
+          return {
+            ...builtInTencentProvider,
+            enabled: oldSources.tencent.enabled ?? false,
+            configValues: {},
+          }
+        },
+      })
+    )
 
-function migrateLegacyMacCms(
-  old: LegacySource | undefined
-): ProviderConfig | null {
-  if (!old) {
-    return null
-  }
-  const baseUrl = old.baseUrl?.trim()
-  const danmuicuBaseUrl = old.danmuicuBaseUrl?.trim()
-  if (!baseUrl || !danmuicuBaseUrl) {
-    return null
-  }
-  return {
-    id: LEGACY_MACCMS_ID,
-    manifestId: LEGACY_MACCMS_ID,
-    name: 'VOD',
-    enabled: old.enabled ?? true,
-    configValues: pruneUndefined({
-      danmakuBaseUrl: baseUrl,
-      danmuicuBaseUrl: danmuicuBaseUrl,
-      stripColor: old.stripColor ?? false,
-    }),
+    const macCms = runStep<ProviderConfig | null>({
+      label: 'custom MacCMS provider',
+      fallback: null,
+      build: () => {
+        if (!oldSources.custom) {
+          return null
+        }
+        const baseUrl = oldSources.custom.baseUrl?.trim()
+        const danmuicuBaseUrl = oldSources.custom.danmuicuBaseUrl?.trim()
+        if (
+          !baseUrl ||
+          !danmuicuBaseUrl ||
+          baseUrl === '' ||
+          danmuicuBaseUrl === ''
+        ) {
+          return null
+        }
+        return {
+          id: LEGACY_MACCMS_ID,
+          manifestId: LEGACY_MACCMS_ID,
+          name: 'VOD',
+          enabled: oldSources.custom.enabled ?? true,
+          configValues: pruneUndefined({
+            danmakuBaseUrl: baseUrl,
+            danmuicuBaseUrl: danmuicuBaseUrl,
+            stripColor: oldSources.custom.stripColor ?? false,
+          }),
+        }
+      },
+    })
+    if (macCms !== null) {
+      providers.push(macCms)
+    }
+
+    if (providers.length === 0) {
+      return [...defaultProviderConfigs]
+    }
+
+    return providers
+  } catch (error) {
+    console.error(
+      'Failed to migrate danmaku sources — falling back to defaults:',
+      error
+    )
+    return [...defaultProviderConfigs]
   }
 }
 
@@ -144,7 +181,11 @@ export function migrateProviderConfigsToFlat(
   data: any[]
 ): ProviderConfig[] {
   if (!Array.isArray(data)) {
-    throw new Error('Stored provider configs are not a list')
+    console.error(
+      'migrateProviderConfigsToFlat: input is not an array, returning empty:',
+      data
+    )
+    return []
   }
   const out: ProviderConfig[] = []
   for (const old of data) {
@@ -152,7 +193,7 @@ export function migrateProviderConfigsToFlat(
       console.warn('Skipping non-object provider record during migration:', old)
       continue
     }
-    // Idempotent path for already-flat records
+    // Idempotent path for already-flat records; safeParse rejects partial corruption.
     if (
       typeof old.manifestId === 'string' &&
       typeof old.configValues === 'object' &&
@@ -163,9 +204,12 @@ export function migrateProviderConfigsToFlat(
         out.push(parsed.data)
         continue
       }
-      throw new Error(
-        `A stored provider config does not match the schema: ${parsed.error.message}`
+      console.warn(
+        'Dropping partially-flat provider record that fails schema:',
+        old,
+        parsed.error.issues
       )
+      continue
     }
     const base = {
       id: old.id as string,
@@ -219,10 +263,10 @@ export function migrateProviderConfigsToFlat(
           configValues: pruneUndefined(options),
         })
         break
-      // v1.5.0 and earlier wrote only the five types above.
       default:
-        throw new Error(
-          `A stored provider config has an unknown type: ${String(inferredType)}`
+        console.warn(
+          'Dropping corrupted provider config record during v1→v2 migration (unrecognized type):',
+          old
         )
     }
   }

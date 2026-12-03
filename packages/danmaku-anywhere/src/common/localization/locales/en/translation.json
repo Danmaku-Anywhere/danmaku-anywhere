@@ -563,15 +563,11 @@
       "latestRevision": "Latest",
       "localBackup": "Local Backup",
       "noCloudBackups": "No cloud backups yet. Create one to get started.",
-      "recoveryCopies": "Recovery copies",
-      "recoveryCopySaved": "Saved before a reset on {{date}}",
       "restoreConfirmDesc": "Restoring this backup will overwrite your current settings. Are you sure you want to proceed?",
       "restoreConfirmTitle": "Restore Settings?",
       "store": {
         "extensionOptions": "General settings",
-        "localMatchingRule": "Naming rules",
-        "searchHistory": "Search history",
-        "userAuth": "Sign-in"
+        "localMatchingRule": "Naming rules"
       }
     },
     "danmakuSource": {
@@ -694,15 +690,7 @@
   },
   "optionsUpgrade": {
     "failed": "Your settings could not be updated for this version. They have been kept as they were.",
-    "migrationFailed": "{{name}} holds data this version cannot read.",
-    "openToRetry": "Danmaku Anywhere could not update its settings. Open it to try again.",
-    "reset": {
-      "button": "Reset {{name}}",
-      "confirm": "Reset",
-      "description": "What is saved in {{name}} now is kept as a recovery copy and downloaded as a file. Then {{name}} goes back to the defaults.",
-      "failed": "The reset did not finish. Try again.",
-      "title": "Reset {{name}}?"
-    }
+    "openToRetry": "Danmaku Anywhere could not update its settings. Open it to try again."
   },
   "providers": {
     "add": {

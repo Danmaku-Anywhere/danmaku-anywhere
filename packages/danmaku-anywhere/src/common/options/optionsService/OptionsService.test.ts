@@ -2,14 +2,12 @@ import { fakeBrowser } from '@webext-core/fake-browser'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReadinessGate } from '@/common/options/readinessService/ReadinessService'
 import { silentLogger } from '@/tests/silentLogger'
-import { OptionsMigrationError } from './OptionsMigrationError'
 import { OptionsService } from './OptionsService'
 
 /**
  * OptionsService over fake chrome.storage. Covers upgrade(): a read error or a
  * write error rejects and leaves the stored value alone, a migration that
- * throws or a stored value that is not an options envelope rejects with an
- * OptionsMigrationError and writes nothing, and a store already at its latest
+ * throws still resets the store to defaults, and a store already at its latest
  * version is not written. Also covers readStoredUnblocked telling an absent
  * store from a stored empty list, and set/update rejecting when the write
  * fails.
@@ -122,38 +120,29 @@ describe('OptionsService', () => {
       expect(await readRaw()).toEqual({ data: { count: 5 }, version: 1 })
     })
 
-    it('rejects naming the store and leaves the stored value when a migration step throws', async () => {
+    it('resets to defaults when a migration step throws', async () => {
       await storeRaw({ data: { count: 5 }, version: 1 })
       const service = createCounterService(readiness, () => {
         throw new Error('bad data')
       })
-      const set = vi.spyOn(fakeBrowser.storage.local, 'set')
 
-      const error = await service.upgrade().catch((e: unknown) => e)
+      await service.upgrade()
 
-      expect(error).toBeInstanceOf(OptionsMigrationError)
-      expect(error).toMatchObject({
-        store: KEY,
-        message: expect.stringContaining('bad data'),
-      })
-      expect(set).not.toHaveBeenCalled()
-      expect(await readRaw()).toEqual({ data: { count: 5 }, version: 1 })
+      expect(await readRaw()).toEqual({ data: { count: 0 }, version: 2 })
     })
 
-    it.each([
-      ['a string', 'not options'],
-      ['a list', [1, 2]],
-      ['a negative version', { data: { count: 5 }, version: -1 }],
-      ['a version that is not a number', { data: { count: 5 }, version: '1' }],
-    ])('rejects and leaves a stored value that is %s', async (_, value) => {
-      await storeRaw(value)
-      const service = createCounterService(readiness)
-
-      await expect(service.upgrade()).rejects.toBeInstanceOf(
-        OptionsMigrationError
+    it('rejects when the reset after a throwing migration cannot be written', async () => {
+      await storeRaw({ data: { count: 5 }, version: 1 })
+      const service = createCounterService(readiness, () => {
+        throw new Error('bad data')
+      })
+      vi.spyOn(fakeBrowser.storage.local, 'set').mockRejectedValue(
+        new Error('QUOTA_BYTES quota exceeded')
       )
 
-      expect(await readRaw()).toEqual(value)
+      await expect(service.upgrade()).rejects.toThrow(
+        'QUOTA_BYTES quota exceeded'
+      )
     })
   })
 

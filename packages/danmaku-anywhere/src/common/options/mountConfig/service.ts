@@ -23,15 +23,30 @@ import type { PrevOptions } from '@/common/options/optionsService/types'
 import { mountConfigDescriptor } from '@/common/options/optionStores'
 import { getRandomUUID } from '@/common/utils/utils'
 import { BUILT_IN_AI_PROVIDER_ID } from '../aiProviderConfig/constant'
-import { configsOf } from './migrations/configsOf'
 import { migrateMountConfigV4V5 } from './migrations/migrateMountConfigV4V5'
 import { LATEST_MOUNT_CONFIG_VERSION } from './version'
 
+// A stale or corrupted stored value should degrade to dropping the bad
+// record, not crash the whole upgrade step and reset every mount config.
 function upgradeConfigs(
   data: PrevOptions,
   transform: (config: PrevOptions) => PrevOptions
 ): PrevOptions[] {
-  return configsOf(data).map(transform)
+  if (!Array.isArray(data)) {
+    return []
+  }
+  return data
+    .filter(
+      (config: PrevOptions) => typeof config === 'object' && config !== null
+    )
+    .map((config: PrevOptions) => {
+      try {
+        return transform(config)
+      } catch {
+        return null
+      }
+    })
+    .filter((config: PrevOptions) => config !== null)
 }
 
 @injectable('Singleton')
