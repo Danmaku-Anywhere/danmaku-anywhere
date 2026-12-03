@@ -27,7 +27,7 @@ describe('describeSaveFailure', () => {
     await i18n.changeLanguage('en')
 
     expect(describeSaveFailure('options.storeFull', 'mountConfig')).toBe(
-      "Could not save Configs. The browser's storage for this extension's settings is full. Remove some sources, configs or block rules to make room."
+      "Could not save Sites. The browser's storage for this extension's settings is full. Remove some sources, sites or block rules to make room."
     )
     expect(describeSaveFailure('options.storeFull', 'searchHistory')).toBe(
       "Could not save Search history. The browser's storage for this extension is full."

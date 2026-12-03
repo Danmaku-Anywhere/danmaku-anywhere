@@ -58,7 +58,7 @@ export function describeOptionsProblem(
       }
       return i18n.t(
         'optionsStorage.problem.storeFull',
-        "The browser's storage for this extension's settings is full. Remove some sources, configs or block rules to make room."
+        "The browser's storage for this extension's settings is full. Remove some sources, sites or block rules to make room."
       )
     case 'options.writeRateLimited':
       return i18n.t(
