@@ -2,7 +2,8 @@ import type { Route } from '@playwright/test'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
+import { uiTextStart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
@@ -98,7 +99,7 @@ test('an empty episode regex reads the episode from the page text', async ({
   await integrationPage.open(NATIVE_URL, 'native-video-episode-2.html')
 
   await new Toast(page).expectSuccess(
-    new RegExp('^(Mounted .*第2话.*: 4 comments|已装填 .*第2话.*：4 条弹幕)'),
+    uiTextStart('danmaku.alert.mounted', { name: /.*第2话.*/, count: 4 }),
     { timeout: 15_000 }
   )
   const mirror = await da.mount.waitForMount(undefined, 15_000)
