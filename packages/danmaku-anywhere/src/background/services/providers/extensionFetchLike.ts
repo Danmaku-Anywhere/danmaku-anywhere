@@ -1,14 +1,59 @@
-import type { FetchLike } from '@danmaku-anywhere/dango'
+import {
+  type FetchLike,
+  HostNotAllowedError,
+  isPrivateHost,
+} from '@danmaku-anywhere/dango'
 import {
   consumeSetCookies,
   getCookiesForHost,
 } from '@/background/netRequest/cookieReplay'
 import { setSessionHeader } from '@/background/netRequest/setSessionHeader'
 
+function hostAllowed(host: string, allowedHosts: string[]): boolean {
+  return allowedHosts.some((pattern) => {
+    if (pattern === '*' || pattern === host) {
+      return true
+    }
+    return pattern.startsWith('*.') && host.endsWith(pattern.slice(1))
+  })
+}
+
+// The engine only vets the URL it asks for, and fetch() follows redirects on
+// its own. A redirect may not leave the manifest's hosts, and may not move
+// from a public host onto the local network. fetch() has already sent the
+// redirected request by then; this only keeps its response from the pipeline.
+function assertRedirectAllowed(
+  input: string,
+  finalUrl: string,
+  allowedHosts: string[]
+): void {
+  if (finalUrl === '' || finalUrl === input) {
+    return
+  }
+  const finalHost = new URL(finalUrl).hostname
+  if (isPrivateHost(finalHost) && !isPrivateHost(new URL(input).hostname)) {
+    throw new HostNotAllowedError('private-host-blocked', finalUrl)
+  }
+  if (!hostAllowed(finalHost, allowedHosts)) {
+    throw new HostNotAllowedError('host-not-allowed', finalUrl)
+  }
+}
+
+export function createManifestFetchLike(allowedHosts: string[]): FetchLike {
+  return async (input, init) => {
+    const res = await extensionFetchLike(input, init)
+    assertRedirectAllowed(input, res.url, allowedHosts)
+    return res
+  }
+}
+
 // fetch() drops forbidden request headers, so rewriteHeaders steps use a
 // short-lived DNR session rule. Captured cookies are also injected since
 // Partitioned cookies are not auto-attached on service-worker fetch() calls.
-export const extensionFetchLike: FetchLike = async (input, init) => {
+export async function extensionFetchLike(
+  input: string,
+  init?: Parameters<FetchLike>[1]
+): Promise<Awaited<ReturnType<FetchLike>> & { url: string }> {
   const rewrite = init?.rewriteHeaders
   let effectiveRewrite = rewrite
 
@@ -44,6 +89,7 @@ export const extensionFetchLike: FetchLike = async (input, init) => {
       }
     }
     return {
+      url: res.url,
       status: res.status,
       text: () => res.text(),
       bytes: async () => new Uint8Array(await res.arrayBuffer()),

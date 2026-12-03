@@ -1,6 +1,7 @@
 import { inject, injectable } from 'inversify'
 import type { IDanmakuProvider } from '@/background/services/providers/IDanmakuProvider'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
+import { isBuiltinConfig } from '@/common/options/providerConfig/displayName'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { isLegacyMacCms } from '@/common/options/providerConfig/utils'
 import { MacCmsProviderService } from './MacCmsProviderService'
@@ -24,7 +25,7 @@ export class DanmakuProviderFactory {
         manifestId: config.manifestId,
         providerConfigId: config.id,
         configValues: config.configValues,
-        allowLocalOrigins: config.allowLocalOrigins,
+        allowLocalOrigins: !isBuiltinConfig(config) && config.allowLocalOrigins,
       },
       this.registry,
       this.logger

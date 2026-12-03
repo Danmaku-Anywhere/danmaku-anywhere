@@ -13,7 +13,7 @@ import type {
   ManifestTestSearchRow,
   ManifestValidationResult,
 } from '@/common/rpcClient/background/types'
-import { extensionFetchLike } from './extensionFetchLike'
+import { createManifestFetchLike } from './extensionFetchLike'
 import { resolveManifestInputs } from './manifestInputs'
 import { ManifestIncompatibleError } from './ManifestRegistry'
 
@@ -109,7 +109,9 @@ export class ManifestSandbox {
       throw new Error('Cannot run an invalid manifest')
     }
     try {
-      return new ManifestRunner(parsed.data, { fetcher: extensionFetchLike })
+      return new ManifestRunner(parsed.data, {
+        fetcher: createManifestFetchLike(parsed.data.hosts),
+      })
     } catch (e) {
       const reason = e instanceof Error ? e.message : String(e)
       throw new Error(`Failed to build manifest runner: ${reason}`)

@@ -1,3 +1,4 @@
+import type { Route } from '@playwright/test'
 import type { ProviderConfig } from '../../../src/common/options/providerConfig/schema'
 import { mockDandanplayCustom } from '../../network/dandanplay'
 import { Popup } from '../../pom/Popup'
@@ -55,7 +56,8 @@ test('dandanplay: loopback baseUrl resolves when the config allows local origins
 
 test.describe('without the local-origins opt-in', () => {
   test.use({
-    expectedConsoleErrors: [/\[RpcManager\] Error in RPC handler/],
+    // The blocked search is the behavior under test, and its RPC logs this.
+    expectedConsoleErrors: [/blocked private\/loopback host/],
   })
 
   test('dandanplay: loopback baseUrl stays blocked', async ({
@@ -64,14 +66,23 @@ test.describe('without the local-origins opt-in', () => {
     extensionId,
     da,
   }) => {
+    const requested: string[] = []
+    const network = localServer().map((mock) => ({
+      ...mock,
+      respond: async (route: Route) => {
+        requested.push(route.request().url())
+        await mock.respond(route)
+      },
+    }))
     await applyProfile(context, da, {
       customProviders: [localConfig],
-      network: localServer(),
+      network,
     })
 
     const popup = await Popup.open(page, extensionId)
     await popup.search.submit('frieren')
 
     await expect(popup.search.retryButton).toBeVisible()
+    expect(requested).toEqual([])
   })
 })

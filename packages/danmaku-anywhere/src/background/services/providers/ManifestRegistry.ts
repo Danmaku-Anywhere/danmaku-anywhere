@@ -20,7 +20,10 @@ import type {
 } from '@/common/rpcClient/background/types'
 import { sleep } from '@/common/utils/utils'
 import { bundledCatalogIndex, bundledManifestRaw } from './bundledCatalog'
-import { extensionFetchLike } from './extensionFetchLike'
+import {
+  createManifestFetchLike,
+  extensionFetchLike,
+} from './extensionFetchLike'
 import {
   type IManifestStore,
   type ManifestEntry,
@@ -542,6 +545,8 @@ export class ManifestRegistry {
   }
 
   private buildRunner(manifest: Manifest): ManifestRunner {
-    return new ManifestRunner(manifest, { fetcher: extensionFetchLike })
+    return new ManifestRunner(manifest, {
+      fetcher: createManifestFetchLike(manifest.hosts),
+    })
   }
 }

@@ -166,6 +166,23 @@ describe('ProviderFactory dispatch', () => {
     )
   })
 
+  it('keeps the private-host block for a built-in even with a stored opt-in', async () => {
+    const factory = buildFactory()
+
+    await factory
+      .create({
+        id: 'dandanplay',
+        manifestId: 'dandanplay',
+        name: 'DanDanPlay',
+        enabled: true,
+        configValues: {},
+        allowLocalOrigins: true,
+      })
+      .search({ keyword: 'x' })
+
+    expect(mockRunner.runSearch).toHaveBeenLastCalledWith({ q: 'x' }, {})
+  })
+
   it('routes legacy MacCMS to MacCmsProviderService (not ManifestProviderService)', async () => {
     const factory = buildFactory()
     const service = factory.create({
