@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { KazumiPolicy } from '@danmaku-anywhere/extension-protocol'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTab } from '../utils.js'
@@ -19,9 +20,9 @@ vi.mock('./api.js', () => ({
   kazumiGetChaptersApi: chaptersApiMock,
 }))
 
-vi.mock('../utils.js', () => ({
+vi.mock('../utils.js', async (importOriginal) => ({
   createTab: vi.fn(),
-  createJob: vi.fn(),
+  createJob: (await importOriginal<typeof import('../utils.js')>()).createJob,
   Logger: { debug: vi.fn() },
 }))
 
@@ -165,4 +166,91 @@ describe('rules stored before modes existed', () => {
     ).rejects.toThrow('tab opened')
     expect(createTab).toHaveBeenCalledWith('https://example.com/show')
   })
+})
+
+/**
+ * The xpath steps run against the page DOM. A selector that is not valid
+ * XPath must reject at once with the rule, the step and the selector, instead
+ * of retrying until the job times out.
+ */
+describe('xpath steps', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <div class="item"><span class="name">Show</span><a href="https://example.com/show">open</a></div>
+      <ol class="tvt-watch-episodes">
+        <li><a href="https://example.com/1">1</a></li>
+        <li><a href="https://example.com/2">2</a></li>
+      </ol>`
+    vi.mocked(createTab).mockReset()
+    vi.mocked(createTab).mockResolvedValue({
+      tab: {} as chrome.tabs.Tab,
+      tabId: 1,
+      [Symbol.asyncDispose]: async () => {},
+    })
+    vi.stubGlobal('chrome', {
+      scripting: {
+        executeScript: async ({
+          func,
+          args,
+        }: {
+          func: (...args: string[]) => unknown
+          args: string[]
+        }) => {
+          try {
+            return [{ result: func(...args) }]
+          } catch {
+            return [{ result: undefined }]
+          }
+        },
+      },
+    })
+  })
+
+  const pagePolicy: KazumiPolicy = {
+    ...xpathPolicy,
+    name: 'TvTFun',
+    searchList: "//div[@class='item']",
+    searchName: "//span[@class='name']",
+    searchResult: '//a',
+    chapterRoads: "//ol[contains(@class, 'tvt-watch-episodes')]",
+    chapterResult: '//li/a',
+  }
+
+  it('kazumiGetChapters returns the roads for valid selectors', async () => {
+    await expect(
+      kazumiGetChapters('https://example.com/show', pagePolicy)
+    ).resolves.toEqual([
+      [
+        { name: '1', url: 'https://example.com/1' },
+        { name: '2', url: 'https://example.com/2' },
+      ],
+    ])
+  })
+
+  it('kazumiGetChapters rejects at once on a selector that is not XPath', async () => {
+    const policy = {
+      ...pagePolicy,
+      chapterRoads: "//ol[@class*='tvt-watch-episodes']",
+    }
+
+    await expect(
+      kazumiGetChapters('https://example.com/show', policy)
+    ).rejects.toThrow(
+      "Invalid XPath in rule TvTFun, chapterRoads: //ol[@class*='tvt-watch-episodes']"
+    )
+  }, 1000)
+
+  it('kazumiSearch returns the results for valid selectors', async () => {
+    await expect(kazumiSearch('Show', pagePolicy)).resolves.toEqual([
+      { name: 'Show', url: 'https://example.com/show' },
+    ])
+  })
+
+  it('kazumiSearch rejects at once on a selector that is not XPath', async () => {
+    const policy = { ...pagePolicy, searchName: "//span[@class*='name']" }
+
+    await expect(kazumiSearch('Show', policy)).rejects.toThrow(
+      "Invalid XPath in rule TvTFun, searchName: //span[@class*='name']"
+    )
+  }, 1000)
 })
