@@ -33,7 +33,7 @@ test('turning a site off from the popup removes the in-page UI from its open tab
   const enabledSwitch = popup.config.enabledSwitch('da-e2e')
   await expect(enabledSwitch).toBeChecked()
 
-  await enabledSwitch.uncheck()
+  await enabledSwitch.click()
 
   await expect(enabledSwitch).not.toBeChecked()
   await expect
