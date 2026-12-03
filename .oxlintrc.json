@@ -126,6 +126,24 @@
   },
   "overrides": [
     {
+      "files": ["**/src/**"],
+      "rules": {
+        "unicorn/filename-case": [
+          "error",
+          {
+            "cases": { "camelCase": true, "pascalCase": true },
+            "ignore": ["[A-Z]{2}", "\\.d\\.ts$", "^cat-catch\\.ts$"]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/e2e/specs/**", "**/scripts/**"],
+      "rules": {
+        "unicorn/filename-case": ["error", { "case": "kebabCase" }]
+      }
+    },
+    {
       "files": ["**/e2e/**"],
       "rules": {
         "react/rules-of-hooks": "off"
