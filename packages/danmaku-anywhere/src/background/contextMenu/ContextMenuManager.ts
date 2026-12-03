@@ -40,11 +40,11 @@ export class ContextMenuManager {
       if (info.menuItemId !== ContextMenuId.TOGGLE_SITE) {
         return
       }
-      if (tab?.id === undefined || !tab.url) {
+      if (!tab?.url) {
         return
       }
       try {
-        await this.toggleSite(tab.id, tab.url)
+        await this.toggleSite(tab.url)
       } catch (e) {
         this.logger.error('Toggle site from context menu failed', e)
       }
@@ -54,7 +54,7 @@ export class ContextMenuManager {
     })
   }
 
-  async toggleSite(tabId: number, url: string) {
+  async toggleSite(url: string) {
     const configs = await this.mountConfigService.getAll()
     const matched = findMatchingConfig(configs, url)
     if (!matched) {
@@ -64,10 +64,5 @@ export class ContextMenuManager {
     await this.mountConfigService.update(matched.id, {
       enabled: !matched.enabled,
     })
-    // MountConfigTabReloader reloads tabs for a newly enabled config, but
-    // nothing tears down the content script when one is disabled.
-    if (matched.enabled) {
-      void chrome.tabs.reload(tabId)
-    }
   }
 }
