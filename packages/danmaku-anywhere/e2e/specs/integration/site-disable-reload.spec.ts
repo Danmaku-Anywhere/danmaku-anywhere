@@ -38,7 +38,7 @@ test('turning a site off from the popup removes the in-page UI from its open tab
 
   const popupPage = await context.newPage()
   const popup = await Popup.open(popupPage, extensionId, '/config')
-  const enabledSwitch = popup.config.enabledSwitch('da-e2e')
+  const enabledSwitch = popup.config.row('da-e2e').getByRole('switch')
   await expect(enabledSwitch).toBeChecked()
 
   await enabledSwitch.click()
