@@ -39,6 +39,10 @@ export class MountConfigPage {
     await this.page.getByRole('button', { name: ADD }).click()
   }
 
+  enabledSwitch(name: string): Locator {
+    return this.row(name).getByRole('checkbox')
+  }
+
   async openEditor(name: string): Promise<void> {
     await this.row(name).getByText(name, { exact: true }).click()
   }
