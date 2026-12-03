@@ -2,7 +2,7 @@ import { getBackupFileProblem } from '@/common/backup/BackupFileError'
 import type { BackupRestoreResult } from '@/common/backup/dto'
 import { i18n } from '@/common/localization/i18n'
 
-export function localizedBackupStoreName(name: string): string {
+function localizedBackupStoreName(name: string): string {
   switch (name) {
     case 'extensionOptions':
       return i18n.t(
