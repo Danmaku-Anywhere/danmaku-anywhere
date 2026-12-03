@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import { SHADOW_HOOK_MARKER } from '@/content/common/shadowDom/shadowHookMarker'
 import { silentLogger } from '@/tests/silentLogger'
 import { MissedInjectionRecovery } from './MissedInjectionRecovery'
 
@@ -58,13 +59,24 @@ function setup(tabs: Tab[], configs: Partial<MountConfig>[]) {
         target: { tabId: number }
         world: string
         files?: string[]
+        func?: (...args: string[]) => unknown
+        args?: string[]
       }) => {
         const tab = tabs.find(({ id }) => id === injection.target.tabId)
         if (!tab) {
           throw new Error('No tab')
         }
+        if (injection.func) {
+          const marker = Symbol.for(SHADOW_HOOK_MARKER)
+          if (tab.hooked) {
+            Reflect.set(window, marker, true)
+          } else {
+            Reflect.deleteProperty(window, marker)
+          }
+          return [{ result: injection.func(...(injection.args ?? [])) }]
+        }
         if (!injection.files) {
-          return [{ result: !tab.hooked }]
+          throw new Error('Nothing to inject')
         }
         for (const file of injection.files) {
           injections.push({ tabId: tab.id, world: injection.world, file })
