@@ -3,7 +3,7 @@ import {
   AI_PROVIDER_MAP,
   zAiProviderType,
 } from '@/common/options/aiProviderConfig/AiProviderType'
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 import { getRandomUUID } from '@/common/utils/utils'
 
 const zAiProviderBaseConfig = z.object({

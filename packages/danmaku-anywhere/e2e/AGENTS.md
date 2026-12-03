@@ -157,12 +157,12 @@ Chrome's IDB / LevelDB silently breaks on Windows paths over `MAX_PATH` (260 cha
 
 ### Seed data
 
-The smoke seeds state by driving v1.5.0's own popup UI through `e2e/poms/legacy/v1.5.0/MigrationLegacyPopup`. Two traps:
+The smoke seeds state by driving v1.5.0's own popup UI through `e2e/pom/legacy/v1.5.0/MigrationLegacyPopup`. Two traps:
 
 - `addTitleMapping(snapshot)` sends v1.5.0's `seasonMapAdd` RPC because v1.5.0 only creates a seasonMap row from the content script's floating panel.
 - `backup.json.gz` (under `e2e/fixtures/migration/`) must be an export from v1.5.0 itself. An export from a later build is restored verbatim by v1.5.0, and the migration steps in between then never run.
 
-Regenerate `backup.json.gz` with `pnpm exec playwright test --config e2e/fixture-gen/playwright.config.ts`; the migration specs assert on the values in `v150Backup.gen.ts`, so change both together. Regenerate `danmaku.zip` with `scripts/prepareMigrationFixtures.mjs <export-root>`. The script renames entries so filenames do not leak watch history; keep it that way, since the repo is public.
+Regenerate `backup.json.gz` with `pnpm exec playwright test --config e2e/fixture-gen/playwright.config.ts`; the migration specs assert on the values in `v150Backup.gen.ts`, so change both together. Regenerate `danmaku.zip` with `scripts/prepare-migration-fixtures.mjs <export-root>`. The script renames entries so filenames do not leak watch history; keep it that way, since the repo is public.
 
 ### Asserting post-swap
 
@@ -174,4 +174,4 @@ Combine three gates, since none alone is sufficient: an error gate (throwing mig
 
 Use `upgradeToCurrentBuild(context, currentExt)` (`e2e/setup/priorInstall.ts`), not a bare `swapExtension`: it returns once the current popup gets past its upgrade screen, and a spec that reads storage right after a bare swap can catch a half-upgraded store.
 
-Vendored POMs for the prior release's UI live under `e2e/poms/legacy/<version>/` and are frozen. Never share them with current POMs.
+Vendored POMs for the prior release's UI live under `e2e/pom/legacy/<version>/` and are frozen. Never share them with current POMs.

@@ -1,7 +1,7 @@
 import type { ProviderConfig } from '../../../src/common/options/providerConfig/schema'
 import { Popup } from '../../pom/Popup'
 import { makeBilibiliEpisode } from '../../setup/bilibiliSeed'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'

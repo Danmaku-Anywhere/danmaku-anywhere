@@ -9,10 +9,10 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { danmakuOptionsDescriptor } from '@/common/options/optionStores'
-import type { PrevOptions } from '../OptionsService/types'
+import type { PrevOptions } from '../optionsService/types'
 import { danmakuOptionsSchema } from './schema'
 import { LATEST_DANMAKU_OPTIONS_VERSION } from './version'
 

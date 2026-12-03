@@ -1,7 +1,7 @@
 import { defaultDanmakuOptions } from '../../../src/common/options/danmakuOptions/constant'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
-import { getDaClient } from '../../setup/da-client'
+import { getDaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import { uiTextPart } from '../../setup/i18n'
 import {

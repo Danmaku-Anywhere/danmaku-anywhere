@@ -75,7 +75,7 @@ import type {
   UrlSourceAnswer,
 } from '@/common/providers/sourceCapabilities'
 import type { SeasonMapSnapshot } from '@/common/seasonMap/SeasonMap'
-import type { OcclusionStatus } from '@/content/player/occlusion/Occlusion.types'
+import type { OcclusionStatus } from '@/content/player/occlusion/types'
 import type { RPCDef } from '../../rpc/types'
 
 type IconSetDto =

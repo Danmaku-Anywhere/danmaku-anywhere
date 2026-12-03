@@ -2,7 +2,7 @@ import { DanmakuSourceType } from '@danmaku-anywhere/danmaku-model'
 import type { BrowserContext } from '@playwright/test'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import { uiTextPart } from '../../setup/i18n'
 import {

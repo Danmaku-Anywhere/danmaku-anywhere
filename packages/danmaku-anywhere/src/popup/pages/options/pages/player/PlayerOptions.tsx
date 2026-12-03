@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useExtensionOptions } from '@/common/options/extensionOptions/useExtensionOptions'
 import { settingConfigs } from '@/common/settings/settingConfigs'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { DeclarativeToggleSetting } from '@/popup/pages/options/components/DeclarativeToggleSetting'
 import {

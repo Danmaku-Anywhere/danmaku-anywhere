@@ -24,7 +24,7 @@
     "lint:ci": "oxlint && oxfmt --check",
     "package": "node ./scripts/package.js",
     "package:firefox": "VITE_TARGET_BROWSER=firefox pnpm run package",
-    "postbuild": "node ./scripts/removeViteDir.js",
+    "postbuild": "node ./scripts/remove-vite-dir.js",
     "prestandalone:build": "pnpm --filter @danmaku-anywhere/danmaku-provider protobuf:compile",
     "preview": "vite preview",
     "standalone:build": "vite build --config vite.standalone.config.ts --emptyOutDir",

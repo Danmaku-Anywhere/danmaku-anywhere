@@ -18,7 +18,7 @@ import { Controller } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { integrationData } from '@/common/options/mountConfig/integrationData'
 import type { AutomationMode } from '@/common/options/mountConfig/schema'
-import { EMPTY_INTEGRATION_VALUE } from '../emptyIntegrationValue.constant'
+import { EMPTY_INTEGRATION_VALUE } from '../emptyIntegrationValue'
 import type { MountConfigForm } from './types'
 
 interface MountConfigAutomationStepProps {

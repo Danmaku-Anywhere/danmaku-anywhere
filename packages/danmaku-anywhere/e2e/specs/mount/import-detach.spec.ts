@@ -1,7 +1,7 @@
 import { ImportResultDialog } from '../../pom/ImportResultDialog'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
-import { loadTextFixture } from '../../setup/fixtures-loader'
+import { loadTextFixture } from '../../setup/fixturesLoader'
 import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 

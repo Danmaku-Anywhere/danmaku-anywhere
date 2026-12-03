@@ -1,5 +1,5 @@
 import type { ZodType } from 'zod'
-import type { OptionsService } from './OptionsService/OptionsService'
+import type { OptionsService } from './optionsService/OptionsService'
 import type { OptionStoreDescriptor } from './optionStores'
 
 export interface IStoreService {

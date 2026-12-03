@@ -5,7 +5,7 @@ import {
   makeBilibiliSeason,
 } from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture, loadTextFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture, loadTextFixture } from '../../setup/fixturesLoader'
 import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 

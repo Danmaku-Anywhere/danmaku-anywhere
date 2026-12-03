@@ -22,7 +22,7 @@ import {
   CombinedPolicyService,
 } from '@/common/options/combinedPolicy'
 import { configQueryKeys } from '@/common/queries/queryKeys'
-import { PreFormat } from '@/popup/component/PreFormat'
+import { PreFormat } from '@/popup/components/PreFormat'
 
 type MountConfigPreset = { config: CombinedPolicy; hash: string; file: string }
 

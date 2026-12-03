@@ -1,7 +1,7 @@
 import { DanmakuSourceType } from '@danmaku-anywhere/danmaku-model'
 import type { BrowserContext, Page } from '@playwright/test'
 import { IntegrationPage } from '../../pom/IntegrationPage'
-import { getDaClient } from '../../setup/da-client'
+import { getDaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import { uiText } from '../../setup/i18n'
 import {

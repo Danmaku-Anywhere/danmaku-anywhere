@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { Language } from '../../../src/common/localization/language'
 import { Popup } from '../../pom/Popup'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import { uiText, uiTextPart } from '../../setup/i18n'
 

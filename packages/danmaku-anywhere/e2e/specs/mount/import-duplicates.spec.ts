@@ -1,6 +1,6 @@
 import { ImportPage } from '../../pom/ImportPage'
 import { expect, test } from '../../setup/fixtures'
-import { loadTextFixture } from '../../setup/fixtures-loader'
+import { loadTextFixture } from '../../setup/fixturesLoader'
 import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 

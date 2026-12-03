@@ -3,9 +3,9 @@ import { IntegrationPage } from '../../pom/IntegrationPage'
 import { SearchPage } from '../../pom/SearchPage'
 import { SelectorPage } from '../../pom/SelectorPage'
 import { Toast } from '../../pom/Toast'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { uiTextPart, uiTextStart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,

@@ -3,7 +3,7 @@ import { BUILT_IN_AI_PROVIDER_ID } from '../../../src/common/options/aiProviderC
 import { LATEST_MOUNT_CONFIG_VERSION } from '../../../src/common/options/mountConfig/version'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Popup } from '../../pom/Popup'
-import type { DaClient } from '../../setup/da-client'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'

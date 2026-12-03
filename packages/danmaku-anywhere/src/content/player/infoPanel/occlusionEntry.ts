@@ -1,7 +1,7 @@
 import type {
   OcclusionStatus,
   OcclusionStatusReason,
-} from '@/content/player/occlusion/Occlusion.types'
+} from '@/content/player/occlusion/types'
 import type { OcclusionEntry } from './panelEntry'
 
 // `downloading` is the only progress reason; init/webgpu/taint/unreadable/

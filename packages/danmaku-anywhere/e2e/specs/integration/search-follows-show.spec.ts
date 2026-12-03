@@ -2,7 +2,7 @@ import { IntegrationPage } from '../../pom/IntegrationPage'
 import { SearchPage } from '../../pom/SearchPage'
 import { Toast } from '../../pom/Toast'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { uiText, uiTextPart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,

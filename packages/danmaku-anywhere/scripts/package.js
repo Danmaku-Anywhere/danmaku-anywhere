@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import packageJson from '../package.json' with { type: 'json' }
-import { getBuildContext } from './getBuildContext.js'
+import { getBuildContext } from './get-build-context.js'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 

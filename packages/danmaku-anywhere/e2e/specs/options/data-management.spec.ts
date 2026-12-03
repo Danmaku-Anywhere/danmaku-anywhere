@@ -29,7 +29,7 @@ test.beforeEach(async ({ context }) => {
 })
 const PURGE_NOW = uiText('optionsPage.retentionPolicy.purgeNow')
 
-async function seedEpisodes(da: import('../../setup/da-client').DaClient) {
+async function seedEpisodes(da: import('../../setup/daClient').DaClient) {
   const season = await da.season.add(makeBilibiliSeason())
   const old = await Promise.all(
     [1300001, 1300002].map((cid, i) =>

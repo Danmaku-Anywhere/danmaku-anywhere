@@ -13,14 +13,14 @@ import {
   type MountConfigInput,
 } from '@/common/options/mountConfig/schema'
 import { useEditMountConfig } from '@/common/options/mountConfig/useMountConfig'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { useGoBack } from '@/popup/hooks/useGoBack'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { useStore } from '@/popup/store'
 import { MountConfigAutomationStep } from '../components/MountConfigAutomationStep'
 import { MountConfigBasicStep } from '../components/MountConfigBasicStep'
 import type { MountConfigForm } from '../components/types'
-import { EMPTY_INTEGRATION_VALUE } from '../emptyIntegrationValue.constant'
+import { EMPTY_INTEGRATION_VALUE } from '../emptyIntegrationValue'
 
 const toForm = (config: MountConfigInput): MountConfigForm => {
   return {

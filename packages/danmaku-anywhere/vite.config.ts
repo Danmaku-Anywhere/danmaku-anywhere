@@ -5,11 +5,11 @@ import react from '@vitejs/plugin-react'
 import { defaultClientConditions, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { manifest } from './manifest'
-import { getBuildContext } from './scripts/getBuildContext'
+import { getBuildContext } from './scripts/get-build-context'
 import {
   dropOcclusionRuntimes,
   vendorRuntimeAssets,
-} from './scripts/vendorRuntimeAssets'
+} from './scripts/vendor-runtime-assets'
 
 const { browser, appVersion, isDev, daEnv, gitBranch } = getBuildContext()
 

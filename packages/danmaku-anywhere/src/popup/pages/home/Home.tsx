@@ -15,8 +15,8 @@ import { ErrorMessage } from '@/common/components/ErrorMessage'
 import { FullPageSpinner } from '@/common/components/FullPageSpinner'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { SidebarTabs } from '@/common/components/SidebarTabs'
-import { MountAvailabilityBanner } from '@/popup/component/MountAvailabilityBanner'
-import { ReleaseNotes } from '@/popup/component/releaseNotes/ReleaseNotes'
+import { MountAvailabilityBanner } from '@/popup/components/MountAvailabilityBanner'
+import { ReleaseNotes } from '@/popup/components/releaseNotes/ReleaseNotes'
 import { AppToolBar } from './AppToolBar'
 
 export const Home = () => {

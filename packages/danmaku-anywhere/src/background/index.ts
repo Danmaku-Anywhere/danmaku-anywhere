@@ -23,7 +23,7 @@ import {
 import { attachDevApi } from '@/devApi'
 import { setLogService } from './backgroundLogger'
 import { container } from './ioc'
-import { LogService } from './services/Logging/Log.service'
+import { LogService } from './services/logging/LogService'
 
 configureApiStore({
   baseUrl: import.meta.env.VITE_PROXY_URL,

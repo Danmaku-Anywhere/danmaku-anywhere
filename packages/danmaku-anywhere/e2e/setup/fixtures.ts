@@ -5,13 +5,13 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { mockCatalog } from '../network/catalog'
-import { attachConsoleWatcher, type ConsoleWatcher } from './console-watcher'
-import { type DaClient, getDaClient } from './da-client'
+import { attachConsoleWatcher, type ConsoleWatcher } from './consoleWatcher'
+import { type DaClient, getDaClient } from './daClient'
 import {
   type AllowedNetworkPattern,
   attachNetworkWatcher,
   type NetworkWatcher,
-} from './network-watcher'
+} from './networkWatcher'
 import type { NetworkMock } from './profile'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -56,7 +56,7 @@ interface ContextWatchers {
 const watchersByContext = new WeakMap<BrowserContext, ContextWatchers>()
 
 export type ExpectedConsoleErrorPattern = string | RegExp
-export type { AllowedNetworkPattern } from './network-watcher'
+export type { AllowedNetworkPattern } from './networkWatcher'
 
 export const test = base.extend<{
   context: BrowserContext

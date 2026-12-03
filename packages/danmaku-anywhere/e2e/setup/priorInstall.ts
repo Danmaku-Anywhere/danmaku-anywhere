@@ -5,7 +5,7 @@ import type { BrowserContext, TestInfo } from '@playwright/test'
 import migrationConfig from '../migration.config.json' with { type: 'json' }
 import { mockCatalog } from '../network/catalog'
 import { OptionsUpgradeScreen } from '../pom/OptionsUpgradeScreen'
-import { attachConsoleWatcher, type ConsoleWatcher } from './console-watcher'
+import { attachConsoleWatcher, type ConsoleWatcher } from './consoleWatcher'
 import { MIGRATION_EXTENSION_ID } from './extensionKey'
 import {
   ensureCurrentBuildForMigration,
