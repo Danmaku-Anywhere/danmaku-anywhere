@@ -8,6 +8,7 @@ import { useToast } from '@/common/components/Toast/toastStore'
 import { useExtensionOptions } from '@/common/options/extensionOptions/useExtensionOptions'
 import { createMountConfig } from '@/common/options/mountConfig/constant'
 import { useEditMountConfig } from '@/common/options/mountConfig/useMountConfig'
+import { resolveTargetTab } from '@/common/rpc/targetTab'
 import { useActiveTabInfo } from '@/popup/hooks/useActiveTabInfo'
 import {
   bannerDismissalKey,
@@ -21,6 +22,7 @@ type TFunc = ReturnType<typeof useTranslation>['t']
 interface AlertDescriptor {
   severity: AlertColor
   message: string
+  dismissible: boolean
   cta?: {
     label: string
     onClick: () => void
@@ -28,6 +30,7 @@ interface AlertDescriptor {
 }
 
 interface AlertContext {
+  onReloadPage: () => void
   onEnableExtension: () => void
   onCreateMountConfig: () => void
   onEnableMountConfig: (configId: string) => void
@@ -40,11 +43,25 @@ function describeAlert(
 ): AlertDescriptor | null {
   switch (av.kind) {
     case 'connected':
-    case 'pending':
+    case 'checking':
       return null
+    case 'pending':
+      return {
+        severity: 'info',
+        dismissible: false,
+        message: t(
+          'mountPage.alert.pageNotConnected',
+          'Waiting for the page to connect. Reload the page if this persists.'
+        ),
+        cta: {
+          label: t('mountPage.alert.reload', 'Reload'),
+          onClick: ctx.onReloadPage,
+        },
+      }
     case 'disabled':
       return {
         severity: 'warning',
+        dismissible: true,
         message: t(
           'mountPage.alert.extensionDisabled',
           'Danmaku Anywhere is disabled on every site'
@@ -57,6 +74,7 @@ function describeAlert(
     case 'unsupported':
       return {
         severity: 'warning',
+        dismissible: true,
         message: t(
           'mountPage.alert.pageUnsupported',
           'This page cannot host danmaku'
@@ -65,6 +83,7 @@ function describeAlert(
     case 'disabledConfig':
       return {
         severity: 'info',
+        dismissible: true,
         message: t(
           'mountPage.alert.siteDisabled',
           'Danmaku Anywhere is disabled on this site'
@@ -77,6 +96,7 @@ function describeAlert(
     case 'noConfig':
       return {
         severity: 'info',
+        dismissible: true,
         message: t(
           'mountPage.alert.siteNotEnabled',
           'Danmaku Anywhere is not enabled on this site yet'
@@ -109,7 +129,7 @@ export const MountAvailabilityBanner = (): ReactElement => {
 
   const shouldShow =
     availability.kind !== 'connected' &&
-    availability.kind !== 'pending' &&
+    availability.kind !== 'checking' &&
     !isDismissed(dismissalKey)
 
   // Sync the displayed availability before paint so Collapse has content to
@@ -147,6 +167,16 @@ export const MountAvailabilityBanner = (): ReactElement => {
     )
   }
 
+  const handleReloadPage = async () => {
+    const tab = await resolveTargetTab()
+    if (tab?.id === undefined) {
+      return
+    }
+    await chrome.tabs.reload(tab.id).catch((error: Error) => {
+      toast.error(error.message)
+    })
+  }
+
   const handleEnableExtension = () => {
     updateExtensionOptions({ enabled: true }).catch((error: Error) => {
       toast.error(error.message)
@@ -179,6 +209,7 @@ export const MountAvailabilityBanner = (): ReactElement => {
 
   const descriptor = displayedAvailability
     ? describeAlert(displayedAvailability, t, {
+        onReloadPage: () => void handleReloadPage(),
         onEnableExtension: handleEnableExtension,
         onCreateMountConfig: handleCreateMountConfig,
         onEnableMountConfig: handleEnableMountConfig,
@@ -202,7 +233,7 @@ export const MountAvailabilityBanner = (): ReactElement => {
           action={
             <AlertActions
               t={t}
-              onDismiss={handleDismiss}
+              onDismiss={descriptor.dismissible ? handleDismiss : undefined}
               cta={descriptor.cta}
               ctaDisabled={isPending}
             />
@@ -217,7 +248,7 @@ export const MountAvailabilityBanner = (): ReactElement => {
 
 interface AlertActionsProps {
   t: TFunc
-  onDismiss: () => void
+  onDismiss?: () => void
   cta?: AlertDescriptor['cta']
   ctaDisabled: boolean
 }
@@ -243,15 +274,17 @@ function AlertActions({ t, onDismiss, cta, ctaDisabled }: AlertActionsProps) {
           {cta.label}
         </Button>
       )}
-      <IconButton
-        size="small"
-        color="inherit"
-        onClick={onDismiss}
-        data-testid="mount-banner-dismiss"
-        aria-label={t('common.close', 'Close')}
-      >
-        <Close fontSize="small" />
-      </IconButton>
+      {onDismiss && (
+        <IconButton
+          size="small"
+          color="inherit"
+          onClick={onDismiss}
+          data-testid="mount-banner-dismiss"
+          aria-label={t('common.close', 'Close')}
+        >
+          <Close fontSize="small" />
+        </IconButton>
+      )}
     </Box>
   )
 }

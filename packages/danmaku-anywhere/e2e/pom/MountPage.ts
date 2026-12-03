@@ -16,7 +16,12 @@ const SELECTORS = {
   bannerDismiss: '[data-testid="mount-banner-dismiss"]',
 }
 
-type BannerKind = 'noConfig' | 'disabledConfig' | 'disabled' | 'unsupported'
+type BannerKind =
+  | 'noConfig'
+  | 'disabledConfig'
+  | 'disabled'
+  | 'unsupported'
+  | 'pending'
 
 const FILTER = /^(Search|搜索)$/
 const CLEAR_FILTER = /^(Clear filter|清除筛选)$/

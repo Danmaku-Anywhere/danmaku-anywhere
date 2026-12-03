@@ -461,7 +461,9 @@
       "enable": "Enable",
       "enabledOnSite": "Enabled on this site. Reloading the page…",
       "extensionDisabled": "Danmaku Anywhere is disabled on every site",
+      "pageNotConnected": "Waiting for the page to connect. Reload the page if this persists.",
       "pageUnsupported": "This page cannot host danmaku",
+      "reload": "Reload",
       "siteDisabled": "Danmaku Anywhere is disabled on this site",
       "siteNotEnabled": "Danmaku Anywhere is not enabled on this site yet"
     },

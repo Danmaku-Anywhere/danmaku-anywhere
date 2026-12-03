@@ -445,7 +445,9 @@
       "enable": "启用",
       "enabledOnSite": "已在此网站启用，正在刷新页面…",
       "extensionDisabled": "弹幕任何地方已在所有网站禁用",
+      "pageNotConnected": "正在等待页面连接。如果一直没有连接，请刷新页面。",
       "pageUnsupported": "该类型页面无法装填弹幕",
+      "reload": "刷新",
       "siteDisabled": "弹幕任何地方已在此网站禁用",
       "siteNotEnabled": "尚未在此网站启用弹幕任何地方"
     },
