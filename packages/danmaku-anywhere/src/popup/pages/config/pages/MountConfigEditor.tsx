@@ -133,7 +133,7 @@ export const MountConfigEditor = ({
         { id: config.id, config: toUpdate },
         {
           onSuccess: () => {
-            toast.success(t('configs.alert.updated', 'Config Updated'))
+            toast.success(t('configs.alert.updated', 'Site updated'))
             goBack()
           },
           onError: (error) => {
@@ -144,7 +144,7 @@ export const MountConfigEditor = ({
     }
     return create.mutate(toUpdate, {
       onSuccess: () => {
-        toast.success(t('configs.alert.created', 'Config Created'))
+        toast.success(t('configs.alert.created', 'Site added'))
         goBack()
       },
       onError: (error) => {
@@ -180,7 +180,7 @@ export const MountConfigEditor = ({
             ? t('configPage.editor.title.edit', 'Edit {{name}}', {
                 name: config.name,
               })
-            : t('configPage.editor.title.create', 'Add Config')
+            : t('configPage.editor.title.create', 'Add Site')
         }
       />
       <Box

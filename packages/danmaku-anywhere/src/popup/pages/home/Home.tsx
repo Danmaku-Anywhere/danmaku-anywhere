@@ -73,7 +73,7 @@ export const Home = () => {
           <Tab
             icon={<LanguageOutlinedIcon />}
             iconPosition="top"
-            label={t('tabs.config', 'Config')}
+            label={t('tabs.config', 'Sites')}
             value="/config"
             to="/config"
             component={Link}

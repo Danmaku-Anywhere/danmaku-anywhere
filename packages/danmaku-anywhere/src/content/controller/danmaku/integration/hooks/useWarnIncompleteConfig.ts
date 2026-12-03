@@ -21,7 +21,7 @@ export const useWarnIncompleteConfig = () => {
       toast.warn(
         t(
           'integration.alert.noIntegration',
-          'Integration policy not configured'
+          'Automation is not set up for this site yet. Finish it in the Automation tab.'
         )
       )
     }

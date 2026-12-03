@@ -7,14 +7,16 @@ import { expect, test } from '../../setup/fixtures'
 import { applyProfile } from '../../setup/profile'
 
 /**
- * The mount availability banner on the popup. Closing the "no mount config"
- * banner keeps it closed when the popup reopens for the same site. On a page
- * that is connected to a mount config, an empty library tells the user how to
- * get danmaku onto the video.
+ * The mount availability banner on the popup. Closing the "not enabled on this
+ * site" banner keeps it closed when the popup reopens for the same site, and
+ * its Enable button sets the site up in one click and connects the page. On a
+ * page that is connected to a mount config, an empty library tells the user how
+ * to get danmaku onto the video.
  */
 
 const ORIGIN = 'https://da-test.invalid'
-const NO_CONFIG = /^(No mount config for this site|该网站暂无装填配置)$/
+const NO_CONFIG =
+  /^(Danmaku Anywhere is not enabled on this site yet|尚未在此网站启用弹幕任何地方)$/
 
 async function getTabId(context: BrowserContext): Promise<number> {
   const [sw] = context.serviceWorkers()
@@ -55,6 +57,34 @@ test('a dismissed no-config banner stays closed for that site', async ({
     popupPage.getByText(/The library is empty|弹幕库里什么也没有/)
   ).toBeVisible()
   await expect(banner).toBeHidden()
+})
+
+test('Enable on the not-enabled banner sets up the site and connects the page', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {})
+  await new IntegrationPage(page).open(`${ORIGIN}/watch/`, 'native-video.html')
+  const tabId = await getTabId(context)
+
+  const popupPage = await context.newPage()
+  const popup = await Popup.open(popupPage, extensionId, '/mount', {
+    detached: true,
+    tabId,
+  })
+  const banner = popupPage.getByText(NO_CONFIG)
+  await expect(banner).toBeVisible()
+
+  await popupPage
+    .getByRole('alert')
+    .getByRole('button', { name: /^(Enable|启用)$/ })
+    .click()
+
+  await da.mount.waitForRegistration(`${ORIGIN}/*`, 5_000)
+  await expect(banner).toBeHidden()
+  await expect(popup.mount.mountHint()).toBeVisible()
 })
 
 test('an empty library on a connected page explains how to mount', async ({

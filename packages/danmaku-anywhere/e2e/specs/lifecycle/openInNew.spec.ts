@@ -114,6 +114,8 @@ test('a detached page checks the tab it was opened for', async ({
   })
 
   await expect(
-    detached.getByText(/^(No mount config for this site|该网站暂无装填配置)$/)
+    detached.getByText(
+      /^(Danmaku Anywhere is not enabled on this site yet|尚未在此网站启用弹幕任何地方)$/
+    )
   ).toBeVisible()
 })

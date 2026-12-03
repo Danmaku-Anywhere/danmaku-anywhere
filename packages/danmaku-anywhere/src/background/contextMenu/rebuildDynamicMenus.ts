@@ -24,23 +24,27 @@ const baseRebuildDynamicMenus = async (tabId: number, url: string) => {
 
   const matched = findMatchingConfig(configs, url)
 
+  const title = chrome.i18n.getMessage('menuEnableOnSite')
+  const shared = {
+    type: 'checkbox',
+    title,
+    contexts: ['page'],
+    documentUrlPatterns: ['http://*/*', 'https://*/*'],
+  } satisfies chrome.contextMenus.CreateProperties
+
   if (matched) {
     matchedConfigByTabId.set(tabId, matched)
     chrome.contextMenus.create({
+      ...shared,
       id: ContextMenuId.TOGGLE_CONFIG,
-      type: 'checkbox',
       checked: matched.enabled,
-      title: matched.enabled
-        ? chrome.i18n.getMessage('menuDisableMountConfig', matched.name)
-        : chrome.i18n.getMessage('menuEnableMountConfig', matched.name),
-      contexts: ['page'],
     })
   } else {
     matchedConfigByTabId.delete(tabId)
     chrome.contextMenus.create({
+      ...shared,
       id: ContextMenuId.ADD_CONFIG,
-      title: chrome.i18n.getMessage('menuAddMountConfig'),
-      contexts: ['page'],
+      checked: false,
     })
   }
 }
@@ -48,6 +52,17 @@ const baseRebuildDynamicMenus = async (tabId: number, url: string) => {
 export const rebuildDynamicMenus = (tabId: number, url: string) =>
   q.run(() => baseRebuildDynamicMenus(tabId, url))
 
-const findMatchingConfig = (configs: MountConfig[], url: string) => {
-  return configs.find((config) => config.patterns.some((p) => matchUrl(url, p)))
+export async function rebuildDynamicMenusForActiveTab() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  if (tab?.id === undefined || !tab.url) {
+    return
+  }
+  await rebuildDynamicMenus(tab.id, tab.url)
+}
+
+function findMatchingConfig(configs: MountConfig[], url: string) {
+  const matching = configs.filter((config) =>
+    config.patterns.some((p) => matchUrl(url, p))
+  )
+  return matching.find((config) => config.enabled) ?? matching[0]
 }

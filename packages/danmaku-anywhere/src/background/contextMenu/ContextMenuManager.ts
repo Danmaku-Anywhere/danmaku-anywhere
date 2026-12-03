@@ -4,6 +4,7 @@ import { ContextMenuId } from '@/background/contextMenu/contextMenuId'
 import {
   matchedConfigByTabId,
   rebuildDynamicMenus,
+  rebuildDynamicMenusForActiveTab,
 } from '@/background/contextMenu/rebuildDynamicMenus'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { MountConfigService } from '@/common/options/mountConfig/service'
@@ -23,15 +24,12 @@ export class ContextMenuManager {
   }
 
   setup() {
-    chrome.runtime.onInstalled.addListener(async () => {
-      // Initialize dynamic items for the current active tab
-      const [tab] = await chrome.tabs.query({
-        active: true,
-        currentWindow: true,
-      })
-      if (tab && tab.id && tab.url) {
-        await rebuildDynamicMenus(tab.id, tab.url)
-      }
+    chrome.runtime.onInstalled.addListener(() => {
+      void tryCatch(rebuildDynamicMenusForActiveTab)
+    })
+
+    this.mountConfigService.options.onChange(() => {
+      void tryCatch(rebuildDynamicMenusForActiveTab)
     })
 
     chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -46,9 +44,9 @@ export class ContextMenuManager {
         .with(ContextMenuId.ADD_CONFIG, async () => {
           try {
             await this.mountConfigService.createByUrl(tabUrl)
-            void chrome.tabs.reload(tabId)
           } catch (e) {
             this.logger.error('Create mount config failed', e)
+            void tryCatch(() => rebuildDynamicMenus(tabId, tabUrl))
           }
         })
         .with(ContextMenuId.TOGGLE_CONFIG, async () => {
@@ -58,7 +56,11 @@ export class ContextMenuManager {
           }
           const { id, enabled } = matched
           await this.mountConfigService.update(id, { enabled: !enabled })
-          void chrome.tabs.reload(tabId)
+          // MountConfigTabReloader reloads tabs for a newly enabled config, but
+          // nothing tears down the content script when one is disabled.
+          if (enabled) {
+            void chrome.tabs.reload(tabId)
+          }
         })
         .run()
     })

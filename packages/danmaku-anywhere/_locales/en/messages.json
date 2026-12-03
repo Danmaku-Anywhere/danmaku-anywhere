@@ -5,13 +5,7 @@
   "extDescription": {
     "message": "A browser extension that injects danmaku into almost any website with a video player."
   },
-  "menuAddMountConfig": {
-    "message": "Add mount config for this site"
-  },
-  "menuEnableMountConfig": {
-    "message": "Enable config: $1"
-  },
-  "menuDisableMountConfig": {
-    "message": "Disable config: $1"
+  "menuEnableOnSite": {
+    "message": "Enable Danmaku Anywhere on this site"
   }
 }

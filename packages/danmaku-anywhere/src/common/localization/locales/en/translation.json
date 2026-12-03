@@ -92,6 +92,7 @@
       "dayUnit_other": "days"
     },
     "enable": "Enable",
+    "enableEverywhereTooltip": "Turn Danmaku Anywhere on or off on every site",
     "export": "Export",
     "failed": "Failed",
     "filter": "Filter",
@@ -134,13 +135,13 @@
       },
       "description": "Description",
       "helper": {
-        "mediaQuery": "CSS selector for the video node, normally \"video\"",
+        "mediaQuery": "CSS selector for the video element, usually \"video\"",
         "urlPattern": "URL pattern to match the page. Format: https://example.com/*."
       },
       "integrationMode": {
         "setupIncomplete": "Setup Incomplete"
       },
-      "mediaQuery": "Video Node",
+      "mediaQuery": "Video Element",
       "name": "Name",
       "pattern": "Pattern",
       "patternRequired": "At least one pattern is required",
@@ -150,17 +151,17 @@
         "basicInfo": "Basic Info"
       },
       "title": {
-        "create": "Add Config",
+        "create": "Add Site",
         "edit": "Edit {{name}}"
       },
       "tooPermissive": "Match patterns are too broad, so AI matching is turned off.",
       "urlPatterns": "URL Patterns"
     },
-    "goCreate": "Go create one",
+    "goCreate": "Add a site",
     "import": {
       "error": "Import failed: {{message}}",
       "fileUpload": "Upload File",
-      "hasIntegration": "Includes Integration",
+      "hasIntegration": "Includes automation",
       "invalidCode": "This share code is not valid",
       "name": "Import Config",
       "presets": "Presets",
@@ -168,15 +169,15 @@
     },
     "importShareCode": "Import Share Code",
     "importShareCodePlaceholder": "Paste code here",
-    "name": "Configs",
-    "noConfigs": "No configs configured"
+    "name": "Sites",
+    "noConfigs": "No sites yet. Enable Danmaku Anywhere on a video site and it shows up here."
   },
   "configs": {
     "alert": {
-      "created": "Config Created",
-      "deleted": "Config Deleted",
-      "deleteError": "Failed to delete config: {{message}}",
-      "updated": "Config Updated"
+      "created": "Site added",
+      "deleted": "Site removed",
+      "deleteError": "Failed to remove site: {{message}}",
+      "updated": "Site updated"
     }
   },
   "danmaku": {
@@ -372,19 +373,19 @@
       "systemPrompt": "System Prompt"
     },
     "alert": {
-      "aiDisabledTooPermissive": "AI is disabled because the match pattern is too permissive",
+      "aiDisabledTooPermissive": "AI matching is off because this site's URL pattern is too broad",
       "finding": "Finding danmaku for {{name}}…",
       "matchError": "Failed to match episode: {{message}}",
       "noEpisodeFound": "No episode found for {{title}}",
-      "noIntegration": "Integration policy not configured",
+      "noIntegration": "Automation is not set up for this site yet. Finish it in the Automation tab.",
       "openSearch": "Open search page",
       "sourceUnreachable": "Couldn't reach {{source}}",
       "sourceUnreachableUnnamed": "Couldn't reach the danmaku source",
       "usingAI": "Using AI to parse show information"
     },
     "autoMode": "Auto Mode",
-    "createConfig": "Create Integration",
-    "editConfig": "Edit Integration",
+    "createConfig": "Set Up Automation",
+    "editConfig": "Edit Automation",
     "editor": {
       "selectorRuleItem": {
         "invalidXPath": "The XPath is invalid or no node is matched",
@@ -410,19 +411,19 @@
     "steps": {
       "aiRequest": "AI Request",
       "aiRequestPass": "AI request is successful",
-      "checkMountConfigPermissive": "Check Mount Config",
-      "checkMountConfigPermissiveFail": "Mount config is too permissive, please change the pattern to be more restrictive.",
+      "checkMountConfigPermissive": "Check URL Pattern",
+      "checkMountConfigPermissiveFail": "The URL pattern is too broad. Narrow it down to the video pages.",
       "checkVideo": "Check Video",
       "checkVideoFail": "Video is not detected",
       "checkVideoPass": "Video is detected",
-      "configAvailable": "Integration Available",
-      "configAvailableFail": "Integration is not configured, please create one.",
-      "configAvailablePass": "Integration is available",
+      "configAvailable": "Automation Set Up",
+      "configAvailableFail": "Automation is not set up yet",
+      "configAvailablePass": "Automation is set up",
       "enableAi": "Enable AI",
       "enableAiPass": "AI is enabled",
-      "integrationEnabled": "Integration Enabled",
-      "integrationEnabledFail": "Integration is disabled",
-      "integrationEnabledPass": "Integration is enabled",
+      "integrationEnabled": "Automation On",
+      "integrationEnabledFail": "Automation is off",
+      "integrationEnabledPass": "Automation is on",
       "matchNodes": "Match Nodes",
       "matchNodesFail": "Nodes matching failed",
       "matchNodesPass": "Nodes matching is successful",
@@ -449,20 +450,21 @@
       "seasonNumber": "Season Number (Optional)",
       "selectorRuleCount_one": "{{count}} XPath",
       "selectorRuleCount_other": "{{count}} XPath",
-      "title": "Configure Integration",
+      "title": "Configure Automation",
       "videoTitle": "Video Title",
       "xpathSelectors": "XPath Selectors"
     },
-    "name": "Integration Policy"
+    "name": "Automation"
   },
   "mountPage": {
     "alert": {
-      "createMountConfig": "Create mount config",
-      "disabledMountConfig": "Mount config \"{{name}}\" is disabled",
-      "enableMountConfig": "Enable config",
-      "extensionDisabled": "Danmaku Anywhere is disabled",
-      "noMountConfig": "No mount config for this site",
-      "pageUnsupported": "This page cannot host danmaku"
+      "enabledOnSite": "Enabled on this site. Reloading the page…",
+      "enableOnSite": "Enable",
+      "extensionDisabled": "Danmaku Anywhere is turned off everywhere",
+      "pageUnsupported": "This page cannot host danmaku",
+      "siteDisabled": "Danmaku Anywhere is turned off on this site",
+      "siteNotEnabled": "Danmaku Anywhere is not enabled on this site yet",
+      "turnOn": "Turn on"
     },
     "clearFilter": "Clear filter",
     "confirmDeleteMultiple_one": "Are you sure you want to delete {{count}} item?",
@@ -968,10 +970,10 @@
   },
   "tabs": {
     "aiProviders": "AI Providers",
-    "config": "Config",
+    "config": "Sites",
     "danmaku": "Danmaku",
     "debug": "Debug",
-    "integration": "Integration",
+    "integration": "Automation",
     "mount": "Library",
     "providers": "Sources",
     "search": "Search",
