@@ -6,7 +6,6 @@ import {
 
 export type UpgradeProblem = OptionsStorageProblem | 'unknown'
 
-// Why one store could not be upgraded. store is the store's storage key.
 export interface StoreFailure {
   store: string
   problem: UpgradeProblem
@@ -50,7 +49,6 @@ export function isRepeatingFailure(failures: readonly StoreFailure[]): boolean {
   )
 }
 
-// The failures as read back from storage, dropping anything malformed.
 export function parseStoreFailures(value: unknown): StoreFailure[] {
   if (!Array.isArray(value)) {
     return []

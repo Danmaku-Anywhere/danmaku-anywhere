@@ -25,33 +25,28 @@ export interface OptionsStorageLocation extends StoreLayout {
   readonly area: ExtStorageType
 }
 
-// Reads and writes one option store's envelope, whatever items its layout
-// spreads it over. Storage quota failures reject with OptionsStorageError.
 export class OptionsStorage<T> {
-  private readonly layout: StoreLayout
   private readonly watchers = new Set<(changes: StorageChanges) => void>()
 
-  constructor(private readonly location: OptionsStorageLocation) {
-    this.layout = { key: location.key, parts: location.parts }
-  }
+  constructor(private readonly location: OptionsStorageLocation) {}
 
   get key(): string {
     return this.location.key
   }
 
   private get splittable(): boolean {
-    return (this.layout.parts ?? []).length > 0
+    return (this.location.parts ?? []).length > 0
   }
 
   async read(): Promise<Options<T> | undefined> {
     const items = await this.readItems()
-    return decodeEnvelope(this.layout, items) as Options<T> | undefined
+    return decodeEnvelope(this.location, items) as Options<T> | undefined
   }
 
   async write(envelope: Options<T>): Promise<void> {
     const area = getStorageArea(this.location.area)
     const existing = this.splittable ? await this.readItems() : {}
-    const items = encodeEnvelope(this.layout, envelope, existing)
+    const items = encodeEnvelope(this.location, envelope, existing)
     if (this.location.area === 'sync') {
       for (const [key, value] of Object.entries(items)) {
         if (storedItemBytes(key, value) > QUOTA_BYTES_PER_ITEM) {
@@ -70,13 +65,11 @@ export class OptionsStorage<T> {
     }
   }
 
-  // Calls the listener with the stored envelope after any write to the
-  // store, from this context or another one.
   watch(listener: (envelope: Options<T> | undefined) => void): () => void {
     const area = getStorageArea(this.location.area)
     const onChanged = (changes: StorageChanges) => {
       const touched = Object.keys(changes).some((key) => {
-        return isLayoutKey(this.layout, key)
+        return isLayoutKey(this.location, key)
       })
       if (!touched) {
         return
@@ -99,7 +92,7 @@ export class OptionsStorage<T> {
     if (!this.splittable) {
       return area.get(this.key)
     }
-    return layoutItems(this.layout, await area.get(null))
+    return layoutItems(this.location, await area.get(null))
   }
 
   unwatchAll() {

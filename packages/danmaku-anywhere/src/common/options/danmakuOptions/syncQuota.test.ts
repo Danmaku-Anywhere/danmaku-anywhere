@@ -82,6 +82,7 @@ describe('danmakuOptions under the sync quota', () => {
       service.options.latestVersion
     )
     const sizes = await syncItemSizes()
+    expect(Object.keys(sizes)).toContain(`${KEY}.filters.0`)
     for (const [key, bytes] of Object.entries(sizes)) {
       expect(bytes, key).toBeLessThanOrEqual(PER_ITEM)
     }

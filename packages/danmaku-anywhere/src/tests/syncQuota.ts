@@ -11,6 +11,7 @@ const encoder = new TextEncoder()
 function chromeJson(value: unknown): string {
   return JSON.stringify(value)
     .replaceAll('<', '\\u003C')
+    .replaceAll('\u007f', '\\u007F')
     .replaceAll('\u2028', '\\u2028')
     .replaceAll('\u2029', '\\u2029')
 }

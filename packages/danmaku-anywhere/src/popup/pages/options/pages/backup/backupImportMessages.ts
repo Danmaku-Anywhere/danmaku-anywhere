@@ -17,8 +17,6 @@ export function describeRestoreProblems(result: BackupRestoreResult): string {
   )
 }
 
-// Why the browser refused the stores it refused, as sentences to follow
-// the list of stores.
 export function describeRestoreStorageProblems(
   result: BackupRestoreResult
 ): string[] {

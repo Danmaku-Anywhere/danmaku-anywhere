@@ -36,8 +36,6 @@ export function localizedStoreName(name: string): string {
   }
 }
 
-// Why a store could not be saved or upgraded, shown after the store's name
-// on the upgrade screen and in the messages for a failed save or restore.
 export function describeOptionsProblem(
   problem: UpgradeProblem,
   store: string
@@ -100,10 +98,7 @@ function storeTrimAdvice(store: string): string {
         'Remove some sources or shorten their settings.'
       )
     case 'mountConfig':
-      return i18n.t(
-        'optionsStore.trimAdvice.mountConfig',
-        'Remove some configs.'
-      )
+      return i18n.t('optionsStore.trimAdvice.mountConfig', 'Remove some sites.')
     case 'aiProviderConfig':
       return i18n.t(
         'optionsStore.trimAdvice.aiProviderConfig',

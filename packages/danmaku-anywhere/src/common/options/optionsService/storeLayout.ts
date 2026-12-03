@@ -36,7 +36,6 @@ export function isLayoutKey(layout: StoreLayout, key: string): boolean {
   return key === layout.key || key.startsWith(`${layout.key}.`)
 }
 
-// The items of the store among everything stored in its area
 export function layoutItems(layout: StoreLayout, area: Items): Items {
   return Object.fromEntries(
     Object.entries(area).filter(([key, value]) => {

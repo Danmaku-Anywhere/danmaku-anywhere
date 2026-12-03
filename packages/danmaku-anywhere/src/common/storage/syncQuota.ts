@@ -8,7 +8,7 @@ export function utf8Bytes(text: string): number {
 }
 
 // Chrome counts an item as its key plus the value serialized by its own JSON
-// writer, which escapes '<', U+2028 and U+2029 as \uXXXX where JSON.stringify
+// writer, which escapes '<', U+007F, U+2028 and U+2029 as \uXXXX where JSON.stringify
 // leaves them as they are.
 export function storedItemBytes(key: string, value: unknown): number {
   const json = JSON.stringify(value) ?? ''

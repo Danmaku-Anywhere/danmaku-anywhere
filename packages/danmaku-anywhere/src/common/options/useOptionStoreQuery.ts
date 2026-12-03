@@ -11,8 +11,7 @@ import { ReadinessService } from './readinessService/ReadinessService'
 import { describeSaveFailure } from './storeMessages'
 
 // Reads an option store's envelope, suspending until every store has been
-// upgraded so the UI never reads or writes a store in its old shape. A write
-// the browser's storage quota refuses is reported in a toast.
+// upgraded so the UI never reads or writes a store in its old shape.
 export function useOptionStoreQuery<T>(store: OptionStoreDescriptor) {
   const readiness = useInjectService(ReadinessService)
   const { toast } = useToast()

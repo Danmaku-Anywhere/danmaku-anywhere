@@ -25,8 +25,6 @@ export const extensionOptionsDescriptor = {
   latestVersion: LATEST_EXTENSION_OPTIONS_VERSION,
 } as const satisfies OptionStoreDescriptor
 
-// The fields a user can grow without bound. Kept in the store's own item they
-// could push it past the 8 KB sync item limit, and every write would fail.
 export const danmakuOptionsDescriptor = {
   key: 'danmakuOptions',
   area: 'sync',

@@ -704,7 +704,7 @@
     "trimAdvice": {
       "aiProviderConfig": "Remove some AI providers.",
       "danmakuOptions": "Remove some block rules or shorten the custom CSS.",
-      "mountConfig": "Remove some configs.",
+      "mountConfig": "Remove some sites.",
       "other": "Remove some of what it holds.",
       "providerConfig": "Remove some sources or shorten their settings."
     },
