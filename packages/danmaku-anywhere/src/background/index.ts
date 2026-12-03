@@ -5,7 +5,7 @@ import { setupCookieReplay } from '@/background/netRequest/cookieReplay'
 import { NetRequestManager } from '@/background/netRequest/NetrequestManager'
 import { PortsManager } from '@/background/ports/PortsManager'
 import { RpcManager } from '@/background/rpc/RpcManager'
-import { MissedInjectionRecovery } from '@/background/scripting/MissedInjectionRecovery'
+import { MissedInjectionRecoveryService } from '@/background/scripting/MissedInjectionRecoveryService'
 import { MountConfigTabReloader } from '@/background/scripting/MountConfigTabReloader'
 import { ScriptingManager } from '@/background/scripting/ScriptingManager'
 import { BuildSwapReloader } from '@/background/selfReload/BuildSwapReloader'
@@ -35,7 +35,7 @@ container.get(UpgradeFailureBadge).setup()
 const scriptingManager: ScriptingManager = container.get(ScriptingManager)
 scriptingManager.setup()
 container.get(MountConfigTabReloader).setup()
-container.get(MissedInjectionRecovery).setup()
+container.get(MissedInjectionRecoveryService).setup()
 container.get(RpcManager).setup()
 container.get(NetRequestManager).setup()
 setupCookieReplay()

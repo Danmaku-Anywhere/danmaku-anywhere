@@ -5,7 +5,7 @@ import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { SHADOW_HOOK_MARKER } from '@/content/common/shadowDom/shadowHookMarker'
 import { silentLogger } from '@/tests/silentLogger'
-import { MissedInjectionRecovery } from './MissedInjectionRecovery'
+import { MissedInjectionRecoveryService } from './MissedInjectionRecoveryService'
 
 vi.mock('@/content/controller?script', () => {
   return { default: 'controller.js' }
@@ -94,7 +94,7 @@ function setup(tabs: Tab[], configs: Partial<MountConfig>[]) {
   container.bind<unknown>(MountConfigService).toConstantValue({
     getAll: async () => configs,
   })
-  const recovery = container.get(MissedInjectionRecovery)
+  const recovery = container.get(MissedInjectionRecoveryService)
 
   function complete(tab: Tab) {
     onUpdated?.(tab.id, { status: 'complete' }, { url: tab.url })
@@ -108,7 +108,7 @@ const missedInjections = (tabId: number): Injection[] => [
   { tabId, world: 'ISOLATED', file: 'controller.js' },
 ]
 
-describe('MissedInjectionRecovery', () => {
+describe('MissedInjectionRecoveryService', () => {
   beforeEach(() => {
     vi.unstubAllGlobals()
   })

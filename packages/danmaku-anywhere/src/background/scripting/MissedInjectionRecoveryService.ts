@@ -21,7 +21,7 @@ export function hasShadowHookMarker(marker: string): boolean {
  * an enabled site when the registered ones did not run.
  */
 @injectable('Singleton')
-export class MissedInjectionRecovery {
+export class MissedInjectionRecoveryService {
   private logger: ILogger
   private readonly inFlight = new Set<number>()
 
@@ -30,7 +30,7 @@ export class MissedInjectionRecovery {
     private mountConfigService: MountConfigService,
     @inject(LoggerSymbol) logger: ILogger
   ) {
-    this.logger = logger.sub('[MissedInjectionRecovery]')
+    this.logger = logger.sub('[MissedInjectionRecoveryService]')
   }
 
   setup() {
