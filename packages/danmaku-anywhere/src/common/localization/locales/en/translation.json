@@ -92,7 +92,7 @@
       "dayUnit_other": "days"
     },
     "enable": "Enable",
-    "enableEverywhereTooltip": "Turn Danmaku Anywhere on or off on every site",
+    "enableEverywhereTooltip": "Enable or disable Danmaku Anywhere on every site",
     "export": "Export",
     "failed": "Failed",
     "filter": "Filter",
@@ -458,13 +458,12 @@
   },
   "mountPage": {
     "alert": {
+      "enable": "Enable",
       "enabledOnSite": "Enabled on this site. Reloading the page…",
-      "enableOnSite": "Enable",
-      "extensionDisabled": "Danmaku Anywhere is turned off everywhere",
+      "extensionDisabled": "Danmaku Anywhere is disabled on every site",
       "pageUnsupported": "This page cannot host danmaku",
-      "siteDisabled": "Danmaku Anywhere is turned off on this site",
-      "siteNotEnabled": "Danmaku Anywhere is not enabled on this site yet",
-      "turnOn": "Turn on"
+      "siteDisabled": "Danmaku Anywhere is disabled on this site",
+      "siteNotEnabled": "Danmaku Anywhere is not enabled on this site yet"
     },
     "clearFilter": "Clear filter",
     "confirmDeleteMultiple_one": "Are you sure you want to delete {{count}} item?",

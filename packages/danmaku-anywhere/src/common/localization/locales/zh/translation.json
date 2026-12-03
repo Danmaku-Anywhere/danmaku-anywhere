@@ -91,7 +91,7 @@
       "dayUnit_other": "天"
     },
     "enable": "启用",
-    "enableEverywhereTooltip": "在所有网站上开启或关闭弹幕任何地方",
+    "enableEverywhereTooltip": "在所有网站上启用或禁用弹幕任何地方",
     "export": "导出",
     "failed": "失败",
     "filter": "过滤",
@@ -398,7 +398,7 @@
       "aiRequest": "AI请求",
       "aiRequestPass": "AI请求成功",
       "checkMountConfigPermissive": "检查网址模式",
-      "checkMountConfigPermissiveFail": "网址模式过于宽松，请缩小到视频页面",
+      "checkMountConfigPermissiveFail": "网址模式过于宽松，请将其限定到视频页面",
       "checkVideo": "检查视频",
       "checkVideoFail": "未检测到视频",
       "checkVideoPass": "检测到视频",
@@ -442,13 +442,12 @@
   },
   "mountPage": {
     "alert": {
+      "enable": "启用",
       "enabledOnSite": "已在此网站启用，正在刷新页面…",
-      "enableOnSite": "启用",
-      "extensionDisabled": "弹幕任何地方已全局关闭",
+      "extensionDisabled": "弹幕任何地方已在所有网站禁用",
       "pageUnsupported": "该类型页面无法装填弹幕",
-      "siteDisabled": "弹幕任何地方已在此网站关闭",
-      "siteNotEnabled": "尚未在此网站启用弹幕任何地方",
-      "turnOn": "开启"
+      "siteDisabled": "弹幕任何地方已在此网站禁用",
+      "siteNotEnabled": "尚未在此网站启用弹幕任何地方"
     },
     "clearFilter": "清除筛选",
     "confirmDeleteMultiple_other": "确定要删除{{count}}个弹幕吗？",

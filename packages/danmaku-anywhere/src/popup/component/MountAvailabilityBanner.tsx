@@ -47,10 +47,10 @@ function describeAlert(
         severity: 'warning',
         message: t(
           'mountPage.alert.extensionDisabled',
-          'Danmaku Anywhere is turned off everywhere'
+          'Danmaku Anywhere is disabled on every site'
         ),
         cta: {
-          label: t('mountPage.alert.turnOn', 'Turn on'),
+          label: t('mountPage.alert.enable', 'Enable'),
           onClick: ctx.onEnableExtension,
         },
       }
@@ -67,10 +67,10 @@ function describeAlert(
         severity: 'info',
         message: t(
           'mountPage.alert.siteDisabled',
-          'Danmaku Anywhere is turned off on this site'
+          'Danmaku Anywhere is disabled on this site'
         ),
         cta: {
-          label: t('mountPage.alert.turnOn', 'Turn on'),
+          label: t('mountPage.alert.enable', 'Enable'),
           onClick: () => ctx.onEnableMountConfig(av.configId),
         },
       }
@@ -82,7 +82,7 @@ function describeAlert(
           'Danmaku Anywhere is not enabled on this site yet'
         ),
         cta: {
-          label: t('mountPage.alert.enableOnSite', 'Enable'),
+          label: t('mountPage.alert.enable', 'Enable'),
           onClick: ctx.onCreateMountConfig,
         },
       }
@@ -139,14 +139,7 @@ export const MountAvailabilityBanner = (): ReactElement => {
         name: availability.name,
       }),
       {
-        onSuccess: () => {
-          toast.success(
-            t(
-              'mountPage.alert.enabledOnSite',
-              'Enabled on this site. Reloading the page…'
-            )
-          )
-        },
+        onSuccess: toastEnabledOnSite,
         onError: (error) => {
           toast.error(error.message)
         },
@@ -155,19 +148,34 @@ export const MountAvailabilityBanner = (): ReactElement => {
   }
 
   const handleEnableExtension = () => {
-    void updateExtensionOptions({ enabled: true })
+    updateExtensionOptions({ enabled: true }).catch((error: Error) => {
+      toast.error(error.message)
+    })
+  }
+
+  const toastEnabledOnSite = () => {
+    toast.success(
+      t(
+        'mountPage.alert.enabledOnSite',
+        'Enabled on this site. Reloading the page…'
+      )
+    )
   }
 
   const handleEnableMountConfig = (configId: string) => {
     updateMountConfig.mutate(
       { id: configId, config: { enabled: true } },
       {
+        onSuccess: toastEnabledOnSite,
         onError: (error) => {
           toast.error(error.message)
         },
       }
     )
   }
+
+  const isPending =
+    createMountConfigMutation.isPending || updateMountConfig.isPending
 
   const descriptor = displayedAvailability
     ? describeAlert(displayedAvailability, t, {
@@ -195,6 +203,7 @@ export const MountAvailabilityBanner = (): ReactElement => {
               t={t}
               onDismiss={handleDismiss}
               cta={descriptor.cta}
+              ctaDisabled={isPending}
             />
           }
         >
@@ -209,9 +218,10 @@ interface AlertActionsProps {
   t: TFunc
   onDismiss: () => void
   cta?: AlertDescriptor['cta']
+  ctaDisabled: boolean
 }
 
-function AlertActions({ t, onDismiss, cta }: AlertActionsProps) {
+function AlertActions({ t, onDismiss, cta, ctaDisabled }: AlertActionsProps) {
   return (
     <Box
       sx={{
@@ -223,6 +233,7 @@ function AlertActions({ t, onDismiss, cta }: AlertActionsProps) {
       {cta && (
         <Button
           onClick={cta.onClick}
+          disabled={ctaDisabled}
           size="small"
           color="inherit"
           variant="text"

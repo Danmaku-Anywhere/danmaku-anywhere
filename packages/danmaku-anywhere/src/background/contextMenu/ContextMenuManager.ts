@@ -1,10 +1,8 @@
 import { inject, injectable } from 'inversify'
-import { match } from 'ts-pattern'
 import { ContextMenuId } from '@/background/contextMenu/contextMenuId'
 import {
-  matchedConfigByTabId,
+  findMatchingConfig,
   rebuildDynamicMenus,
-  rebuildDynamicMenusForActiveTab,
 } from '@/background/contextMenu/rebuildDynamicMenus'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { MountConfigService } from '@/common/options/mountConfig/service'
@@ -24,65 +22,52 @@ export class ContextMenuManager {
   }
 
   setup() {
-    chrome.runtime.onInstalled.addListener(() => {
-      void tryCatch(rebuildDynamicMenusForActiveTab)
-    })
+    const rebuild = () => {
+      void tryCatch(() => rebuildDynamicMenus(this.mountConfigService))
+    }
 
-    this.mountConfigService.options.onChange(() => {
-      void tryCatch(rebuildDynamicMenusForActiveTab)
+    chrome.runtime.onInstalled.addListener(rebuild)
+    this.mountConfigService.options.onChange(rebuild)
+    chrome.tabs.onActivated.addListener(rebuild)
+    chrome.windows.onFocusChanged.addListener(rebuild)
+    chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+      if (tab.active && (changeInfo.url || changeInfo.status === 'complete')) {
+        rebuild()
+      }
     })
 
     chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-      if (!tab) {
+      if (info.menuItemId !== ContextMenuId.TOGGLE_SITE) {
         return
       }
-      const { url: tabUrl, id: tabId } = tab
-      if (!tabUrl || !tabId) {
+      if (tab?.id === undefined || !tab.url) {
         return
       }
-      match(info.menuItemId)
-        .with(ContextMenuId.ADD_CONFIG, async () => {
-          try {
-            await this.mountConfigService.createByUrl(tabUrl)
-          } catch (e) {
-            this.logger.error('Create mount config failed', e)
-            void tryCatch(() => rebuildDynamicMenus(tabId, tabUrl))
-          }
-        })
-        .with(ContextMenuId.TOGGLE_CONFIG, async () => {
-          const matched = matchedConfigByTabId.get(tabId)
-          if (!matched) {
-            return
-          }
-          const { id, enabled } = matched
-          await this.mountConfigService.update(id, { enabled: !enabled })
-          // MountConfigTabReloader reloads tabs for a newly enabled config, but
-          // nothing tears down the content script when one is disabled.
-          if (enabled) {
-            void chrome.tabs.reload(tabId)
-          }
-        })
-        .run()
+      try {
+        await this.toggleSite(tab.id, tab.url)
+      } catch (e) {
+        this.logger.error('Toggle site from context menu failed', e)
+      }
+      // Chrome flips the checkbox on click, so redraw it from storage in case
+      // nothing changed.
+      rebuild()
     })
+  }
 
-    chrome.tabs.onActivated.addListener(async ({ tabId }) => {
-      void tryCatch(async () => {
-        const tab = await chrome.tabs.get(tabId)
-        if (tab.url) {
-          await rebuildDynamicMenus(tabId, tab.url)
-        }
-      })
+  async toggleSite(tabId: number, url: string) {
+    const configs = await this.mountConfigService.getAll()
+    const matched = findMatchingConfig(configs, url)
+    if (!matched) {
+      await this.mountConfigService.createByUrl(url)
+      return
+    }
+    await this.mountConfigService.update(matched.id, {
+      enabled: !matched.enabled,
     })
-
-    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-      void tryCatch(async () => {
-        // Only react when URL changes or the active tab finishes loading
-        if (changeInfo.url || changeInfo.status === 'complete') {
-          if (tab.active && tab.url) {
-            await rebuildDynamicMenus(tabId, tab.url)
-          }
-        }
-      })
-    })
+    // MountConfigTabReloader reloads tabs for a newly enabled config, but
+    // nothing tears down the content script when one is disabled.
+    if (matched.enabled) {
+      void chrome.tabs.reload(tabId)
+    }
   }
 }

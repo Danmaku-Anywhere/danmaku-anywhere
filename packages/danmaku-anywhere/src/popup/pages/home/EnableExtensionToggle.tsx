@@ -22,7 +22,7 @@ export const EnableExtensionToggle = () => {
     <Tooltip
       title={t(
         'common.enableEverywhereTooltip',
-        'Turn Danmaku Anywhere on or off on every site'
+        'Enable or disable Danmaku Anywhere on every site'
       )}
     >
       <FormGroup>

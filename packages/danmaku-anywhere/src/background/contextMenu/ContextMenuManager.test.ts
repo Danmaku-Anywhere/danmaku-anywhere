@@ -1,0 +1,87 @@
+import { fakeBrowser } from '@webext-core/fake-browser'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { LoggerSymbol } from '@/common/Logger'
+import type { MountConfig } from '@/common/options/mountConfig/schema'
+import { MountConfigService } from '@/common/options/mountConfig/service'
+import { createTestContainer } from '@/tests/createTestContainer'
+import { silentLogger } from '@/tests/silentLogger'
+import { ContextMenuManager } from './ContextMenuManager'
+
+/**
+ * The single "Enable on this site" checkbox decides what to do from the stored
+ * configs at click time: it creates a config for an unknown site, flips an
+ * existing one (preferring an enabled match), and reloads the tab only when
+ * turning a site off.
+ */
+
+const URL = 'https://video.example/watch/1'
+
+function config(id: string, enabled: boolean, pattern: string): MountConfig {
+  return { id, enabled, patterns: [pattern], name: id } as MountConfig
+}
+
+function setup(initial: MountConfig[]) {
+  const configs = [...initial]
+  const service = {
+    getAll: async () => configs,
+    createByUrl: async (url: string) => {
+      configs.push(
+        config('created', true, `${new globalThis.URL(url).origin}/*`)
+      )
+    },
+    update: async (id: string, partial: Partial<MountConfig>) => {
+      const index = configs.findIndex((c) => c.id === id)
+      configs[index] = { ...configs[index], ...partial }
+    },
+  }
+  const manager = createTestContainer(
+    [],
+    [
+      { identifier: MountConfigService, value: service },
+      { identifier: LoggerSymbol, value: silentLogger },
+    ]
+  ).get(ContextMenuManager)
+  return { manager, configs }
+}
+
+describe('ContextMenuManager.toggleSite', () => {
+  const reloaded: number[] = []
+
+  beforeEach(() => {
+    reloaded.length = 0
+    vi.spyOn(fakeBrowser.tabs, 'reload').mockImplementation(async (tabId) => {
+      reloaded.push(tabId as number)
+    })
+  })
+
+  it('creates an enabled config for a site that has none', async () => {
+    const { manager, configs } = setup([])
+    await manager.toggleSite(1, URL)
+    expect(configs.map((c) => [c.patterns[0], c.enabled])).toEqual([
+      ['https://video.example/*', true],
+    ])
+    expect(reloaded).toEqual([])
+  })
+
+  it('disables the enabled match and reloads the tab', async () => {
+    const { manager, configs } = setup([
+      config('off', false, 'https://video.example/*'),
+      config('on', true, 'https://video.example/watch/*'),
+    ])
+    await manager.toggleSite(7, URL)
+    expect(configs.map((c) => [c.id, c.enabled])).toEqual([
+      ['off', false],
+      ['on', false],
+    ])
+    expect(reloaded).toEqual([7])
+  })
+
+  it('enables a disabled match without reloading', async () => {
+    const { manager, configs } = setup([
+      config('off', false, 'https://video.example/*'),
+    ])
+    await manager.toggleSite(7, URL)
+    expect(configs.map((c) => [c.id, c.enabled])).toEqual([['off', true]])
+    expect(reloaded).toEqual([])
+  })
+})
