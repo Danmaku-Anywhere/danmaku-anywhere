@@ -2,7 +2,7 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { use, useMemo } from 'react'
 import { useInjectService } from '@/common/hooks/useInjectService'
 import { storageQueryKeys } from '@/common/queries/queryKeys'
-import { OptionsStorage } from './optionsService/OptionsStorage'
+import { OptionsStorage, readWhole } from './optionsService/OptionsStorage'
 import type { Options } from './optionsService/types'
 import type { OptionStoreDescriptor } from './optionStores'
 import { ReadinessService } from './readinessService/ReadinessService'
@@ -23,7 +23,7 @@ export function useOptionStoreQuery<T>(store: OptionStoreDescriptor) {
   const query = useSuspenseQuery({
     queryKey,
     queryFn: async (): Promise<Options<T>> => {
-      const envelope = await storage.readWhole()
+      const envelope = await readWhole(storage)
       // useQuery does not accept undefined as data
       if (envelope === undefined) {
         throw new Error(`Option store ${store.key} is not stored`)

@@ -42,30 +42,6 @@ export class OptionsStorage<T> {
     await area.set(encodeEnvelope(this.location, envelope, existing))
   }
 
-  // A split store reads as incomplete while another device's write is still
-  // syncing in, so this waits for the read that adds up. The watch starts
-  // before the first read so a chunk landing in between is not missed.
-  readWhole(): Promise<Options<T> | undefined> {
-    return new Promise((resolve, reject) => {
-      const stop = this.watch((envelope) => {
-        stop()
-        resolve(envelope)
-      })
-      this.read().then(
-        (envelope) => {
-          stop()
-          resolve(envelope)
-        },
-        (error: unknown) => {
-          if (!(error instanceof IncompleteStoreError)) {
-            stop()
-            reject(error)
-          }
-        }
-      )
-    })
-  }
-
   watch(listener: (envelope: Options<T> | undefined) => void): () => void {
     const area = getStorageArea(this.location.area)
     const onChanged = (changes: StorageChanges) => {
@@ -103,4 +79,30 @@ export class OptionsStorage<T> {
     }
     this.watchers.clear()
   }
+}
+
+// A split store reads as incomplete while another device's write is still
+// syncing in, so this waits for the read that adds up. The watch starts
+// before the first read so a chunk landing in between is not missed.
+export function readWhole<T>(
+  storage: OptionsStorage<T>
+): Promise<Options<T> | undefined> {
+  return new Promise((resolve, reject) => {
+    const stop = storage.watch((envelope) => {
+      stop()
+      resolve(envelope)
+    })
+    storage.read().then(
+      (envelope) => {
+        stop()
+        resolve(envelope)
+      },
+      (error: unknown) => {
+        if (!(error instanceof IncompleteStoreError)) {
+          stop()
+          reject(error)
+        }
+      }
+    )
+  })
 }
