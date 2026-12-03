@@ -3,6 +3,7 @@ import { mockBilibiliXml } from '../../network/bilibili'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
 import { loadJsonFixture, loadTextFixture } from '../../setup/fixtures-loader'
+import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -39,12 +40,14 @@ test('bilibili url paste: detect URL → parse → download danmaku', async ({
 
   // One-off action label; only this spec downloads from a parsed URL result.
   const downloadDanmaku = page.getByRole('button', {
-    name: /download danmaku|获取弹幕/i,
+    name: uiText('searchPage.parse.import'),
   })
   await expect(downloadDanmaku).toBeVisible()
 
   await downloadDanmaku.click()
-  await popup.toast.expectSuccess(/import|导入/i)
+  await popup.toast.expectSuccess(
+    uiTextPart('searchPage.parse.alert.importSuccess')
+  )
 })
 
 test('bilibili url paste: with Bilibili removed, no source reads the link', async ({

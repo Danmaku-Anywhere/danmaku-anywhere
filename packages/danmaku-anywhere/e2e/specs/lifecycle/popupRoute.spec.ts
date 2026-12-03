@@ -1,6 +1,7 @@
 import { Popup } from '../../pom/Popup'
 import { SearchPage } from '../../pom/SearchPage'
 import { expect, test } from '../../setup/fixtures'
+import { uiText } from '../../setup/i18n'
 
 /**
  * Verifies popup route persistence: the active hash is written to
@@ -91,7 +92,9 @@ test('reopened popup in the config editor lands on the config list', async ({
     .poll(() => da.storage.get('session', 'popup:lastRoute'))
     .toBe('/config')
   await expect(page).toHaveURL(/#\/config$/)
-  await expect(page.getByRole('button', { name: /^(Add|添加)$/ })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: uiText('common.add') })
+  ).toBeVisible()
 })
 
 test('a season page opened without its season redirects to search', async ({
@@ -113,7 +116,7 @@ test('an explicit route wins over the restored one', async ({
 
   await Popup.open(page, extensionId, '/config')
 
-  const addButton = page.getByRole('button', { name: /^(Add|添加)$/ })
+  const addButton = page.getByRole('button', { name: uiText('common.add') })
   await expect(addButton).toBeVisible()
   // Restoring is async after load and leaves no trace when skipped, so give
   // it time to run before checking that the page did not move.

@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+import { uiText } from '../setup/i18n'
+
 const SELECTORS = {
   treeItem: (id: string) => `[data-testid="tree-item-${id}"]`,
   treeItemPrefix: (prefix: string) => `[data-testid^="tree-item-${prefix}"]`,
@@ -23,8 +25,8 @@ type BannerKind =
   | 'unsupported'
   | 'pending'
 
-const FILTER = /^(Search|搜索)$/
-const CLEAR_FILTER = /^(Clear filter|清除筛选)$/
+const FILTER = uiText('common.search')
+const CLEAR_FILTER = uiText('mountPage.clearFilter')
 
 export class MountPage {
   constructor(private readonly page: Page) {}

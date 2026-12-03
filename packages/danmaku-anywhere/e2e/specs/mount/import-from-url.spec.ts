@@ -1,6 +1,7 @@
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
 import { loadTextFixture } from '../../setup/fixtures-loader'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -65,7 +66,9 @@ test('mount toolbar: URL dialog surfaces a validation error in the helperText', 
   await popup.urlImport.expectVisible()
   await popup.urlImport.fillUrl('ftp://example.com/file.xml')
 
-  await popup.urlImport.expectHelperText(/http and https|http 和 https/)
+  await popup.urlImport.expectHelperText(
+    uiTextPart('importPage.urlDialog.errors.invalidScheme')
+  )
   await expect(popup.urlImport.submitButton).toBeDisabled()
 
   expect(await da.episode.listCustom()).toHaveLength(0)

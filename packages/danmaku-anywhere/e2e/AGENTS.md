@@ -131,9 +131,11 @@ Add methods to a POM rather than reaching into selectors from a spec. If a spec 
 
 ### Locale-stable matchers
 
-Toast text and dialog title/body are i18n-translated. Prefer `popup.toast.expectSuccess` / `expectError` (which scope by `data-severity`) over raw text matching. When asserting message text, use a regex that matches both locales: see `SeasonDetailsPage.expectCommentCountToBe` (matches `条弹幕` and `comments`).
+Never write UI wording into a spec or POM, in either language. Address elements by testid or role first. When the text itself is what you assert, or a role needs an accessible name, build the matcher from the translation key with `uiText(key, vars?)` (whole text, anchored) or `uiTextPart(key, vars?)` (substring) from `e2e/setup/i18n.ts`. Both match every shipped locale, take the same interpolation and plural options as `t()`, and are typed against the key set, so rewording a string changes nothing and renaming a key fails `pnpm type-check`. Text that is not translated (seeded names, show titles, file names) stays a literal.
 
-Anchor such a regex and point it at the element that holds the text, not at an ancestor. Playwright matches a regex against an element's whole text content, and adjacent nodes concatenate with no separator: an episode row numbered 1 whose caption reads `0条弹幕` matches as `10条弹幕`, so a count assertion on the row passes on zero comments. That is why the count caption carries its own `comment-count` testid.
+Toasts: prefer `popup.toast.expectSuccess` / `expectError` (which scope by `data-severity`) over raw text matching.
+
+Point a text matcher at the element that holds the text, not at an ancestor. Playwright matches a regex against an element's whole text content, and adjacent nodes concatenate with no separator: an episode row numbered 1 whose caption reads `0 comments` matches as `10 comments`, so a count assertion on the row passes on zero comments. That is why the count caption carries its own `comment-count` testid.
 
 ## Migration specs
 

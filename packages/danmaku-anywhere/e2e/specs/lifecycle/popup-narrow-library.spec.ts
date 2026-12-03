@@ -6,6 +6,7 @@ import {
   makeBilibiliSeason,
 } from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
+import { uiText } from '../../setup/i18n'
 import { emulatePlatform } from '../../setup/platform'
 import { applyProfile } from '../../setup/profile'
 
@@ -43,7 +44,9 @@ test('library bars fit a 360 px popup in Chinese', async ({
   const toolbar = page.locator('.MuiToolbar-root').filter({
     has: popup.mount.multiselectToggle(),
   })
-  const title = toolbar.getByRole('heading', { name: '弹幕库' })
+  const title = toolbar.getByRole('heading', {
+    name: uiText('mountPage.pageTitle'),
+  })
   await expect(title).toBeVisible()
   expect(await overflowsSideways(toolbar)).toBe(false)
   expect(await overflowsSideways(title)).toBe(false)

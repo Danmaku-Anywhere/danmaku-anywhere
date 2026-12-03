@@ -2,6 +2,7 @@ import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
 import { expect, test } from '../../setup/fixtures'
 import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { uiText, uiTextPart, uiTextStart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
@@ -24,9 +25,10 @@ const DDP_SEARCH_URL = /\/ddp\/api\/v2\/search\/anime/
 const DDP_BANGUMI_URL = /\/ddp\/api\/v2\/bangumi\//
 const DDP_COMMENT_URL = /\/ddp\/api\/v2\/comment\//
 
-const UNREACHABLE =
-  /^(Couldn't reach DanDanPlay|无法连接到 (DanDanPlay|弹弹play))/
-const OPEN_SEARCH = /^(Open search page|打开搜索页面)$/
+const UNREACHABLE = uiTextStart('integration.alert.sourceUnreachable', {
+  source: uiTextPart('danmaku.type.danDanPlay'),
+})
+const OPEN_SEARCH = uiText('integration.alert.openSearch')
 
 function singleSearchResult() {
   const search = loadJsonFixture('ddp-search.json') as { animes: unknown[] }

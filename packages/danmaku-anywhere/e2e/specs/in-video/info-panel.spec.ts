@@ -3,6 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { getDaClient } from '../../setup/da-client'
 import { expect, test } from '../../setup/fixtures'
+import { uiText } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
@@ -82,7 +83,7 @@ test('info panel reflects the mounted state in-video', async ({
   await integrationPage.infoPanel().hover()
   // Expanded, the header shows the status headline and the body the details.
   await expect(integrationPage.infoPanelHeadline()).toHaveText(
-    /^(Mounted|已装填)$/
+    uiText('infoPanel.state.mounted')
   )
   await expect(integrationPage.infoPanelCount()).toHaveText(
     String(COMMENTS.length)

@@ -6,6 +6,7 @@ import {
 } from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
 import { loadJsonFixture, loadTextFixture } from '../../setup/fixtures-loader'
+import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -46,7 +47,10 @@ test(
     await expect(episodeCount).toHaveText('1/2')
     await expect(episodeCount).toHaveAttribute(
       'aria-label',
-      /^(1 of 2 episodes downloaded|已下载 1\/2 集)$/
+      uiText('mountPage.episodeCount.downloadedOfTotal', {
+        fetched: 1,
+        count: 2,
+      })
     )
 
     await expect.poll(() => da.bookmark.bySeason(season.id)).toBeTruthy()
@@ -55,14 +59,14 @@ test(
 
     await popup.mount.openContextMenu(seasonItem)
     const unfollow = popup.mount.contextMenuItem('bookmarkRemove')
-    await expect(unfollow).toHaveText(/^(Unfollow|取消关注)$/)
+    await expect(unfollow).toHaveText(uiText('bookmark.unfollow'))
     await unfollow.click()
     await expect(unfollow).toBeHidden()
 
     await expect(episodeCount).toHaveText('1')
     await expect(episodeCount).toHaveAttribute(
       'aria-label',
-      /^(1 episode downloaded|已下载 1 集)$/
+      uiText('mountPage.episodeCount.downloaded', { count: 1 })
     )
     await expect.poll(() => da.bookmark.bySeason(season.id)).toBeUndefined()
   }

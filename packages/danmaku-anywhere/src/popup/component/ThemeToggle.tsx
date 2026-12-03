@@ -54,6 +54,7 @@ export const ThemeToggle = () => {
       <IconButton
         onClick={handleToggle}
         aria-label={getActionLabel()}
+        data-testid="theme-toggle"
         sx={{
           color: 'inherit',
         }}

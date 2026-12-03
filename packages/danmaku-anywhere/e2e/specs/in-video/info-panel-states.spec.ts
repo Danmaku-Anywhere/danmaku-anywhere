@@ -4,6 +4,7 @@ import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
 import type { DaClient } from '../../setup/da-client'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
@@ -94,7 +95,9 @@ test('a search that finds nothing shows a readable toast and no panel', async ({
 
   const toast = new Toast(page)
   await toast.expectError(
-    /No episode found for DA Integration Test|未找到匹配的剧集：DA Integration Test/,
+    uiTextPart('integration.alert.noEpisodeFound', {
+      title: 'DA Integration Test',
+    }),
     { timeout: 15_000 }
   )
   await expect(toast.all().filter({ hasText: 'All strategies' })).toHaveCount(0)

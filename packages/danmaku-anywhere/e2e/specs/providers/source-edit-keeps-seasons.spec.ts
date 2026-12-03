@@ -3,6 +3,7 @@ import { Popup } from '../../pom/Popup'
 import { makeBilibiliEpisode } from '../../setup/bilibiliSeed'
 import type { DaClient } from '../../setup/da-client'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -65,7 +66,7 @@ test('renaming a self-hosted source and moving it to another host keeps its seas
     'https://other-host.invalid/api'
   )
   await popup.providers.save()
-  await popup.toast.expectSuccess(/Source updated|弹幕源已更新/)
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.updated'))
 
   const mount = await Popup.open(page, extensionId, '/mount')
   const seasonItem = await mount.mount.waitForSeason(seasonId)

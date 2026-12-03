@@ -4,6 +4,7 @@ import { Language } from '../../../src/common/localization/language'
 import { Popup } from '../../pom/Popup'
 import type { DaClient } from '../../setup/da-client'
 import { expect, test } from '../../setup/fixtures'
+import { uiText, uiTextPart } from '../../setup/i18n'
 
 /**
  * Restoring settings from a local backup file on /options/backup. Asserts the
@@ -13,7 +14,7 @@ import { expect, test } from '../../setup/fixtures'
  * names rather than their storage ids.
  */
 
-const IMPORT_SUCCESS = /^(Import success|成功导入备份)$/
+const IMPORT_SUCCESS = uiText('optionsPage.backup.alert.importSuccess')
 
 test.beforeEach(async ({ context }) => {
   await context.route('**/auth/get-session*', (route) =>
@@ -58,7 +59,9 @@ test('restoring a file asks first and changes nothing when cancelled', async ({
   })
 
   await popup.backup.chooseRestoreFile(jsonFile('backup.json', backup))
-  await popup.dialog.expectTitle(/^(Restore Settings\?|恢复设置？)$/)
+  await popup.dialog.expectTitle(
+    uiText('optionsPage.backup.restoreConfirmTitle')
+  )
   await popup.dialog.cancel()
   await popup.dialog.expectHidden()
 
@@ -90,7 +93,7 @@ test.describe('a file that is not a backup', () => {
     )
 
     await popup.toast.expectError(
-      /^(This backup file is damaged or was not made by Danmaku Anywhere\.|此备份文件已损坏，或不是由弹幕任何地方创建的。)$/
+      uiText('optionsPage.backup.error.invalidFormat')
     )
   })
 })
@@ -115,7 +118,9 @@ test.describe('a backup with one unreadable store', () => {
     )
 
     await popup.toast.expectError(
-      /^(Some settings could not be restored: Danmaku Settings|部分设置未能恢复：弹幕设置)$/
+      uiText('optionsPage.backup.alert.importPartial', {
+        stores: uiTextPart('tabs.style'),
+      })
     )
   })
 })

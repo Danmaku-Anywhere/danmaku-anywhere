@@ -3,6 +3,7 @@ import { defaultDanmakuOptions } from '../../../src/common/options/danmakuOption
 import { Popup } from '../../pom/Popup'
 import type { DaClient } from '../../setup/da-client'
 import { expect, test } from '../../setup/fixtures'
+import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -128,7 +129,9 @@ test('occlusion models: without debug, only People is offered and shown active',
   const page = await context.newPage()
   await Popup.open(page, extensionId, '/styles')
 
-  await expect(page.getByText(/^(Experimental|实验性)$/)).toBeVisible()
+  await expect(
+    page.getByText(uiText('stylePage.occlusionExperimental'))
+  ).toBeVisible()
   await expect(page.getByTestId('occlusion-model-people')).toBeVisible()
   await expect(
     page.getByTestId('occlusion-model-people').getByRole('radio')

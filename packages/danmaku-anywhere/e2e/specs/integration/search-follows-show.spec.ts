@@ -3,6 +3,7 @@ import { SearchPage } from '../../pom/SearchPage'
 import { Toast } from '../../pom/Toast'
 import { expect, test } from '../../setup/fixtures'
 import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { uiText, uiTextPart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
@@ -22,10 +23,10 @@ const NATIVE_URL = `${ORIGIN}/native/`
 const MOUNT_PATTERN = `${ORIGIN}/*`
 
 const DDP_SEARCH_URL = /\/ddp\/api\/v2\/search\/anime/
-const OPEN_SEARCH = /^(Open search page|打开搜索页面)$/
+const OPEN_SEARCH = uiText('integration.alert.openSearch')
 
 function notFoundFor(title: string) {
-  return new RegExp(`(No episode found for|未找到匹配的剧集：)${title}`)
+  return uiTextPart('integration.alert.noEpisodeFound', { title })
 }
 
 test('a different unmatched show opens the search for itself', async ({

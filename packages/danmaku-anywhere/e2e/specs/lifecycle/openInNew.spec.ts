@@ -2,6 +2,7 @@ import type { BrowserContext } from '@playwright/test'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiText } from '../../setup/i18n'
 
 /**
  * Verifies the app bar "open in new" dropdown. The menu offers two choices,
@@ -82,11 +83,9 @@ test('open in new tab keeps the current route', async ({
   const popup = await Popup.open(page, extensionId, '/config')
 
   await expect(
-    page.getByRole('button', { name: /^(Settings|设置)$/ })
+    page.getByRole('button', { name: uiText('optionsPage.name') })
   ).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: /^(Switch to .+ theme|切换到.+主题)$/ })
-  ).toBeVisible()
+  await expect(popup.appBar.themeToggle()).toBeVisible()
 
   await popup.appBar.openOpenInNewMenu()
   const detachedPagePromise = context.waitForEvent('page')

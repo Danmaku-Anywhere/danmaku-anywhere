@@ -6,6 +6,7 @@ import {
 } from '../../network/catalog'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -72,7 +73,9 @@ test('updates: an uninstalled catalog source updates in place on refresh, not as
   await expect(popup.providers.catalogRow(iqiyiName)).toContainText(
     `v${manifestVersion('iqiyi')}`
   )
-  await expect(page.getByText(/Updates available|有可用更新/)).toBeHidden()
+  await expect(
+    page.getByText(uiTextPart('providers.updates.title'))
+  ).toBeHidden()
 
   await popup.providers.refreshCatalog()
 
@@ -80,7 +83,9 @@ test('updates: an uninstalled catalog source updates in place on refresh, not as
     `v${BUMPED}`
   )
   await expect(popup.providers.importButton(iqiyiName)).toBeVisible()
-  await expect(page.getByText(/Updates available|有可用更新/)).toBeHidden()
+  await expect(
+    page.getByText(uiTextPart('providers.updates.title'))
+  ).toBeHidden()
 
   const stored = (await da.storage.get('local', 'manifests')) as StoredManifests
   expect(stored.iqiyi.manifest.version).toBe(BUMPED)

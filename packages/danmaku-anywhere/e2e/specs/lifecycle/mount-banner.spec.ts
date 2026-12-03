@@ -5,6 +5,7 @@ import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Popup } from '../../pom/Popup'
 import type { DaClient } from '../../setup/da-client'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -77,7 +78,7 @@ test('a dismissed no-config banner stays closed for that site', async ({
 
   await popupPage.reload()
   await expect(
-    popupPage.getByText(/The library is empty|弹幕库里什么也没有/)
+    popupPage.getByText(uiTextPart('mountPage.libraryEmpty'))
   ).toBeVisible()
   await expect(banner).toBeHidden()
 })
@@ -167,6 +168,6 @@ test('an empty library on a connected page explains how to mount', async ({
 
   await expect(popup.mount.mountHint()).toBeVisible()
   await expect(popup.mount.mountHint()).toHaveText(
-    /download an episode, then click it|下载一集，然后点击它/
+    uiTextPart('mountPage.emptyMountHint')
   )
 })
