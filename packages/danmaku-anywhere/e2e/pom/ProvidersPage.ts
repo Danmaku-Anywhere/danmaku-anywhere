@@ -103,30 +103,46 @@ export class ProvidersPage {
     return this.page.getByText(uiTextPart('providers.catalog.checked.never'))
   }
 
-  field(label: string | RegExp): Locator {
-    return this.page.getByLabel(label)
+  // Schema fields are addressed by their property path in the manifest's
+  // configSchema (`baseUrl`, `auth.headers.0.key`), not by their title.
+  schemaField(key: string): Locator {
+    return this.page.getByTestId(`schema-field-config.${key}`)
+  }
+
+  // A select also renders a hidden native input, which is skipped here.
+  schemaInput(key: string): Locator {
+    return this.schemaField(key)
+      .locator('input:not([aria-hidden="true"]), textarea')
+      .first()
+  }
+
+  schemaSelect(key: string): Locator {
+    return this.schemaField(key).getByRole('combobox')
   }
 
   nameField(): Locator {
     return this.page.getByLabel(uiTextPart('providers.editor.name'))
   }
 
-  async expectFieldVisible(label: string | RegExp): Promise<void> {
-    await expect(this.field(label)).toBeVisible()
+  async expectFieldVisible(key: string): Promise<void> {
+    await expect(this.schemaField(key)).toBeVisible()
   }
 
-  async fillField(label: string | RegExp, value: string): Promise<void> {
-    await this.field(label).fill(value)
+  async fillField(key: string, value: string): Promise<void> {
+    await this.schemaInput(key).fill(value)
   }
 
-  async selectOption(
-    label: string | RegExp,
-    optionName: string | RegExp
-  ): Promise<void> {
-    await this.field(label).click()
+  async selectOption(key: string, value: string | number): Promise<void> {
+    await this.schemaSelect(key).click()
     await this.page
-      .getByRole('option', { name: optionName, exact: true })
+      .locator(`[role="option"][data-value="${String(value)}"]`)
       .click()
+  }
+
+  // For specs whose subject is the option title itself.
+  async selectOptionByName(key: string, optionName: RegExp): Promise<void> {
+    await this.schemaSelect(key).click()
+    await this.page.getByRole('option', { name: optionName }).click()
   }
 
   async addArrayItem(): Promise<void> {

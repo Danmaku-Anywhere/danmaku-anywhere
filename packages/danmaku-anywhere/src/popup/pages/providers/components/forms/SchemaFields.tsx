@@ -94,6 +94,7 @@ function ScalarField({ name, schema, required, readOnly }: SchemaFieldProps) {
           }
           inputRef={ref}
           label={fieldLabel(name, schema)}
+          data-testid={`schema-field-${name}`}
           size="small"
           type={kind === 'number' ? 'number' : 'text'}
           required={required}
@@ -125,6 +126,7 @@ function SelectField({ name, schema, required, readOnly }: SchemaFieldProps) {
           {...field}
           value={value ?? ''}
           label={fieldLabel(name, schema)}
+          data-testid={`schema-field-${name}`}
           size="small"
           select
           required={required}
@@ -148,7 +150,7 @@ function SelectField({ name, schema, required, readOnly }: SchemaFieldProps) {
 function BooleanField({ name, schema, readOnly }: SchemaFieldProps) {
   const { control } = useFormContext()
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box data-testid={`schema-field-${name}`} sx={{ width: '100%' }}>
       <FormControlLabel
         control={
           <Controller
@@ -176,7 +178,7 @@ function BooleanField({ name, schema, readOnly }: SchemaFieldProps) {
 
 function ObjectField({ name, schema, readOnly }: SchemaFieldProps) {
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box data-testid={`schema-field-${name}`} sx={{ width: '100%' }}>
       <Typography sx={{ mb: schema.description ? 0 : 1 }}>
         {fieldLabel(name, schema)}
       </Typography>
@@ -212,7 +214,7 @@ function ArrayField({ name, schema, readOnly }: SchemaFieldProps) {
   }
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box data-testid={`schema-field-${name}`} sx={{ width: '100%' }}>
       <Typography sx={{ mb: 1 }}>{fieldLabel(name, schema)}</Typography>
       <Stack spacing={2}>
         {fields.map((field, index) => (

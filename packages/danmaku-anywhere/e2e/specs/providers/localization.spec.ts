@@ -45,5 +45,5 @@ test('catalog and config editor render localized manifest strings', async ({
   await expect(popup.providers.row('爱奇艺')).toBeVisible()
 
   await popup.providers.edit('My DDP')
-  await popup.providers.expectFieldVisible('基础地址')
+  await expect(popup.providers.schemaField('baseUrl')).toContainText('基础地址')
 })

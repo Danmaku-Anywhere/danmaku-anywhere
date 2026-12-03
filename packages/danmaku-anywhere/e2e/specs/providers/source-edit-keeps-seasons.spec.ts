@@ -61,10 +61,7 @@ test('renaming a self-hosted source and moving it to another host keeps its seas
   const popup = await Popup.open(page, extensionId, '/providers')
   await popup.providers.edit('SelfHosted')
   await popup.providers.nameField().fill('Moved Server')
-  await popup.providers.fillField(
-    /Base URL|基础地址/,
-    'https://other-host.invalid/api'
-  )
+  await popup.providers.fillField('baseUrl', 'https://other-host.invalid/api')
   await popup.providers.save()
   await popup.toast.expectSuccess(uiTextPart('providers.alert.updated'))
 
