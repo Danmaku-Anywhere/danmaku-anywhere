@@ -37,6 +37,16 @@ export class BackupPage {
     await button.click()
     return download
   }
+
+  async exportRecoveryCopy(store: string): Promise<Download> {
+    const button = this.page.locator(
+      `[data-testid="recovery-copy-download"][data-store="${store}"]`
+    )
+    await waitForSlideIn(button)
+    const download = this.page.waitForEvent('download')
+    await button.click()
+    return download
+  }
 }
 
 // Options sub-pages slide in when they mount. Playwright can aim a click at

@@ -1,38 +1,34 @@
 /* oxlint-disable typescript/no-explicit-any -- no access to previous type when upgrading */
 import { produce } from 'immer'
+import { configsOf } from './configsOf'
+
+// The policies come from another store, so a malformed one counts as a policy
+// without AI instead of failing this store's upgrade.
+function usesAi(integration: any): boolean {
+  const options = integration.policy?.options
+  return options?.useAI === true
+}
 
 export function migrateMountConfigV4V5(data: any, context: any): any {
-  try {
-    return data
-      .map((config: any) => {
-        // add the mode field
-        try {
-          const next = produce<any>(config, (draft) => {
-            if (!draft.integration) {
-              draft.mode = 'manual'
-            } else {
-              // read the integration
-              const integration = (context.xpathPolicy ?? []).find(
-                (policy: any) => policy.id === draft.integration
-              )
-              if (integration) {
-                if (integration.policy.options.useAI) {
-                  draft.mode = 'ai'
-                  draft.integration = undefined
-                } else {
-                  draft.mode = 'xpath'
-                }
-              }
-            }
-          })
-          return next
-        } catch {
-          return null
-        }
-      })
-      .filter((item: any) => item !== null)
-  } catch {
-    // fallback to empty array
-    return []
-  }
+  const policies = Array.isArray(context.xpathPolicy) ? context.xpathPolicy : []
+  return configsOf(data).map((config: any) => {
+    return produce<any>(config, (draft) => {
+      if (!draft.integration) {
+        draft.mode = 'manual'
+        return
+      }
+      const integration = policies.find(
+        (policy: any) => policy?.id === draft.integration
+      )
+      if (!integration) {
+        return
+      }
+      if (usesAi(integration)) {
+        draft.mode = 'ai'
+        draft.integration = undefined
+      } else {
+        draft.mode = 'xpath'
+      }
+    })
+  })
 }

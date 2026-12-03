@@ -13,6 +13,7 @@ import { OptionStoreDescriptors } from '@/common/options/optionStores'
 import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { silentLogger } from '@/tests/silentLogger'
 import { OptionsUpgradeService } from './OptionsUpgradeService'
+import { MAX_RECOVERY_COPIES, OPTIONS_RECOVERY_KEY } from './recoveryCopy'
 import { UPGRADE_RUN_KEY, type UpgradeRun } from './upgradeRun'
 
 /**
@@ -22,7 +23,8 @@ import { UPGRADE_RUN_KEY, type UpgradeRun } from './upgradeRun'
  * which starts again after attempts on an earlier build. The record is
  * removed when a run succeeds. ensureUpgraded checks storage, not this context's
  * readiness: it skips current stores and a failed run whose retry delay has
- * not passed. upgrade always runs.
+ * not passed, and leaves a store whose migration throws to Retry. upgrade
+ * always runs. A store is reset only after a recovery copy of it is saved.
  */
 
 interface Counter {
@@ -55,6 +57,9 @@ function setup(keys: string[]) {
       .version(2, {
         upgrade: (data: Counter) => {
           migrations[key] += 1
+          if (data.count < 0) {
+            throw new Error('negative count')
+          }
           return { count: data.count + 1 }
         },
       })
@@ -345,5 +350,107 @@ describe('OptionsUpgradeService', () => {
       build: EXTENSION_VERSION,
       attempts: 1,
     })
+  })
+
+  it('records a migration failure with its store and keeps the stored data', async () => {
+    await storeV1('alpha', 1)
+    await storeV1('beta', -1)
+    const { upgrader, readiness } = setup(['alpha', 'beta'])
+
+    await expect(upgrader.upgrade()).rejects.toThrow(/beta/)
+
+    expect(await readRaw(UPGRADE_RUN_KEY)).toMatchObject({
+      status: 'failed',
+      migrationStore: 'beta',
+      message: expect.stringContaining('negative count'),
+    })
+    expect(await readRaw('beta')).toEqual({ data: { count: -1 }, version: 1 })
+    readiness.subscribe(() => undefined)
+    await vi.waitFor(() => {
+      expect(readiness.getState()).toMatchObject({
+        status: 'failed',
+        migrationStore: 'beta',
+      })
+    })
+  })
+
+  it('leaves a migration failure to Retry instead of retrying it on its own', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(0)
+    await storeV1('alpha', -1)
+    const { upgrader, migrations } = setup(['alpha'])
+    await expect(upgrader.ensureUpgraded()).rejects.toThrow()
+
+    vi.setSystemTime(60 * MINUTE)
+    await upgrader.ensureUpgraded()
+    expect(migrations.alpha).toBe(1)
+
+    await expect(upgrader.upgrade()).rejects.toThrow()
+    expect(migrations.alpha).toBe(2)
+  })
+
+  it('resets a store from its saved recovery copy and upgrades again', async () => {
+    await storeV1('alpha', -1)
+    const { upgrader, readiness } = setup(['alpha'])
+    await expect(upgrader.upgrade()).rejects.toThrow()
+
+    const copy = await upgrader.saveRecoveryCopy('alpha')
+    await upgrader.resetStore('alpha', copy.id)
+
+    expect(copy).toMatchObject({
+      store: 'alpha',
+      envelope: { data: { count: -1 }, version: 1 },
+    })
+    expect(await readRaw('alpha')).toEqual({ data: { count: 0 }, version: 2 })
+    expect(await readRaw(OPTIONS_RECOVERY_KEY)).toEqual([copy])
+    expect(await readRaw(UPGRADE_RUN_KEY)).toBeUndefined()
+    await expect(readiness.waitUntilReady()).resolves.toBeUndefined()
+  })
+
+  it('refuses to reset a store without a saved recovery copy of it', async () => {
+    await storeV1('alpha', -1)
+    await storeV1('beta', -1)
+    const { upgrader } = setup(['alpha', 'beta'])
+    const copy = await upgrader.saveRecoveryCopy('beta')
+
+    await expect(upgrader.resetStore('alpha', 'missing')).rejects.toThrow()
+    await expect(upgrader.resetStore('alpha', copy.id)).rejects.toThrow()
+
+    expect(await readRaw('alpha')).toEqual({ data: { count: -1 }, version: 1 })
+  })
+
+  it('keeps the first copy when a store is saved again after a reset', async () => {
+    await storeV1('alpha', -1)
+    const { upgrader } = setup(['alpha'])
+    const first = await upgrader.saveRecoveryCopy('alpha')
+    await upgrader.resetStore('alpha', first.id)
+
+    const second = await upgrader.saveRecoveryCopy('alpha')
+
+    expect(await readRaw(OPTIONS_RECOVERY_KEY)).toEqual([first, second])
+  })
+
+  it('refuses a reset once the store changed after its recovery copy', async () => {
+    await storeV1('alpha', -1)
+    const { upgrader } = setup(['alpha'])
+    const copy = await upgrader.saveRecoveryCopy('alpha')
+    await storeV1('alpha', -2)
+
+    await expect(upgrader.resetStore('alpha', copy.id)).rejects.toThrow(
+      /changed/
+    )
+
+    expect(await readRaw('alpha')).toEqual({ data: { count: -2 }, version: 1 })
+  })
+
+  it('keeps only the newest recovery copies', async () => {
+    await storeV1('alpha', -1)
+    const { upgrader } = setup(['alpha'])
+    const copies = []
+    for (let i = 0; i < MAX_RECOVERY_COPIES + 1; i++) {
+      copies.push(await upgrader.saveRecoveryCopy('alpha'))
+    }
+
+    expect(await readRaw(OPTIONS_RECOVERY_KEY)).toEqual(copies.slice(1))
   })
 })

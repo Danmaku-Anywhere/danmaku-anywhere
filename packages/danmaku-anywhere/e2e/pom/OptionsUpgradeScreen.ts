@@ -17,6 +17,16 @@ export class OptionsUpgradeScreen {
     return this.failed().getByRole('button', { name: uiText('common.retry') })
   }
 
+  failedStore(store: string): Locator {
+    return this.failed().locator(
+      `[data-testid="options-upgrade-failed-store"][data-store="${store}"]`
+    )
+  }
+
+  resetButton(store: string): Locator {
+    return this.failedStore(store).getByRole('button')
+  }
+
   async expectUpgraded(options: { timeout?: number } = {}): Promise<void> {
     await expect(this.page.getByTestId('popup-layout')).toBeVisible(options)
     await expect(this.pending()).toBeHidden(options)

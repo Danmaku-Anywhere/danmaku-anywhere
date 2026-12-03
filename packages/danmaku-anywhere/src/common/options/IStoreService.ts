@@ -21,6 +21,7 @@ export interface IStoreService {
    * restored file does not cost the user the good ones.
    */
   backupItemSchema?: ZodType
+  afterReset?(): Promise<void>
 }
 
 export const StoreServiceSymbol = Symbol.for('StoreService')

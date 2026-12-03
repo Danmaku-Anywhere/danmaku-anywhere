@@ -20,7 +20,11 @@ import {
 export type ReadinessState =
   | { status: 'pending' }
   | { status: 'ready' }
-  | { status: 'failed'; message: string }
+  | {
+      status: 'failed'
+      message: string
+      migrationStore?: string
+    }
 
 export interface ReadinessGate {
   waitUntilReady(): Promise<void>
@@ -191,14 +195,18 @@ function toState(status: OptionStoresStatus, now: number): ReadinessState {
   }
   const run = failedOnThisBuild(status.run, now)
   if (run) {
-    return { status: 'failed', message: run.message }
+    return {
+      status: 'failed',
+      message: run.message,
+      migrationStore: run.migrationStore,
+    }
   }
   return PENDING
 }
 
 function isSameState(a: ReadinessState, b: ReadinessState): boolean {
   if (a.status === 'failed' && b.status === 'failed') {
-    return a.message === b.message
+    return a.message === b.message && a.migrationStore === b.migrationStore
   }
   return a.status === b.status
 }

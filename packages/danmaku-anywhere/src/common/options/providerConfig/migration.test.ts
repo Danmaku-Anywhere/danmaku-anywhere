@@ -14,10 +14,12 @@ import {
 /**
  * Exercises the provider-config migrations from the shipped releases:
  * - `migrateDanmakuSourcesToProviders`: pre-v21 `danmakuSources` blob →
- *   flat ProviderConfig[] with bare built-in ids.
+ *   flat ProviderConfig[] with bare built-in ids, throwing on a source it
+ *   cannot read.
  * - `migrateProviderConfigsToFlat`: v1.4/v1.5 discriminated-union
  *   ProviderConfig records → flat shape (idempotent on already-flat input,
- *   drops corrupted records). The stored `id` is preserved verbatim; the
+ *   drops entries that are not objects, throws on any other record it cannot
+ *   convert). The stored `id` is preserved verbatim; the
  *   freshly-derived `manifestId` uses bare built-in ids.
  * - `migrateBuiltinPrefixedProviderIds`: strips the legacy `builtin:` prefix
  *   from stored `id`/`manifestId` and de-duplicates the resulting list.
@@ -331,16 +333,24 @@ describe('migrateDanmakuSourcesToProviders', () => {
       expect(bili?.configValues).toEqual({})
     })
 
-    it('should fall back to defaults when migration fails completely', () => {
-      // Pass invalid data to trigger catch block
-      const providers = migrateDanmakuSourcesToProviders(
-        null as unknown as DanmakuSources // lint-specs-allow-cast: deliberately invalid input to exercise the catch/fallback path
-      )
+    it('throws instead of returning defaults when the sources are missing', () => {
+      expect(() => {
+        return migrateDanmakuSourcesToProviders(
+          null as unknown as DanmakuSources // lint-specs-allow-cast: deliberately invalid input
+        )
+      }).toThrow()
+    })
 
-      expect(providers).toHaveLength(3)
-      expect(providers[0].manifestId).toBe('dandanplay')
-      expect(providers[1].manifestId).toBe('bilibili')
-      expect(providers[2].manifestId).toBe('tencent')
+    it('throws instead of dropping a custom source whose url is not text', () => {
+      const oldSources = {
+        custom: { enabled: true, baseUrl: 42, danmuicuBaseUrl: 'https://d' },
+      }
+
+      expect(() => {
+        return migrateDanmakuSourcesToProviders(
+          oldSources as unknown as DanmakuSources // lint-specs-allow-cast: deliberately invalid input
+        )
+      }).toThrow()
     })
   })
 
@@ -576,20 +586,20 @@ describe('migrateProviderConfigsToFlat', () => {
     expect(flat[0].configValues).toEqual({})
   })
 
-  it('returns empty array if data is not an array', () => {
-    expect(
-      migrateProviderConfigsToFlat(
-        null as unknown as never[] // lint-specs-allow-cast: deliberately invalid input to exercise the catch/fallback path
+  it('throws when the stored value is not a list', () => {
+    expect(() => {
+      return migrateProviderConfigsToFlat(
+        null as unknown as never[] // lint-specs-allow-cast: deliberately invalid input
       )
-    ).toEqual([])
-    expect(
-      migrateProviderConfigsToFlat(
-        { foo: 'bar' } as unknown as never[] // lint-specs-allow-cast: deliberately invalid input to exercise the catch/fallback path
+    }).toThrow()
+    expect(() => {
+      return migrateProviderConfigsToFlat(
+        { foo: 'bar' } as unknown as never[] // lint-specs-allow-cast: deliberately invalid input
       )
-    ).toEqual([])
+    }).toThrow()
   })
 
-  it('drops corrupted records with unknown type', () => {
+  it('throws on a record with a type v1.5.0 never wrote', () => {
     const legacy = [
       {
         id: 'builtin:dandanplay',
@@ -600,7 +610,6 @@ describe('migrateProviderConfigsToFlat', () => {
         isBuiltIn: true,
         options: { chConvert: DanDanChConvert.None },
       },
-      // corrupted record with no manifestId and unknown type
       {
         id: 'garbage',
         type: 'SomethingUnknown',
@@ -609,11 +618,9 @@ describe('migrateProviderConfigsToFlat', () => {
       },
     ]
 
-    const flat = migrateProviderConfigsToFlat(legacy)
-
-    // Corrupted record dropped, valid record preserved
-    expect(flat).toHaveLength(1)
-    expect(flat[0].id).toBe('builtin:dandanplay')
+    expect(() => migrateProviderConfigsToFlat(legacy)).toThrow(
+      /SomethingUnknown/
+    )
   })
 })
 
