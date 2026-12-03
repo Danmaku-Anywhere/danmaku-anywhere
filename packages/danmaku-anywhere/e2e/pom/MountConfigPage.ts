@@ -40,7 +40,7 @@ export class MountConfigPage {
   }
 
   enabledSwitch(name: string): Locator {
-    return this.row(name).getByRole('checkbox')
+    return this.row(name).getByRole('switch')
   }
 
   async openEditor(name: string): Promise<void> {
