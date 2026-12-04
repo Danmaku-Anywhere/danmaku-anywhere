@@ -654,6 +654,7 @@ async function readProviderConfigs(
             id?: string
             manifestId?: string
             configValues?: Record<string, unknown>
+            allowLocalOrigins?: boolean
           }[]
         }
       | undefined
@@ -665,6 +666,7 @@ async function readProviderConfigs(
         id: p.id as string,
         manifestId: p.manifestId as string,
         configValues: p.configValues,
+        allowLocalOrigins: p.allowLocalOrigins,
       }))
   })
 }

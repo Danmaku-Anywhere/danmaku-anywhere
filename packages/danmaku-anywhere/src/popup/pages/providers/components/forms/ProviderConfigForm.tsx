@@ -28,6 +28,7 @@ import {
   buildDefaultValues,
   getObjectFields,
   hiddenConfigFields,
+  localOriginsToSave,
   mergeConfigValues,
   validateConfigValues,
 } from './schemaForm'
@@ -130,7 +131,7 @@ function ConfigForm({
       ...provider,
       name: data.name,
       configValues,
-      allowLocalOrigins: data.allowLocalOrigins,
+      allowLocalOrigins: localOriginsToSave(provider, data.allowLocalOrigins),
     }
     await onSubmit(next)
   })

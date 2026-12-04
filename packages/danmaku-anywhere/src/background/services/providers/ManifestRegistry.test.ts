@@ -119,6 +119,17 @@ vi.mock('@/common/messaging/dataChangeChannel', () => ({
   publishDataChange: vi.fn(),
 }))
 
+function stubRedirectTo(finalUrl: string) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      const res = new Response('{"animes":[]}', { status: 200 })
+      Object.defineProperty(res, 'url', { value: finalUrl })
+      return res
+    })
+  )
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -1390,6 +1401,27 @@ describe('ManifestRegistry change announcements', () => {
       await registry.unregister('future')
 
       expect(await registry.listIncompatible()).toEqual([])
+    })
+  })
+})
+
+describe('ManifestRegistry runners', () => {
+  it('reject a response that redirected onto a private host', async () => {
+    const store = new InMemoryStore({
+      dandanplay: {
+        manifest: bundledManifestRaw('dandanplay'),
+        kind: 'preinstalled',
+      },
+    })
+    const runner = await new ManifestRegistry(silentLogger, store).getRunner(
+      'dandanplay'
+    )
+    stubRedirectTo('http://192.168.1.10/api/v2/search/anime')
+
+    await expect(
+      runner.runSearch({ q: 'x', baseUrl: 'https://ddp.example' })
+    ).rejects.toMatchObject({
+      cause: { code: 'private-host-blocked' },
     })
   })
 })

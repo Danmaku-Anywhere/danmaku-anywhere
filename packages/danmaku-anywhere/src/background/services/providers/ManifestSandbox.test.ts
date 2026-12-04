@@ -1,5 +1,6 @@
 import { ManifestRunner } from '@danmaku-anywhere/dango'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { bundledManifestRaw } from './bundledCatalog'
 import {
   ManifestSandbox,
   TEST_DANMAKU_RUN_OPTIONS,
@@ -26,6 +27,7 @@ function makeManifest(id = 'mine:one'): Record<string, unknown> {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('ManifestSandbox.validate', () => {
@@ -165,5 +167,30 @@ describe('ManifestSandbox test runs', () => {
       new ManifestSandbox().search({ manifest: { id: 'x' }, keyword: 'y' })
     ).rejects.toThrow(/invalid/i)
     expect(runSearch).not.toHaveBeenCalled()
+  })
+})
+
+describe('ManifestSandbox fetches', () => {
+  it('reject a response that redirected onto a private host', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        const res = new Response('{"animes":[]}', { status: 200 })
+        Object.defineProperty(res, 'url', {
+          value: 'http://192.168.1.10/api/v2/search/anime',
+        })
+        return res
+      })
+    )
+
+    await expect(
+      new ManifestSandbox().search({
+        manifest: bundledManifestRaw('dandanplay'),
+        keyword: 'x',
+        configValues: { baseUrl: 'https://ddp.example' },
+      })
+    ).rejects.toMatchObject({
+      cause: { code: 'private-host-blocked' },
+    })
   })
 })

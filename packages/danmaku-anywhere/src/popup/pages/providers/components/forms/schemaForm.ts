@@ -55,6 +55,13 @@ export function hiddenConfigFields(
   return isBuiltinConfig(config) ? BUILTIN_HIDDEN_FIELDS : NO_HIDDEN_FIELDS
 }
 
+export function localOriginsToSave(
+  config: ProviderConfig,
+  checked: boolean
+): boolean {
+  return !isBuiltinConfig(config) && checked
+}
+
 export interface SelectOption {
   value: string | number
   label: string

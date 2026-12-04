@@ -7,6 +7,7 @@ import {
   getObjectFields,
   getSelectOptions,
   hiddenConfigFields,
+  localOriginsToSave,
   mergeConfigValues,
   toNumberOrUndefined,
   validateConfigValues,
@@ -66,6 +67,24 @@ const bilibiliSchema: ConfigSchema = {
     },
   },
 }
+
+describe('localOriginsToSave', () => {
+  it('saves the toggle as checked for a custom source', () => {
+    const custom = makeProviderConfig({ id: 'custom-ddp' })
+
+    expect(localOriginsToSave(custom, true)).toBe(true)
+    expect(localOriginsToSave(custom, false)).toBe(false)
+  })
+
+  it('saves false for a built-in even when its stored value was true', () => {
+    const builtin = makeProviderConfig({
+      id: 'dandanplay',
+      allowLocalOrigins: true,
+    })
+
+    expect(localOriginsToSave(builtin, true)).toBe(false)
+  })
+})
 
 describe('getFieldKind', () => {
   it('classifies an enum as a select regardless of base type', () => {
