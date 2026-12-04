@@ -35,11 +35,17 @@ function insert(
 
 function build(
   results: SeasonInsert[],
-  seasonKeywordResults: SeasonInsert[] = []
+  seasonKeywordResults: SeasonInsert[] | Error = []
 ) {
-  const search = vi.fn(async ({ keyword }: { keyword: string }) =>
-    keyword === 'Show' ? results : seasonKeywordResults
-  )
+  const search = vi.fn(async ({ keyword }: { keyword: string }) => {
+    if (keyword === 'Show') {
+      return results
+    }
+    if (seasonKeywordResults instanceof Error) {
+      throw seasonKeywordResults
+    }
+    return seasonKeywordResults
+  })
   const add = vi.fn(async (_map: SeasonMap) => undefined)
   const resolveEpisode = vi.fn(async (season: Season, episode: number) => ({
     title: `${season.title} ${episode}`,
@@ -272,6 +278,47 @@ describe('SearchMatchingStrategy', () => {
     const { strategy, add } = build(
       [insert('Show'), insert('Show: Arc Name')],
       [insert('Show: Arc Name'), insert('Show: Other Arc')]
+    )
+
+    const result = await strategy.match(input())
+
+    expect(titles(result)).toEqual(['Show', 'Show: Arc Name'])
+    expect(add).not.toHaveBeenCalled()
+  })
+
+  it('narrows the season keyword results by episode count', async () => {
+    const { strategy, resolveEpisode } = build(
+      [insert('Show')],
+      [
+        insert('Show: Arc Name', { episodeCount: 12 }),
+        insert('Show: Arc Name Part 2', { episodeCount: 24 }),
+      ]
+    )
+
+    const result = await strategy.match(input({ episodeNumber: 13 }))
+
+    expect(result?.status).toBe('success')
+    expect(resolveEpisode).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Show: Arc Name Part 2' }),
+      13
+    )
+  })
+
+  it('ignores a season keyword result that names another season', async () => {
+    const { strategy, add } = build([insert('Show')], [insert('Show 第二季')])
+
+    const result = await strategy.match(
+      input({ seasonDecorator: 'S3', mapKey: 'Show S3' })
+    )
+
+    expect(titles(result)).toEqual(['Show'])
+    expect(add).not.toHaveBeenCalled()
+  })
+
+  it('disambiguates with the first results when the season keyword search fails', async () => {
+    const { strategy, add } = build(
+      [insert('Show'), insert('Show: Arc Name')],
+      new Error('429 Too Many Requests')
     )
 
     const result = await strategy.match(input())

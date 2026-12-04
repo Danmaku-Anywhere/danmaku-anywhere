@@ -4,6 +4,7 @@ import { SeasonService } from '@/background/services/persistence/SeasonService'
 import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
 import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
 import {
+  namedSeasonOf,
   narrowCandidates,
   parseSeasonNumber,
   rankBySeason,
@@ -138,9 +139,17 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     // The map key is the title with the season appended ("Show S2"), which
     // the provider narrows to that season itself.
     if (matches.length === 0) {
-      const retried = narrowCandidates(await search(mapKey), episodeNumber)
-      if (retried.length === 1) {
-        return { chosen: retried[0], ordered }
+      try {
+        const onSeason = (await search(mapKey)).filter((season) => {
+          const named = namedSeasonOf(season)
+          return named === null || named === wanted
+        })
+        const retried = narrowCandidates(onSeason, episodeNumber)
+        if (retried.length === 1) {
+          return { chosen: retried[0], ordered }
+        }
+      } catch (e) {
+        this.logger.warn('Search with the season keyword failed', e)
       }
     }
 

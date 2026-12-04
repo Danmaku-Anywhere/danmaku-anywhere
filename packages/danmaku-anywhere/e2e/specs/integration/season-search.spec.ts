@@ -18,9 +18,10 @@ import { applyProfile } from '../../setup/profile'
  * bare title and letting the season pick the result; DanDanPlay answers only
  * the bare keyword here. One result on season 2 mounts on its own and the
  * toast names it; two results on season 2 open the selector with both under
- * "Likely" ahead of the other seasons, one click on a row mounts it, and
- * "Search manually" opens the search with the bare title. Asserts toast text,
- * the selector's groups and row order, and the search box.
+ * "Likely" ahead of the other seasons, while a movie and a season too short
+ * for the page's episode drop to the other group. One click on a row mounts
+ * it, and "Search manually" opens the search with the bare title. Asserts
+ * toast text, the selector's groups and row order, and the search box.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -35,18 +36,25 @@ const DDP_COMMENT_URL = /\/ddp\/api\/v2\/comment\//
 interface Anime {
   animeId: number
   animeTitle: string
+  type?: string
+  episodeCount?: number
 }
 
-function anime(animeId: number, animeTitle: string) {
+function anime({
+  animeId,
+  animeTitle,
+  type = 'tvseries',
+  episodeCount = 12,
+}: Anime) {
   return {
     animeId,
     bangumiId: `${animeId}`,
     animeTitle,
-    type: 'tvseries',
+    type,
     typeDescription: 'TV动画',
     imageUrl: `https://ddp-cdn.invalid/anime/${animeId}.jpg`,
     startDate: '2024-04-01T00:00:00',
-    episodeCount: 12,
+    episodeCount,
     rating: 0,
     isFavorited: false,
   }
@@ -58,7 +66,7 @@ function bangumi(entry: Anime) {
     errorMessage: '',
     success: true,
     bangumi: {
-      ...anime(entry.animeId, entry.animeTitle),
+      ...anime(entry),
       episodes: [1, 2, 3].map((n) => ({
         episodeId: entry.animeId * 10000 + n,
         episodeTitle: `第${n}话`,
@@ -84,7 +92,7 @@ function mockDandanplay(animes: Anime[], keywords: string[]) {
             errorCode: 0,
             errorMessage: '',
             success: true,
-            animes: matches.map((a) => anime(a.animeId, a.animeTitle)),
+            animes: matches.map(anime),
           },
         })
       },
@@ -195,6 +203,32 @@ test('two results on the page season open the selector with them first', async (
   await expect(rows.nth(2)).toContainText(
     uiTextPart('anime.numericSeason', { season: 1 })
   )
+})
+
+test('a movie and a season too short for the episode leave the "Likely" group', async ({
+  context,
+  page,
+  da,
+}) => {
+  const { integrationPage } = await openSeasonPage(context, page, da, [
+    { animeId: 1001, animeTitle: SHOW },
+    { animeId: 1002, animeTitle: `${SHOW} 第二季` },
+    { animeId: 1004, animeTitle: `${SHOW} Season 2` },
+    { animeId: 1005, animeTitle: `${SHOW} Season 2 Movie`, type: 'movie' },
+    { animeId: 1006, animeTitle: `${SHOW} S2 Mini`, episodeCount: 2 },
+  ])
+
+  await expect(integrationPage.controllerWindow()).toBeVisible({
+    timeout: 15_000,
+  })
+  const selector = new SelectorPage(page)
+  const rows = selector.options('DanDanPlay')
+  const likely = selector.likelyGroup().locator(rows)
+  const others = selector.othersGroup().locator(rows)
+  await expect(likely).toHaveCount(2)
+  await expect(selector.titleOf(likely.nth(0))).toHaveText(`${SHOW} 第二季`)
+  await expect(selector.titleOf(likely.nth(1))).toHaveText(`${SHOW} Season 2`)
+  await expect(others).toHaveCount(3)
 })
 
 test('one click on a row mounts that season', async ({ context, page, da }) => {

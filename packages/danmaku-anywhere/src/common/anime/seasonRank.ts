@@ -99,15 +99,20 @@ export interface SeasonRanking<T> {
   others: T[]
 }
 
-/** The season a result is on, read from its titles; 1 when none names one. */
-export function seasonNumberOf(season: TitledSeason): number {
+/** The season a result's titles name, or null when none names one. */
+export function namedSeasonOf(season: TitledSeason): number | null {
   for (const title of [season.title, ...(season.alternativeTitles ?? [])]) {
     const value = parseSeasonNumber(title)
     if (value !== null) {
       return value
     }
   }
-  return 1
+  return null
+}
+
+/** The season a result is on, read from its titles; 1 when none names one. */
+export function seasonNumberOf(season: TitledSeason): number {
+  return namedSeasonOf(season) ?? 1
 }
 
 /**
@@ -134,7 +139,7 @@ export function rankBySeason<T extends TitledSeason>(
 const NON_TV_TYPES = ['movie', 'ova', 'tvspecial', 'musicvideo']
 
 interface Candidate {
-  type: string
+  type?: string
   episodeCount?: number
 }
 
@@ -144,23 +149,26 @@ function keepUnlessEmpty<T>(candidates: T[], keep: (candidate: T) => boolean) {
 }
 
 /**
- * Each rule only drops candidates while at least one remains. An episode
- * count of 0 means the provider does not know it yet.
+ * Each rule only drops candidates while at least one remains. The episode
+ * count goes first: a long OVA can be the only result that fits the page's
+ * episode. An episode count of 0 means the provider does not know it yet, and
+ * some manifests emit no type.
  */
 export function narrowCandidates<T extends Candidate>(
   candidates: T[],
   episodeNumber?: number
 ): T[] {
-  const tv = keepUnlessEmpty(
+  const fitting = keepUnlessEmpty(
     candidates,
-    (candidate) => !NON_TV_TYPES.includes(candidate.type.toLowerCase())
-  )
-  if (episodeNumber === undefined) {
-    return tv
-  }
-  return keepUnlessEmpty(
-    tv,
     (candidate) =>
-      !candidate.episodeCount || candidate.episodeCount >= episodeNumber
+      episodeNumber === undefined ||
+      !candidate.episodeCount ||
+      candidate.episodeCount >= episodeNumber
+  )
+  return keepUnlessEmpty(
+    fitting,
+    (candidate) =>
+      candidate.type === undefined ||
+      !NON_TV_TYPES.includes(candidate.type.toLowerCase())
   )
 }

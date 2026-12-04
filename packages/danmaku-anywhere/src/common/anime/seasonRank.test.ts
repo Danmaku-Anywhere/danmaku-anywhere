@@ -107,6 +107,17 @@ describe('narrowCandidates', () => {
     expect(narrowCandidates([movie, bangumi])).toEqual([bangumi])
   })
 
+  it('keeps a candidate with no type', () => {
+    const untyped = { episodeCount: 12 }
+    expect(narrowCandidates([movie, untyped])).toEqual([untyped])
+  })
+
+  it('checks the episode count before the type', () => {
+    const longOva = { type: 'ova', episodeCount: 110 }
+    const shortTv = { type: 'tvseries', episodeCount: 12 }
+    expect(narrowCandidates([shortTv, longOva], 50)).toEqual([longOva])
+  })
+
   it('drops nothing when every candidate is a non-TV type', () => {
     expect(narrowCandidates([movie, ova])).toEqual([movie, ova])
   })
