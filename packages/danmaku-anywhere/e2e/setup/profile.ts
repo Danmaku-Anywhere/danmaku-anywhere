@@ -10,10 +10,6 @@ import type { DaClient } from './daClient'
 const PROXY_DDP_BASE_URL = 'https://proxy.test.invalid/ddp'
 
 export interface BuiltInProvidersProfile {
-  bilibili?: {
-    enabled?: boolean
-    options?: { danmakuFormat?: 'xml' | 'protobuf' }
-  }
   dandanplay?: {
     enabled?: boolean
     options?: { chConvert?: DanDanChConvert }
@@ -62,7 +58,6 @@ function buildBuiltInProviderConfigs(
   profile: BuiltInProvidersProfile = {}
 ): ProviderConfig[] {
   const dandanplay = profile.dandanplay ?? {}
-  const bilibili = profile.bilibili ?? {}
   const tencent = profile.tencent ?? {}
 
   return [
@@ -75,16 +70,6 @@ function buildBuiltInProviderConfigs(
         baseUrl: PROXY_DDP_BASE_URL,
         chConvert: DanDanChConvert.None,
         ...dandanplay.options,
-      },
-    },
-    {
-      id: 'bilibili',
-      manifestId: 'bilibili',
-      name: 'Bilibili',
-      enabled: bilibili.enabled ?? false,
-      configValues: {
-        danmakuFormat: 'xml',
-        ...bilibili.options,
       },
     },
     {

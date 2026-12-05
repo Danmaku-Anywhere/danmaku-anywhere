@@ -1,16 +1,16 @@
 import { expect } from '@playwright/test'
-import { mockBilibiliXml } from '../../network/bilibili'
 import { mockDandanplay } from '../../network/dandanplay'
+import { mockTencent, tencentFixtures } from '../../network/tencent'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
-import { loadJsonFixture, loadTextFixture } from '../../setup/fixturesLoader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**
  * Source filter chips fetch lazily: only the active chip's provider
  * dispatches a search request on submit. Switching to an inactive chip
- * triggers that provider's fetch on click. Asserts no Bilibili search
- * request lands until the Bilibili chip is selected, then exactly one
+ * triggers that provider's fetch on click. Asserts no Tencent search
+ * request lands until the Tencent chip is selected, then at least one
  * fires.
  */
 
@@ -20,21 +20,17 @@ test('search chips: only active provider fetches; clicking inactive chip dispatc
   extensionId,
   da,
 }) => {
-  const bilibiliSearchUrls: string[] = []
+  const tencentSearchUrls: string[] = []
   context.on('request', (request) => {
-    if (
-      /api\.bilibili\.com\/x\/web-interface\/wbi\/search\/type/.test(
-        request.url()
-      )
-    ) {
-      bilibiliSearchUrls.push(request.url())
+    if (/MultiTerminalSearch\/MbSearch/.test(request.url())) {
+      tencentSearchUrls.push(request.url())
     }
   })
 
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      bilibili: { enabled: true },
+      tencent: { enabled: true },
     },
     network: [
       mockDandanplay({
@@ -42,12 +38,7 @@ test('search chips: only active provider fetches; clicking inactive chip dispatc
         bangumi: loadJsonFixture('ddp-bangumi.json'),
         comments: loadJsonFixture('ddp-comments.json'),
       }),
-      ...mockBilibiliXml({
-        searchBangumi: loadJsonFixture('bilibili-search-bangumi.json'),
-        searchFt: loadJsonFixture('bilibili-search-ft.json'),
-        season: loadJsonFixture('bilibili-season.json'),
-        xml: loadTextFixture('bilibili-xml.xml'),
-      }),
+      ...mockTencent(tencentFixtures()),
     ],
   })
 
@@ -57,12 +48,12 @@ test('search chips: only active provider fetches; clicking inactive chip dispatc
   await expect(popup.search.seasonCard('DanDanPlay')).toBeVisible()
 
   expect(
-    bilibiliSearchUrls,
-    'bilibili search must not fire while bilibili chip is inactive'
+    tencentSearchUrls,
+    'tencent search must not fire while tencent chip is inactive'
   ).toEqual([])
 
-  await popup.search.sourceChip('Bilibili').click()
+  await popup.search.sourceChip('Tencent').click()
 
-  await expect(popup.search.seasonCard('Bilibili')).toBeVisible()
-  expect(bilibiliSearchUrls.length).toBeGreaterThanOrEqual(1)
+  await expect(popup.search.seasonCard('Tencent')).toBeVisible()
+  expect(tencentSearchUrls.length).toBeGreaterThanOrEqual(1)
 })

@@ -1,10 +1,10 @@
 import type { ProviderConfig } from '../../../src/common/options/providerConfig/schema'
 import { Popup } from '../../pom/Popup'
-import { makeBilibiliEpisode } from '../../setup/bilibiliSeed'
 import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
+import { makeTencentEpisode } from '../../setup/tencentSeed'
 
 /**
  * A season belongs to the config that fetched it, so editing that config never
@@ -41,7 +41,7 @@ async function seedSeasonUnder(
   })
   if (opts.withEpisode) {
     await da.episode.add(
-      makeBilibiliEpisode(season.id, {
+      makeTencentEpisode(season.id, {
         comments: [{ p: '0.00,1,25,16777215,0,0,0,0', m: 'hi' }],
       })
     )

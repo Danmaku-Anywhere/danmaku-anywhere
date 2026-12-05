@@ -13,7 +13,7 @@ import { applyProfile } from '../../setup/profile'
  * referencing the manifest is persisted.
  */
 
-const CATALOG_WITH_IQIYI = ['dandanplay', 'bilibili', 'tencent', 'iqiyi']
+const CATALOG_WITH_IQIYI = ['dandanplay', 'tencent', 'iqiyi']
 
 test('catalog: refresh surfaces an uninstalled source and import installs it', async ({
   context,

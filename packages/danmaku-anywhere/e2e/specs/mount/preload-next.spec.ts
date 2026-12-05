@@ -1,12 +1,8 @@
-import { mockBilibiliXml } from '../../network/bilibili'
+import { mockTencent, tencentFixtures } from '../../network/tencent'
 import { Popup } from '../../pom/Popup'
-import {
-  makeBilibiliEpisode,
-  makeBilibiliSeason,
-} from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture, loadTextFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
+import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Bookmark-driven preload of the next episode. Bookmarks a season whose
@@ -25,17 +21,12 @@ test('mount tree: bookmark-driven preload caches the next episode', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
-    network: mockBilibiliXml({
-      searchBangumi: loadJsonFixture('bilibili-search-bangumi.json'),
-      searchFt: loadJsonFixture('bilibili-search-ft.json'),
-      season: loadJsonFixture('bilibili-season.json'),
-      xml: loadTextFixture('bilibili-xml.xml'),
-    }),
+    providers: { tencent: { enabled: true } },
+    network: mockTencent(tencentFixtures()),
   })
 
-  const season = await da.season.add(makeBilibiliSeason())
-  const episode = await da.episode.add(makeBilibiliEpisode(season.id))
+  const season = await da.season.add(makeTencentSeason())
+  const episode = await da.episode.add(makeTencentEpisode(season.id))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   const seasonItem = await popup.mount.waitForSeason(season.id)
@@ -44,7 +35,7 @@ test('mount tree: bookmark-driven preload caches the next episode', async ({
   await expect(popup.mount.seasonEpisodeCount(season.id)).toHaveText('1/2')
 
   await popup.mount.expandSeason(season.id)
-  const nextStub = popup.mount.stubItem(season.id, '1300002')
+  const nextStub = popup.mount.stubItem(season.id, 'vid_2')
   await expect(nextStub).toBeVisible()
 
   // Invoke the production RPC the player fires at 50% playback, sending the
@@ -93,17 +84,19 @@ test('mount tree: a preload that finds no danmaku leaves the next episode unfetc
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
-    network: mockBilibiliXml({
-      searchBangumi: loadJsonFixture('bilibili-search-bangumi.json'),
-      searchFt: loadJsonFixture('bilibili-search-ft.json'),
-      season: loadJsonFixture('bilibili-season.json'),
-      xml: '<?xml version="1.0" encoding="UTF-8"?><i></i>',
-    }),
+    providers: { tencent: { enabled: true } },
+    network: mockTencent(
+      tencentFixtures({
+        danmakuSegments: {
+          '0': { barrage_list: [] },
+          '30000': { barrage_list: [] },
+        },
+      })
+    ),
   })
 
-  const season = await da.season.add(makeBilibiliSeason())
-  const episode = await da.episode.add(makeBilibiliEpisode(season.id))
+  const season = await da.season.add(makeTencentSeason())
+  const episode = await da.episode.add(makeTencentEpisode(season.id))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   const seasonItem = await popup.mount.waitForSeason(season.id)
@@ -122,7 +115,7 @@ test('mount tree: a preload that finds no danmaku leaves the next episode unfetc
   await popup.mount.waitForSeason(season.id)
   await popup.mount.expandSeason(season.id)
 
-  await expect(popup.mount.stubItem(season.id, '1300002')).toBeVisible()
+  await expect(popup.mount.stubItem(season.id, 'vid_2')).toBeVisible()
   await expect(popup.mount.seasonEpisodeCount(season.id)).toHaveText('1/2')
   await expect(popup.mount.episodeItems()).toHaveCount(1)
 })

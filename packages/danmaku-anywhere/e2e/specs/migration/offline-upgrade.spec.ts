@@ -26,7 +26,7 @@ import {
  * A user upgrading while the manifest catalog proxy is unreachable (a
  * blocked network, a downed backend) must still land on a working install.
  * Swaps a real v1.5.0 profile to HEAD with the catalog dead throughout:
- * asserts all 13 bundled manifests are registered before any sync, a built-in
+ * asserts all 12 bundled manifests are registered before any sync, a built-in
  * source can still fetch fresh danmaku through the mocked provider API, every
  * season carries a manifestId and a bare providerConfigId with the self-hosted
  * DanDanPlay season keeping its uuid, and a later reachable sync lands on top
@@ -52,7 +52,7 @@ const BUILTIN_DDP_SEASON_INDEXED_ID = '269'
 const BUILTIN_DDP_EPISODE_INDEXED_ID = '2690012'
 const BUILTIN_DDP_IMPORTED_COMMENT_COUNT = 1
 const REFRESHED_COMMENT_COUNT = 4 // ddp-comments.json's comment count.
-const BUNDLED_MANIFEST_COUNT = 13
+const BUNDLED_MANIFEST_COUNT = 12
 const BUILTIN_MANIFEST_IDS = ['dandanplay', 'bilibili', 'tencent']
 
 // An unreachable catalog is the point of the offline swap, not a
@@ -129,6 +129,10 @@ async function run({
     manifestsAfterSwap.dandanplay,
     'the built-in DanDanPlay manifest resolved from the bundle, not the dead catalog'
   ).toBe('bundled')
+  expect(
+    manifestsAfterSwap.bilibili,
+    'the removed Bilibili manifest is not registered'
+  ).toBeUndefined()
 
   // Existing seasons/episodes survive with data intact, checked by id.
   expect(
@@ -165,6 +169,10 @@ async function run({
   ).toBe(BUILTIN_DDP_IMPORTED_COMMENT_COUNT)
 
   const providerConfigs = await readProviderConfigs(page)
+  expect(
+    providerConfigs.filter((c) => c.manifestId === 'bilibili'),
+    'the Bilibili source is dropped by the upgrade'
+  ).toEqual([])
   expect(
     seasons
       .filter((s) => s.providerConfigId === SELF_HOSTED_DDP_CONFIG_ID)

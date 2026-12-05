@@ -34,7 +34,6 @@ test('shows zh-seeded built-in names in English for an English UI', async ({
     builtin('dandanplay', '弹弹play', {
       baseUrl: 'https://proxy.test.invalid/ddp',
     }),
-    builtin('bilibili', 'B站', { danmakuFormat: 'xml' }),
     builtin('tencent', 'My Tencent'),
   ]
   await da.providerConfig.set(stored)
@@ -42,10 +41,9 @@ test('shows zh-seeded built-in names in English for an English UI', async ({
   const popup = await Popup.open(page, extensionId, '/providers')
 
   await expect(popup.providers.row('DanDanPlay (Built-in)')).toBeVisible()
-  await expect(popup.providers.row('Bilibili')).toBeVisible()
   await expect(popup.providers.row('My Tencent')).toBeVisible()
-  await expect(page.getByText(/弹弹play|B站/)).toHaveCount(0)
+  await expect(page.getByText(/弹弹play/)).toHaveCount(0)
 
   const names = (await da.providerConfig.list()).map((config) => config.name)
-  expect(names).toEqual(['弹弹play', 'B站', 'My Tencent'])
+  expect(names).toEqual(['弹弹play', 'My Tencent'])
 })

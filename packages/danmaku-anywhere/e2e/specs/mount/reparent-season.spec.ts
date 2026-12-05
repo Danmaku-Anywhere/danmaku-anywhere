@@ -1,18 +1,15 @@
 import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
 import { mockLoginProbes } from '../../network/loginProbes'
 import { Popup } from '../../pom/Popup'
-import {
-  makeBilibiliEpisode,
-  makeBilibiliSeason,
-} from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
 import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
+import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * A season belongs to the config id that fetched it. Deleting the built-in
- * Bilibili source orphans its season, and re-adding it (built-ins keep their
- * id) reattaches it with Refresh Metadata / Follow re-enabled. A deleted
+ * Tencent source orphans its season, and re-adding it (built-ins keep their
+ * id) reattaches it with Follow re-enabled. A deleted
  * self-hosted source re-created with the same server gets a new id, so its
  * season stays orphaned until a relink action exists.
  */
@@ -22,12 +19,12 @@ const COMMENTS: CommentEntity[] = [
   { p: '2,1,16777215', m: 'second' },
 ]
 
-const BILIBILI_CONFIG = {
-  id: 'bilibili',
-  manifestId: 'bilibili',
-  name: 'Bilibili',
+const TENCENT_CONFIG = {
+  id: 'tencent',
+  manifestId: 'tencent',
+  name: 'Tencent',
   enabled: true,
-  configValues: { danmakuFormat: 'xml' as const },
+  configValues: {},
 }
 
 test('a season reparents when its source config is re-added', async ({
@@ -37,19 +34,19 @@ test('a season reparents when its source config is re-added', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    providers: { tencent: { enabled: true } },
     network: mockLoginProbes(),
   })
 
-  const season = await da.season.add(makeBilibiliSeason())
-  await da.episode.add(makeBilibiliEpisode(season.id, { comments: COMMENTS }))
+  const season = await da.season.add(makeTencentSeason())
+  await da.episode.add(makeTencentEpisode(season.id, { comments: COMMENTS }))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   await popup.mount.waitForSeason(season.id)
   await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeHidden()
 
   await Popup.open(page, extensionId, '/providers')
-  await popup.providers.deleteProvider(/Bilibili|B站/)
+  await popup.providers.deleteProvider(/Tencent Video|腾讯视频/)
   await popup.dialog.confirm()
   await popup.toast.expectSuccess(uiTextPart('providers.alert.deleted'))
 
@@ -58,14 +55,13 @@ test('a season reparents when its source config is re-added', async ({
   await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeVisible()
 
   const remaining = await da.providerConfig.list()
-  await da.providerConfig.set([...remaining, BILIBILI_CONFIG])
+  await da.providerConfig.set([...remaining, TENCENT_CONFIG])
 
   await Popup.open(page, extensionId, '/mount')
   const seasonItem = await popup.mount.waitForSeason(season.id)
   await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeHidden()
 
   await popup.mount.openContextMenu(seasonItem)
-  await expect(popup.mount.contextMenuItem('refresh')).toBeEnabled()
   await expect(popup.mount.contextMenuItem('bookmarkAdd')).toBeEnabled()
 })
 
@@ -100,7 +96,7 @@ test('a season stays orphaned when its self-hosted source is deleted and re-crea
     providerIds: { animeId: 5550 },
     schemaVersion: 1,
   })
-  await da.episode.add(makeBilibiliEpisode(season.id, { comments: COMMENTS }))
+  await da.episode.add(makeTencentEpisode(season.id, { comments: COMMENTS }))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   await popup.mount.waitForSeason(season.id)

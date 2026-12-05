@@ -21,11 +21,7 @@ import { expect, test } from '../../setup/fixtures'
 const BUMPED = '9.9.9'
 const IQIYI_NAME = /iQIYI|爱奇艺/
 
-const BUILT_IN_NAMES = [
-  /DanDanPlay|弹弹play/,
-  /Bilibili|B站/,
-  /Tencent Video|腾讯视频/,
-]
+const BUILT_IN_NAMES = [/DanDanPlay|弹弹play/, /Tencent Video|腾讯视频/]
 
 test.use({
   catalogMock: offlineCatalog(),
@@ -56,10 +52,9 @@ async function fireCatalogSyncAlarm(context: BrowserContext): Promise<void> {
 }
 
 async function recoverCatalog(context: BrowserContext): Promise<void> {
-  const recovered = mockCatalog(
-    ['dandanplay', 'bilibili', 'tencent', 'iqiyi'],
-    { iqiyi: BUMPED }
-  )
+  const recovered = mockCatalog(['dandanplay', 'tencent', 'iqiyi'], {
+    iqiyi: BUMPED,
+  })
   await context.route(recovered.pattern, recovered.respond)
 }
 
@@ -74,7 +69,7 @@ test('built-in sources are installed from the bundled catalog when the proxy is 
   const popup = await Popup.open(page, extensionId, '/providers')
 
   await expect(popup.providers.checkedNeverLabel()).toBeVisible()
-  await expect(popup.providers.installedHeading(3)).toBeVisible()
+  await expect(popup.providers.installedHeading(2)).toBeVisible()
 
   for (const name of BUILT_IN_NAMES) {
     await expect(popup.providers.row(name).first()).toBeVisible()
@@ -83,7 +78,6 @@ test('built-in sources are installed from the bundled catalog when the proxy is 
 
   const configs = await da.providerConfig.list()
   expect(configs.map((config) => config.manifestId).sort()).toEqual([
-    'bilibili',
     'dandanplay',
     'tencent',
   ])
@@ -115,7 +109,7 @@ test('a bundle-seeded source auto-upgrades to the catalog copy on the next reach
     `v${BUMPED}`
   )
   await expect(popup.providers.checkedNeverLabel()).toBeHidden()
-  await expect(popup.providers.installedHeading(3)).toBeVisible()
+  await expect(popup.providers.installedHeading(2)).toBeVisible()
 
   const stored = (await da.storage.get('local', 'manifests')) as Record<
     string,
@@ -145,5 +139,5 @@ test('an open Sources page follows a background catalog sync once the proxy reco
     `v${BUMPED}`
   )
   await expect(popup.providers.checkedNeverLabel()).toBeHidden()
-  await expect(popup.providers.installedHeading(3)).toBeVisible()
+  await expect(popup.providers.installedHeading(2)).toBeVisible()
 })

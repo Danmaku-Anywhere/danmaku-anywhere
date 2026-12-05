@@ -8,9 +8,9 @@ import type { NetworkMock } from '../setup/profile'
 const nodeRequire = createRequire(import.meta.url)
 
 // The registry seeds runners from the backend catalog on first boot, so every
-// spec needs the built-in three available. Serve the real dango manifests so
+// spec needs the built-ins available. Serve the real dango manifests so
 // the seeded runners match production behavior.
-const CATALOG_IDS = ['dandanplay', 'bilibili', 'tencent'] as const
+const CATALOG_IDS = ['dandanplay', 'tencent'] as const
 
 function manifestFile(id: string): string {
   return `src/manifests/${id}.json`
@@ -58,7 +58,7 @@ export function manifestStoreSeed(
   )
 }
 
-// Defaults to the built-in three. Pass extra ids to seed catalog-only sources
+// Defaults to the built-ins. Pass extra ids to seed catalog-only sources
 // (registered but unconfigured) so a spec can exercise the import flow.
 // versionOverrides bumps a manifest's version in both the index and its file,
 // so a store seeded at the real version sees an available update.

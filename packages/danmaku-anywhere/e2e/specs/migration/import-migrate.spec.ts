@@ -18,7 +18,8 @@ import { uiText } from '../../setup/i18n'
  * built-ins show their localized names, then that the imported config and
  * danmaku land in the current schema (bare provider ids, stripped custom
  * DanDanPlay baseUrl, every season attached to its live config, the
- * self-hosted one by its uuid).
+ * self-hosted one by its uuid). The backup's Bilibili source is dropped, while
+ * its saved season is still imported, detached from any config.
  */
 
 const FIXTURES_DIR = path.join(
@@ -78,6 +79,10 @@ test('current build migrates an imported v1.5.0 backup and danmaku export', asyn
   const providers = await da.providerConfig.list()
   expect(providers.length).toBeGreaterThan(0)
   expect(
+    providers.filter((p) => p.manifestId === 'bilibili'),
+    'the Bilibili source is not restored'
+  ).toEqual([])
+  expect(
     providers.filter((p) => p.id.startsWith('builtin:')),
     'provider config ids migrated to bare'
   ).toEqual([])
@@ -102,6 +107,9 @@ test('current build migrates an imported v1.5.0 backup and danmaku export', asyn
   expect(customEpisodes.length, 'custom danmaku imported').toBeGreaterThan(0)
   const providerIds = new Set(providers.map((p) => p.id))
   for (const season of seasons) {
+    if (season.manifestId === 'bilibili') {
+      continue
+    }
     expect(
       providerIds.has(season.providerConfigId),
       `season ${season.indexedId} resolves to its live config ${season.providerConfigId}`

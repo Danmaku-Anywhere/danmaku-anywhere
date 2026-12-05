@@ -8,7 +8,7 @@ import { expect, test } from '../../setup/fixtures'
 
 /**
  * Fresh-install smoke. Asserts the SW registers, onInstalled seeds default
- * extensionOptions, and the three preloaded provider configs are seeded after
+ * extensionOptions, and the preloaded provider configs are seeded after
  * the manifest catalog loads with names derived from the manifest (so they
  * localize): the default UI language is Chinese, so the seeded names are the
  * manifests' zh strings, not hardcoded English. Then opens the popup providers
@@ -20,14 +20,12 @@ import { expect, test } from '../../setup/fixtures'
 
 const PRELOADED_PROVIDER_IDS = [
   PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.DanDanPlay],
-  PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili],
   PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent],
 ] as const
 
 // The manifests' zh-CN display names; the default UI language is Chinese.
 const LOCALIZED_NAMES_BY_ID: Record<string, string> = {
   [PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.DanDanPlay]]: '弹弹play',
-  [PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili]]: 'B站',
   [PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent]]: '腾讯视频',
 }
 

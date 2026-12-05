@@ -21,7 +21,6 @@ test('search: noProviders error renders when all sources are disabled', async ({
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: false },
-      bilibili: { enabled: false },
       tencent: { enabled: false },
     },
   })

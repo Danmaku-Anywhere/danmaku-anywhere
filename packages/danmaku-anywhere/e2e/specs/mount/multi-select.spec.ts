@@ -1,10 +1,7 @@
 import { Popup } from '../../pom/Popup'
-import {
-  makeBilibiliEpisode,
-  makeBilibiliSeason,
-} from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
 import { applyProfile } from '../../setup/profile'
+import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Multi-select bulk delete on the DanmakuTree (/mount). Toggles multi-select,
@@ -20,19 +17,19 @@ test('mount tree: multi-select bulk delete removes every selected episode', asyn
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    providers: { tencent: { enabled: true } },
   })
 
-  const season = await da.season.add(makeBilibiliSeason())
+  const season = await da.season.add(makeTencentSeason())
   const seeded = await Promise.all([
     da.episode.add(
-      makeBilibiliEpisode(season.id, { cid: 1300001, episodeNumber: '1' })
+      makeTencentEpisode(season.id, { vid: 'vid_1', episodeNumber: '1' })
     ),
     da.episode.add(
-      makeBilibiliEpisode(season.id, { cid: 1300002, episodeNumber: '2' })
+      makeTencentEpisode(season.id, { vid: 'vid_2', episodeNumber: '2' })
     ),
     da.episode.add(
-      makeBilibiliEpisode(season.id, { cid: 1300003, episodeNumber: '3' })
+      makeTencentEpisode(season.id, { vid: 'vid_3', episodeNumber: '3' })
     ),
   ])
 

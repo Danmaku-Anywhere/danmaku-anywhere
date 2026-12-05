@@ -1,10 +1,7 @@
 import { Popup } from '../../pom/Popup'
-import {
-  makeBilibiliEpisode,
-  makeBilibiliSeason,
-} from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
 import { applyProfile } from '../../setup/profile'
+import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Per-item delete on the DanmakuTree (/mount) via the context menu:
@@ -21,12 +18,12 @@ test('mount tree: delete season removes it + cascades episodes', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    providers: { tencent: { enabled: true } },
   })
 
-  const season = await da.season.add(makeBilibiliSeason())
+  const season = await da.season.add(makeTencentSeason())
   const ep = await da.episode.add(
-    makeBilibiliEpisode(season.id, { cid: 1300001, episodeNumber: '1' })
+    makeTencentEpisode(season.id, { vid: 'vid_1', episodeNumber: '1' })
   )
 
   const popup = await Popup.open(page, extensionId, '/mount')
@@ -48,15 +45,15 @@ test('mount tree: delete single episode keeps season + siblings', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    providers: { tencent: { enabled: true } },
   })
 
-  const season = await da.season.add(makeBilibiliSeason())
+  const season = await da.season.add(makeTencentSeason())
   const ep1 = await da.episode.add(
-    makeBilibiliEpisode(season.id, { cid: 1300001, episodeNumber: '1' })
+    makeTencentEpisode(season.id, { vid: 'vid_1', episodeNumber: '1' })
   )
   const ep2 = await da.episode.add(
-    makeBilibiliEpisode(season.id, { cid: 1300002, episodeNumber: '2' })
+    makeTencentEpisode(season.id, { vid: 'vid_2', episodeNumber: '2' })
   )
 
   const popup = await Popup.open(page, extensionId, '/mount')

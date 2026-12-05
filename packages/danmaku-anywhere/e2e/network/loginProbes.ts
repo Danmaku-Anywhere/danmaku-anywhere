@@ -7,13 +7,6 @@ import type { NetworkMock } from '../setup/profile'
 export function mockLoginProbes(): NetworkMock[] {
   return [
     {
-      pattern: /api\.bilibili\.com\/x\/web-interface\/nav/,
-      respond: (route) =>
-        route.fulfill({
-          json: { code: 0, message: '0', data: { isLogin: true } },
-        }),
-    },
-    {
       pattern:
         /pbaccess\.video\.qq\.com\/.*page_server_rpc\.PageServer\/GetPageData/,
       respond: (route) =>

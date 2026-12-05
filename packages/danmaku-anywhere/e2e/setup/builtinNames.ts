@@ -2,7 +2,7 @@ import { type BrowserContext, expect, type Page } from '@playwright/test'
 import { manifestDisplayName } from '../network/catalog'
 import { Popup } from '../pom/Popup'
 
-const BUILTIN_IDS = ['dandanplay', 'bilibili', 'tencent']
+const BUILTIN_IDS = ['dandanplay', 'tencent']
 
 interface StoredBuiltinNames {
   lang: string

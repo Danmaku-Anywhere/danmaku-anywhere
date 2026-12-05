@@ -38,7 +38,8 @@ import { launchExtension } from '../../setup/swapExtension'
  * current schema and keeps the user's values, sources keep their order and
  * enabled flags, every season is keyed by a bare provider config id with a
  * manifestId (the self-hosted one keeps its uuid), and title mappings follow
- * the prefix strip.
+ * the prefix strip. The Bilibili source is dropped, while its saved season
+ * still shows in the library as orphaned.
  *
  * Two non-obvious mechanics, both documented in e2e/AGENTS.md:
  *   - userDataDir lives under os.tmpdir() to dodge Windows MAX_PATH.
@@ -175,6 +176,7 @@ async function runSwap(tmpRoot: string): Promise<BrowserContext> {
   // so the seeded ids are expected to migrate to bare.
   const expectedProviderConfigIds = seededSync.providerConfigIds
     .map(stripBuiltinPrefix)
+    .filter((id) => id !== 'bilibili')
     .sort()
   expect(postSync.providerConfigIds, 'provider IDs migrated to bare').toEqual(
     expectedProviderConfigIds
@@ -206,6 +208,7 @@ async function runSwap(tmpRoot: string): Promise<BrowserContext> {
   assertProviderOrder(postOptions)
   await assertTitleMappings(context, mappedSeasons)
   await assertUpgradedUi(context)
+  await assertBilibiliSeasonKept(context, mappedSeasons.bilibili)
 
   await assertPostMigrationReimport(context)
   await assertBuiltinNamesLocalized(context, MIGRATION_EXTENSION_ID, {
@@ -432,7 +435,6 @@ function assertProviderOrder(snapshot: OptionsSnapshot): void {
     )
     .toEqual([
       [SELF_HOSTED_DDP_CONFIG_ID, true],
-      ['bilibili', true],
       ['dandanplay', true],
       [MACCMS_CONFIG_ID, true],
       ['tencent', false],
@@ -440,7 +442,7 @@ function assertProviderOrder(snapshot: OptionsSnapshot): void {
     ])
   const customNames = configs
     .filter((config) => {
-      return !['bilibili', 'dandanplay', 'tencent'].includes(config.id)
+      return !['dandanplay', 'tencent'].includes(config.id)
     })
     .map((config) => config.name)
   expect
@@ -563,7 +565,7 @@ async function assertUpgradedUi(context: BrowserContext): Promise<void> {
   await dismissReleaseNotes(page)
   // The user picked English in v1.5.0, so this heading is not locale-agnostic
   // on purpose. The three DanDanPlay servers render as one group.
-  await expect(page.getByText('Installed (4)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Installed (3)', { exact: true })).toBeVisible()
   await expect(popup.providers.switches({ checked: false })).toHaveCount(1)
   await expect(popup.providers.enabledSwitch('VOD')).toBeChecked()
 
@@ -574,6 +576,17 @@ async function assertUpgradedUi(context: BrowserContext): Promise<void> {
   await Popup.open(page, MIGRATION_EXTENSION_ID, '/ai-providers')
   await expect(page.getByText('openai', { exact: true })).toBeVisible()
   await expect(page.getByText('ollama', { exact: true })).toBeVisible()
+  await page.close()
+}
+
+async function assertBilibiliSeasonKept(
+  context: BrowserContext,
+  seasonId: number
+): Promise<void> {
+  const page = await context.newPage()
+  const popup = await Popup.open(page, MIGRATION_EXTENSION_ID, '/mount')
+  await popup.mount.waitForSeason(seasonId)
+  await expect(popup.mount.seasonOrphanedBadge(seasonId)).toBeVisible()
   await page.close()
 }
 

@@ -1,17 +1,16 @@
 import { expect } from '@playwright/test'
 import { Language } from '../../../src/common/localization/language'
 import type { ProviderConfig } from '../../../src/common/options/providerConfig/schema'
-import { mockBilibiliXml } from '../../network/bilibili'
 import { mockDandanplay, mockDandanplayCustom } from '../../network/dandanplay'
-import { mockTencent } from '../../network/tencent'
+import { mockTencent, tencentFixtures } from '../../network/tencent'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
-import { loadJsonFixture, loadTextFixture } from '../../setup/fixturesLoader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**
  * Source filter chip selection survives navigation into season details and
- * back: picking the Bilibili chip then returning keeps Bilibili active rather
+ * back: picking the Tencent chip then returning keeps Tencent active rather
  * than resetting to the first provider. Also covers chip overflow at a narrow
  * width: providers that don't fit collapse into a +N chip whose menu activates
  * the hidden source and swaps it into the visible row. A self-hosted
@@ -28,7 +27,7 @@ test('source chips: selection persists across season details navigation', async 
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      bilibili: { enabled: true },
+      tencent: { enabled: true },
     },
     network: [
       mockDandanplay({
@@ -36,12 +35,7 @@ test('source chips: selection persists across season details navigation', async 
         bangumi: loadJsonFixture('ddp-bangumi.json'),
         comments: loadJsonFixture('ddp-comments.json'),
       }),
-      ...mockBilibiliXml({
-        searchBangumi: loadJsonFixture('bilibili-search-bangumi.json'),
-        searchFt: loadJsonFixture('bilibili-search-ft.json'),
-        season: loadJsonFixture('bilibili-season.json'),
-        xml: loadTextFixture('bilibili-xml.xml'),
-      }),
+      ...mockTencent(tencentFixtures()),
     ],
   })
 
@@ -50,22 +44,22 @@ test('source chips: selection persists across season details navigation', async 
 
   await expect(popup.search.seasonCard('DanDanPlay')).toBeVisible()
 
-  await popup.search.sourceChip('Bilibili').click()
-  await expect(popup.search.sourceChip('Bilibili')).toHaveAttribute(
+  await popup.search.sourceChip('Tencent').click()
+  await expect(popup.search.sourceChip('Tencent')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
-  await popup.search.openFirstResult('Bilibili')
+  await popup.search.openFirstResult('Tencent')
   await expect(page).toHaveURL(/#\/search\/season$/)
 
   await page.goBack()
   await expect(page).toHaveURL(/#\/search$/)
 
-  await expect(popup.search.sourceChip('Bilibili')).toHaveAttribute(
+  await expect(popup.search.sourceChip('Tencent')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
-  await expect(popup.search.seasonCard('Bilibili')).toBeVisible()
+  await expect(popup.search.seasonCard('Tencent')).toBeVisible()
 })
 
 test('source chips: overflow collapses into a +N menu that activates hidden sources', async ({
@@ -79,7 +73,6 @@ test('source chips: overflow collapses into a +N menu that activates hidden sour
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      bilibili: { enabled: true },
       tencent: { enabled: true },
     },
     network: [
@@ -88,15 +81,7 @@ test('source chips: overflow collapses into a +N menu that activates hidden sour
         bangumi: loadJsonFixture('ddp-bangumi.json'),
         comments: loadJsonFixture('ddp-comments.json'),
       }),
-      ...mockTencent({
-        search: loadJsonFixture('tencent-search.json'),
-        episodes: loadJsonFixture('tencent-episodes.json'),
-        danmakuBase: loadJsonFixture('tencent-danmaku-base.json'),
-        danmakuSegments: {
-          '0': loadJsonFixture('tencent-danmaku-segment-0.json'),
-          '30000': loadJsonFixture('tencent-danmaku-segment-30000.json'),
-        },
-      }),
+      ...mockTencent(tencentFixtures()),
     ],
   })
 

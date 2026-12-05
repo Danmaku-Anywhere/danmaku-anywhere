@@ -12,7 +12,3 @@ export function loadJsonFixture<T = unknown>(name: string): T {
 export function loadTextFixture(name: string): string {
   return readFileSync(path.join(FIXTURES_ROOT, name), 'utf-8')
 }
-
-export function loadBinaryFixture(name: string): Buffer {
-  return readFileSync(path.join(FIXTURES_ROOT, name))
-}

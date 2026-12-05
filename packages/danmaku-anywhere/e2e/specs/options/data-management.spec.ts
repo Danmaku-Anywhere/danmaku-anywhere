@@ -1,11 +1,8 @@
 import { Popup } from '../../pom/Popup'
-import {
-  makeBilibiliEpisode,
-  makeBilibiliSeason,
-} from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
 import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
+import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Data Management "Purge Now". With the retention policy on, it first asks for
@@ -30,16 +27,16 @@ test.beforeEach(async ({ context }) => {
 const PURGE_NOW = uiText('optionsPage.retentionPolicy.purgeNow')
 
 async function seedEpisodes(da: import('../../setup/daClient').DaClient) {
-  const season = await da.season.add(makeBilibiliSeason())
+  const season = await da.season.add(makeTencentSeason())
   const old = await Promise.all(
-    [1300001, 1300002].map((cid, i) =>
+    ['vid_1', 'vid_2'].map((vid, i) =>
       da.episode.add(
-        makeBilibiliEpisode(season.id, { cid, episodeNumber: String(i + 1) })
+        makeTencentEpisode(season.id, { vid, episodeNumber: String(i + 1) })
       )
     )
   )
   const recent = await da.episode.add(
-    makeBilibiliEpisode(season.id, { cid: 1300003, episodeNumber: '3' })
+    makeTencentEpisode(season.id, { vid: 'vid_3', episodeNumber: '3' })
   )
   for (const episode of old) {
     await da.episode.setTimeUpdated(episode.id, Date.now() - 60 * DAY)
@@ -54,7 +51,7 @@ test('purge now confirms with the episode count before deleting', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    providers: { tencent: { enabled: true } },
     extensionOptions: {
       retentionPolicy: { enabled: true, deleteCommentsAfter: 30 },
     },
@@ -94,7 +91,7 @@ test('purge now is disabled while the retention policy is off', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    providers: { tencent: { enabled: true } },
     extensionOptions: {
       retentionPolicy: { enabled: false, deleteCommentsAfter: 30 },
     },

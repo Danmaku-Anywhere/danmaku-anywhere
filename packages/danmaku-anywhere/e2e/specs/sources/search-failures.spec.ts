@@ -13,24 +13,11 @@ import { applyProfile } from '../../setup/profile'
  * A failed URL parse stays on screen with Retry and a way back to searching.
  */
 
-const NAV_URL = /api\.bilibili\.com\/x\/web-interface\/nav/
-const WBI_SEARCH_URL = /api\.bilibili\.com\/x\/web-interface\/wbi\/search\/type/
-const BILIBILI_SEASON_URL = /api\.bilibili\.com\/pgc\/view\/web\/season/
+const TENCENT_DETAILS_URL =
+  /pbaccess\.video\.qq\.com\/.*page_server_rpc\.PageServer\/GetPageData/
+const TENCENT_SEARCH_URL =
+  /pbaccess\.video\.qq\.com\/trpc\.videosearch\.mobile_search\.MultiTerminalSearch\/MbSearch/
 const DDP_SEARCH_URL = /\/ddp\/api\/v2\/search\/anime/
-
-const LOGGED_OUT_NAV = {
-  code: -101,
-  message: '账号未登录',
-  data: {
-    isLogin: false,
-    wbi_img: {
-      img_url:
-        'https://i0.hdslb.com/bfs/wbi/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png',
-      sub_url:
-        'https://i0.hdslb.com/bfs/wbi/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png',
-    },
-  },
-}
 
 test.describe('unreachable source', () => {
   test.use({
@@ -114,17 +101,18 @@ test('a logged-out source with no results asks for a sign-in', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    providers: { tencent: { enabled: true } },
     network: [
       {
-        pattern: NAV_URL,
-        respond: (route) => route.fulfill({ json: LOGGED_OUT_NAV }),
+        pattern: TENCENT_DETAILS_URL,
+        respond: (route) =>
+          route.fulfill({ json: { ret: -1100001, msg: 'cookie required' } }),
       },
       {
-        pattern: WBI_SEARCH_URL,
+        pattern: TENCENT_SEARCH_URL,
         respond: (route) =>
           route.fulfill({
-            json: { code: 0, data: { numResults: 0, result: [] } },
+            json: { ret: 0, data: { normalList: { itemList: [] } } },
           }),
       },
     ],
@@ -138,7 +126,7 @@ test('a logged-out source with no results asks for a sign-in', async ({
   ).toBeVisible()
   await expect(page.getByTestId('search-sign-in')).toHaveAttribute(
     'href',
-    /^https:\/\/.*bilibili\.com/
+    /^https:\/\/v\.qq\.com/
   )
   await expect(
     page.getByText(uiTextPart('searchPage.error.noResultFound'))
@@ -157,10 +145,10 @@ test.describe('url parse failure', () => {
     da,
   }) => {
     await applyProfile(context, da, {
-      providers: { bilibili: { enabled: true } },
+      providers: { tencent: { enabled: true } },
       network: [
         {
-          pattern: BILIBILI_SEASON_URL,
+          pattern: TENCENT_DETAILS_URL,
           respond: (route) =>
             route.fulfill({ status: 500, body: 'season failed' }),
         },
@@ -169,7 +157,7 @@ test.describe('url parse failure', () => {
 
     const popup = await Popup.open(page, extensionId)
     await popup.search.submitUrl(
-      'https://www.bilibili.com/bangumi/play/ss41410'
+      'https://v.qq.com/x/cover/mzc00200qkxg2td/vid_1.html'
     )
 
     const failure = page.getByTestId('parse-error')

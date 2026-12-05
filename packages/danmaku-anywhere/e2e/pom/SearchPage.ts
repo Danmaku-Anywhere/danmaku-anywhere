@@ -42,7 +42,7 @@ export class SearchPage {
     await this.parseButton.click()
   }
 
-  // `impl` is the DanmakuSourceType enum value: 'Bilibili', 'DanDanPlay', 'Tencent'.
+  // `impl` is the DanmakuSourceType enum value: 'DanDanPlay', 'Tencent'.
   sourceChip(impl: string): Locator {
     return this.page.locator(`[data-testid="source-chip-${impl}"]`)
   }

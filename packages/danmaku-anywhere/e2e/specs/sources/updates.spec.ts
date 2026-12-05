@@ -25,14 +25,14 @@ test('updates: a stale installed source surfaces and applying it clears the row'
   extensionId,
   da,
 }) => {
-  const current = manifestVersion('bilibili')
+  const current = manifestVersion('tencent')
 
   await applyProfile(context, da, {
-    providers: { bilibili: {} },
+    providers: { tencent: {} },
     rawStorage: [
       { area: 'local', key: 'manifests', value: manifestStoreSeed() },
     ],
-    network: [mockCatalog(undefined, { bilibili: BUMPED })],
+    network: [mockCatalog(undefined, { tencent: BUMPED })],
   })
 
   const popup = await Popup.open(page, extensionId, '/providers')
@@ -44,7 +44,7 @@ test('updates: a stale installed source surfaces and applying it clears the row'
   await expect(page.getByText(`v${current} → v${BUMPED}`)).toBeHidden()
 
   const stored = (await da.storage.get('local', 'manifests')) as StoredManifests
-  expect(stored.bilibili.manifest.version).toBe(BUMPED)
+  expect(stored.tencent.manifest.version).toBe(BUMPED)
 })
 
 test('updates: an uninstalled catalog source updates in place on refresh, not as a prompt', async ({
@@ -54,7 +54,7 @@ test('updates: an uninstalled catalog source updates in place on refresh, not as
   da,
 }) => {
   // iqiyi is not a built-in, so it never gets a config: a catalog-only source.
-  const ids = ['dandanplay', 'bilibili', 'tencent', 'iqiyi']
+  const ids = ['dandanplay', 'tencent', 'iqiyi']
 
   // Built-ins disabled so no login probe fires.
   await applyProfile(context, da, {
