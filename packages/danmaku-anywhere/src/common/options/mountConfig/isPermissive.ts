@@ -7,6 +7,7 @@ const AI_BLACKLIST_SITES = [
   'https://www.github.com',
   'https://www.yahoo.com',
   'https://www.baidu.com',
+  'https://www.bilibili.com',
   'https://www.tiktok.com',
   'https://www.douyin.com',
   'http://www.google.com',
@@ -14,6 +15,7 @@ const AI_BLACKLIST_SITES = [
   'http://www.github.com',
   'http://www.yahoo.com',
   'http://www.baidu.com',
+  'http://www.bilibili.com',
   'http://www.tiktok.com',
   'http://www.douyin.com',
 ]

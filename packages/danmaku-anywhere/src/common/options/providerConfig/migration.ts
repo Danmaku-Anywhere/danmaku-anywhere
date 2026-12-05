@@ -386,32 +386,42 @@ export function dropRemovedProviders(data: ProviderConfig[]): ProviderConfig[] {
 
 const MACCMS_MANIFEST_ID = 'maccms'
 
-function nonEmptyString(value: unknown): string | undefined {
-  if (typeof value !== 'string') {
+// The built-in client resolved its fixed paths against the stored URL, so only
+// the origin ever reached the server.
+function urlOrigin(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !URL.canParse(value.trim())) {
     return undefined
   }
-  const trimmed = value.trim()
-  return trimmed === '' ? undefined : trimmed
+  const { origin } = new URL(value.trim())
+  return origin === 'null' ? undefined : origin
 }
 
-// A config missing either URL could never fetch anything, so it is dropped.
-// Saved VOD comments are custom episodes and do not reference the config, so
-// they stay viewable either way.
+// A config without two usable URLs could never fetch anything, so it is dropped.
+// The rest arrive disabled: the manifest takes part in automatic matching, and
+// most stored configs still hold sample hosts that no longer resolve.
 export function migrateLegacyMacCms(data: ProviderConfig[]): ProviderConfig[] {
   return data.flatMap((config) => {
     if (config.manifestId !== LEGACY_MACCMS_ID) {
       return [config]
     }
     const values = config.configValues ?? {}
-    const baseUrl = nonEmptyString(values.danmakuBaseUrl)
-    const danmakuApiUrl = nonEmptyString(values.danmuicuBaseUrl)
+    const baseUrl = urlOrigin(values.danmakuBaseUrl)
+    const danmakuApiUrl = urlOrigin(values.danmuicuBaseUrl)
     if (!baseUrl || !danmakuApiUrl) {
       return []
     }
-    const configValues: Record<string, unknown> = { baseUrl, danmakuApiUrl }
-    if (typeof values.stripColor === 'boolean') {
-      configValues.stripColor = values.stripColor
+    const configValues = {
+      baseUrl,
+      danmakuApiUrl,
+      stripColor: values.stripColor === true,
     }
-    return [{ ...config, manifestId: MACCMS_MANIFEST_ID, configValues }]
+    return [
+      {
+        ...config,
+        manifestId: MACCMS_MANIFEST_ID,
+        enabled: false,
+        configValues,
+      },
+    ]
   })
 }

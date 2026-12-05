@@ -431,12 +431,12 @@ function assertProviderOrder(snapshot: OptionsSnapshot): void {
   expect
     .soft(
       configs.map((config) => [config.id, config.enabled]),
-      'sources keep the order and enabled flags the user left in v1.5.0'
+      'sources keep their order and enabled flags, except MacCMS, which arrives disabled'
     )
     .toEqual([
       [SELF_HOSTED_DDP_CONFIG_ID, true],
       ['dandanplay', true],
-      [MACCMS_CONFIG_ID, true],
+      [MACCMS_CONFIG_ID, false],
       ['tencent', false],
       [PUBLIC_COMPAT_DDP_CONFIG_ID, true],
     ])
@@ -733,8 +733,8 @@ function assertMacCmsConfig(config: StoredProviderConfig | undefined): void {
     config?.configValues,
     'the MacCMS config moved onto the maccms manifest with every field'
   ).toEqual({
-    baseUrl: 'https://vod.selfhosted.example/danmaku',
-    danmakuApiUrl: 'https://vod.selfhosted.example/danmuicu',
+    baseUrl: 'https://vod.selfhosted.example',
+    danmakuApiUrl: 'https://vod.selfhosted.example',
     stripColor: false,
   })
 }

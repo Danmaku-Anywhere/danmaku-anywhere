@@ -28,7 +28,7 @@ import {
  * - `dropRemovedProviders`: drops configs of sources the extension no longer
  *   ships.
  * - `migrateLegacyMacCms`: moves `legacy:maccms` configs onto the `maccms`
- *   manifest with the user's URLs, dropping those missing either URL.
+ *   manifest with the user's URLs, disabled, dropping those missing either URL.
  */
 
 describe('migrateDanmakuSourcesToProviders', () => {
@@ -971,7 +971,7 @@ describe('migrateLegacyMacCms', () => {
     }
   }
 
-  it('moves a configured source onto the maccms manifest, keeping id, name and order', () => {
+  it('moves a configured source onto the maccms manifest, disabled, keeping id, name and order', () => {
     const migrated = migrateLegacyMacCms([
       legacy({
         danmakuBaseUrl: ' https://vod.example.com ',
@@ -986,7 +986,7 @@ describe('migrateLegacyMacCms', () => {
         id: 'vod-1',
         manifestId: 'maccms',
         name: 'VOD',
-        enabled: true,
+        enabled: false,
         configValues: {
           baseUrl: 'https://vod.example.com',
           danmakuApiUrl: 'https://dm.example.com',
@@ -997,23 +997,28 @@ describe('migrateLegacyMacCms', () => {
     ])
   })
 
-  it('leaves stripColor to the manifest default when it was never set', () => {
+  it('keeps only the origin of each URL and keeps colors when stripColor was never set', () => {
     const [migrated] = migrateLegacyMacCms([
       legacy({
-        danmakuBaseUrl: 'https://vod.example.com',
-        danmuicuBaseUrl: 'https://dm.example.com',
+        danmakuBaseUrl: 'https://vod.example.com/api.php/provide/vod/?x=1',
+        danmuicuBaseUrl: 'https://dm.example.com/dm/',
       }),
     ])
 
     expect(migrated.configValues).toEqual({
       baseUrl: 'https://vod.example.com',
       danmakuApiUrl: 'https://dm.example.com',
+      stripColor: false,
     })
   })
 
   it.each([
     ['no URLs', { danmakuBaseUrl: '', danmuicuBaseUrl: '' }],
     ['no danmaku API', { danmakuBaseUrl: 'https://vod.example.com' }],
+    [
+      'a site URL that does not parse',
+      { danmakuBaseUrl: 'garbage', danmuicuBaseUrl: 'https://dm.example.com' },
+    ],
     [
       'a blank site URL',
       { danmakuBaseUrl: '  ', danmuicuBaseUrl: 'https://dm.example.com' },

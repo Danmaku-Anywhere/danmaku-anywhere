@@ -127,9 +127,9 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
       id: 'legacy:maccms',
       manifestId: 'maccms',
       name: 'VOD',
-      enabled: true,
+      enabled: false,
       configValues: {
-        baseUrl: 'https://vod.example/danmaku',
+        baseUrl: 'https://vod.example',
         danmakuApiUrl: 'https://api.danmu.example',
         stripColor: false,
       },

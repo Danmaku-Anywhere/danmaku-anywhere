@@ -94,11 +94,11 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
     ])
   })
 
-  it('keeps the enabled flag of every record, including a disabled built-in', () => {
+  it('keeps the enabled flag of every record but MacCMS, which arrives disabled', () => {
     expect(stored.data.map((c) => [c.id, c.enabled])).toEqual([
       [SELF_HOSTED_ID, true],
       ['dandanplay', true],
-      [MACCMS_ID, true],
+      [MACCMS_ID, false],
       ['tencent', false],
       [SECOND_COMPAT_ID, true],
     ])
@@ -159,8 +159,8 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
       manifestId: 'maccms',
     })
     expect(maccms?.configValues).toEqual({
-      baseUrl: 'https://vod.selfhosted.example/danmaku',
-      danmakuApiUrl: 'https://vod.selfhosted.example/danmuicu',
+      baseUrl: 'https://vod.selfhosted.example',
+      danmakuApiUrl: 'https://vod.selfhosted.example',
       stripColor: false,
     })
   })
@@ -208,10 +208,10 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
         id: MACCMS_ID,
         manifestId: 'maccms',
         name: maccms.name,
-        enabled: true,
+        enabled: false,
         configValues: {
-          baseUrl: maccms.options.danmakuBaseUrl,
-          danmakuApiUrl: maccms.options.danmuicuBaseUrl,
+          baseUrl: 'https://vod.selfhosted.example',
+          danmakuApiUrl: 'https://vod.selfhosted.example',
           stripColor: maccms.options.stripColor,
         },
       },
