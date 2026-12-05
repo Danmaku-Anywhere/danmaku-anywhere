@@ -42,7 +42,6 @@ export class SearchPage {
     await this.parseButton.click()
   }
 
-  // `manifestId` is the source's manifest id, e.g. 'dandanplay'.
   sourceChip(manifestId: string): Locator {
     return this.page.locator(`[data-testid="source-chip-${manifestId}"]`)
   }

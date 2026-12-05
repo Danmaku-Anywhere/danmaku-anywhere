@@ -45,33 +45,6 @@ export function episodeProviderType<T extends AnyEpisode>(
   return providerTypeFromManifestId(episode.season.manifestId)
 }
 
-export function seasonProviderType(
-  season: Season | SeasonInsert | CustomSeason
-): DanmakuSourceType {
-  if (isCustomSeason(season)) {
-    return DanmakuSourceType.MacCMS
-  }
-  return providerTypeFromManifestId(season.manifestId)
-}
-
-// Test ids name a source by its manifest id: the legacy source type maps every
-// manifest it does not know to DanDanPlay, so two sources could share one.
-export function seasonSourceKey(
-  season: Season | SeasonInsert | CustomSeason
-): string {
-  if (isCustomSeason(season)) {
-    return 'custom'
-  }
-  return season.manifestId
-}
-
-export function episodeSourceKey<T extends AnyEpisode>(episode: T): string {
-  if (!isSourceEpisode(episode)) {
-    return 'custom'
-  }
-  return episode.season.manifestId
-}
-
 export const episodeToString = (episode: GenericEpisodeLite) => {
   if (isSourceEpisode(episode)) {
     return `${episode.season.title} - ${episode.title}`

@@ -10,7 +10,6 @@ import {
   isCustomEpisode,
   isCustomSeason,
   isSourceEpisode,
-  seasonProviderType,
 } from './utils'
 
 /**
@@ -67,19 +66,5 @@ describe('episodeProviderType', () => {
     expect(episodeProviderType(sourceEpisode)).toBe(
       DanmakuSourceType.DanDanPlay
     )
-  })
-})
-
-describe('seasonProviderType', () => {
-  it('maps a custom season to the MacCMS type', () => {
-    expect(
-      seasonProviderType({ isCustom: true } as unknown as CustomSeason) // lint-specs-allow-cast: partial fixture, not a collaborator
-    ).toBe(DanmakuSourceType.MacCMS)
-  })
-
-  it('derives a source season type from its manifestId', () => {
-    expect(
-      seasonProviderType({ manifestId: 'bilibili' } as unknown as Season) // lint-specs-allow-cast: partial fixture, not a collaborator
-    ).toBe(DanmakuSourceType.Bilibili)
   })
 })

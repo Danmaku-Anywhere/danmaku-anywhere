@@ -5,9 +5,8 @@ import type { Locator, Page } from '@playwright/test'
 export class SelectorPage {
   constructor(private readonly page: Page) {}
 
-  // `provider` is the DanmakuSourceType enum value, e.g. 'DanDanPlay'.
-  options(provider: string): Locator {
-    return this.page.locator(`[data-testid^="selector-option-${provider}-"]`)
+  options(manifestId: string): Locator {
+    return this.page.locator(`[data-testid^="selector-option-${manifestId}-"]`)
   }
 
   titleOf(option: Locator): Locator {

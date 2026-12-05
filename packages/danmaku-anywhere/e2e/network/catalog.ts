@@ -82,7 +82,6 @@ export function manifestDisplayName(id: string, language: string): string {
   return getDisplayStrings(manifest, toManifestLocale(language)).name
 }
 
-// Matches the manifest's name in either shipped UI language.
 export function manifestNameMatcher(id: string): RegExp {
   const names = [Language.en, Language.zh].map((lang) =>
     manifestDisplayName(id, lang).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

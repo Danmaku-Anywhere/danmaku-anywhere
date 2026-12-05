@@ -8,7 +8,7 @@ import { Box, ButtonBase, Skeleton, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { isPersistedSeason } from '@/common/anime/utils'
 import { useImage } from '@/common/components/image/useImage'
-import { seasonSourceKey } from '@/common/danmaku/utils'
+import { seasonSourceKey } from '@/common/danmaku/seasonLabel'
 import { IMAGE_ASSETS } from '@/images/ImageAssets'
 
 type SeasonOrInsert = Season | SeasonInsert | CustomSeason

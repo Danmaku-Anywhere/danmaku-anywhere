@@ -12,8 +12,9 @@ import { applyProfile } from '../../setup/profile'
 
 /**
  * Segmented danmaku fetch through a manifest source (search → episodes →
- * danmaku index → one request per segment). Happy path asserts the exact count both segments
- * total and that each one's text renders in the danmaku viewer. Partial
+ * danmaku index → one request per segment). Happy path asserts the exact
+ * count both segments total and that each one's text renders in the danmaku
+ * viewer. Partial
  * failure 404s one of two segments and asserts only the survivor's comments
  * land. Malformed path serves a comment with no text and asserts it is
  * dropped while the well-formed ones persist.
@@ -46,7 +47,7 @@ test('manifest source: search → season → episode → fetch danmaku', async (
   })
 
   const popup = await Popup.open(page, extensionId)
-  await popup.search.submit('frieren')
+  await popup.search.submit('harbor')
   await popup.search.openFirstResult('example')
   const episode =
     await popup.seasonDetails.fetchDanmakuForFirstEpisode('example')
@@ -81,7 +82,7 @@ test('manifest source: a failed danmaku segment does not drop the overlay', asyn
   })
 
   const popup = await Popup.open(page, extensionId)
-  await popup.search.submit('frieren')
+  await popup.search.submit('harbor')
   await popup.search.openFirstResult('example')
   const episode =
     await popup.seasonDetails.fetchDanmakuForFirstEpisode('example')
@@ -111,7 +112,7 @@ test('manifest source: a malformed comment is dropped without losing the batch',
   })
 
   const popup = await Popup.open(page, extensionId)
-  await popup.search.submit('frieren')
+  await popup.search.submit('harbor')
   await popup.search.openFirstResult('example')
   const episode =
     await popup.seasonDetails.fetchDanmakuForFirstEpisode('example')

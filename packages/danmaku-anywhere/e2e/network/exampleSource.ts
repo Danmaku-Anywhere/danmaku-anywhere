@@ -2,8 +2,6 @@ import type { Route } from '@playwright/test'
 import { loadJsonFixture } from '../setup/fixturesLoader'
 import type { NetworkMock } from '../setup/profile'
 
-// The synthetic `example` manifest (e2e/fixtures/manifests/example.json) reads
-// everything from this API.
 const EXAMPLE_API = /^https:\/\/videos\.example\.com\/api\//
 
 export const EXAMPLE_SEARCH_URL = /^https:\/\/videos\.example\.com\/api\/search/

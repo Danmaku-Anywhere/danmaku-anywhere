@@ -21,7 +21,7 @@ import {
 import { ScrollBox } from '@/common/components/layout/ScrollBox'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { PosterThumb } from '@/common/components/SearchPageCore/SeasonResultRow'
-import { seasonProviderType } from '@/common/danmaku/utils'
+import { seasonSourceKey } from '@/common/danmaku/seasonLabel'
 import {
   PopupTab,
   type SeasonSelection,
@@ -206,7 +206,7 @@ function SeasonOption({
 
   const seasonNumber = seasonNumberOf(season)
   const onPageSeason = seasonNumber === pageSeason
-  const testId = `selector-option-${seasonProviderType(season)}-${season.id}`
+  const testId = `selector-option-${seasonSourceKey(season)}-${season.id}`
 
   return (
     <ButtonBase

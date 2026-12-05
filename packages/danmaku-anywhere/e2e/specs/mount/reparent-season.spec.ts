@@ -8,8 +8,8 @@ import { applyProfile } from '../../setup/profile'
 
 /**
  * A season belongs to the config id that fetched it. Deleting a source
- * whose config id is its manifest id, as a built-in's is, orphans its season,
- * and re-adding it reattaches it with Follow re-enabled. A deleted
+ * configured under its manifest id orphans its season, and re-adding it
+ * under that id reattaches it with Follow re-enabled. A deleted
  * self-hosted source re-created with the same server gets a new id, so its
  * season stays orphaned until a relink action exists.
  */
