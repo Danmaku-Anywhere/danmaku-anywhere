@@ -566,8 +566,8 @@ async function assertUpgradedUi(context: BrowserContext): Promise<void> {
   // The user picked English in v1.5.0, so this heading is not locale-agnostic
   // on purpose. The three DanDanPlay servers render as one group.
   await expect(page.getByText('Installed (3)', { exact: true })).toBeVisible()
-  await expect(popup.providers.switches({ checked: false })).toHaveCount(1)
-  await expect(popup.providers.enabledSwitch('VOD')).toBeChecked()
+  await expect(popup.providers.switches({ checked: false })).toHaveCount(2)
+  await expect(popup.providers.enabledSwitch('VOD')).not.toBeChecked()
 
   popup = await Popup.open(page, MIGRATION_EXTENSION_ID, '/config')
   await popup.config.expectRow('Danmaku Somewhere')
