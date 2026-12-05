@@ -10,7 +10,6 @@ import type { ProviderConfig } from './schema'
 
 const ZH_NAMES = new Map([
   ['dandanplay', '弹弹play'],
-  ['bilibili', 'B站'],
   ['tencent', '腾讯视频'],
 ])
 
@@ -23,17 +22,16 @@ describe('localizeLegacyBuiltinNames', () => {
     const result = localizeLegacyBuiltinNames(
       [
         config('dandanplay', 'dandanplay', 'DanDanPlay'),
-        config('bilibili', 'bilibili', 'Bilibili'),
         config('tencent', 'tencent', 'Tencent'),
       ],
       ZH_NAMES
     )
 
-    expect(result.map((c) => c.name)).toEqual(['弹弹play', 'B站', '腾讯视频'])
+    expect(result.map((c) => c.name)).toEqual(['弹弹play', '腾讯视频'])
   })
 
   it('keeps a built-in the user renamed', () => {
-    const configs = [config('bilibili', 'bilibili', 'My Bili')]
+    const configs = [config('tencent', 'tencent', 'My Tencent')]
 
     expect(localizeLegacyBuiltinNames(configs, ZH_NAMES)).toBe(configs)
   })
@@ -51,10 +49,10 @@ describe('localizeLegacyBuiltinNames', () => {
   })
 
   it('returns the input unchanged when the manifest name equals the legacy one', () => {
-    const configs = [config('bilibili', 'bilibili', 'Bilibili')]
+    const configs = [config('tencent', 'tencent', 'Tencent')]
 
     expect(
-      localizeLegacyBuiltinNames(configs, new Map([['bilibili', 'Bilibili']]))
+      localizeLegacyBuiltinNames(configs, new Map([['tencent', 'Tencent']]))
     ).toBe(configs)
   })
 })

@@ -35,8 +35,8 @@ export const ImportPageCore = () => {
       <TabBody sx={{ py: 2 }}>
         <Typography variant="subtitle2" gutterBottom>
           {t(
-            'importPage.importDesc',
-            'When importing local danmaku, file names will be used as episode names. Supports .json, .xml, and .bin (Bilibili protobuf) files.'
+            'importPage.importDescription',
+            'When importing local danmaku, file names will be used as episode names. Supports .json and .xml files.'
           )}
         </Typography>
         <FileUpload

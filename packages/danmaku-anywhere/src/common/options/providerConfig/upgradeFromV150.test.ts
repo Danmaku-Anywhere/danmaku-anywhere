@@ -10,7 +10,8 @@ import { ProviderConfigService } from './service'
  * Seeds chrome.storage.sync with the providerConfig the v1.5.0 build wrote
  * (the e2e backup fixture, version 1) and runs the real ProviderConfigService
  * upgrade chain to the current version. Asserts the stored list: order, bare
- * ids, manifest ids, user values, and that no legacy keys survive.
+ * ids, manifest ids, user values, that the Bilibili record is dropped, and
+ * that no legacy keys survive.
  */
 
 const SELF_HOSTED_ID = 'd9d068cc-d7a5-4277-990b-73b28f7637f8'
@@ -60,21 +61,22 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
     stored = await upgradeFrom(1, readFixtureRecords())
   })
 
-  it('ends at version 5', () => {
-    expect(stored.version).toBe(5)
+  it('ends at version 6', () => {
+    expect(stored.version).toBe(6)
   })
 
-  it('keeps the six records in the order v1.5.0 stored them', () => {
+  it('keeps the five non-Bilibili records in the order v1.5.0 stored them', () => {
     expect(stored.data.map((c) => c.name)).toEqual(
-      readFixtureRecords().map((r) => r.name)
+      readFixtureRecords()
+        .filter((r) => r.id !== 'builtin:bilibili')
+        .map((r) => r.name)
     )
-    expect(stored.data).toHaveLength(6)
+    expect(stored.data).toHaveLength(5)
   })
 
   it('strips the builtin: prefix from built-in ids and leaves uuids alone', () => {
     expect(stored.data.map((c) => c.id)).toEqual([
       SELF_HOSTED_ID,
-      'bilibili',
       'dandanplay',
       MACCMS_ID,
       'tencent',
@@ -85,7 +87,6 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
   it('maps every record to its manifest', () => {
     expect(stored.data.map((c) => c.manifestId)).toEqual([
       'dandanplay',
-      'bilibili',
       'dandanplay',
       'legacy:maccms',
       'tencent',
@@ -96,7 +97,6 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
   it('keeps the enabled flag of every record, including a disabled built-in', () => {
     expect(stored.data.map((c) => [c.id, c.enabled])).toEqual([
       [SELF_HOSTED_ID, true],
-      ['bilibili', true],
       ['dandanplay', true],
       [MACCMS_ID, true],
       ['tencent', false],
@@ -113,10 +113,8 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
     })
   })
 
-  it('renames the Bilibili danmakuTypePreference to danmakuFormat', () => {
-    const bilibili = stored.data.find((c) => c.id === 'bilibili')
-
-    expect(bilibili?.configValues).toEqual({ danmakuFormat: 'xml' })
+  it('drops the enabled Bilibili built-in', () => {
+    expect(stored.data.find((c) => c.manifestId === 'bilibili')).toBeUndefined()
   })
 
   it('gives the disabled Tencent built-in empty config values', () => {
@@ -200,13 +198,6 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
         },
       },
       {
-        id: 'bilibili',
-        manifestId: 'bilibili',
-        name: 'Bilibili',
-        enabled: true,
-        configValues: { danmakuFormat: 'xml' },
-      },
-      {
         id: 'dandanplay',
         manifestId: 'dandanplay',
         name: 'DanDanPlay',
@@ -257,8 +248,8 @@ describe('providerConfig upgrade edge cases', () => {
       ...records.slice(3),
     ])
 
-    expect(stored.version).toBe(5)
-    expect(stored.data).toHaveLength(6)
+    expect(stored.version).toBe(6)
+    expect(stored.data).toHaveLength(5)
     expect(stored.data).toEqual(clean.data)
   })
 
@@ -270,7 +261,6 @@ describe('providerConfig upgrade edge cases', () => {
 
     expect(stored.data.map((c) => c.id)).toEqual([
       SELF_HOSTED_ID,
-      'bilibili',
       'dandanplay',
       MACCMS_ID,
       'tencent',
@@ -278,7 +268,7 @@ describe('providerConfig upgrade edge cases', () => {
     ])
   })
 
-  it('leaves a store that is already at version 5 unchanged, including a trailing /api', async () => {
+  it('leaves a store that is already at version 6 unchanged, including a trailing /api', async () => {
     const current: ProviderConfig[] = [
       {
         id: 'dandanplay',
@@ -299,9 +289,9 @@ describe('providerConfig upgrade edge cases', () => {
       },
     ]
 
-    const stored = await upgradeFrom(5, current)
+    const stored = await upgradeFrom(6, current)
 
-    expect(stored).toEqual({ version: 5, data: current })
+    expect(stored).toEqual({ version: 6, data: current })
   })
 
   it('keeps a non-default chConvert the user picked on the built-in DanDanPlay', async () => {
@@ -315,29 +305,36 @@ describe('providerConfig upgrade edge cases', () => {
     expect(ddp?.configValues.chConvert).toBe(2)
   })
 
-  it('keeps a danmakuFormat the user picked on the built-in Bilibili', async () => {
-    const builtIn = recordById('builtin:bilibili')
-
-    const stored = await upgradeFrom(1, [
-      { ...builtIn, options: { danmakuTypePreference: 'protobuf' } },
+  it('drops a Bilibili config stored at version 5', async () => {
+    const stored = await upgradeFrom(5, [
+      {
+        id: 'bilibili',
+        manifestId: 'bilibili',
+        name: 'Bilibili',
+        enabled: true,
+        configValues: { danmakuFormat: 'xml' },
+      },
+      {
+        id: 'tencent',
+        manifestId: 'tencent',
+        name: 'Tencent',
+        enabled: true,
+        configValues: {},
+      },
     ])
 
-    const bilibili = stored.data.find((c) => c.id === 'bilibili')
-    expect(bilibili?.configValues.danmakuFormat).toBe('protobuf')
+    expect(stored.version).toBe(6)
+    expect(stored.data.map((c) => c.id)).toEqual(['tencent'])
   })
 
-  it('keeps the stored order of a list that holds only the three built-ins', async () => {
+  it('keeps the stored order of a list that holds only built-ins', async () => {
     const stored = await upgradeFrom(1, [
       recordById('builtin:tencent'),
       recordById('builtin:dandanplay'),
       recordById('builtin:bilibili'),
     ])
 
-    expect(stored.data.map((c) => c.id)).toEqual([
-      'tencent',
-      'dandanplay',
-      'bilibili',
-    ])
+    expect(stored.data.map((c) => c.id)).toEqual(['tencent', 'dandanplay'])
   })
 
   it('folds a custom record whose id is literally dandanplay into the built-in when the built-in comes first', async () => {

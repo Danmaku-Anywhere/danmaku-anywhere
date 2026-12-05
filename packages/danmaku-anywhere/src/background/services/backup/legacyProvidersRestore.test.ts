@@ -35,13 +35,6 @@ const derivedProviders: ProviderConfig[] = [
     configValues: { baseUrl: PROXY_DDP_BASE_URL, chConvert: 0 },
   },
   {
-    id: 'bilibili',
-    manifestId: 'bilibili',
-    name: 'Bilibili',
-    enabled: true,
-    configValues: { danmakuFormat: 'xml' },
-  },
-  {
     id: 'tencent',
     manifestId: 'tencent',
     name: 'Tencent',
@@ -97,7 +90,7 @@ describe('restoring a backup with pre-providerConfig extensionOptions', () => {
       droppedEntries: 0,
     })
     expect(await readStored('providerConfig')).toEqual({
-      version: 5,
+      version: 6,
       data: derivedProviders,
     })
     expect((await readStored('extensionOptions'))?.data).not.toHaveProperty(

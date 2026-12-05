@@ -101,6 +101,8 @@ interface RegisteredManifest {
   kind: ManifestKind
 }
 
+const REMOVED_MANIFEST_IDS = ['bilibili']
+
 @injectable('Singleton')
 export class ManifestRegistry {
   private readonly runners = new Map<string, RegisteredManifest>()
@@ -325,6 +327,12 @@ export class ManifestRegistry {
     this.runners.clear()
     this.incompatible.clear()
     const record = await this.store.getAll()
+    for (const id of REMOVED_MANIFEST_IDS) {
+      if (record[id]) {
+        await this.store.remove(id)
+        delete record[id]
+      }
+    }
     for (const [id, entry] of Object.entries(record)) {
       this.loadEntry(id, entry)
     }

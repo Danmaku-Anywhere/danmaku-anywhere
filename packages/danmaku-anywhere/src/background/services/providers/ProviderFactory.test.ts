@@ -92,21 +92,21 @@ describe('ProviderFactory dispatch', () => {
     expect(mockRunner.runSearch).toHaveBeenCalledWith({ q: 'x' }, RUN_OPTS)
   })
 
-  it('routes Bilibili and threads danmakuFormat from configValues', async () => {
+  it('threads configValues of a catalog source into the run inputs', async () => {
     const factory = buildFactory()
     const service = factory.create({
-      id: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili],
-      manifestId: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili],
-      name: 'Bilibili',
+      id: 'catalog-source',
+      manifestId: 'catalog-source',
+      name: 'Catalog Source',
       enabled: true,
-      configValues: { danmakuFormat: 'protobuf' },
+      configValues: { danmakuFormat: 'xml' },
     })
 
     await service.search({ keyword: 'frieren' })
     expect(mockRunner.runSearch).toHaveBeenCalledWith(
       {
         q: 'frieren',
-        danmakuFormat: 'protobuf',
+        danmakuFormat: 'xml',
       },
       RUN_OPTS
     )

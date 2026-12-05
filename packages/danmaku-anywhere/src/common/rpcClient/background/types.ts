@@ -241,7 +241,6 @@ export type BackgroundMethods = {
   seasonMapGetAll: RPCDef<void, SeasonMapSnapshot[]>
   danmakuCountPurgeable: RPCDef<number, number>
   danmakuPurgeCache: RPCDef<number, number>
-  bilibiliSetCookies: RPCDef<void, void>
   providerProbeLogin: RPCDef<{ manifestId: string }, ProviderLoginStatus>
   providerGetCapabilities: RPCDef<
     { providerConfigId: string },

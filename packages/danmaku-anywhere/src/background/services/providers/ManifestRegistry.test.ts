@@ -25,7 +25,8 @@ import {
  * manifests registered on init and replaced by the catalog copy once it
  * downloads, that neither update() nor getPendingUpdates
  * stamps lastCheckedAt (only recordChecked does), and
- * unregister / hydrate-skip-invalid. Accessors wait for the stored manifests
+ * unregister / hydrate-skip-invalid, and that a stored Bilibili manifest is
+ * deleted on load. Accessors wait for the stored manifests
  * to load, and a load that fails is retried by the next call. A store that
  * fails to read or write rejects the call and leaves the in-memory runners and
  * the stored record as they were. Every change that lands is announced on the
@@ -198,6 +199,19 @@ describe('ManifestRegistry', () => {
       'test:one',
       'test:two',
     ])
+  })
+
+  it('deletes a stored Bilibili manifest on load and keeps the others', async () => {
+    stubCatalogFetch([], {})
+    const store = new InMemoryStore({
+      bilibili: { manifest: makeManifest('bilibili'), kind: 'preinstalled' },
+      'test:one': { manifest: makeManifest('test:one'), kind: 'preinstalled' },
+    })
+    const registry = new ManifestRegistry(silentLogger, store)
+
+    expect(await registeredIds(registry)).not.toContain('bilibili')
+    expect(nonBundled(await registeredIds(registry))).toEqual(['test:one'])
+    expect(await store.get('bilibili')).toBeUndefined()
   })
 
   it('update seeds an empty store as preinstalled', async () => {
@@ -1080,8 +1094,8 @@ describe('ManifestRegistry bundled manifests', () => {
 
   it('keeps a source usable from its bundled copy when its catalog file fails to download', async () => {
     stubCatalogFetch(
-      [catalogEntry('dandanplay'), catalogEntry('bilibili')],
-      { [manifestPath('bilibili')]: makeManifest('bilibili') },
+      [catalogEntry('dandanplay'), catalogEntry('test:extra')],
+      { [manifestPath('test:extra')]: makeManifest('test:extra') },
       { [manifestPath('dandanplay')]: 500 }
     )
     const store = new InMemoryStore()
@@ -1092,7 +1106,7 @@ describe('ManifestRegistry bundled manifests', () => {
       'dandanplay'
     )
     expect((await store.get('dandanplay'))?.kind).toBe('bundled')
-    expect((await store.get('bilibili'))?.kind).toBe('preinstalled')
+    expect((await store.get('test:extra'))?.kind).toBe('preinstalled')
   })
 
   it('prefers the stored declaration over the bundled one', async () => {

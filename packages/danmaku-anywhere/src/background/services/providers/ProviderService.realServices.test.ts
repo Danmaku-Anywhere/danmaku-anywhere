@@ -14,10 +14,10 @@ import { ManifestRegistry } from './ManifestRegistry'
 import { ProviderService } from './ProviderService'
 
 const dandanplay = makeProviderConfig({ id: 'dandanplay', name: 'DDP' })
-const bilibili = makeProviderConfig({
-  id: 'bilibili',
-  manifestId: 'bilibili',
-  name: 'Bilibili',
+const tencent = makeProviderConfig({
+  id: 'tencent',
+  manifestId: 'tencent',
+  name: 'Tencent',
 })
 
 async function seedProviders(
@@ -72,7 +72,7 @@ describe('ProviderService while the manifest registry is loading', () => {
   })
 
   it('recognizes a pasted URL once the stored manifests have been read', async () => {
-    await seedProviders(bilibili)
+    await seedProviders(tencent)
     const release = holdStoredManifests()
     vi.spyOn(ManifestRunner.prototype, 'runParseUrl').mockResolvedValue({
       seasonInsert: {
@@ -90,13 +90,13 @@ describe('ProviderService while the manifest registry is loading', () => {
     const service = createUpgradeContainer().get(ProviderService)
 
     const pending = settle(
-      service.parseUrl('https://www.bilibili.com/bangumi/play/ss1')
+      service.parseUrl('https://v.qq.com/x/cover/abc/def.html')
     )
     await new Promise((resolve) => setTimeout(resolve, 0))
     release()
 
     expect(await pending).toMatchObject({
-      value: { indexedId: '2', season: { providerConfigId: 'bilibili' } },
+      value: { indexedId: '2', season: { providerConfigId: 'tencent' } },
     })
   })
 

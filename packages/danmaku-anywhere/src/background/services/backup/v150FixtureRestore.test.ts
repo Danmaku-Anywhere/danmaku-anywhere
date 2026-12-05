@@ -69,13 +69,14 @@ describe('restoring the v1.5.0 backup fixture', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
 
-  it('restores every fixture store without dropping an entry', async () => {
+  it('restores every fixture store, dropping only the Bilibili source', async () => {
     const { result } = await restoreFile()
 
     expect(result.details).toEqual(
       Object.fromEntries(
         FIXTURE_STORES.map((name) => {
-          return [name, { success: true, droppedEntries: 0 }]
+          const droppedEntries = name === 'providerConfig' ? 1 : 0
+          return [name, { success: true, droppedEntries }]
         })
       )
     )
@@ -113,7 +114,6 @@ describe('restoring the v1.5.0 backup fixture', () => {
 
     expect(providers.map((c) => [c.id, c.manifestId, c.enabled])).toEqual([
       ['d9d068cc-d7a5-4277-990b-73b28f7637f8', 'dandanplay', true],
-      ['bilibili', 'bilibili', true],
       ['dandanplay', 'dandanplay', true],
       ['21999133-1b22-4e15-a48b-a8c6677cd902', 'legacy:maccms', true],
       ['tencent', 'tencent', false],
@@ -122,7 +122,7 @@ describe('restoring the v1.5.0 backup fixture', () => {
     expect(providers[0].configValues.baseUrl).toBe(
       'https://ddp.selfhosted.example'
     )
-    expect(providers[2].configValues).toEqual({
+    expect(providers[1].configValues).toEqual({
       baseUrl: PROXY_DDP_BASE_URL,
       chConvert: 0,
     })

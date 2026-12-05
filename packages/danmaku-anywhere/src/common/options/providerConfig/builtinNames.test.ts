@@ -26,9 +26,6 @@ describe('builtinDisplayName', () => {
       builtinDisplayName(config('dandanplay', 'dandanplay', '弹弹play'), 'en')
     ).toBe('DanDanPlay')
     expect(
-      builtinDisplayName(config('bilibili', 'bilibili', 'B站'), 'en')
-    ).toBe('Bilibili')
-    expect(
       builtinDisplayName(config('tencent', 'tencent', '腾讯视频'), 'en')
     ).toBe('Tencent Video')
   })
@@ -44,8 +41,8 @@ describe('builtinDisplayName', () => {
 
   it('keeps a renamed built-in as the user named it', () => {
     expect(
-      builtinDisplayName(config('bilibili', 'bilibili', 'My Bili'), 'en')
-    ).toBe('My Bili')
+      builtinDisplayName(config('tencent', 'tencent', 'My Tencent'), 'en')
+    ).toBe('My Tencent')
   })
 
   it('keeps a custom instance named like the built-in', () => {
@@ -72,7 +69,7 @@ describe('BUILTIN_MANIFEST_NAMES', () => {
 
 describe('withLocalizedBuiltinNames', () => {
   it('returns the same array when no name changes', () => {
-    const configs = [config('bilibili', 'bilibili', 'Bilibili')]
+    const configs = [config('tencent', 'tencent', 'Tencent Video')]
 
     expect(withLocalizedBuiltinNames(configs, 'en')).toBe(configs)
   })

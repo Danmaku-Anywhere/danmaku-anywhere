@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { DanmakuSources } from '@/common/options/extensionOptions/schema'
 import { PROXY_DDP_BASE_URL } from './constant'
 import {
+  dropRemovedProviders,
   migrateBuiltinPrefixedProviderIds,
   migrateDanDanPlayApiBaseUrl,
   migrateDanmakuSourcesToProviders,
@@ -23,6 +24,8 @@ import {
  *   from stored `id`/`manifestId` and de-duplicates the resulting list.
  * - `migrateDropDeadProviderFields`: drops the retired `impl`/`isBuiltIn`
  *   fields, leaving corrupt records untouched.
+ * - `dropRemovedProviders`: drops configs of sources the extension no longer
+ *   ships.
  */
 
 describe('migrateDanmakuSourcesToProviders', () => {
@@ -53,10 +56,10 @@ describe('migrateDanmakuSourcesToProviders', () => {
 
       const providers = migrateDanmakuSourcesToProviders(oldSources)
 
-      expect(providers).toHaveLength(3) // Only built-in providers
-      expect(providers[0].manifestId).toBe('dandanplay')
-      expect(providers[1].manifestId).toBe('bilibili')
-      expect(providers[2].manifestId).toBe('tencent')
+      expect(providers.map((p) => p.manifestId)).toEqual([
+        'dandanplay',
+        'tencent',
+      ])
     })
 
     it('should migrate with the sample data structure from user', () => {
@@ -85,8 +88,7 @@ describe('migrateDanmakuSourcesToProviders', () => {
 
       const providers = migrateDanmakuSourcesToProviders(oldSources)
 
-      // Should have 4 providers: 3 built-in + 1 custom MacCMS
-      expect(providers).toHaveLength(4)
+      expect(providers).toHaveLength(3)
 
       const ddp = providers[0]
       expect(ddp.id).toBe('dandanplay')
@@ -95,18 +97,12 @@ describe('migrateDanmakuSourcesToProviders', () => {
       expect(ddp.configValues.baseUrl).toBe(PROXY_DDP_BASE_URL)
       expect(ddp.configValues.chConvert).toBe(1)
 
-      const bili = providers[1]
-      expect(bili.id).toBe('bilibili')
-      expect(bili.manifestId).toBe('bilibili')
-      expect(bili.enabled).toBe(true)
-      expect(bili.configValues.danmakuFormat).toBe('protobuf')
-
-      const tencent = providers[2]
+      const tencent = providers[1]
       expect(tencent.id).toBe('tencent')
       expect(tencent.manifestId).toBe('tencent')
       expect(tencent.enabled).toBe(true)
 
-      const maccms = providers[3]
+      const maccms = providers[2]
       expect(maccms.id).toBe('legacy:maccms')
       expect(maccms.manifestId).toBe('legacy:maccms')
       expect(maccms.name).toBe('VOD')
@@ -146,7 +142,7 @@ describe('migrateDanmakuSourcesToProviders', () => {
 
       const providers = migrateDanmakuSourcesToProviders(oldSources)
 
-      expect(providers).toHaveLength(3)
+      expect(providers).toHaveLength(2)
 
       const ddp = providers[0]
       expect(ddp.manifestId).toBe('dandanplay')
@@ -181,9 +177,9 @@ describe('migrateDanmakuSourcesToProviders', () => {
 
       const providers = migrateDanmakuSourcesToProviders(oldSources)
 
-      expect(providers).toHaveLength(4) // 3 built-in + 1 custom MacCMS
+      expect(providers).toHaveLength(3)
 
-      const maccms = providers[3]
+      const maccms = providers[2]
       expect(maccms.id).toBe('legacy:maccms')
       expect(maccms.manifestId).toBe('legacy:maccms')
       expect(maccms.name).toBe('VOD')
@@ -223,7 +219,7 @@ describe('migrateDanmakuSourcesToProviders', () => {
 
       const providers = migrateDanmakuSourcesToProviders(oldSources)
 
-      expect(providers).toHaveLength(3) // Only built-in providers
+      expect(providers).toHaveLength(2)
       expect(
         providers.find((p) => p.manifestId === 'legacy:maccms')
       ).toBeUndefined()
@@ -255,7 +251,7 @@ describe('migrateDanmakuSourcesToProviders', () => {
 
       const providers = migrateDanmakuSourcesToProviders(oldSources)
 
-      expect(providers).toHaveLength(3)
+      expect(providers).toHaveLength(2)
       expect(
         providers.find((p) => p.manifestId === 'legacy:maccms')
       ).toBeUndefined()
@@ -309,26 +305,24 @@ describe('migrateDanmakuSourcesToProviders', () => {
         oldSources as DanmakuSources
       )
 
-      expect(providers).toHaveLength(3)
-
-      const bilibili = providers.find((p) => p.manifestId === 'bilibili')
-      expect(bilibili).toBeDefined()
-      expect(bilibili?.enabled).toBe(true) // Default enabled
+      expect(providers).toHaveLength(2)
 
       const tencent = providers.find((p) => p.manifestId === 'tencent')
       expect(tencent).toBeDefined()
       expect(tencent?.enabled).toBe(true) // Default enabled
     })
 
-    it('omits danmakuFormat from configValues when legacy record lacks danmakuTypePreference', () => {
+    it('drops an enabled legacy Bilibili source', () => {
       const oldSources = {
-        bilibili: { enabled: true },
+        bilibili: { enabled: true, danmakuTypePreference: 'xml' },
       }
       const providers = migrateDanmakuSourcesToProviders(
         oldSources as DanmakuSources
       )
-      const bili = providers.find((p) => p.manifestId === 'bilibili')
-      expect(bili?.configValues).toEqual({})
+      expect(providers.map((p) => p.manifestId)).toEqual([
+        'dandanplay',
+        'tencent',
+      ])
     })
 
     it('should fall back to defaults when migration fails completely', () => {
@@ -337,10 +331,10 @@ describe('migrateDanmakuSourcesToProviders', () => {
         null as unknown as DanmakuSources // lint-specs-allow-cast: deliberately invalid input to exercise the catch/fallback path
       )
 
-      expect(providers).toHaveLength(3)
-      expect(providers[0].manifestId).toBe('dandanplay')
-      expect(providers[1].manifestId).toBe('bilibili')
-      expect(providers[2].manifestId).toBe('tencent')
+      expect(providers.map((p) => p.manifestId)).toEqual([
+        'dandanplay',
+        'tencent',
+      ])
     })
   })
 
@@ -383,7 +377,7 @@ describe('migrateDanmakuSourcesToProviders', () => {
 })
 
 describe('migrateProviderConfigsToFlat', () => {
-  it('converts all five legacy variants to the flat shape', () => {
+  it('converts the legacy variants to the flat shape and drops Bilibili', () => {
     const legacy = [
       {
         id: 'builtin:dandanplay',
@@ -441,28 +435,24 @@ describe('migrateProviderConfigsToFlat', () => {
 
     const flat = migrateProviderConfigsToFlat(legacy)
 
-    expect(flat).toHaveLength(5)
+    expect(flat).toHaveLength(4)
 
     // The stored `id` is preserved; the derived `manifestId` is the bare id.
     expect(flat[0].manifestId).toBe('dandanplay')
     expect(flat[0].configValues.baseUrl).toBe(PROXY_DDP_BASE_URL)
     expect(flat[0].configValues.chConvert).toBe(DanDanChConvert.Simplified)
 
-    expect(flat[1].manifestId).toBe('bilibili')
-    // Field renamed: danmakuTypePreference → danmakuFormat
-    expect(flat[1].configValues.danmakuFormat).toBe('protobuf')
-
-    expect(flat[2].manifestId).toBe('tencent')
-    expect(flat[2].configValues).toEqual({})
+    expect(flat[1].manifestId).toBe('tencent')
+    expect(flat[1].configValues).toEqual({})
 
     // A custom DDP server (DanDanPlayCompatible) folds directly onto the
     // unified DanDanPlay manifest, keeping its custom baseUrl.
-    expect(flat[3].manifestId).toBe('dandanplay')
-    expect(flat[3].configValues.baseUrl).toBe('https://compat.example')
+    expect(flat[2].manifestId).toBe('dandanplay')
+    expect(flat[2].configValues.baseUrl).toBe('https://compat.example')
 
-    expect(flat[4].manifestId).toBe('legacy:maccms')
-    expect(flat[4].configValues.danmakuBaseUrl).toBe('https://m.example')
-    expect(flat[4].configValues.stripColor).toBe(true)
+    expect(flat[3].manifestId).toBe('legacy:maccms')
+    expect(flat[3].configValues.danmakuBaseUrl).toBe('https://m.example')
+    expect(flat[3].configValues.stripColor).toBe(true)
   })
 
   it('preserves a record that is already flat (idempotent)', () => {
@@ -484,10 +474,10 @@ describe('migrateProviderConfigsToFlat', () => {
   it('handles missing options field on legacy records', () => {
     const legacy = [
       {
-        id: 'builtin:bilibili',
-        type: 'Bilibili',
-        name: 'Bilibili',
-        impl: DanmakuSourceType.Bilibili,
+        id: 'builtin:tencent',
+        type: 'Tencent',
+        name: 'Tencent',
+        impl: DanmakuSourceType.Tencent,
         enabled: true,
         isBuiltIn: true,
         // options field missing entirely
@@ -497,7 +487,7 @@ describe('migrateProviderConfigsToFlat', () => {
     const flat = migrateProviderConfigsToFlat(legacy)
 
     expect(flat).toHaveLength(1)
-    expect(flat[0].manifestId).toBe('bilibili')
+    expect(flat[0].manifestId).toBe('tencent')
     expect(flat[0].configValues).toEqual({})
   })
 
@@ -522,19 +512,19 @@ describe('migrateProviderConfigsToFlat', () => {
   it('recovers records with missing type by inferring from impl', () => {
     const legacy = [
       {
-        id: 'builtin:bilibili',
+        id: 'builtin:tencent',
         // type omitted entirely
-        name: 'Bilibili',
-        impl: DanmakuSourceType.Bilibili,
+        name: 'Tencent',
+        impl: DanmakuSourceType.Tencent,
         enabled: true,
         isBuiltIn: true,
-        options: { danmakuTypePreference: 'protobuf' },
+        options: {},
       },
     ]
     const flat = migrateProviderConfigsToFlat(legacy)
     expect(flat).toHaveLength(1)
-    expect(flat[0].manifestId).toBe('bilibili')
-    expect(flat[0].configValues).toEqual({ danmakuFormat: 'protobuf' })
+    expect(flat[0].manifestId).toBe('tencent')
+    expect(flat[0].configValues).toEqual({})
   })
 
   it('skips non-object entries without crashing', () => {
@@ -919,5 +909,38 @@ describe('migrateDropDeadProviderFields', () => {
   it('passes a non-array store through without throwing', () => {
     const corrupt = null as never
     expect(migrateDropDeadProviderFields(corrupt)).toBe(corrupt)
+  })
+})
+
+describe('dropRemovedProviders', () => {
+  it('drops Bilibili configs and keeps the rest in order', () => {
+    const configs = [
+      {
+        id: 'dandanplay',
+        manifestId: 'dandanplay',
+        name: 'DanDanPlay',
+        enabled: true,
+        configValues: {},
+      },
+      {
+        id: 'bilibili',
+        manifestId: 'bilibili',
+        name: 'Bilibili',
+        enabled: true,
+        configValues: { danmakuFormat: 'xml' },
+      },
+      {
+        id: 'tencent',
+        manifestId: 'tencent',
+        name: 'Tencent',
+        enabled: false,
+        configValues: {},
+      },
+    ]
+
+    expect(dropRemovedProviders(configs).map((c) => c.id)).toEqual([
+      'dandanplay',
+      'tencent',
+    ])
   })
 })

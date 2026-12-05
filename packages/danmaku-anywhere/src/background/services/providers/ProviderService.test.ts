@@ -864,10 +864,10 @@ describe('ProviderService.refreshCatalog', () => {
   it('auto-applies updates for uninstalled manifests only', async () => {
     const { service, applyUpdates } = buildForRefresh({
       pending: [
-        { manifestId: 'bilibili', fromVersion: '1.0.0', toVersion: '2.0.0' },
+        { manifestId: 'agefans', fromVersion: '1.0.0', toVersion: '2.0.0' },
         { manifestId: 'iqiyi', fromVersion: '1.0.0', toVersion: '2.0.0' },
       ],
-      installedManifestIds: ['bilibili'],
+      installedManifestIds: ['agefans'],
     })
 
     await service.refreshCatalog()
@@ -902,9 +902,9 @@ describe('ProviderService.refreshCatalog', () => {
   it('does not apply anything when every pending update is installed', async () => {
     const { service, applyUpdates } = buildForRefresh({
       pending: [
-        { manifestId: 'bilibili', fromVersion: '1.0.0', toVersion: '2.0.0' },
+        { manifestId: 'agefans', fromVersion: '1.0.0', toVersion: '2.0.0' },
       ],
-      installedManifestIds: ['bilibili'],
+      installedManifestIds: ['agefans'],
     })
 
     await service.refreshCatalog()
@@ -1037,7 +1037,6 @@ describe('ProviderService.seedDefaultProviders', () => {
 
   const DEFAULT_MANIFESTS = [
     { id: 'dandanplay', name: '弹弹play' },
-    { id: 'bilibili', name: 'B站' },
     { id: 'tencent', name: '腾讯视频' },
   ]
 
@@ -1105,17 +1104,9 @@ describe('ProviderService.seedDefaultProviders', () => {
 
     expect(set).toHaveBeenCalledTimes(1)
     const configs = set.mock.calls[0][0]
-    expect(configs.map((c) => c.manifestId)).toEqual([
-      'dandanplay',
-      'bilibili',
-      'tencent',
-    ])
-    expect(configs.map((c) => c.id)).toEqual([
-      'dandanplay',
-      'bilibili',
-      'tencent',
-    ])
-    expect(configs.map((c) => c.name)).toEqual(['弹弹play', 'B站', '腾讯视频'])
+    expect(configs.map((c) => c.manifestId)).toEqual(['dandanplay', 'tencent'])
+    expect(configs.map((c) => c.id)).toEqual(['dandanplay', 'tencent'])
+    expect(configs.map((c) => c.name)).toEqual(['弹弹play', '腾讯视频'])
     expect(markSeeded).toHaveBeenCalledTimes(1)
   })
 
@@ -1124,7 +1115,6 @@ describe('ProviderService.seedDefaultProviders', () => {
       lang: Language.en,
       manifests: [
         { id: 'dandanplay', name: 'DanDanPlay' },
-        { id: 'bilibili', name: 'Bilibili' },
         { id: 'tencent', name: 'Tencent Video' },
       ],
     })
@@ -1194,10 +1184,7 @@ describe('ProviderService.seedDefaultProviders', () => {
 
   it('does not seed (or lock) a partial set when one preloaded manifest is still missing', async () => {
     const { service, set, markSeeded } = buildForSeed({
-      manifests: [
-        { id: 'dandanplay', name: '弹弹play' },
-        { id: 'bilibili', name: 'B站' },
-      ],
+      manifests: [{ id: 'dandanplay', name: '弹弹play' }],
     })
 
     await service.seedDefaultProviders()
@@ -1242,7 +1229,6 @@ describe('ProviderService.seedDefaultProviders', () => {
     expect(set).toHaveBeenCalledTimes(1)
     expect(set.mock.calls[0][0].map((c) => c.manifestId)).toEqual([
       'dandanplay',
-      'bilibili',
       'tencent',
     ])
     expect(markSeeded).toHaveBeenCalledTimes(1)
@@ -1318,13 +1304,6 @@ describe('ProviderService.seedDefaultProviders', () => {
       configValues: {},
     },
     {
-      id: 'bilibili',
-      manifestId: 'bilibili',
-      name: 'Bilibili',
-      enabled: true,
-      configValues: {},
-    },
-    {
       id: 'tencent',
       manifestId: 'tencent',
       name: 'Tencent',
@@ -1348,7 +1327,6 @@ describe('ProviderService.seedDefaultProviders', () => {
     expect(set).toHaveBeenCalledTimes(1)
     expect(set.mock.calls[0][0].map((c) => c.name)).toEqual([
       '弹弹play',
-      'B站',
       '腾讯视频',
     ])
   })
@@ -1369,7 +1347,6 @@ describe('ProviderService.seedDefaultProviders', () => {
     expect(set).toHaveBeenCalledTimes(1)
     expect(set.mock.calls[0][0].map((c) => c.name)).toEqual([
       '弹弹play',
-      'B站',
       '腾讯视频',
     ])
   })
@@ -1471,10 +1448,10 @@ describe('ProviderService.deleteUserManifest', () => {
   it('refuses a preinstalled manifest', async () => {
     const { service, unregister, deleteFromStorage } = buildForDelete({
       kind: 'preinstalled',
-      configs: [{ id: 'cfg-1', manifestId: 'bilibili' }],
+      configs: [{ id: 'cfg-1', manifestId: 'agefans' }],
     })
 
-    await expect(service.deleteUserManifest('bilibili')).rejects.toThrow(
+    await expect(service.deleteUserManifest('agefans')).rejects.toThrow(
       /user manifests/
     )
     expect(deleteFromStorage).not.toHaveBeenCalled()

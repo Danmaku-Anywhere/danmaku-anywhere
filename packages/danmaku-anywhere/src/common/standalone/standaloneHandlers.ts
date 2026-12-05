@@ -155,7 +155,6 @@ export const standaloneBackgroundHandlers: StandaloneRpcHandlers<BackgroundMetho
     cloudBackupCreate: () => ({ success: false, id: '' }),
     cloudBackupDownload: () => standaloneBackupData,
     dataWipeDanmaku: () => undefined,
-    bilibiliSetCookies: () => undefined,
   }
 
 export const standaloneControllerHandlers: StandaloneRpcHandlers<ControllerMethods> =

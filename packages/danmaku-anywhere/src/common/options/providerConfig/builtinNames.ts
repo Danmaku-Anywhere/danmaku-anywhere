@@ -12,7 +12,6 @@ export const BUILTIN_MANIFEST_NAMES: Record<
   Record<Language, string>
 > = {
   dandanplay: { [Language.en]: 'DanDanPlay', [Language.zh]: '弹弹play' },
-  bilibili: { [Language.en]: 'Bilibili', [Language.zh]: 'B站' },
   tencent: { [Language.en]: 'Tencent Video', [Language.zh]: '腾讯视频' },
 }
 

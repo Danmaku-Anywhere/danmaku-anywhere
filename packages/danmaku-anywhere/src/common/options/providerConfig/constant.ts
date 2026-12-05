@@ -23,14 +23,6 @@ export const AUTO_IMPORT_PROVIDERS: AutoImportProvider[] = [
     },
   },
   {
-    manifestId: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili],
-    // Pin xml; the manifest defaults to protobuf, which would change the format
-    // for users who never picked it.
-    configValues: {
-      danmakuFormat: 'xml',
-    },
-  },
-  {
     manifestId: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent],
     configValues: {},
   },

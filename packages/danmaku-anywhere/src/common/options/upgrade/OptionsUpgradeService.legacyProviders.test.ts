@@ -17,7 +17,7 @@ import { OptionsUpgradeService } from './OptionsUpgradeService'
 /**
  * Runs the whole startup upgrade through the real container for a profile
  * older than providerConfig: extensionOptions at version 20 holding
- * danmakuSources and no providerConfig store. Asserts the three built-ins (and
+ * danmakuSources and no providerConfig store. Asserts the built-ins (and
  * the custom MacCMS source when configured) are derived from danmakuSources,
  * the provider store lands at the current version before extensionOptions
  * does, and danmakuSources is gone. A failed provider write fails the upgrade,
@@ -58,13 +58,6 @@ const derivedBuiltins: ProviderConfig[] = [
     name: 'DanDanPlay',
     enabled: false,
     configValues: { baseUrl: PROXY_DDP_BASE_URL, chConvert: 2 },
-  },
-  {
-    id: 'bilibili',
-    manifestId: 'bilibili',
-    name: 'Bilibili',
-    enabled: true,
-    configValues: { danmakuFormat: 'protobuf' },
   },
   {
     id: 'tencent',
@@ -109,7 +102,7 @@ async function readStoredProviders() {
 }
 
 describe('startup upgrade of a profile that predates providerConfig', () => {
-  it('derives the three built-ins from danmakuSources with their enabled flags and chConvert', async () => {
+  it('derives the built-ins from danmakuSources without Bilibili', async () => {
     await upgradeLegacyProfile(unconfiguredCustom)
 
     expect((await readStoredProviders()).data).toEqual(derivedBuiltins)
@@ -118,8 +111,8 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
   it('stores the derived providers at the current providerConfig version', async () => {
     const service = await upgradeLegacyProfile(unconfiguredCustom)
 
-    expect((await readStoredProviders()).version).toBe(5)
-    expect(service.options.latestVersion).toBe(5)
+    expect((await readStoredProviders()).version).toBe(6)
+    expect(service.options.latestVersion).toBe(6)
   })
 
   it('appends a MacCMS source when the legacy custom source was configured', async () => {
@@ -143,7 +136,6 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
     })
     expect((await readStoredProviders()).data.map((c) => c.id)).toEqual([
       'dandanplay',
-      'bilibili',
       'tencent',
       'legacy:maccms',
     ])
@@ -194,7 +186,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
       .upgrade()
 
     expect(providersAtLatestExtensionOptions).toEqual({
-      version: 5,
+      version: 6,
       data: derivedBuiltins,
     })
   })

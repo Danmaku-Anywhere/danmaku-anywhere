@@ -177,11 +177,6 @@ export class RpcManager {
       providerGetManifestSource: async ({ manifestId }) => {
         return (await this.manifestRegistry.getSource(manifestId)) ?? null
       },
-      bilibiliSetCookies: async () => {
-        // Credentialed homepage GET lets bilibili's Set-Cookie response
-        // seed the anti-bot cookies the API host needs.
-        await fetch('https://www.bilibili.com', { credentials: 'include' })
-      },
       iconSet: async (data, sender) => {
         if (sender.tab?.id === undefined) {
           throw new RpcException('No tab id found')

@@ -418,7 +418,7 @@ describe('backup round trip', () => {
     ).toEqual(['usable'])
   })
 
-  it('restores the v1.5.0 backup file shipped as an e2e fixture', async () => {
+  it('restores the v1.5.0 backup file shipped as an e2e fixture, reporting the dropped Bilibili source', async () => {
     const legacyBackup = readLegacyBackup()
 
     const storeNames = Object.keys(
@@ -431,11 +431,12 @@ describe('backup round trip', () => {
     expect(result.details).toEqual(
       Object.fromEntries(
         storeNames.map((name) => {
-          return [name, { success: true, droppedEntries: 0 }]
+          const droppedEntries = name === 'providerConfig' ? 1 : 0
+          return [name, { success: true, droppedEntries }]
         })
       )
     )
-    expect(result.success).toBe(true)
+    expect(result.success).toBe(false)
   })
 
   it('refuses a current danmakuOptions payload with the wrong types and keeps the existing options', async () => {
