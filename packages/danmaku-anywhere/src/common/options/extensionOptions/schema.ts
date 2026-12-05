@@ -42,8 +42,8 @@ export const danmakuSourcesSchema = z.object({
   }),
   custom: z.object({
     enabled: z.boolean(),
-    baseUrl: z.url().transform((val) => val.replace(/\/$/, '')),
-    danmuicuBaseUrl: z.url().transform((val) => val.replace(/\/$/, '')),
+    baseUrl: z.string().transform((val) => val.replace(/\/$/, '')),
+    danmuicuBaseUrl: z.string().transform((val) => val.replace(/\/$/, '')),
     stripColor: z.boolean(),
   }),
 })

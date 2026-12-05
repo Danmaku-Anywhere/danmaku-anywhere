@@ -61,8 +61,8 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
     stored = await upgradeFrom(1, readFixtureRecords())
   })
 
-  it('ends at version 6', () => {
-    expect(stored.version).toBe(6)
+  it('ends at version 7', () => {
+    expect(stored.version).toBe(7)
   })
 
   it('keeps the five non-Bilibili records in the order v1.5.0 stored them', () => {
@@ -88,7 +88,7 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
     expect(stored.data.map((c) => c.manifestId)).toEqual([
       'dandanplay',
       'dandanplay',
-      'legacy:maccms',
+      'maccms',
       'tencent',
       'dandanplay',
     ])
@@ -151,16 +151,16 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
     })
   })
 
-  it('maps the MacCMS options into config values', () => {
+  it('moves the MacCMS options onto the maccms manifest', () => {
     const maccms = stored.data.find((c) => c.id === MACCMS_ID)
 
     expect(maccms).toMatchObject({
       name: 'VOD',
-      manifestId: 'legacy:maccms',
+      manifestId: 'maccms',
     })
     expect(maccms?.configValues).toEqual({
-      danmakuBaseUrl: 'https://vod.selfhosted.example/danmaku',
-      danmuicuBaseUrl: 'https://vod.selfhosted.example/danmuicu',
+      baseUrl: 'https://vod.selfhosted.example/danmaku',
+      danmakuApiUrl: 'https://vod.selfhosted.example/danmuicu',
       stripColor: false,
     })
   })
@@ -206,10 +206,14 @@ describe('providerConfig upgrade from the v1.5.0 fixture', () => {
       },
       {
         id: MACCMS_ID,
-        manifestId: 'legacy:maccms',
+        manifestId: 'maccms',
         name: maccms.name,
         enabled: true,
-        configValues: maccms.options,
+        configValues: {
+          baseUrl: maccms.options.danmakuBaseUrl,
+          danmakuApiUrl: maccms.options.danmuicuBaseUrl,
+          stripColor: maccms.options.stripColor,
+        },
       },
       {
         id: 'tencent',
@@ -248,7 +252,7 @@ describe('providerConfig upgrade edge cases', () => {
       ...records.slice(3),
     ])
 
-    expect(stored.version).toBe(6)
+    expect(stored.version).toBe(7)
     expect(stored.data).toHaveLength(5)
     expect(stored.data).toEqual(clean.data)
   })
@@ -268,7 +272,7 @@ describe('providerConfig upgrade edge cases', () => {
     ])
   })
 
-  it('leaves a store that is already at version 6 unchanged, including a trailing /api', async () => {
+  it('leaves a store that is already at version 7 unchanged, including a trailing /api', async () => {
     const current: ProviderConfig[] = [
       {
         id: 'dandanplay',
@@ -289,9 +293,9 @@ describe('providerConfig upgrade edge cases', () => {
       },
     ]
 
-    const stored = await upgradeFrom(6, current)
+    const stored = await upgradeFrom(7, current)
 
-    expect(stored).toEqual({ version: 6, data: current })
+    expect(stored).toEqual({ version: 7, data: current })
   })
 
   it('keeps a non-default chConvert the user picked on the built-in DanDanPlay', async () => {
@@ -323,7 +327,7 @@ describe('providerConfig upgrade edge cases', () => {
       },
     ])
 
-    expect(stored.version).toBe(6)
+    expect(stored.version).toBe(7)
     expect(stored.data.map((c) => c.id)).toEqual(['tencent'])
   })
 

@@ -570,17 +570,6 @@
         "localMatchingRule": "Naming rules"
       }
     },
-    "danmakuSource": {
-      "macCms": {
-        "baseUrl": "VOD API base URL",
-        "baseUrlHelper": "The options in the list may stop working at any time. You can also enter the URL manually.",
-        "danmuicuBaseUrl": "Danmaku API Base URL",
-        "help": {
-          "stripColor": "Danmaku from this source has random colors, enable this option to set all danmaku to white."
-        },
-        "stripColor": "Remove danmaku color"
-      }
-    },
     "dataManagement": {
       "dangerZone": "Danger zone",
       "wipeDanmakuData": "Wipe Danmaku Data",
@@ -697,9 +686,7 @@
       "dandanplay": "DanDanPlay-compatible server",
       "dandanplayHint": "A self-hosted or third-party server",
       "manifest": "Custom source from manifest",
-      "manifestHint": "Advanced: write the source as JSON",
-      "vod": "VOD",
-      "vodHint": "Danmaku API of a MacCMS video site"
+      "manifestHint": "Advanced: write the source as JSON"
     },
     "alert": {
       "created": "Source created",
@@ -770,7 +757,6 @@
       "title": {
         "add": "Add Source",
         "addDanDanPlay": "Add DanDanPlay Compatible Source",
-        "addMacCms": "Add VOD Source",
         "edit": "Edit Source: {{name}}"
       },
       "validation": {

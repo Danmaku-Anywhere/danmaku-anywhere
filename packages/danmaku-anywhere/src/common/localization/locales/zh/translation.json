@@ -550,17 +550,6 @@
         "localMatchingRule": "命名规则"
       }
     },
-    "danmakuSource": {
-      "macCms": {
-        "baseUrl": "VOD API地址",
-        "baseUrlHelper": "列表中的选项可能随时失效。你也可以手动输入地址。",
-        "danmuicuBaseUrl": "弹幕API地址",
-        "help": {
-          "stripColor": "此方式获取的弹幕带有随机颜色，启用此选项将弹幕设定为白色"
-        },
-        "stripColor": "去除弹幕颜色"
-      }
-    },
     "dataManagement": {
       "dangerZone": "危险操作",
       "wipeDanmakuData": "清空弹幕库",
@@ -673,9 +662,7 @@
       "dandanplay": "弹弹play 兼容服务器",
       "dandanplayHint": "自建或第三方服务器",
       "manifest": "从清单创建自定义弹幕源",
-      "manifestHint": "高级：以 JSON 编写弹幕源",
-      "vod": "VOD",
-      "vodHint": "MacCMS 影视站的弹幕接口"
+      "manifestHint": "高级：以 JSON 编写弹幕源"
     },
     "alert": {
       "created": "弹幕源已创建",
@@ -742,7 +729,6 @@
       "title": {
         "add": "添加弹幕源",
         "addDanDanPlay": "添加弹弹play弹幕源",
-        "addMacCms": "添加VOD弹幕源",
         "edit": "编辑弹幕源：{{name}}"
       },
       "validation": {

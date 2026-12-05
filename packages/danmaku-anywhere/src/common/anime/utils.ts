@@ -1,11 +1,7 @@
-import type {
-  CustomSeason,
-  Season,
-  SeasonInsert,
-} from '@danmaku-anywhere/danmaku-model'
+import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-model'
 
 export function isPersistedSeason(
-  season: Season | SeasonInsert | CustomSeason
-): season is Season | CustomSeason {
+  season: Season | SeasonInsert
+): season is Season {
   return 'id' in season && season.id !== undefined
 }

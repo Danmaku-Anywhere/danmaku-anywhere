@@ -96,9 +96,3 @@ export type DanmakuImportResult = {
     message: string
   }[]
 }
-
-export interface MacCMSFetchData {
-  title: string
-  url: string
-  providerConfigId: string
-}

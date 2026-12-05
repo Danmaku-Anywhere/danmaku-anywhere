@@ -1,6 +1,5 @@
 import {
   DanmakuSourceType,
-  LEGACY_MACCMS_ID,
   PROVIDER_TO_BUILTIN_ID,
 } from '@danmaku-anywhere/danmaku-model'
 import { DanDanChConvert } from '@danmaku-anywhere/danmaku-provider/ddp'
@@ -68,27 +67,6 @@ export function createCustomDanDanPlayProvider(
         enabled: inputValues.auth?.enabled ?? false,
         headers: inputValues.auth?.headers ?? [],
       },
-    },
-  }
-}
-
-export function createCustomMacCmsProvider(
-  input: Partial<ProviderConfig> = {}
-): ProviderConfig {
-  const inputValues = (input.configValues ?? {}) as {
-    danmakuBaseUrl?: string
-    danmuicuBaseUrl?: string
-    stripColor?: boolean
-  }
-  return {
-    id: input.id ?? getRandomUUID(),
-    manifestId: LEGACY_MACCMS_ID,
-    name: input.name ?? 'VOD',
-    enabled: true,
-    configValues: {
-      danmakuBaseUrl: inputValues.danmakuBaseUrl ?? '',
-      danmuicuBaseUrl: inputValues.danmuicuBaseUrl ?? '',
-      stripColor: inputValues.stripColor ?? false,
     },
   }
 }

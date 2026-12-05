@@ -1,29 +1,18 @@
-import type {
-  CustomSeason,
-  Season,
-  SeasonInsert,
-} from '@danmaku-anywhere/danmaku-model'
+import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-model'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/common/components/Toast/toastStore'
-import { isCustomSeason } from '@/common/danmaku/utils'
 import { seasonQueryKeys } from '@/common/queries/queryKeys'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 
-type SeasonOrInsert = Season | SeasonInsert | CustomSeason
+type SeasonOrInsert = Season | SeasonInsert
 
 export function useUpsertSeason() {
   const { t } = useTranslation()
   const toast = useToast.use.toast()
 
   return useMutation({
-    mutationFn: async (
-      input: SeasonOrInsert
-    ): Promise<Season | CustomSeason> => {
-      // Custom seasons live in customEpisode, not the seasons table.
-      if (isCustomSeason(input)) {
-        return input
-      }
+    mutationFn: async (input: SeasonOrInsert): Promise<Season> => {
       const res = await chromeRpcClient.seasonUpsert(input)
       return res.data
     },

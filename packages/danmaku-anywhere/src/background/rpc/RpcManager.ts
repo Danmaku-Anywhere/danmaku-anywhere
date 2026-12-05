@@ -1,8 +1,4 @@
 import {
-  getDanmuicuConfig,
-  getMaccmsConfig,
-} from '@danmaku-anywhere/danmaku-provider/config'
-import {
   removeRequestHeaderRule,
   setRequestHeaderRule,
 } from '@danmaku-anywhere/web-scraper'
@@ -26,7 +22,6 @@ import { BookmarkService } from '@/background/services/persistence/BookmarkServi
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
 import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
-import { MacCmsProviderService } from '@/background/services/providers/MacCmsProviderService'
 import { ManifestRegistry } from '@/background/services/providers/ManifestRegistry'
 import { ManifestSandbox } from '@/background/services/providers/ManifestSandbox'
 import { SourceCapabilityService } from '@/background/services/providers/SourceCapabilityService'
@@ -346,18 +341,6 @@ export class RpcManager {
       kazumiGetChapters: async ({ url, policy }) => {
         return this.kazumiService.getChapters(url, policy)
       },
-      genericVodSearch: async ({ baseUrl, keyword }) => {
-        return MacCmsProviderService.search(baseUrl, keyword, this.logger)
-      },
-      genericFetchDanmakuForUrl: async ({ title, url, providerConfigId }) => {
-        return MacCmsProviderService.fetchDanmakuForUrl(
-          title,
-          url,
-          providerConfigId,
-          this.danmakuService,
-          this.providerConfigService
-        )
-      },
       setHeaders: async (rule, sender) => {
         if (sender.tab?.id === undefined) {
           throw new RpcException('No tab id found')
@@ -382,20 +365,6 @@ export class RpcManager {
         void chrome.tabs.create({
           url: buildDetachedPopupUrl(path, tabId),
         })
-      },
-      getConfigMacCms: async (input) => {
-        const res = await getMaccmsConfig(input?.force)
-        if (!res.success) {
-          throw res.error
-        }
-        return res.data
-      },
-      getConfigDanmuIcu: async (input) => {
-        const res = await getDanmuicuConfig(input?.force)
-        if (!res.success) {
-          throw res.error
-        }
-        return res.data
       },
       providerConfigDelete: async (id, sender) => {
         await this.bookmarkService.deleteByProviderConfig(id)

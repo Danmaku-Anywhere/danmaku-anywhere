@@ -9,7 +9,6 @@ import {
   parseSeasonNumber,
   rankBySeason,
 } from '@/common/anime/seasonRank'
-import { isCustomSeason } from '@/common/danmaku/utils'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { SeasonMap } from '@/common/seasonMap/SeasonMap'
 import { serializeError } from '@/common/utils/serializeError'
@@ -47,9 +46,6 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     }
 
     const service = await this.sourceCapabilities.searchProvider(autoProvider)
-    if (service.kind === 'searchOnly') {
-      return null
-    }
 
     const search = async (keyword: string) => {
       this.logger.debug(`Searching for season: ${keyword}`)
@@ -102,7 +98,7 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
 
     return {
       status: 'disambiguation',
-      data: ordered.filter((s) => !isCustomSeason(s)),
+      data: ordered,
       metadata: { strategy: 'search', providerConfig: autoProvider },
     }
   }

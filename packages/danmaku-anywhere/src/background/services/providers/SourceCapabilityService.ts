@@ -92,10 +92,7 @@ export class SourceCapabilityService {
     operation: SourceOperation
   ): Promise<SourceProvider> {
     const provider = this.danmakuProviderFactory.create(config)
-    const status = await this.require(config, provider, operation)
-    if (provider.kind === 'searchOnly') {
-      throw unsupported(config.name, status, operation)
-    }
+    await this.require(config, provider, operation)
     return provider
   }
 
@@ -124,9 +121,6 @@ export class SourceCapabilityService {
     const parsers: UrlParser[] = []
     for (const config of configs) {
       const provider = this.danmakuProviderFactory.create(config)
-      if (provider.kind === 'searchOnly') {
-        continue
-      }
       const capabilities = await this.capabilitiesOrNone(config, provider)
       if (capabilities?.parseUrl) {
         parsers.push({ config, provider })

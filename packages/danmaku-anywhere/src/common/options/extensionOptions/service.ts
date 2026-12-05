@@ -16,7 +16,10 @@ import {
 } from '@/common/options/optionsService/OptionServiceFactory'
 import type { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { extensionOptionsDescriptor } from '@/common/options/optionStores'
-import { migrateDanmakuSourcesToProviders } from '@/common/options/providerConfig/migration'
+import {
+  migrateDanmakuSourcesToProviders,
+  migrateLegacyMacCms,
+} from '@/common/options/providerConfig/migration'
 import { ColorMode } from '@/common/theme/enums'
 import { ProviderConfigService } from '../providerConfig/service'
 import { LATEST_EXTENSION_OPTIONS_VERSION } from './version'
@@ -184,8 +187,8 @@ export class ExtensionOptionsService implements IStoreService {
               // Add custom danmaku source
               draft.danmakuSources.custom = {
                 enabled: true,
-                baseUrl: 'https://zy.xmm.hk',
-                danmuicuBaseUrl: 'https://api.danmu.icu',
+                baseUrl: '',
+                danmuicuBaseUrl: '',
                 stripColor: true,
               }
             }
@@ -212,8 +215,7 @@ export class ExtensionOptionsService implements IStoreService {
           produce<ExtensionOptions>(data, (draft) => {
             // Add danmuicuBaseUrl
             if (draft.danmakuSources) {
-              draft.danmakuSources.custom.danmuicuBaseUrl =
-                'https://api.danmu.icu'
+              draft.danmakuSources.custom.danmuicuBaseUrl = ''
             }
           }),
       })
@@ -231,8 +233,8 @@ export class ExtensionOptionsService implements IStoreService {
           if (!data.danmakuSources) {
             return data
           }
-          const providers = migrateDanmakuSourcesToProviders(
-            data.danmakuSources
+          const providers = migrateLegacyMacCms(
+            migrateDanmakuSourcesToProviders(data.danmakuSources)
           )
           const { options } = this.providerConfigService
           context.defer({

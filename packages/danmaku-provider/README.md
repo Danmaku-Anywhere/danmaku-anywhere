@@ -1,9 +1,9 @@
 # @danmaku-anywhere/danmaku-provider
 
-Danmaku data providers and API client configuration. Supplies danmaku from multiple backends (DDP, MacCMS, etc.) and shared store for API base URL.
+Clients for the Danmaku Anywhere backend (DDP proxy, title extraction, file upload, backup) and the shared store for its base URL.
 
 ## Exports
 
-- **`.`** — Core exports: exceptions, `configureApiStore`
-- **`./ddp`**, **`./maccms`**, **`./genAi`** — Provider-specific APIs
-- **`./config`**, **`./files`** — Config and file-based providers
+- **`.`**: exceptions and `configureApiStore`
+- **`./ddp`**, **`./genAi`**: backend APIs
+- **`./files`**, **`./backup`**: file upload and backup clients

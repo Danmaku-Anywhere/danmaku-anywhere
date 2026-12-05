@@ -114,7 +114,7 @@ describe('restoring the v1.5.0 backup fixture', () => {
     expect(providers.map((c) => [c.id, c.manifestId, c.enabled])).toEqual([
       ['d9d068cc-d7a5-4277-990b-73b28f7637f8', 'dandanplay', true],
       ['dandanplay', 'dandanplay', true],
-      ['21999133-1b22-4e15-a48b-a8c6677cd902', 'legacy:maccms', true],
+      ['21999133-1b22-4e15-a48b-a8c6677cd902', 'maccms', true],
       ['tencent', 'tencent', false],
       ['e15d5979-e823-4ce8-a2ab-513dc358dae1', 'dandanplay', true],
     ])

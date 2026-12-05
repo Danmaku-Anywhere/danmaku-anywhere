@@ -44,8 +44,8 @@ export function versionSubtitle(
   if (manifest) {
     return `v${manifest.version}`
   }
-  // Legacy MacCMS has no manifest, and neither does anything else until the
-  // registry finishes seeding, which on a fresh offline start takes a moment.
+  // Nothing has a manifest until the registry finishes seeding, which on a
+  // fresh offline start takes a moment.
   // Show a base URL in place of a version when there is one.
   return (config.configValues?.danmakuBaseUrl as string) ?? ''
 }

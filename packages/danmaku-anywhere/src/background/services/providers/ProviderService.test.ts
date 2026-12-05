@@ -4,7 +4,6 @@ import {
   type CommentEntity,
   DanmakuSourceType,
   type EpisodeMeta,
-  LEGACY_MACCMS_ID,
   type WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
 import { fakeBrowser } from '@webext-core/fake-browser'
@@ -22,7 +21,6 @@ import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import {
   capabilitiesFromManifest,
-  LEGACY_MACCMS_CAPABILITIES,
   type SourceCapabilities,
   type SourceStatus,
 } from '@/common/providers/sourceCapabilities'
@@ -40,11 +38,10 @@ import { DanmakuProviderFactory } from './ProviderFactory'
 import { ProviderService } from './ProviderService'
 
 /**
- * ProviderService keys legacy custom-danmaku behavior off the config's
- * manifestId (LEGACY_MACCMS_ID), not the season/episode `provider` tag. This
- * lets a generic catalog source (any registered manifest) search, fetch
- * episodes, and fetch danmaku without tripping the MacCMS-only guards, while
- * MacCMS keeps its bespoke restrictions.
+ * ProviderService runs each operation through the config's provider after
+ * checking the source's capabilities: a search-only source is refused episode
+ * and danmaku fetches, an orphaned season reports its source as removed, and
+ * search results come back as their persisted rows where one exists.
  */
 
 type ExtensionOptions = Awaited<ReturnType<ExtensionOptionsService['get']>>
@@ -69,7 +66,7 @@ function makeConfig(manifestId: string): ProviderConfig {
 
 type ProviderDouble = Pick<
   SourceProvider,
-  'kind' | 'getStatus' | 'search' | 'getEpisodes' | 'getDanmaku'
+  'getStatus' | 'search' | 'getEpisodes' | 'getDanmaku'
 >
 
 const MANIFEST_CAPABILITIES = capabilitiesFromManifest({
@@ -87,7 +84,6 @@ function available(capabilities: SourceCapabilities) {
 
 function makeProvider(overrides: Partial<ProviderDouble> = {}): ProviderDouble {
   return {
-    kind: 'source',
     getStatus: available(MANIFEST_CAPABILITIES),
     search: vi.fn(async () => []),
     getEpisodes: vi.fn(async () => []),
@@ -96,12 +92,10 @@ function makeProvider(overrides: Partial<ProviderDouble> = {}): ProviderDouble {
   }
 }
 
-function makeMacCmsProvider(results: unknown[] = []) {
-  return {
-    kind: 'searchOnly' as const,
-    getStatus: available(LEGACY_MACCMS_CAPABILITIES),
-    search: vi.fn(async () => results),
-  }
+function makeSearchOnlyProvider() {
+  return makeProvider({
+    getStatus: available(capabilitiesFromManifest({ search: {} })),
+  })
 }
 
 interface ServiceDoubles {
@@ -292,7 +286,7 @@ describe('ProviderService.getManifestSpec', () => {
   })
 })
 
-describe('ProviderService legacy-maccms decoupling', () => {
+describe('ProviderService capability gates', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -308,16 +302,16 @@ describe('ProviderService legacy-maccms decoupling', () => {
       expect(provider.getEpisodes).toHaveBeenCalledWith({ animeId: 42 })
     })
 
-    it('throws for a legacy MacCMS config, whose provider has no episode fetch', async () => {
+    it('throws for a search-only source, which has no episode fetch', async () => {
       const { service } = build(
-        makeConfig(LEGACY_MACCMS_ID),
-        makeMacCmsProvider()
+        makeConfig('search-only'),
+        makeSearchOnlyProvider()
       )
 
       await expect(service.fetchEpisodesBySeason(1)).rejects.toMatchObject({
         name: 'SourceError',
         problem: 'episodesUnsupported',
-        sourceName: LEGACY_MACCMS_ID,
+        sourceName: 'search-only',
       })
     })
 
@@ -336,7 +330,7 @@ describe('ProviderService legacy-maccms decoupling', () => {
   })
 
   describe('searchSeason', () => {
-    it('resolves a generic source result against existing seasons (not a custom-season cast)', async () => {
+    it('resolves a search result against existing seasons', async () => {
       const insert = {
         ...makeSeasonInsert({ indexedId: 'x', title: 'A' }),
         provider: DanmakuSourceType.DanDanPlay,
@@ -354,31 +348,8 @@ describe('ProviderService legacy-maccms decoupling', () => {
         keyword: 'a',
       })
 
-      // The generic branch swaps the insert for its persisted row; the MacCMS
-      // branch would return the insert verbatim, never calling findExisting.
       expect(result).toEqual([existing])
       expect(seasonService.findExisting).toHaveBeenCalledWith(insert)
-    })
-
-    it('returns MacCMS results verbatim as custom seasons without resolving existing', async () => {
-      const customSeason = {
-        ...makeSeasonInsert({ indexedId: 'c', title: 'C' }),
-        provider: DanmakuSourceType.MacCMS,
-      }
-      const provider = makeMacCmsProvider([customSeason])
-      const { service, seasonService } = build(
-        makeConfig(LEGACY_MACCMS_ID),
-        provider,
-        { findExisting: { ...customSeason, id: 7 } }
-      )
-
-      const result = await service.searchSeason({
-        providerConfigId: `${LEGACY_MACCMS_ID}-1`,
-        keyword: 'c',
-      })
-
-      expect(result).toEqual([customSeason])
-      expect(seasonService.findExisting).not.toHaveBeenCalled()
     })
   })
 
@@ -468,20 +439,24 @@ describe('ProviderService legacy-maccms decoupling', () => {
       )
     })
 
-    it('throws for a legacy MacCMS config, whose provider cannot refetch danmaku', async () => {
-      const maccmsConfig = makeConfig(LEGACY_MACCMS_ID)
-      const maccmsMeta = {
+    it('throws for a search-only source, which cannot refetch danmaku', async () => {
+      const searchOnlyConfig = makeConfig('search-only')
+      const searchOnlyMeta = {
         ...meta,
         season: {
           id: 1,
-          manifestId: maccmsConfig.manifestId,
-          providerConfigId: maccmsConfig.id,
+          manifestId: searchOnlyConfig.manifestId,
+          providerConfigId: searchOnlyConfig.id,
         },
       } as WithSeason<EpisodeMeta>
-      const { service } = build(maccmsConfig, makeMacCmsProvider())
+      const { service } = build(searchOnlyConfig, makeSearchOnlyProvider())
 
       await expect(
-        service.getDanmaku({ type: 'by-meta', meta: maccmsMeta, options: {} })
+        service.getDanmaku({
+          type: 'by-meta',
+          meta: searchOnlyMeta,
+          options: {},
+        })
       ).rejects.toMatchObject({
         name: 'SourceError',
         problem: 'danmakuUnsupported',
@@ -575,7 +550,6 @@ describe('ProviderService capability gates', () => {
       seasonService: { filter: vi.fn(async () => [season]), upsert },
       providerConfigService: { getAll: vi.fn(async () => [config]) },
       factory: vi.fn(() => ({
-        kind: 'source',
         getStatus: available(MANIFEST_CAPABILITIES),
         getSeason,
       })),
@@ -604,8 +578,8 @@ describe('ProviderService.parseUrl', () => {
       episodeMeta: { title: 'E', indexedId: 'ep', providerIds: {} },
     }))
     const providers = new Map([
-      [first.id, { kind: 'source', getStatus: parses, parseUrl: missed }],
-      [second.id, { kind: 'source', getStatus: parses, parseUrl: parsed }],
+      [first.id, { getStatus: parses, parseUrl: missed }],
+      [second.id, { getStatus: parses, parseUrl: parsed }],
     ])
     const service = buildService({
       providerConfigService: { getAll: vi.fn(async () => [first, second]) },
@@ -1496,7 +1470,6 @@ describe('ProviderService season resolution by config id', () => {
 
   function buildWithDb(configs: ProviderConfig[]) {
     const factory = vi.fn((config: ProviderConfig) => ({
-      kind: 'source',
       getStatus: available(MANIFEST_CAPABILITIES),
       search: async () => [
         makeSeasonInsert({

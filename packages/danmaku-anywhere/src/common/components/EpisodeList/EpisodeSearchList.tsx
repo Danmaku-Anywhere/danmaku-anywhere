@@ -1,40 +1,21 @@
 import type {
-  CustomSeason,
   EpisodeLite,
   Season,
   WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
-import type { MacCmsParsedPlayUrl } from '@danmaku-anywhere/danmaku-provider/maccms'
 import { Box, Skeleton, Stack } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { Fragment, Suspense, useMemo } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
-import type {
-  RenderCustomEpisode,
-  RenderEpisode,
-} from '@/common/components/EpisodeList/types'
+import type { RenderEpisode } from '@/common/components/EpisodeList/types'
 import { ErrorMessage } from '@/common/components/ErrorMessage'
 import { useSearchEpisode } from '@/common/danmaku/queries/useSearchEpisode'
-import { isCustomSeason } from '@/common/danmaku/utils'
 import { episodeQueryKeys } from '@/common/queries/queryKeys'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 
 interface NormalSeasonListItemProps {
   season: Season
   renderEpisode: RenderEpisode
-  filter?: string
-}
-
-interface CustomSeasonListItemProps {
-  season: CustomSeason
-  renderEpisode: RenderCustomEpisode
-  filter?: string
-}
-
-interface SeasonListItemProps {
-  season: Season | CustomSeason
-  renderEpisode: RenderEpisode
-  renderCustomEpisode: RenderCustomEpisode
   filter?: string
 }
 
@@ -116,37 +97,11 @@ function EpisodeListInner({
   )
 }
 
-function CustomEpisodeListInner({
-  season,
-  renderEpisode,
-  filter,
-}: CustomSeasonListItemProps) {
-  // TODO: Add MacCms as a provider type
-  // oxlint-disable-next-line typescript/no-explicit-any -- temporary
-  const episodes = (season as any).episodes as MacCmsParsedPlayUrl[]
-
-  return (
-    <Stack spacing={0.25}>
-      {episodes.map((episode, index) => {
-        if (!matchesFilter(episode.title, filter)) {
-          return null
-        }
-        return (
-          <Suspense key={episode.url} fallback={<EpisodeSkeleton />}>
-            {renderEpisode({ episode, index })}
-          </Suspense>
-        )
-      })}
-    </Stack>
-  )
-}
-
 export function EpisodeSearchList({
   season,
   renderEpisode,
-  renderCustomEpisode,
   filter,
-}: SeasonListItemProps) {
+}: NormalSeasonListItemProps) {
   return (
     <ErrorBoundary
       fallbackRender={({ error }) => (
@@ -154,19 +109,11 @@ export function EpisodeSearchList({
       )}
     >
       <Suspense fallback={<FallbackEpisodeList />}>
-        {!isCustomSeason(season) ? (
-          <EpisodeListInner
-            season={season}
-            renderEpisode={renderEpisode}
-            filter={filter}
-          />
-        ) : (
-          <CustomEpisodeListInner
-            season={season}
-            renderEpisode={renderCustomEpisode}
-            filter={filter}
-          />
-        )}
+        <EpisodeListInner
+          season={season}
+          renderEpisode={renderEpisode}
+          filter={filter}
+        />
       </Suspense>
     </ErrorBoundary>
   )

@@ -1,8 +1,4 @@
-import type {
-  CustomSeason,
-  Season,
-  SeasonInsert,
-} from '@danmaku-anywhere/danmaku-model'
+import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-model'
 import { Box, Button, Stack } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { ErrorMessage } from '@/common/components/ErrorMessage'
@@ -10,7 +6,7 @@ import { NothingHere } from '@/common/components/NothingHere'
 import { seasonSourceKey } from '@/common/danmaku/seasonLabel'
 import { SeasonResultRow, SeasonResultRowSkeleton } from './SeasonResultRow'
 
-type SeasonOrInsert = Season | SeasonInsert | CustomSeason
+type SeasonOrInsert = Season | SeasonInsert
 
 export interface SignInPrompt {
   sourceName: string

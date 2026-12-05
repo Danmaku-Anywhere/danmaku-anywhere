@@ -1,16 +1,13 @@
 import { ManifestRunner, zManifest } from '@danmaku-anywhere/dango'
-import { LEGACY_MACCMS_ID } from '@danmaku-anywhere/danmaku-model'
 import { describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { LoggerSymbol } from '@/common/Logger'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
-import {
-  LEGACY_MACCMS_CAPABILITIES,
-  MANIFEST_MISSING,
-} from '@/common/providers/sourceCapabilities'
+import { MANIFEST_MISSING } from '@/common/providers/sourceCapabilities'
 import { createTestContainer } from '@/tests/createTestContainer'
 import { silentLogger } from '@/tests/silentLogger'
+import { ManifestProviderService } from './ManifestProviderService'
 import { ManifestRegistry } from './ManifestRegistry'
 import { SourceCapabilityService } from './SourceCapabilityService'
 
@@ -131,16 +128,11 @@ describe('SourceCapabilityService search matching', () => {
     expect(await service.getFirstSearchMatchProvider()).toBeUndefined()
   })
 
-  it('skips disabled configs and legacy MacCMS, keeping config order', async () => {
+  it('skips disabled configs, keeping config order', async () => {
     const first = makeConfig('b')
     const second = makeConfig('a')
     const service = build(
-      [
-        makeConfig(LEGACY_MACCMS_ID),
-        makeConfig('off', { enabled: false }),
-        first,
-        second,
-      ],
+      [makeConfig('off', { enabled: false }), first, second],
       [makeRunner('off', FULL), makeRunner('a', FULL), makeRunner('b', FULL)]
     )
 
@@ -236,14 +228,6 @@ describe('SourceCapabilityService.forProviderConfig', () => {
     })
   })
 
-  it('gives legacy MacCMS its fixed set', async () => {
-    const service = build([makeConfig(LEGACY_MACCMS_ID)], [])
-
-    expect(
-      await service.forProviderConfig(`${LEGACY_MACCMS_ID}-config`)
-    ).toEqual({ status: 'available', capabilities: LEGACY_MACCMS_CAPABILITIES })
-  })
-
   it('reports a deleted config as removed', async () => {
     const service = build([], [])
 
@@ -274,17 +258,6 @@ describe('SourceCapabilityService gates', () => {
     }
   )
 
-  it('refuses source operations on legacy MacCMS', async () => {
-    const config = makeConfig(LEGACY_MACCMS_ID)
-    const service = build([config], [])
-
-    await expect(
-      service.sourceProvider(config, 'episodes')
-    ).rejects.toMatchObject({
-      problem: 'episodesUnsupported',
-    })
-  })
-
   it('refuses search for a manifest without a search pipeline', async () => {
     const config = makeConfig('lookup-only')
     const service = build(
@@ -304,7 +277,7 @@ describe('SourceCapabilityService gates', () => {
 
     const provider = await service.sourceProvider(config, 'danmaku')
 
-    expect(provider.kind).toBe('source')
+    expect(provider).toBeInstanceOf(ManifestProviderService)
   })
 })
 

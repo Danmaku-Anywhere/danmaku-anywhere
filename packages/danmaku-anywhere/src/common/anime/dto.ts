@@ -58,8 +58,3 @@ export type MatchEpisodeResult =
       data: null
       cause: string
     }
-
-export interface GenericVodSearchData {
-  baseUrl: string
-  keyword: string
-}

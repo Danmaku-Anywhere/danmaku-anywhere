@@ -383,3 +383,35 @@ export function dropRemovedProviders(data: ProviderConfig[]): ProviderConfig[] {
     (config) => !REMOVED_MANIFEST_IDS.includes(config.manifestId)
   )
 }
+
+const MACCMS_MANIFEST_ID = 'maccms'
+
+function nonEmptyString(value: unknown): string | undefined {
+  if (typeof value !== 'string') {
+    return undefined
+  }
+  const trimmed = value.trim()
+  return trimmed === '' ? undefined : trimmed
+}
+
+// A config missing either URL could never fetch anything, so it is dropped.
+// Saved VOD comments are custom episodes and do not reference the config, so
+// they stay viewable either way.
+export function migrateLegacyMacCms(data: ProviderConfig[]): ProviderConfig[] {
+  return data.flatMap((config) => {
+    if (config.manifestId !== LEGACY_MACCMS_ID) {
+      return [config]
+    }
+    const values = config.configValues ?? {}
+    const baseUrl = nonEmptyString(values.danmakuBaseUrl)
+    const danmakuApiUrl = nonEmptyString(values.danmuicuBaseUrl)
+    if (!baseUrl || !danmakuApiUrl) {
+      return []
+    }
+    const configValues: Record<string, unknown> = { baseUrl, danmakuApiUrl }
+    if (typeof values.stripColor === 'boolean') {
+      configValues.stripColor = values.stripColor
+    }
+    return [{ ...config, manifestId: MACCMS_MANIFEST_ID, configValues }]
+  })
+}

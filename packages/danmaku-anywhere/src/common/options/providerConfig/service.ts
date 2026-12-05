@@ -18,6 +18,7 @@ import {
   migrateBuiltinPrefixedProviderIds,
   migrateDanDanPlayApiBaseUrl,
   migrateDropDeadProviderFields,
+  migrateLegacyMacCms,
   migrateProviderConfigsToFlat,
 } from './migration'
 import type { ProviderConfig } from './schema'
@@ -107,11 +108,18 @@ export class ProviderConfigService implements IStoreService {
           }
         },
       })
-      .version(LATEST_PROVIDER_CONFIG_VERSION, {
+      .version(6, {
         upgrade: (data, context) => {
           const kept = dropRemovedProviders(data)
           context.retire(data.length - kept.length)
           return kept
+        },
+      })
+      .version(LATEST_PROVIDER_CONFIG_VERSION, {
+        upgrade: (data, context) => {
+          const migrated = migrateLegacyMacCms(data)
+          context.retire(data.length - migrated.length)
+          return migrated
         },
       })
   }

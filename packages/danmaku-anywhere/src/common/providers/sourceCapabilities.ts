@@ -38,11 +38,6 @@ export const NO_CAPABILITIES: SourceCapabilities = {
   parseUrl: false,
 }
 
-export const LEGACY_MACCMS_CAPABILITIES: SourceCapabilities = {
-  ...NO_CAPABILITIES,
-  search: true,
-}
-
 export function capabilitiesFromManifest(
   manifest: ManifestPipelines
 ): SourceCapabilities {

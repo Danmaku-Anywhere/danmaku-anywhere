@@ -1,5 +1,4 @@
 import type {
-  CustomSeason,
   EpisodeMeta,
   Season,
   WithSeason,
@@ -18,17 +17,11 @@ import { useTranslation } from 'react-i18next'
 import { BookmarkToggleButton } from '@/common/bookmark/components/BookmarkToggleButton'
 import { BaseEpisodeListItem } from '@/common/components/EpisodeList/BaseEpisodeListItem'
 import { EpisodeSearchList } from '@/common/components/EpisodeList/EpisodeSearchList'
-import { MacCmsEpisodeListItem } from '@/common/components/EpisodeList/MacCmsEpisodeListItem'
-import type {
-  RenderCustomEpisodeData,
-  RenderEpisodeData,
-} from '@/common/components/EpisodeList/types'
+import type { RenderEpisodeData } from '@/common/components/EpisodeList/types'
 import { ErrorMessage } from '@/common/components/ErrorMessage'
 import { ScrollBox } from '@/common/components/layout/ScrollBox'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { TabToolbar } from '@/common/components/layout/TabToolbar'
-import type { ProviderConfig } from '@/common/options/providerConfig/schema'
-import { assertMacCmsConfig } from '@/common/options/providerConfig/utils'
 import { describeSourceError } from '@/common/providers/describeSourceError'
 import { useLoadDanmaku } from '@/content/controller/common/hooks/useLoadDanmaku'
 
@@ -53,43 +46,14 @@ function SourceEpisodeItem({ data }: { data: RenderEpisodeData }) {
   )
 }
 
-function MacCmsEpisodeItem({
-  data,
-  provider,
-}: {
-  data: RenderCustomEpisodeData
-  provider: ProviderConfig
-}) {
-  const { loadGenericMutation } = useLoadDanmaku()
-
-  assertMacCmsConfig(provider)
-
-  return (
-    <MacCmsEpisodeListItem
-      episode={data.episode}
-      index={data.index}
-      onClick={() =>
-        loadGenericMutation.mutate({
-          ...data.episode,
-          providerConfigId: provider.id,
-        })
-      }
-      isLoading={loadGenericMutation.isPending}
-      danmaku={loadGenericMutation.data}
-    />
-  )
-}
-
 type SeasonDetailsPageProps = {
-  season: Season | CustomSeason
+  season: Season
   onGoBack: () => void
-  provider: ProviderConfig
 }
 
 export const SeasonDetailsPage = ({
   season,
   onGoBack,
-  provider,
 }: SeasonDetailsPageProps) => {
   const { t } = useTranslation()
   const [filter, setFilter] = useState('')
@@ -152,9 +116,6 @@ export const SeasonDetailsPage = ({
               season={season}
               filter={filter}
               renderEpisode={(data) => <SourceEpisodeItem data={data} />}
-              renderCustomEpisode={(data) => (
-                <MacCmsEpisodeItem data={data} provider={provider} />
-              )}
             />
           </Suspense>
         </ErrorBoundary>

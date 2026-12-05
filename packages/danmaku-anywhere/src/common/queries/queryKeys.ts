@@ -59,8 +59,6 @@ export const customEpisodeQueryKeys = {
     [{ scope: 'customEpisode', kind: 'filter', ...params }] as const,
   filterLite: (params: CustomEpisodeQueryFilter) =>
     [{ scope: 'customEpisode', kind: 'filterLite', ...params }] as const,
-  macCms: (key: string) =>
-    [{ scope: 'customEpisode', kind: 'macCms', key: key }] as const,
 }
 
 export const sourceQueryKeys = {
@@ -185,20 +183,6 @@ export const configQueryKeys = {
       {
         scope: 'config',
         kind: 'presets',
-      },
-    ] as const,
-  maccms: () =>
-    [
-      {
-        scope: 'config',
-        kind: 'maccms',
-      },
-    ] as const,
-  danmuicu: () =>
-    [
-      {
-        scope: 'config',
-        kind: 'danmuicu',
       },
     ] as const,
 }

@@ -696,7 +696,7 @@ async function readMacCmsConfig(
   page: Page
 ): Promise<StoredProviderConfig | undefined> {
   const configs = await readProviderConfigs(page)
-  return configs.find((config) => config.manifestId === 'legacy:maccms')
+  return configs.find((config) => config.manifestId === 'maccms')
 }
 
 // Both seeded DanDanPlayCompatible servers must survive with their content
@@ -731,10 +731,10 @@ function assertCustomDdpConfigs(configs: StoredProviderConfig[]): void {
 function assertMacCmsConfig(config: StoredProviderConfig | undefined): void {
   expect(
     config?.configValues,
-    'the MacCMS config kept every field, not just its id'
+    'the MacCMS config moved onto the maccms manifest with every field'
   ).toEqual({
-    danmakuBaseUrl: 'https://vod.selfhosted.example/danmaku',
-    danmuicuBaseUrl: 'https://vod.selfhosted.example/danmuicu',
+    baseUrl: 'https://vod.selfhosted.example/danmaku',
+    danmakuApiUrl: 'https://vod.selfhosted.example/danmuicu',
     stripColor: false,
   })
 }

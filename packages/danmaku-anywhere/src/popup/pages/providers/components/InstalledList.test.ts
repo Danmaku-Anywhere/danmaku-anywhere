@@ -6,8 +6,8 @@ import { versionSubtitle } from './InstalledList'
 /**
  * versionSubtitle falls back to a config's own base URL when its manifest
  * hasn't resolved yet. During an offline bundle seed every installed config
- * reaches that fallback branch, not just legacy MacCMS, so it must not
- * assume configValues is populated.
+ * reaches that fallback branch, so it must not assume configValues is
+ * populated.
  */
 
 const manifest: ProviderManifestInfo = {
@@ -22,8 +22,8 @@ function cfg(
 ): ProviderConfig {
   return {
     id: 'a',
-    manifestId: 'legacy:maccms',
-    name: 'VOD',
+    manifestId: 'dandanplay',
+    name: 'DanDanPlay',
     enabled: true,
     // The runtime value can violate the type during the seeding race the
     // guard defends against, so the cast mirrors what actually reaches it.

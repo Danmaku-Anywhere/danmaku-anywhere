@@ -3,13 +3,8 @@ import { useEventCallback } from '@mui/material'
 import { useIsMutating, useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/common/components/Toast/toastStore'
-import type {
-  DanmakuFetchDto,
-  DanmakuFetchResult,
-  MacCMSFetchData,
-} from '@/common/danmaku/dto'
+import type { DanmakuFetchDto, DanmakuFetchResult } from '@/common/danmaku/dto'
 import { useFetchDanmaku } from '@/common/danmaku/queries/useFetchDanmaku'
-import { useFetchGenericDanmaku } from '@/common/danmaku/queries/useFetchGenericDanmaku'
 import { isSourceEpisode } from '@/common/danmaku/utils'
 import { useCanRefetchDanmaku } from '@/common/providers/useSourceCapabilities'
 import {
@@ -95,7 +90,6 @@ export const useLoadDanmaku = () => {
   const { episodes } = useStore.use.danmaku()
 
   const fetchMutation = useFetchDanmaku()
-  const fetchGenericMutation = useFetchGenericDanmaku()
 
   // A mutation, so the floating button's loading indicator covers mounts.
   const mountMutation = useMutation({
@@ -224,16 +218,6 @@ export const useLoadDanmaku = () => {
     return outcome
   })
 
-  const loadGenericMutation = useMutation({
-    mutationFn: async (data: MacCMSFetchData) => {
-      return fetchGenericMutation.mutateAsync(data, {
-        onSuccess: (cache) => {
-          void mountChosen([cache])
-        },
-      })
-    },
-  })
-
   const refreshComments = useEventCallback(
     async ({ signal }: RefreshOptions = {}) => {
       if (!canRefresh || signal?.aborted) {
@@ -280,7 +264,6 @@ export const useLoadDanmaku = () => {
     loadMutation,
     isLoading,
     load,
-    loadGenericMutation,
     refreshComments,
     canRefresh,
     mount,

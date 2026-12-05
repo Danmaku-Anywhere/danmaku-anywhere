@@ -4,7 +4,6 @@ import {
   canResolveMapping,
   capabilitiesFromManifest,
   capabilitiesOf,
-  LEGACY_MACCMS_CAPABILITIES,
   NO_CAPABILITIES,
 } from './sourceCapabilities'
 
@@ -70,14 +69,5 @@ describe('capabilitiesOf', () => {
       capabilitiesOf({ status: 'unavailable', reason: 'missing' })
     ).toEqual(NO_CAPABILITIES)
     expect(capabilitiesOf(undefined)).toEqual(NO_CAPABILITIES)
-  })
-})
-
-describe('LEGACY_MACCMS_CAPABILITIES', () => {
-  it('allows search only', () => {
-    expect(LEGACY_MACCMS_CAPABILITIES).toEqual({
-      ...NO_CAPABILITIES,
-      search: true,
-    })
   })
 })

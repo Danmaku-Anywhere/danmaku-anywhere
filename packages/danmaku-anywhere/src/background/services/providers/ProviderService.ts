@@ -1,6 +1,5 @@
 import { getDisplayStrings } from '@danmaku-anywhere/dango'
 import type {
-  CustomSeason,
   EpisodeMeta,
   Season,
   SeasonInsert,
@@ -87,17 +86,13 @@ export class ProviderService {
 
   async searchSeason(
     params: SeasonSearchRequest
-  ): Promise<(Season | SeasonInsert)[] | CustomSeason[]> {
+  ): Promise<(Season | SeasonInsert)[]> {
     const providerConfig = await this.providerConfigService.mustGet(
       params.providerConfigId
     )
 
     const service = await this.sourceCapabilities.searchProvider(providerConfig)
 
-    // TODO: fold custom seasons into the season insert
-    if (service.kind === 'searchOnly') {
-      return service.search(params)
-    }
     // Surface existing ids so bookmark / cache indicators still resolve.
     const inserts = await service.search(params)
     return Promise.all(
@@ -273,7 +268,7 @@ export class ProviderService {
     try {
       spec = await this.getManifestSpec(manifestId)
     } catch {
-      // No manifest registered for this id (e.g. legacy:maccms): nothing to
+      // No manifest registered for this id: nothing to
       // probe, so report ok rather than rejecting the RPC.
       return { hasLoginProbe: false, ok: true }
     }

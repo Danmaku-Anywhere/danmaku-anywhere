@@ -1,8 +1,4 @@
-import type {
-  CustomSeason,
-  Season,
-  SeasonInsert,
-} from '@danmaku-anywhere/danmaku-model'
+import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-model'
 import { Logger } from '@/common/Logger'
 import { describeSourceError } from '@/common/providers/describeSourceError'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
@@ -14,7 +10,7 @@ export type ProviderSearchFailure =
   | { kind: 'other'; message: string }
 
 export type ProviderSeasonResult =
-  | { success: true; data: (Season | SeasonInsert | CustomSeason)[] }
+  | { success: true; data: (Season | SeasonInsert)[] }
   | { success: false; error: ProviderSearchFailure }
 
 export async function searchSeasonForProvider(

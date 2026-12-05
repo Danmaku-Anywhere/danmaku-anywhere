@@ -1,16 +1,10 @@
-import type {
-  CustomSeason,
-  Season,
-  SeasonInsert,
-} from '@danmaku-anywhere/danmaku-model'
+import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-model'
 import { Box, Typography } from '@mui/material'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUpsertSeason } from '@/common/anime/queries/useUpsertSeason'
 import { Center } from '@/common/components/Center'
 import { SearchPageCore } from '@/common/components/SearchPageCore/SearchPageCore'
-import { isCustomSeason } from '@/common/danmaku/utils'
-import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { useProviderConfig } from '@/common/options/providerConfig/useProviderConfig'
 import { useAllSeasonMap } from '@/common/seasonMap/queries/useAllSeasonMap'
 import { SeasonMap } from '@/common/seasonMap/SeasonMap'
@@ -37,24 +31,15 @@ function SearchPageContent(): React.ReactElement | null {
   const { data: seasonMaps } = useAllSeasonMap()
   const upsertSeason = useUpsertSeason()
 
-  const [selectedSeason, setSelectedSeason] = useState<
-    Season | CustomSeason | undefined
-  >()
-  const [selectedProvider, setSelectedProvider] = useState<
-    ProviderConfig | undefined
-  >()
+  const [selectedSeason, setSelectedSeason] = useState<Season | undefined>()
   const [providerId, setProviderId] = useState<string>()
 
   const showAddSeasonMapDialog = useShowAddSeasonMapDialog()
 
-  const handleSeasonClick = (
-    season: Season | SeasonInsert | CustomSeason,
-    provider: ProviderConfig
-  ) => {
+  const handleSeasonClick = (season: Season | SeasonInsert) => {
     upsertSeason.mutate(season, {
       onSuccess: (persisted) => {
         if (
-          !isCustomSeason(persisted) &&
           mediaInfo &&
           !SeasonMap.hasMapping(
             seasonMaps,
@@ -68,12 +53,10 @@ function SearchPageContent(): React.ReactElement | null {
             mapKey: mediaInfo.getKey(),
             onProceed: (s) => {
               setSelectedSeason(s)
-              setSelectedProvider(provider)
             },
           })
         } else {
           setSelectedSeason(persisted)
-          setSelectedProvider(provider)
         }
       },
     })
@@ -98,14 +81,12 @@ function SearchPageContent(): React.ReactElement | null {
     )
   }
 
-  if (selectedSeason && selectedProvider) {
+  if (selectedSeason) {
     return (
       <SeasonDetailsPage
         season={selectedSeason}
-        provider={selectedProvider}
         onGoBack={() => {
           setSelectedSeason(undefined)
-          setSelectedProvider(undefined)
         }}
       />
     )

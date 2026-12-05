@@ -16,7 +16,6 @@ import { TabToolbar } from '@/common/components/layout/TabToolbar'
 import { useToast } from '@/common/components/Toast/toastStore'
 import {
   createCustomDanDanPlayProvider,
-  createCustomMacCmsProvider,
   createDefaultProviderConfig,
 } from '@/common/options/providerConfig/constant'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
@@ -89,11 +88,6 @@ export const ProvidersPage = (): ReactElement => {
         name: t('providers.instance.defaultName', 'Self-hosted DanDanPlay'),
       })
     )
-    setMode('add')
-  }
-
-  const handleAddMacCmsProvider = () => {
-    setEditingProvider(createCustomMacCmsProvider())
     setMode('add')
   }
 
@@ -206,7 +200,6 @@ export const ProvidersPage = (): ReactElement => {
           ) : (
             <ProviderAddMenu
               onAddDanDanPlayProvider={handleAddDanDanPlayProvider}
-              onAddMacCmsProvider={handleAddMacCmsProvider}
               onAuthorManifest={handleAuthorManifest}
             />
           )}

@@ -9,6 +9,7 @@ import {
   migrateDanDanPlayApiBaseUrl,
   migrateDanmakuSourcesToProviders,
   migrateDropDeadProviderFields,
+  migrateLegacyMacCms,
   migrateProviderConfigsToFlat,
 } from './migration'
 
@@ -26,6 +27,8 @@ import {
  *   fields, leaving corrupt records untouched.
  * - `dropRemovedProviders`: drops configs of sources the extension no longer
  *   ships.
+ * - `migrateLegacyMacCms`: moves `legacy:maccms` configs onto the `maccms`
+ *   manifest with the user's URLs, dropping those missing either URL.
  */
 
 describe('migrateDanmakuSourcesToProviders', () => {
@@ -80,8 +83,8 @@ describe('migrateDanmakuSourcesToProviders', () => {
         },
         custom: {
           enabled: true,
-          baseUrl: 'https://vs.okcdn100.top',
-          danmuicuBaseUrl: 'https://danmu.56uxi.com',
+          baseUrl: 'https://vod.example.com',
+          danmuicuBaseUrl: 'https://danmu.example.com',
           stripColor: true,
         },
       }
@@ -107,9 +110,9 @@ describe('migrateDanmakuSourcesToProviders', () => {
       expect(maccms.manifestId).toBe('legacy:maccms')
       expect(maccms.name).toBe('VOD')
       expect(maccms.enabled).toBe(true)
-      expect(maccms.configValues.danmakuBaseUrl).toBe('https://vs.okcdn100.top')
+      expect(maccms.configValues.danmakuBaseUrl).toBe('https://vod.example.com')
       expect(maccms.configValues.danmuicuBaseUrl).toBe(
-        'https://danmu.56uxi.com'
+        'https://danmu.example.com'
       )
       expect(maccms.configValues.stripColor).toBe(true)
     })
@@ -946,5 +949,82 @@ describe('dropRemovedProviders', () => {
       'dandanplay',
       'tencent',
     ])
+  })
+})
+
+describe('migrateLegacyMacCms', () => {
+  const dandanplay = {
+    id: 'dandanplay',
+    manifestId: 'dandanplay',
+    name: 'DanDanPlay',
+    enabled: true,
+    configValues: {},
+  }
+
+  function legacy(configValues: Record<string, unknown>) {
+    return {
+      id: 'vod-1',
+      manifestId: 'legacy:maccms',
+      name: 'VOD',
+      enabled: true,
+      configValues,
+    }
+  }
+
+  it('moves a configured source onto the maccms manifest, keeping id, name and order', () => {
+    const migrated = migrateLegacyMacCms([
+      legacy({
+        danmakuBaseUrl: ' https://vod.example.com ',
+        danmuicuBaseUrl: 'https://dm.example.com',
+        stripColor: false,
+      }),
+      dandanplay,
+    ])
+
+    expect(migrated).toEqual([
+      {
+        id: 'vod-1',
+        manifestId: 'maccms',
+        name: 'VOD',
+        enabled: true,
+        configValues: {
+          baseUrl: 'https://vod.example.com',
+          danmakuApiUrl: 'https://dm.example.com',
+          stripColor: false,
+        },
+      },
+      dandanplay,
+    ])
+  })
+
+  it('leaves stripColor to the manifest default when it was never set', () => {
+    const [migrated] = migrateLegacyMacCms([
+      legacy({
+        danmakuBaseUrl: 'https://vod.example.com',
+        danmuicuBaseUrl: 'https://dm.example.com',
+      }),
+    ])
+
+    expect(migrated.configValues).toEqual({
+      baseUrl: 'https://vod.example.com',
+      danmakuApiUrl: 'https://dm.example.com',
+    })
+  })
+
+  it.each([
+    ['no URLs', { danmakuBaseUrl: '', danmuicuBaseUrl: '' }],
+    ['no danmaku API', { danmakuBaseUrl: 'https://vod.example.com' }],
+    [
+      'a blank site URL',
+      { danmakuBaseUrl: '  ', danmuicuBaseUrl: 'https://dm.example.com' },
+    ],
+  ])('drops a source with %s', (_label, configValues) => {
+    expect(migrateLegacyMacCms([legacy(configValues), dandanplay])).toEqual([
+      dandanplay,
+    ])
+  })
+
+  it('leaves a list without MacCMS untouched', () => {
+    expect(migrateLegacyMacCms([dandanplay])).toEqual([dandanplay])
   })
 })
