@@ -8,6 +8,7 @@ allowBuilds:
   lefthook: false
   lmdb: false
   msgpackr-extract: false
+  protobufjs: false
   sharp: false
   spawn-sync: false
   workerd: false
