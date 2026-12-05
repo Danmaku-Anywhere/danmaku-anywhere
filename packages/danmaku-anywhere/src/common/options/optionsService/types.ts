@@ -18,6 +18,9 @@ export interface UpgradeContext {
   stores: StoreSnapshot
   // A write to another store, run before this store's data is persisted
   defer: (write: DeferredWrite) => void
+  // Counts entries an upgrade removed on purpose, so a restore does not report
+  // them as lost
+  retire: (count: number) => void
 }
 
 // oxlint-disable-next-line typescript/no-explicit-any -- used for data migration where the previous options type is lost

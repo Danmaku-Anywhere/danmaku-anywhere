@@ -10,7 +10,11 @@ import { migrateOptions } from './migrationOptions'
 import { OptionsService } from './OptionsService'
 import type { Options, UpgradeContext, Version } from './types' // Replace with your actual path
 
-const context: UpgradeContext = { stores: {}, defer: () => {} }
+const context: UpgradeContext = {
+  stores: {},
+  defer: () => {},
+  retire: () => {},
+}
 
 const createOptions = <T>(data: T, version: number): Options<T> => ({
   data,

@@ -210,6 +210,13 @@ export function migrateProviderConfigsToFlat(
         })
         break
       case 'Bilibili':
+        out.push({
+          ...base,
+          manifestId: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili],
+          configValues: pruneUndefined({
+            danmakuFormat: options.danmakuTypePreference,
+          }),
+        })
         break
       case 'Tencent':
         out.push({

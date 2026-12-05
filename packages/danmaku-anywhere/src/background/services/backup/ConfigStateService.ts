@@ -224,11 +224,15 @@ export class ConfigStateService {
     }
 
     const deferred: DeferredWrite[] = []
+    let retired = 0
     let migrated: unknown
     try {
       migrated = service.options.migrate(backupData.data, backupData.version, {
         stores,
         defer: (write) => deferred.push(write),
+        retire: (count) => {
+          retired += count
+        },
       })
     } catch (error) {
       return {
@@ -241,7 +245,8 @@ export class ConfigStateService {
       const entries = await this.checkEntries(
         backupItemSchema,
         backupData.data,
-        migrated
+        migrated,
+        retired
       )
       if (!entries.ok) {
         return entries
@@ -265,7 +270,8 @@ export class ConfigStateService {
   private async checkEntries(
     itemSchema: ZodType,
     original: unknown,
-    migrated: unknown
+    migrated: unknown,
+    retired: number
   ): Promise<EntriesCheck> {
     if (!Array.isArray(original) || !Array.isArray(migrated)) {
       return { ok: false, error: 'Expected a list of entries' }
@@ -293,7 +299,7 @@ export class ConfigStateService {
     return {
       ok: true,
       data: kept,
-      droppedEntries: Math.max(0, original.length - kept.length),
+      droppedEntries: Math.max(0, original.length - retired - kept.length),
     }
   }
 }

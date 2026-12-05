@@ -69,14 +69,13 @@ describe('restoring the v1.5.0 backup fixture', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
 
-  it('restores every fixture store, dropping only the Bilibili source', async () => {
+  it('restores every fixture store without reporting a dropped entry', async () => {
     const { result } = await restoreFile()
 
     expect(result.details).toEqual(
       Object.fromEntries(
         FIXTURE_STORES.map((name) => {
-          const droppedEntries = name === 'providerConfig' ? 1 : 0
-          return [name, { success: true, droppedEntries }]
+          return [name, { success: true, droppedEntries: 0 }]
         })
       )
     )

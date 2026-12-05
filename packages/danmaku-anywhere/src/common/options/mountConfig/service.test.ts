@@ -38,7 +38,7 @@ function upgrade(data: PrevOptions, fromVersion: number) {
     { data, version: fromVersion },
     captureVersions(),
     silentLogger,
-    { stores: { xpathPolicy: [] }, defer: () => {} }
+    { stores: { xpathPolicy: [] }, defer: () => {}, retire: () => {} }
   )
 }
 

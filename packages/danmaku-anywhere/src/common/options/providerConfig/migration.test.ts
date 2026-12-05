@@ -377,7 +377,7 @@ describe('migrateDanmakuSourcesToProviders', () => {
 })
 
 describe('migrateProviderConfigsToFlat', () => {
-  it('converts the legacy variants to the flat shape and drops Bilibili', () => {
+  it('converts all five legacy variants to the flat shape', () => {
     const legacy = [
       {
         id: 'builtin:dandanplay',
@@ -435,24 +435,28 @@ describe('migrateProviderConfigsToFlat', () => {
 
     const flat = migrateProviderConfigsToFlat(legacy)
 
-    expect(flat).toHaveLength(4)
+    expect(flat).toHaveLength(5)
 
     // The stored `id` is preserved; the derived `manifestId` is the bare id.
     expect(flat[0].manifestId).toBe('dandanplay')
     expect(flat[0].configValues.baseUrl).toBe(PROXY_DDP_BASE_URL)
     expect(flat[0].configValues.chConvert).toBe(DanDanChConvert.Simplified)
 
-    expect(flat[1].manifestId).toBe('tencent')
-    expect(flat[1].configValues).toEqual({})
+    expect(flat[1].manifestId).toBe('bilibili')
+    // Field renamed: danmakuTypePreference → danmakuFormat
+    expect(flat[1].configValues.danmakuFormat).toBe('protobuf')
+
+    expect(flat[2].manifestId).toBe('tencent')
+    expect(flat[2].configValues).toEqual({})
 
     // A custom DDP server (DanDanPlayCompatible) folds directly onto the
     // unified DanDanPlay manifest, keeping its custom baseUrl.
-    expect(flat[2].manifestId).toBe('dandanplay')
-    expect(flat[2].configValues.baseUrl).toBe('https://compat.example')
+    expect(flat[3].manifestId).toBe('dandanplay')
+    expect(flat[3].configValues.baseUrl).toBe('https://compat.example')
 
-    expect(flat[3].manifestId).toBe('legacy:maccms')
-    expect(flat[3].configValues.danmakuBaseUrl).toBe('https://m.example')
-    expect(flat[3].configValues.stripColor).toBe(true)
+    expect(flat[4].manifestId).toBe('legacy:maccms')
+    expect(flat[4].configValues.danmakuBaseUrl).toBe('https://m.example')
+    expect(flat[4].configValues.stripColor).toBe(true)
   })
 
   it('preserves a record that is already flat (idempotent)', () => {
@@ -474,10 +478,10 @@ describe('migrateProviderConfigsToFlat', () => {
   it('handles missing options field on legacy records', () => {
     const legacy = [
       {
-        id: 'builtin:tencent',
-        type: 'Tencent',
-        name: 'Tencent',
-        impl: DanmakuSourceType.Tencent,
+        id: 'builtin:bilibili',
+        type: 'Bilibili',
+        name: 'Bilibili',
+        impl: DanmakuSourceType.Bilibili,
         enabled: true,
         isBuiltIn: true,
         // options field missing entirely
@@ -487,7 +491,7 @@ describe('migrateProviderConfigsToFlat', () => {
     const flat = migrateProviderConfigsToFlat(legacy)
 
     expect(flat).toHaveLength(1)
-    expect(flat[0].manifestId).toBe('tencent')
+    expect(flat[0].manifestId).toBe('bilibili')
     expect(flat[0].configValues).toEqual({})
   })
 
@@ -512,19 +516,19 @@ describe('migrateProviderConfigsToFlat', () => {
   it('recovers records with missing type by inferring from impl', () => {
     const legacy = [
       {
-        id: 'builtin:tencent',
+        id: 'builtin:bilibili',
         // type omitted entirely
-        name: 'Tencent',
-        impl: DanmakuSourceType.Tencent,
+        name: 'Bilibili',
+        impl: DanmakuSourceType.Bilibili,
         enabled: true,
         isBuiltIn: true,
-        options: {},
+        options: { danmakuTypePreference: 'protobuf' },
       },
     ]
     const flat = migrateProviderConfigsToFlat(legacy)
     expect(flat).toHaveLength(1)
-    expect(flat[0].manifestId).toBe('tencent')
-    expect(flat[0].configValues).toEqual({})
+    expect(flat[0].manifestId).toBe('bilibili')
+    expect(flat[0].configValues).toEqual({ danmakuFormat: 'protobuf' })
   })
 
   it('skips non-object entries without crashing', () => {

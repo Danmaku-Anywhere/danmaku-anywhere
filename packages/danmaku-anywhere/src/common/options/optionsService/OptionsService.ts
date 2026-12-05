@@ -97,7 +97,11 @@ export class OptionsService<T extends OptionsSchema> {
         { data: stored.data, version: stored.version ?? 0 },
         this.versions,
         this.logger,
-        { stores, defer: (write) => deferred.push(write) }
+        {
+          stores,
+          defer: (write) => deferred.push(write),
+          retire: () => undefined,
+        }
       )
     } catch (error) {
       this.logger.error('Failed to upgrade options, reset to default', error)

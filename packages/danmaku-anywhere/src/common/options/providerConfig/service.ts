@@ -108,7 +108,11 @@ export class ProviderConfigService implements IStoreService {
         },
       })
       .version(LATEST_PROVIDER_CONFIG_VERSION, {
-        upgrade: (data) => dropRemovedProviders(data),
+        upgrade: (data, context) => {
+          const kept = dropRemovedProviders(data)
+          context.retire(data.length - kept.length)
+          return kept
+        },
       })
   }
 
