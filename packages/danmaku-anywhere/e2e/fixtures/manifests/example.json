@@ -1,0 +1,120 @@
+{
+  "apiVersion": 1,
+  "id": "example",
+  "name": "Example Video",
+  "locales": {
+    "zh-CN": {
+      "name": "示例视频",
+      "cookieSet.title": "访问示例视频以设置 Cookie"
+    }
+  },
+  "version": "1.0.0",
+  "hosts": ["videos.example.com"],
+  "urlMatch": [
+    {
+      "host": "videos.example.com",
+      "path": "^/watch/(?<showId>[^/]+)/(?<episodeId>[^/]+)$"
+    }
+  ],
+  "search": {
+    "inputs": ["q"],
+    "steps": [
+      {
+        "type": "http",
+        "id": "search",
+        "request": {
+          "method": "GET",
+          "url": "'https://videos.example.com/api/search?q=' & $encodeUrlComponent(q)"
+        }
+      }
+    ],
+    "output": "[search.shows.{ 'providerIds': { 'showId': id }, 'indexedId': id, 'title': title, 'type': type, 'imageUrl': imageUrl, 'episodeCount': episodeCount, 'year': year }]"
+  },
+  "episodes": {
+    "inputs": ["showId"],
+    "steps": [
+      {
+        "type": "http",
+        "id": "list",
+        "request": {
+          "method": "GET",
+          "url": "'https://videos.example.com/api/shows/' & showId & '/episodes'"
+        }
+      }
+    ],
+    "output": "[list.episodes.{ 'providerIds': { 'episodeId': id }, 'indexedId': id, 'title': title, 'episodeNumber': number, 'imageUrl': imageUrl }]"
+  },
+  "danmaku": {
+    "inputs": ["episodeId"],
+    "steps": [
+      {
+        "type": "http",
+        "id": "index",
+        "request": {
+          "method": "GET",
+          "url": "'https://videos.example.com/api/danmaku/' & episodeId"
+        }
+      },
+      {
+        "type": "forEach",
+        "id": "segments",
+        "in": "index.segments",
+        "as": "segment",
+        "request": {
+          "method": "GET",
+          "url": "'https://videos.example.com/api/danmaku/' & episodeId & '/' & segment"
+        },
+        "collect": "comments"
+      }
+    ],
+    "output": "[segments]",
+    "map": "{ 'p': $string(time) & ',1,' & $string(color) & ',' & user, 'm': text }"
+  },
+  "cookieSet": {
+    "url": "https://videos.example.com",
+    "title": "Visit Example Video to set cookies"
+  },
+  "loginProbe": {
+    "inputs": [],
+    "steps": [
+      {
+        "type": "http",
+        "id": "session",
+        "request": {
+          "method": "GET",
+          "url": "'https://videos.example.com/api/session'"
+        }
+      }
+    ],
+    "output": "session.loggedIn = true"
+  },
+  "parseUrl": {
+    "inputs": [],
+    "steps": [
+      {
+        "type": "http",
+        "id": "show",
+        "request": {
+          "method": "GET",
+          "url": "'https://videos.example.com/api/shows/' & showId"
+        }
+      },
+      {
+        "type": "http",
+        "id": "list",
+        "request": {
+          "method": "GET",
+          "url": "'https://videos.example.com/api/shows/' & showId & '/episodes'"
+        }
+      },
+      {
+        "type": "assign",
+        "id": "picked",
+        "values": {
+          "ep": "($e := episodeId; list.episodes[id = $e][0])"
+        }
+      }
+    ],
+    "output": "{ 'seasonInsert': { 'providerIds': { 'showId': show.id }, 'indexedId': show.id, 'title': show.title, 'type': show.type, 'imageUrl': show.imageUrl, 'episodeCount': show.episodeCount }, 'episodeMeta': $exists(picked.ep) ? { 'providerIds': { 'episodeId': picked.ep.id }, 'indexedId': picked.ep.id, 'title': picked.ep.title, 'episodeNumber': picked.ep.number, 'imageUrl': picked.ep.imageUrl } : undefined }"
+  }
+}

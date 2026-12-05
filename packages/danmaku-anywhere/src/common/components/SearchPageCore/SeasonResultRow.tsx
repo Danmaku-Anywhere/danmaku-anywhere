@@ -8,7 +8,7 @@ import { Box, ButtonBase, Skeleton, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { isPersistedSeason } from '@/common/anime/utils'
 import { useImage } from '@/common/components/image/useImage'
-import { seasonProviderType } from '@/common/danmaku/utils'
+import { seasonSourceKey } from '@/common/danmaku/utils'
 import { IMAGE_ASSETS } from '@/images/ImageAssets'
 
 type SeasonOrInsert = Season | SeasonInsert | CustomSeason
@@ -47,8 +47,7 @@ export function SeasonResultRow({ season, onClick }: SeasonResultRowProps) {
 
   const downloaded =
     season.localEpisodeCount !== undefined && season.localEpisodeCount > 0
-  const sourceType = seasonProviderType(season)
-  const testId = `season-card-${sourceType}-${
+  const testId = `season-card-${seasonSourceKey(season)}-${
     isPersistedSeason(season) ? season.id : season.indexedId
   }`
 

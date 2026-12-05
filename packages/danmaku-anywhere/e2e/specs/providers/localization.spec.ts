@@ -9,8 +9,8 @@ import { applyProfile } from '../../setup/profile'
 /**
  * Manifest display strings localize into the active UI language. With the
  * extension set to Chinese, the catalog lists an uninstalled manifest under its
- * localized name (iQIYI -> 爱奇艺) and the generic config editor renders a
- * dandanplay field under its localized title (Base URL -> 基础地址).
+ * localized name (Sample Stream -> 样例影视) and the generic config editor
+ * renders a dandanplay field under its localized title (Base URL -> 基础地址).
  */
 
 const localDdp: ProviderConfig = {
@@ -34,7 +34,7 @@ test('catalog and config editor render localized manifest strings', async ({
     extensionOptions: { lang: Language.zh },
     customProviders: [localDdp],
     network: [
-      mockCatalog(['dandanplay', 'tencent', 'iqiyi']),
+      mockCatalog(['dandanplay', 'example', 'sample']),
       ...mockLoginProbes(),
     ],
   })
@@ -42,7 +42,7 @@ test('catalog and config editor render localized manifest strings', async ({
   const popup = await Popup.open(page, extensionId, '/providers')
 
   await popup.providers.refreshCatalog()
-  await expect(popup.providers.row('爱奇艺')).toBeVisible()
+  await expect(popup.providers.row('样例影视')).toBeVisible()
 
   await popup.providers.edit('My DDP')
   await expect(popup.providers.schemaField('baseUrl')).toContainText('基础地址')

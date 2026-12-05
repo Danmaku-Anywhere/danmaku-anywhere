@@ -1,4 +1,3 @@
-import { providerTypeFromManifestId } from '@danmaku-anywhere/danmaku-model'
 import { Box, ButtonBase, CircularProgress, styled } from '@mui/material'
 import {
   type ReactNode,
@@ -212,7 +211,7 @@ export function SourceFilterChips({
             active={active}
             onClick={() => onChange(provider.id)}
             aria-pressed={active}
-            data-testid={`source-chip-${providerTypeFromManifestId(provider.manifestId)}`}
+            data-testid={`source-chip-${provider.manifestId}`}
           >
             {chipBody(
               providerLabel(provider, displayNames),

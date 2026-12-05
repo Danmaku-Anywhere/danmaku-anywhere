@@ -1,9 +1,9 @@
 import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
 import { ImportPage } from '../../pom/ImportPage'
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * A season whose config was deleted (an orphan) must survive an export ->
@@ -27,13 +27,13 @@ test('an orphaned season survives an export/import round-trip', async ({
   da,
 }, testInfo) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
   })
 
   const season = await da.season.add(
-    makeTencentSeason({ providerConfigId: DELETED_CONFIG_ID })
+    makeExampleSeason({ providerConfigId: DELETED_CONFIG_ID })
   )
-  await da.episode.add(makeTencentEpisode(season.id, { comments: COMMENTS }))
+  await da.episode.add(makeExampleEpisode(season.id, { comments: COMMENTS }))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   const seasonItem = await popup.mount.waitForSeason(season.id)
@@ -58,7 +58,7 @@ test('an orphaned season survives an export/import round-trip', async ({
   expect(restored[0].title).toBe(season.title)
   expect(restored[0].localEpisodeCount).toBe(1)
   expect(restored[0].providerConfigId).toBe(DELETED_CONFIG_ID)
-  expect(restored[0].manifestId).toBe('tencent')
+  expect(restored[0].manifestId).toBe('example')
 
   // The popup does not live-refresh on background DB writes, so re-open it.
   const reopened = await Popup.open(page, extensionId, '/mount')

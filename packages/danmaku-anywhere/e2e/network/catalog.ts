@@ -1,26 +1,75 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import path from 'node:path'
 import { getDisplayStrings, zManifest } from '@danmaku-anywhere/dango'
+import {
+  DanmakuSourceType,
+  PROVIDER_TO_BUILTIN_ID,
+} from '@danmaku-anywhere/danmaku-model'
 import type { Route } from '@playwright/test'
-import { toManifestLocale } from '../../src/common/localization/language'
+import {
+  Language,
+  toManifestLocale,
+} from '../../src/common/localization/language'
+import { loadJsonFixture } from '../setup/fixturesLoader'
 import type { NetworkMock } from '../setup/profile'
 
 const nodeRequire = createRequire(import.meta.url)
 
+// The configs a fresh install seeds from the manifests bundled into the build.
+export const SHIPPED_BUILTIN_IDS: readonly string[] = [
+  PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.DanDanPlay],
+  PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent],
+]
+
+// Test-only manifests under e2e/fixtures/manifests/. `example` is the default
+// source specs search and fetch from; `sample` is a catalog-only source.
+const SYNTHETIC_IDS = ['example', 'sample']
+
 // The registry seeds runners from the backend catalog on first boot, so every
-// spec needs the built-ins available. Serve the real dango manifests so
-// the seeded runners match production behavior.
-const CATALOG_IDS = ['dandanplay', 'tencent'] as const
+// spec needs its sources available.
+const CATALOG_IDS = ['dandanplay', 'example'] as const
 
 function manifestFile(id: string): string {
   return `src/manifests/${id}.json`
 }
 
-function loadManifest(id: string): { apiVersion: number; version: string } {
-  const resolved = nodeRequire.resolve(
-    `@danmaku-anywhere/dango-manifests/manifests/${id}.json`
+function bundledManifestDir(): string {
+  return path.dirname(
+    nodeRequire.resolve(
+      '@danmaku-anywhere/dango-manifests/manifests/dandanplay.json'
+    )
   )
-  return JSON.parse(readFileSync(resolved, 'utf-8'))
+}
+
+function loadManifest(id: string): { apiVersion: number; version: string } {
+  if (SYNTHETIC_IDS.includes(id)) {
+    return loadJsonFixture(`manifests/${id}.json`)
+  }
+  return JSON.parse(
+    readFileSync(path.join(bundledManifestDir(), `${id}.json`), 'utf-8')
+  )
+}
+
+// A manifest the build bundles that no fresh install configures, so it shows
+// as a catalog-only source when the catalog is unreachable.
+export function bundledCatalogOnlyId(): string {
+  const ids = readdirSync(bundledManifestDir())
+    .map((file) => path.basename(file, '.json'))
+    .filter((id) => !SHIPPED_BUILTIN_IDS.includes(id))
+    .sort()
+  return ids[0]
+}
+
+// Hosts of the bundled manifests that declare a login probe. The Sources page
+// probes every configured source, including the shipped built-ins.
+export function bundledLoginProbeHosts(): string[] {
+  return readdirSync(bundledManifestDir()).flatMap((file) => {
+    const manifest = zManifest.parse(
+      JSON.parse(readFileSync(path.join(bundledManifestDir(), file), 'utf-8'))
+    )
+    return manifest.loginProbe ? manifest.hosts : []
+  })
 }
 
 export function manifestVersion(id: string): string {
@@ -33,10 +82,18 @@ export function manifestDisplayName(id: string, language: string): string {
   return getDisplayStrings(manifest, toManifestLocale(language)).name
 }
 
+// Matches the manifest's name in either shipped UI language.
+export function manifestNameMatcher(id: string): RegExp {
+  const names = [Language.en, Language.zh].map((lang) =>
+    manifestDisplayName(id, lang).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  )
+  return new RegExp(names.join('|'))
+}
+
 // Shape of the chrome.storage `manifests` record as specs read it back.
 export type StoredManifests = Record<string, { manifest: { version: string } }>
 
-// Builds a chrome.storage `manifests` record from the real dango manifests,
+// Builds a chrome.storage `manifests` record from the served manifests,
 // optionally pinning some ids to an older version so the catalog advertises a
 // newer one (an "update available"). Seed via the profile's rawStorage.
 export function manifestStoreSeed(

@@ -31,9 +31,9 @@ test(
 
     const popup = await Popup.open(page, extensionId)
     await popup.search.submit('frieren')
-    await popup.search.openFirstResult('DanDanPlay')
+    await popup.search.openFirstResult('dandanplay')
     const episode =
-      await popup.seasonDetails.fetchDanmakuForFirstEpisode('DanDanPlay')
+      await popup.seasonDetails.fetchDanmakuForFirstEpisode('dandanplay')
     await popup.seasonDetails.expectCommentCountToBe(episode, 4)
   }
 )

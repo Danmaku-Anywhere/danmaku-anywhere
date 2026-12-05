@@ -47,7 +47,7 @@ test('loading shows a result-count skeleton, then the result count', async ({
 
   gate.release()
 
-  await expect(popup.search.seasonCard('DanDanPlay')).toBeVisible()
+  await expect(popup.search.seasonCard('dandanplay')).toBeVisible()
   await expect(popup.search.resultCountSkeleton).toBeHidden()
   await expect(popup.search.resultCount(2)).toBeVisible()
 })
@@ -98,6 +98,6 @@ test.describe(() => {
 
     retryGate.release()
 
-    await expect(popup.search.seasonCard('DanDanPlay')).toBeVisible()
+    await expect(popup.search.seasonCard('dandanplay')).toBeVisible()
   })
 })

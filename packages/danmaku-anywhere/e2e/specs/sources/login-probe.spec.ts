@@ -1,3 +1,4 @@
+import { EXAMPLE_SESSION_URL } from '../../network/exampleSource'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
 import { uiText, uiTextPart } from '../../setup/i18n'
@@ -16,9 +17,6 @@ import { applyProfile } from '../../setup/profile'
 const ATTENTION = uiTextPart('providers.attention.optionalTitle')
 const SIGN_IN = uiText('providers.attention.signIn')
 
-const TENCENT_DETAILS_URL =
-  /pbaccess\.video\.qq\.com\/.*page_server_rpc\.PageServer\/GetPageData/
-
 test('hides warnings when the probe reports cookies present', async ({
   context,
   page,
@@ -29,14 +27,14 @@ test('hides warnings when the probe reports cookies present', async ({
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      tencent: { enabled: true },
+      example: { enabled: true },
     },
     network: [
       {
-        pattern: TENCENT_DETAILS_URL,
+        pattern: EXAMPLE_SESSION_URL,
         respond: (route) => {
           calls++
-          return route.fulfill({ json: { ret: 0, msg: '', data: {} } })
+          return route.fulfill({ json: { loggedIn: true } })
         },
       },
     ],
@@ -58,13 +56,12 @@ test('surfaces a sign-in action when the probe reports no cookies', async ({
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      tencent: { enabled: true },
+      example: { enabled: true },
     },
     network: [
       {
-        pattern: TENCENT_DETAILS_URL,
-        respond: (route) =>
-          route.fulfill({ json: { ret: -1100001, msg: 'cookie required' } }),
+        pattern: EXAMPLE_SESSION_URL,
+        respond: (route) => route.fulfill({ json: { loggedIn: false } }),
       },
     ],
   })

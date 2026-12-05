@@ -14,11 +14,36 @@ import { ManifestRegistry } from './ManifestRegistry'
 import { ProviderService } from './ProviderService'
 
 const dandanplay = makeProviderConfig({ id: 'dandanplay', name: 'DDP' })
-const tencent = makeProviderConfig({
-  id: 'tencent',
-  manifestId: 'tencent',
-  name: 'Tencent',
+const example = makeProviderConfig({
+  id: 'example',
+  manifestId: 'example',
+  name: 'Example',
 })
+
+const exampleManifest = {
+  apiVersion: 1,
+  id: 'example',
+  name: 'Example',
+  version: '1.0.0',
+  hosts: ['videos.example.com'],
+  urlMatch: [
+    {
+      host: 'videos.example.com',
+      path: '^/watch/(?<showId>[^/]+)/(?<episodeId>[^/]+)$',
+    },
+  ],
+  parseUrl: {
+    inputs: [],
+    steps: [
+      {
+        type: 'assign',
+        id: 'none',
+        values: { empty: '{}' },
+      },
+    ],
+    output: '{}',
+  },
+}
 
 async function seedProviders(
   ...configs: ReturnType<typeof makeProviderConfig>[]
@@ -28,7 +53,7 @@ async function seedProviders(
   })
 }
 
-function holdStoredManifests() {
+function holdStoredManifests(stored: Record<string, unknown> = {}) {
   const release = Promise.withResolvers<Record<string, unknown>>()
   const get = fakeBrowser.storage.local.get.bind(fakeBrowser.storage.local)
   vi.spyOn(fakeBrowser.storage.local, 'get').mockImplementation((keys) => {
@@ -37,7 +62,7 @@ function holdStoredManifests() {
     }
     return get(keys)
   })
-  return () => release.resolve({})
+  return () => release.resolve({ manifests: stored })
 }
 
 function stubGlobalFetchUnreachable() {
@@ -82,8 +107,10 @@ describe('ProviderService while the manifest registry is loading', () => {
   })
 
   it('recognizes a pasted URL once the stored manifests have been read', async () => {
-    await seedProviders(tencent)
-    const release = holdStoredManifests()
+    await seedProviders(example)
+    const release = holdStoredManifests({
+      example: { manifest: exampleManifest, kind: 'preinstalled' },
+    })
     vi.spyOn(ManifestRunner.prototype, 'runParseUrl').mockResolvedValue({
       seasonInsert: {
         providerIds: { animeId: 1 },
@@ -100,13 +127,13 @@ describe('ProviderService while the manifest registry is loading', () => {
     const service = createUpgradeContainer().get(ProviderService)
 
     const pending = settle(
-      service.parseUrl('https://v.qq.com/x/cover/abc/def.html')
+      service.parseUrl('https://videos.example.com/watch/abc/def')
     )
     await new Promise((resolve) => setTimeout(resolve, 0))
     release()
 
     expect(await pending).toMatchObject({
-      value: { indexedId: '2', season: { providerConfigId: 'tencent' } },
+      value: { indexedId: '2', season: { providerConfigId: 'example' } },
     })
   })
 

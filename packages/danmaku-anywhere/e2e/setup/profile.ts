@@ -14,7 +14,7 @@ export interface BuiltInProvidersProfile {
     enabled?: boolean
     options?: { chConvert?: DanDanChConvert }
   }
-  tencent?: { enabled?: boolean }
+  example?: { enabled?: boolean }
 }
 
 export interface RawStorageSeed {
@@ -24,7 +24,7 @@ export interface RawStorageSeed {
 }
 
 export interface NetworkMock {
-  pattern: string | RegExp
+  pattern: string | RegExp | ((url: URL) => boolean)
   respond: (route: Route) => Promise<void> | void
 }
 
@@ -58,7 +58,7 @@ function buildBuiltInProviderConfigs(
   profile: BuiltInProvidersProfile = {}
 ): ProviderConfig[] {
   const dandanplay = profile.dandanplay ?? {}
-  const tencent = profile.tencent ?? {}
+  const example = profile.example ?? {}
 
   return [
     {
@@ -73,10 +73,10 @@ function buildBuiltInProviderConfigs(
       },
     },
     {
-      id: 'tencent',
-      manifestId: 'tencent',
-      name: 'Tencent',
-      enabled: tencent.enabled ?? false,
+      id: 'example',
+      manifestId: 'example',
+      name: 'Example Video',
+      enabled: example.enabled ?? false,
       configValues: {},
     },
   ]

@@ -1,7 +1,7 @@
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Multi-select bulk delete on the DanmakuTree (/mount). Toggles multi-select,
@@ -17,19 +17,19 @@ test('mount tree: multi-select bulk delete removes every selected episode', asyn
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
   })
 
-  const season = await da.season.add(makeTencentSeason())
+  const season = await da.season.add(makeExampleSeason())
   const seeded = await Promise.all([
     da.episode.add(
-      makeTencentEpisode(season.id, { vid: 'vid_1', episodeNumber: '1' })
+      makeExampleEpisode(season.id, { episodeId: 'ep-1', episodeNumber: '1' })
     ),
     da.episode.add(
-      makeTencentEpisode(season.id, { vid: 'vid_2', episodeNumber: '2' })
+      makeExampleEpisode(season.id, { episodeId: 'ep-2', episodeNumber: '2' })
     ),
     da.episode.add(
-      makeTencentEpisode(season.id, { vid: 'vid_3', episodeNumber: '3' })
+      makeExampleEpisode(season.id, { episodeId: 'ep-3', episodeNumber: '3' })
     ),
   ])
 

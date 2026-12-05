@@ -72,7 +72,7 @@ test('a different unmatched show opens the search for itself', async ({
     .click()
   await expect(searchPage.input).toHaveValue('DA Integration Test')
   await searchPage.submit('frieren')
-  await expect(searchPage.seasonCard('DanDanPlay')).toBeVisible()
+  await expect(searchPage.seasonCard('dandanplay')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(integrationPage.controllerWindow()).toBeHidden()
 
@@ -85,5 +85,5 @@ test('a different unmatched show opens the search for itself', async ({
     .click()
 
   await expect(searchPage.input).toHaveValue('Another Show')
-  await expect(searchPage.seasonCard('DanDanPlay')).toBeHidden()
+  await expect(searchPage.seasonCard('dandanplay')).toBeHidden()
 })

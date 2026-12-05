@@ -1,15 +1,15 @@
 import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
 import { mockLoginProbes } from '../../network/loginProbes'
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
- * A season belongs to the config id that fetched it. Deleting the built-in
- * Tencent source orphans its season, and re-adding it (built-ins keep their
- * id) reattaches it with Follow re-enabled. A deleted
+ * A season belongs to the config id that fetched it. Deleting a source
+ * whose config id is its manifest id, as a built-in's is, orphans its season,
+ * and re-adding it reattaches it with Follow re-enabled. A deleted
  * self-hosted source re-created with the same server gets a new id, so its
  * season stays orphaned until a relink action exists.
  */
@@ -19,10 +19,10 @@ const COMMENTS: CommentEntity[] = [
   { p: '2,1,16777215', m: 'second' },
 ]
 
-const TENCENT_CONFIG = {
-  id: 'tencent',
-  manifestId: 'tencent',
-  name: 'Tencent',
+const EXAMPLE_CONFIG = {
+  id: 'example',
+  manifestId: 'example',
+  name: 'Example Video',
   enabled: true,
   configValues: {},
 }
@@ -34,19 +34,19 @@ test('a season reparents when its source config is re-added', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
     network: mockLoginProbes(),
   })
 
-  const season = await da.season.add(makeTencentSeason())
-  await da.episode.add(makeTencentEpisode(season.id, { comments: COMMENTS }))
+  const season = await da.season.add(makeExampleSeason())
+  await da.episode.add(makeExampleEpisode(season.id, { comments: COMMENTS }))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   await popup.mount.waitForSeason(season.id)
   await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeHidden()
 
   await Popup.open(page, extensionId, '/providers')
-  await popup.providers.deleteProvider(/Tencent Video|腾讯视频/)
+  await popup.providers.deleteProvider(/Example Video|示例视频/)
   await popup.dialog.confirm()
   await popup.toast.expectSuccess(uiTextPart('providers.alert.deleted'))
 
@@ -55,7 +55,7 @@ test('a season reparents when its source config is re-added', async ({
   await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeVisible()
 
   const remaining = await da.providerConfig.list()
-  await da.providerConfig.set([...remaining, TENCENT_CONFIG])
+  await da.providerConfig.set([...remaining, EXAMPLE_CONFIG])
 
   await Popup.open(page, extensionId, '/mount')
   const seasonItem = await popup.mount.waitForSeason(season.id)
@@ -96,7 +96,7 @@ test('a season stays orphaned when its self-hosted source is deleted and re-crea
     providerIds: { animeId: 5550 },
     schemaVersion: 1,
   })
-  await da.episode.add(makeTencentEpisode(season.id, { comments: COMMENTS }))
+  await da.episode.add(makeExampleEpisode(season.id, { comments: COMMENTS }))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   await popup.mount.waitForSeason(season.id)

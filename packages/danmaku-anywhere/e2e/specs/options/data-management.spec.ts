@@ -1,8 +1,8 @@
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Data Management "Purge Now". With the retention policy on, it first asks for
@@ -27,16 +27,19 @@ test.beforeEach(async ({ context }) => {
 const PURGE_NOW = uiText('optionsPage.retentionPolicy.purgeNow')
 
 async function seedEpisodes(da: import('../../setup/daClient').DaClient) {
-  const season = await da.season.add(makeTencentSeason())
+  const season = await da.season.add(makeExampleSeason())
   const old = await Promise.all(
-    ['vid_1', 'vid_2'].map((vid, i) =>
+    ['ep-1', 'ep-2'].map((episodeId, i) =>
       da.episode.add(
-        makeTencentEpisode(season.id, { vid, episodeNumber: String(i + 1) })
+        makeExampleEpisode(season.id, {
+          episodeId,
+          episodeNumber: String(i + 1),
+        })
       )
     )
   )
   const recent = await da.episode.add(
-    makeTencentEpisode(season.id, { vid: 'vid_3', episodeNumber: '3' })
+    makeExampleEpisode(season.id, { episodeId: 'ep-3', episodeNumber: '3' })
   )
   for (const episode of old) {
     await da.episode.setTimeUpdated(episode.id, Date.now() - 60 * DAY)
@@ -51,7 +54,7 @@ test('purge now confirms with the episode count before deleting', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
     extensionOptions: {
       retentionPolicy: { enabled: true, deleteCommentsAfter: 30 },
     },
@@ -91,7 +94,7 @@ test('purge now is disabled while the retention policy is off', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
     extensionOptions: {
       retentionPolicy: { enabled: false, deleteCommentsAfter: 30 },
     },

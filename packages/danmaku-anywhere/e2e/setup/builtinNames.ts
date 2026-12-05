@@ -1,8 +1,6 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test'
-import { manifestDisplayName } from '../network/catalog'
+import { manifestDisplayName, SHIPPED_BUILTIN_IDS } from '../network/catalog'
 import { Popup } from '../pom/Popup'
-
-const BUILTIN_IDS = ['dandanplay', 'tencent']
 
 interface StoredBuiltinNames {
   lang: string
@@ -26,7 +24,7 @@ async function readBuiltinNames(page: Page): Promise<StoredBuiltinNames> {
       }
     }
     return { lang: options.data.lang, names }
-  }, BUILTIN_IDS)
+  }, SHIPPED_BUILTIN_IDS)
 }
 
 // The rename runs after the catalog sync, so it can land after the page first
@@ -36,7 +34,7 @@ async function expectStoredNamesLocalized(
 ): Promise<Record<string, string>> {
   const { lang } = await readBuiltinNames(page)
   const expected = Object.fromEntries(
-    BUILTIN_IDS.map((id) => [id, manifestDisplayName(id, lang)])
+    SHIPPED_BUILTIN_IDS.map((id) => [id, manifestDisplayName(id, lang)])
   )
   await expect
     .poll(

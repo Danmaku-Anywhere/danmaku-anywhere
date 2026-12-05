@@ -13,7 +13,7 @@ import { applyProfile } from '../../setup/profile'
  * referencing the manifest is persisted.
  */
 
-const CATALOG_WITH_IQIYI = ['dandanplay', 'tencent', 'iqiyi']
+const CATALOG_WITH_SAMPLE = ['dandanplay', 'example', 'sample']
 
 test('catalog: refresh surfaces an uninstalled source and import installs it', async ({
   context,
@@ -23,21 +23,22 @@ test('catalog: refresh surfaces an uninstalled source and import installs it', a
 }) => {
   await applyProfile(context, da, {
     providers: {},
-    network: [mockCatalog(CATALOG_WITH_IQIYI), ...mockLoginProbes()],
+    network: [mockCatalog(CATALOG_WITH_SAMPLE), ...mockLoginProbes()],
   })
 
   const popup = await Popup.open(page, extensionId, '/providers')
+  await popup.providers.refreshCatalog()
 
-  // The catalog name localizes with the UI language (iQIYI -> 爱奇艺).
-  const iqiyiName = /iQIYI|爱奇艺/
-  await expect(popup.providers.importButton(iqiyiName)).toBeVisible()
+  // The catalog name localizes with the UI language (Sample Stream -> 样例影视).
+  const sampleName = /Sample Stream|样例影视/
+  await expect(popup.providers.importButton(sampleName)).toBeVisible()
 
-  await popup.providers.import(iqiyiName)
+  await popup.providers.import(sampleName)
 
   await popup.toast.expectSuccess(uiTextPart('providers.alert.created'))
-  await expect(popup.providers.importButton(iqiyiName)).toBeHidden()
-  await expect(popup.providers.row(iqiyiName)).toBeVisible()
+  await expect(popup.providers.importButton(sampleName)).toBeHidden()
+  await expect(popup.providers.row(sampleName)).toBeVisible()
 
   const configs = await da.providerConfig.list()
-  expect(configs.some((config) => config.manifestId === 'iqiyi')).toBe(true)
+  expect(configs.some((config) => config.manifestId === 'sample')).toBe(true)
 })

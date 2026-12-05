@@ -1,8 +1,8 @@
 import { readFile } from 'fs/promises'
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Export actions on the DanmakuTree (/mount), via the season context menu:
@@ -13,7 +13,7 @@ import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
  */
 
 function makeEpisode(seasonId: number) {
-  return makeTencentEpisode(seasonId, {
+  return makeExampleEpisode(seasonId, {
     comments: [
       { p: '0.00,1,25,16777215,0,0,0,0', m: 'hello' },
       { p: '1.00,1,25,16777215,0,0,0,0', m: 'world' },
@@ -28,10 +28,10 @@ test('mount tree: season export downloads an XML payload', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
   })
 
-  const season = await da.season.add(makeTencentSeason())
+  const season = await da.season.add(makeExampleSeason())
   await da.episode.add(makeEpisode(season.id))
 
   const popup = await Popup.open(page, extensionId, '/mount')
@@ -61,10 +61,10 @@ test('mount tree: season exportBackup downloads a JSON payload', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
   })
 
-  const season = await da.season.add(makeTencentSeason())
+  const season = await da.season.add(makeExampleSeason())
   const ep = await da.episode.add(makeEpisode(season.id))
 
   const popup = await Popup.open(page, extensionId, '/mount')

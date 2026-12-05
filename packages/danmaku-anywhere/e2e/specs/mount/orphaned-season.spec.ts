@@ -4,15 +4,15 @@ import type {
 } from '@danmaku-anywhere/danmaku-model'
 import { mockLoginProbes } from '../../network/loginProbes'
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Deleting a provider config orphans its seasons instead of cascading.
- * Seeds a bookmarked Tencent season with a cached episode, deletes the
- * Tencent provider, then asserts the season/episode survive (DB + tree),
+ * Seeds a bookmarked season with a cached episode, deletes its
+ * provider, then asserts the season/episode survive (DB + tree),
  * cached comments still render, the bookmark and its stubs are gone, a
  * "source removed" badge shows, Refresh Metadata is disabled, Follow is
  * disabled, and the episode menu no longer offers Refresh Danmaku.
@@ -25,8 +25,8 @@ const COMMENTS: CommentEntity[] = [
 ]
 
 const UNFETCHED_STUB: EpisodeStub = {
-  providerIds: { vid: 'vid_2', cid: 'mzc00200qkxg2td' },
-  indexedId: 'vid_2',
+  providerIds: { episodeId: 'ep-2' },
+  indexedId: 'ep-2',
   title: 'Ep2',
   episodeNumber: '2',
 }
@@ -38,13 +38,13 @@ test('deleting a provider orphans its season but keeps it viewable', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
     network: mockLoginProbes(),
   })
 
-  const season = await da.season.add(makeTencentSeason())
+  const season = await da.season.add(makeExampleSeason())
   const ep = await da.episode.add(
-    makeTencentEpisode(season.id, { comments: COMMENTS })
+    makeExampleEpisode(season.id, { comments: COMMENTS })
   )
   await da.bookmark.add(season.id, [UNFETCHED_STUB])
 
@@ -53,7 +53,7 @@ test('deleting a provider orphans its season but keeps it viewable', async ({
   await expect(popup.mount.seasonEpisodeCount(season.id)).toHaveText('1/2')
 
   await Popup.open(page, extensionId, '/providers')
-  await popup.providers.deleteProvider(/Tencent Video|腾讯视频/)
+  await popup.providers.deleteProvider(/Example Video|示例视频/)
   await popup.dialog.confirm()
   await popup.toast.expectSuccess(uiTextPart('providers.alert.deleted'))
 

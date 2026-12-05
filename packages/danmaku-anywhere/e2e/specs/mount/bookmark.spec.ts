@@ -1,9 +1,9 @@
-import { mockTencent, tencentFixtures } from '../../network/tencent'
+import { mockExampleSource } from '../../network/exampleSource'
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Bookmark add/remove on the DanmakuTree (/mount) via the season context
@@ -11,7 +11,7 @@ import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
  * shows downloaded out of total episodes with a label saying so, and the
  * remove entry is labelled as the unfollow action; remove reverts both.
  *
- * The Tencent episodes fixture has 2 episodes → 1 stub after deduping the seeded
+ * The episodes fixture has 2 episodes → 1 stub after deduping the seeded
  * persisted episode by indexedId.
  */
 
@@ -22,12 +22,12 @@ test(
   },
   async ({ context, page, extensionId, da }) => {
     await applyProfile(context, da, {
-      providers: { tencent: { enabled: true } },
-      network: mockTencent(tencentFixtures()),
+      providers: { example: { enabled: true } },
+      network: [mockExampleSource()],
     })
 
-    const season = await da.season.add(makeTencentSeason())
-    await da.episode.add(makeTencentEpisode(season.id))
+    const season = await da.season.add(makeExampleSeason())
+    await da.episode.add(makeExampleEpisode(season.id))
 
     const popup = await Popup.open(page, extensionId, '/mount')
     const seasonItem = await popup.mount.waitForSeason(season.id)

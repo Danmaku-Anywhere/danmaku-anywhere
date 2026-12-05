@@ -17,7 +17,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useImage } from '@/common/components/image/useImage'
 import {
-  episodeProviderType,
+  episodeSourceKey,
   isCustomEpisode,
   isSourceEpisode,
 } from '@/common/danmaku/utils'
@@ -112,8 +112,7 @@ export function BaseEpisodeListItem<
   const number = deriveEpisodeNumber(ep, index)
 
   const testIdSuffix = isSourceEpisode(ep) ? ep.indexedId : ep.id
-  const sourceKey = episodeProviderType(ep)
-  const testId = `episode-list-item-${sourceKey}-${testIdSuffix}`
+  const testId = `episode-list-item-${episodeSourceKey(ep)}-${testIdSuffix}`
 
   const thumbSrc = isSourceEpisode(ep) ? ep.imageUrl : undefined
 

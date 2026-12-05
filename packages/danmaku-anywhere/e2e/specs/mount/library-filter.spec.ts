@@ -1,8 +1,8 @@
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * A library filter that matches nothing says so and names the query, instead
@@ -17,10 +17,10 @@ test('library filter with no matches offers to clear the filter', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
   })
-  const season = await da.season.add(makeTencentSeason())
-  await da.episode.add(makeTencentEpisode(season.id))
+  const season = await da.season.add(makeExampleSeason())
+  await da.episode.add(makeExampleEpisode(season.id))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   await popup.mount.waitForSeason(season.id)
