@@ -6,7 +6,7 @@ import { xmlToJSON } from './index.js'
 
 /**
  * Pins the XML boundary of danmaku-model: xmlToJSON output shape for
- * bilibili-style files, and that commentsToXml output survives a trip back
+ * common XML danmaku files, and that commentsToXml output survives a trip back
  * through xmlToJSON and zGenericXml with text and attributes intact.
  */
 
@@ -101,10 +101,10 @@ describe('xmlToJSON', () => {
     }
   })
 
-  it('parses the e2e bilibili fixture end to end', async () => {
+  it('parses the e2e sample fixture end to end', async () => {
     const xml = readFileSync(
       new URL(
-        '../../../danmaku-anywhere/e2e/fixtures/bilibili-xml.xml',
+        '../../../danmaku-anywhere/e2e/fixtures/sample-danmaku.xml',
         import.meta.url
       ),
       'utf8'
@@ -184,7 +184,6 @@ describe('commentsToXml round trip', () => {
     const xml = commentsToXml([{ p: '1,1,16777215', m: 'a' }])
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
     const parsed = xmlToJSON(xml).i
-    expect(parsed.chatserver._text).toBe('chat.bilibili.com')
     expect(parsed.chatid._text).toBe('0')
     expect(parsed.maxlimit._text).toBe('1')
     expect(parsed.source._text).toBe('k-v')

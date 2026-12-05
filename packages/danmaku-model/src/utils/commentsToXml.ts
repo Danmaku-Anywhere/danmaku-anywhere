@@ -2,7 +2,7 @@ import type { CommentEntity } from '../canonical/index.js'
 import { buildXml } from './xml.js'
 
 /**
- * Convert comments to XML format compatible with DanDanPlay
+ * Convert comments to the common XML danmaku format
  */
 export const commentsToXml = (comments: CommentEntity[]) => {
   const xmlStructure = {
@@ -13,7 +13,6 @@ export const commentsToXml = (comments: CommentEntity[]) => {
       },
     },
     i: {
-      chatserver: 'chat.bilibili.com',
       chatid: '0',
       mission: '0',
       maxlimit: comments.length.toString(),

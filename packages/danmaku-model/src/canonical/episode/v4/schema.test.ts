@@ -3,7 +3,7 @@ import { zCustomEpisodeInsertV4, zEpisodeInsertV4 } from './schema.js'
 
 /**
  * Stored episode schemas, which backup restore parses. A comment the renderer
- * skips (here bilibili's positioned mode 7) must not reject the episode.
+ * skips (here the positioned mode 7) must not reject the episode.
  */
 
 const comments = [

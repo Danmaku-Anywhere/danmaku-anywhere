@@ -22,10 +22,6 @@
       "types": "./src/providers/ddp/index.d.ts",
       "default": "./src/providers/ddp/index.js"
     },
-    "./tencent": {
-      "types": "./src/providers/tencent/index.d.ts",
-      "default": "./src/providers/tencent/index.js"
-    },
     "./maccms": {
       "types": "./src/providers/macCms/index.d.ts",
       "default": "./src/providers/macCms/index.js"

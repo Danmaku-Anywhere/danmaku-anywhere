@@ -41,7 +41,7 @@ export function parseCommentEntityP(p: string): CommentOptions | null {
   }
 }
 
-// Stored episodes and backups can hold comments the renderer skips (bilibili's
+// Stored episodes and backups can hold comments the renderer skips (the
 // positioned mode 7, for one), and restoring a backup must not reject a whole
 // episode over them.
 export const zStoredCommentEntity = z.object({

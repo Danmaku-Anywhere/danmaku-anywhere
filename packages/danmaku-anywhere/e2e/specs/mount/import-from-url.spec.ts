@@ -29,7 +29,7 @@ test('mount toolbar: import from URL fetches a mocked xml and stages a custom ep
           route.fulfill({
             status: 200,
             contentType: 'application/xml',
-            body: loadTextFixture('bilibili-xml.xml'),
+            body: loadTextFixture('sample-danmaku.xml'),
           }),
       },
     ],

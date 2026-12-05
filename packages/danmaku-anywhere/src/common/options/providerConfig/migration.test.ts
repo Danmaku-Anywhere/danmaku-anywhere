@@ -781,9 +781,9 @@ describe('migrateDanDanPlayApiBaseUrl', () => {
 
   it('strips a trailing /api from a custom DanDanPlay baseUrl', () => {
     const out = migrateDanDanPlayApiBaseUrl([
-      customDdp('https://api.dandanplay.net/api'),
+      customDdp('https://ddp.example.com/api'),
     ])
-    expect(out[0].configValues.baseUrl).toBe('https://api.dandanplay.net')
+    expect(out[0].configValues.baseUrl).toBe('https://ddp.example.com')
     // Other configValues are preserved.
     expect(out[0].configValues.auth).toEqual({ enabled: false, headers: [] })
   })

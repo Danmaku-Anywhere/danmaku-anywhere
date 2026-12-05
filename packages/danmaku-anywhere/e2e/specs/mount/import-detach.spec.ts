@@ -69,7 +69,7 @@ test('/import route renders standalone and runs a full file import', async ({
   await fileInput.setInputFiles({
     name: 'episode.xml',
     mimeType: 'text/xml',
-    buffer: Buffer.from(loadTextFixture('bilibili-xml.xml')),
+    buffer: Buffer.from(loadTextFixture('sample-danmaku.xml')),
   })
 
   const importResult = new ImportResultDialog(page)
@@ -104,7 +104,7 @@ test('an open /mount popup refreshes when the /import window writes', async ({
   await fileInput.setInputFiles({
     name: 'cross-window.xml',
     mimeType: 'text/xml',
-    buffer: Buffer.from(loadTextFixture('bilibili-xml.xml')),
+    buffer: Buffer.from(loadTextFixture('sample-danmaku.xml')),
   })
 
   const importResult = new ImportResultDialog(importTab)
