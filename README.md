@@ -70,7 +70,7 @@
 
 - **在你常用的站点看弹幕**：支持 Plex、Emby、Jellyfin、飞牛影视等自托管媒体服务器，YouTube、Crunchyroll 等流媒体平台，以及其他视频网站。
 - **自动帮你找弹幕**：根据正在播放的视频自动搜索弹幕，可自定义匹配规则或使用 AI 匹配，也会自动关联同名的本地弹幕文件。
-- **多个弹幕源可选**：支持弹弹play、腾讯、MacCMS (Vod)，以及兼容弹弹play API 的服务，如 [danmu-api](https://github.com/huangxd-/danmu_api)。
+- **多个弹幕源可选**：支持弹弹play、腾讯、MacCMS (Vod)，以及兼容弹弹play API 的服务。
 - **一个浏览器就够了**：无需桌面客户端，支持扩展的 Android 浏览器也能用。
 - **弹幕文件随时导入导出**：可以导入本地 `.xml` 弹幕文件，也可以把看过的弹幕导出为 `.xml` 文件。
 
