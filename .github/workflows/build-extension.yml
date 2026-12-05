@@ -14,6 +14,9 @@ on:
         required: false
         type: string
         description: "String (number) to append to the version (e.g., build number)"
+    secrets:
+      CRX_SECRET_KEY:
+        required: false
 
 jobs:
   build:
@@ -26,21 +29,28 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [ 24.x ]
+        node-version: [26.x]
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         # uses version from package.json > packageManager
+
+      - name: Require the proxy URL for release builds
+        run: |
+          if [ -z "$VITE_PROXY_URL" ] || [ -z "$VITE_PROXY_ORIGIN" ]; then
+            echo "::error::VITE_PROXY_URL and VITE_PROXY_ORIGIN must be set, otherwise the build ships 'undefined' backend URLs"
+            exit 1
+          fi
 
       - name: Install and build dependencies
         run: |
@@ -62,18 +72,34 @@ jobs:
             exit 1
           fi
 
+      - name: Upload unsigned build
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-unsigned
+          path: packages/danmaku-anywhere/package/*.zip
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download unsigned build
+        uses: actions/download-artifact@v4
+        with:
+          name: package-unsigned
+          path: package
+
       - name: Resolve Chrome ZIP path for CRX
         id: crx_paths
         continue-on-error: true
         shell: bash
         run: |
-          ZIP=$(ls packages/danmaku-anywhere/package/*-chrome.zip)
+          ZIP=$(ls package/*-chrome.zip)
           echo "zip=$ZIP" >> $GITHUB_OUTPUT
           CRX="${ZIP%.zip}.crx"
           echo "crx=$CRX" >> $GITHUB_OUTPUT
 
       - name: Build .crx from Chrome ZIP
-        uses: cardinalby/webext-buildtools-chrome-crx-action@v2
+        uses: cardinalby/webext-buildtools-chrome-crx-action@2d3b64d6a82a252eac2dc82ee90760c5217024fa # v2
         continue-on-error: true
         with:
           zipFilePath: ${{ steps.crx_paths.outputs.zip }}
@@ -85,5 +111,5 @@ jobs:
         with:
           name: package-files
           path: |
-            packages/danmaku-anywhere/package/*.zip
-            packages/danmaku-anywhere/package/*.crx
+            package/*.zip
+            package/*.crx

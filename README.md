@@ -1,15 +1,12 @@
 <div align="center">
-  <img width="128" height="128" src="./assets/logo.png">
-  <h1>
-    弹幕任何地方
-  </h1>
-  <p><em>Danmaku Anywhere</em></p>
+  <img alt="弹幕任何地方 Danmaku Anywhere" src="./assets/banner-light.png#gh-light-mode-only">
+  <img alt="弹幕任何地方 Danmaku Anywhere" src="./assets/banner-dark.png#gh-dark-mode-only">
   <p align="center">
-    <a href="https://github.com/Mr-Quin/danmaku-anywhere/releases">
-      <img alt="GitHub Release" src="https://img.shields.io/github/v/release/Mr-Quin/danmaku-anywhere?style=flat-square&logo=github">
+    <a href="https://github.com/Danmaku-Anywhere/danmaku-anywhere/releases">
+      <img alt="GitHub Release" src="https://img.shields.io/github/v/release/Danmaku-Anywhere/danmaku-anywhere?style=flat-square&logo=github">
     </a>
-    <a href="https://github.com/Mr-Quin/danmaku-anywhere/actions">
-      <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/Mr-Quin/danmaku-anywhere/release.yml?style=flat-square&logo=github">
+    <a href="https://github.com/Danmaku-Anywhere/danmaku-anywhere/actions">
+      <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/Danmaku-Anywhere/danmaku-anywhere/release.yml?style=flat-square&logo=github">
     </a>
     <a href="https://chromewebstore.google.com/detail/danmaku-anywhere/jnflbkkmffognjjhibkjnomjedogmdpo?hl=zh">
       <img alt="Chrome Web Store Rating" src="https://img.shields.io/chrome-web-store/rating/jnflbkkmffognjjhibkjnomjedogmdpo?style=flat-square&logo=googlechrome&logoColor=yellow">
@@ -22,20 +19,16 @@
 </div>
 
 > 没有弹幕怎么看番？
-> **弹幕任何地方**是一个开源项目，旨在为你喜爱的几乎任何视频网站添加弹幕。
+>
+> **弹幕任何地方**是一款开源浏览器扩展，能在 Plex、Emby、Jellyfin、飞牛影视、YouTube 等几乎任何视频网站上显示弹幕，全程在浏览器里完成，无需安装桌面客户端。
 
-此项目包含多个子项目：
-
-- [浏览器扩展 - 给几乎任何网站添加弹幕](#extension)
-- [Web 应用 - 基于 Kazumi 规则的视频采集网站](#app)
+**立即安装：** [Chrome 商店](https://chromewebstore.google.com/detail/danmaku-anywhere/jnflbkkmffognjjhibkjnomjedogmdpo?hl=zh) · [Edge 商店](https://microsoftedge.microsoft.com/addons/detail/danmaku-anywhere/alcoddhlgdbhlljlnhckhomdcgbnmanf) · [Firefox 附加组件](https://addons.mozilla.org/zh-CN/firefox/addon/danmaku-anywhere/) · [Android 等其他方式](#installation)
 
 ## 目录
 
 - [快速开始](#quick-start)
 - [下载安装](#installation)
 - [功能特性](#extension)
-- [开发计划](#roadmap)
-- [Web 应用](#app)
 - [参与开发](#contributing)
 - [许可证](#license)
 
@@ -66,31 +59,20 @@
 
 | 系统        | 浏览器                     | 安装方式                                                                                                                                        |
 | :---------- | :------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Android** | Kiwi / Lemur / Edge Canary | [下载 .crx/.zip](https://docs.danmaku.weeblify.app/downloads/) 或 [GitHub Release](https://github.com/Mr-Quin/danmaku-anywhere/releases/latest) |
+| **Android** | Kiwi / Lemur / Edge Canary | [下载 .crx/.zip](https://docs.danmaku.weeblify.app/downloads/) 或 [GitHub Release](https://github.com/Danmaku-Anywhere/danmaku-anywhere/releases/latest) |
 | **iOS**     | Safari / Chrome            | **不支持** (受限于 🍎)                                                                                                                          |
 
-> **预览版**: 想要尝鲜未发布的最新版本，可以在 [下载页面](https://docs.danmaku.weeblify.app/downloads/) 或 [GitHub Release](https://github.com/Mr-Quin/danmaku-anywhere/releases) 下载安装预览版 (pre-release)。
+> **预览版**: 想要尝鲜未发布的最新版本，可以在 [下载页面](https://docs.danmaku.weeblify.app/downloads/) 或 [GitHub Release](https://github.com/Danmaku-Anywhere/danmaku-anywhere/releases) 下载安装预览版 (pre-release)。
 
 <a id="extension"></a>
 
-## 🚀 浏览器扩展: 功能特性
+## 🚀 功能特性
 
-- **在几乎任何网站观看弹幕**：
-  - 自托管的媒体服务器（如 Plex、Emby、Jellyfin、飞牛影视）
-  - 流媒体平台（如 YouTube、Crunchyroll）
-  - 其他视频网站
-- **纯浏览器体验**：无需任何桌面客户端
-- **从多个弹幕源获取弹幕**，目前支持：
-  - 弹弹play
-  - B 站
-  - 腾讯
-  - MacCMS (Vod)
-  - 兼容弹弹play API 的服务，如[danmu-api](https://github.com/huangxd-/danmu_api)
-- **手动导入**：支持手动导入本地弹幕文件 (`.xml` 格式)
-- **自动匹配**：可自定义匹配规则，或使用 AI 匹配功能
-  - 根据播放的视频，自动搜索弹幕
-  - 自动关联同名的本地弹幕文件
-- **弹幕导出**：将看过的弹幕导出为`.xml`文件
+- **在你常用的站点看弹幕**：支持 Plex、Emby、Jellyfin、飞牛影视等自托管媒体服务器，YouTube、Crunchyroll 等流媒体平台，以及其他视频网站。
+- **自动帮你找弹幕**：根据正在播放的视频自动搜索弹幕，可自定义匹配规则或使用 AI 匹配，也会自动关联同名的本地弹幕文件。
+- **多个弹幕源可选**：支持弹弹play、腾讯、MacCMS (Vod)，以及兼容弹弹play API 的服务。
+- **一个浏览器就够了**：无需桌面客户端，支持扩展的 Android 浏览器也能用。
+- **弹幕文件随时导入导出**：可以导入本地 `.xml` 弹幕文件，也可以把看过的弹幕导出为 `.xml` 文件。
 
 ### 效果截图
 
@@ -114,35 +96,6 @@
 </details>
 
 <br/>
-
-<a id="roadmap"></a>
-
-## 🗺️ 开发计划
-
-项目的待办事项请参考 [项目看板](https://sharing.clickup.com/90131020449/b/h/6-901309979467-2/ce1456a4915dc70)
-
-近期重点：
-
-- 支持本地 AI
-- 智能防挡弹幕
-- 一起看
-
-<a id="app"></a>
-
-## 🧩 Web 应用
-
-> [https://danmaku.weeblify.app/](https://danmaku.weeblify.app/)
-
-这是一个**实验性项目**，旨在在浏览器中提供类似 Kazumi 的功能。**需要安装*弹幕任何地方*扩展后才可使用**。
-
-- 基于 Kazumi 规则，在一个网站上观看来自不同网站的视频
-- 播放本地视频
-- 支持 PWA
-
-### 效果截图
-
-![热门动画](assets/screenshot_webapp_trending.png)
-![搜索](assets/screenshot_webapp_kazumi.png)
 
 <a id="contributing"></a>
 

@@ -1,24 +1,32 @@
 import {
+  checkManifestCompatibility,
   getDisplayStrings,
+  loadManifest,
   type Manifest,
+  type ManifestIncompatibility,
   ManifestRunner,
-  SUPPORTED_API_VERSIONS,
-  zManifest,
-} from '@mr-quin/dango'
+} from '@danmaku-anywhere/dango'
 import { inject, injectable } from 'inversify'
 import { z } from 'zod'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
+import {
+  type ManifestChange,
+  publishDataChange,
+} from '@/common/messaging/dataChangeChannel'
+import { REMOVED_MANIFEST_IDS } from '@/common/options/providerConfig/removedSources'
 import type {
+  IncompatibleManifestInfo,
   ManifestUpdate,
   ProviderManifestInfo,
 } from '@/common/rpcClient/background/types'
-import { invariant, sleep } from '@/common/utils/utils'
+import { sleep } from '@/common/utils/utils'
 import { bundledCatalogIndex, bundledManifestRaw } from './bundledCatalog'
 import { extensionFetchLike } from './extensionFetchLike'
 import {
   type IManifestStore,
   type ManifestEntry,
   type ManifestKind,
+  type ManifestRecord,
   ManifestStore,
 } from './ManifestStore'
 
@@ -27,6 +35,7 @@ const zCatalogEntry = z.object({
   apiVersion: z.number(),
   version: z.string(),
   file: z.string(),
+  minEngineVersion: z.string().optional(),
 })
 
 const zCatalogIndex = z.object({
@@ -47,6 +56,36 @@ export const CATALOG_EMPTY_MESSAGE =
 
 export type CatalogSyncResult = 'synced' | 'unreachable' | 'empty'
 
+const INDEX_TIMEOUT_MS = 5000
+// File fetches run concurrently, so this only stretches a sync when a file is
+// actually slow, typically the first request after a catalog release while
+// the edge cache is still cold.
+const FILE_TIMEOUT_MS = 15000
+
+export class ManifestIncompatibleError extends Error {
+  constructor(readonly incompatibility: ManifestIncompatibility) {
+    super(describeIncompatibility(incompatibility))
+    this.name = 'ManifestIncompatibleError'
+  }
+}
+
+function describeIncompatibility(
+  incompatibility: ManifestIncompatibility
+): string {
+  if (incompatibility.reason === 'engine-version') {
+    return `This manifest needs engine ${incompatibility.minEngineVersion} or newer. Update the extension to use it.`
+  }
+  return `This manifest uses apiVersion ${incompatibility.apiVersion}, which this version of the extension does not support.`
+}
+
+function storedString(manifest: unknown, key: string): string | undefined {
+  if (manifest !== null && typeof manifest === 'object' && key in manifest) {
+    const value = (manifest as Record<string, unknown>)[key]
+    return typeof value === 'string' ? value : undefined
+  }
+  return undefined
+}
+
 function storedVersion(manifest: unknown): unknown {
   if (
     manifest !== null &&
@@ -66,11 +105,13 @@ interface RegisteredManifest {
 @injectable('Singleton')
 export class ManifestRegistry {
   private readonly runners = new Map<string, RegisteredManifest>()
+  private readonly incompatible = new Map<string, IncompatibleManifestInfo>()
   private readonly log: ILogger
   private readonly store: IManifestStore
   private readonly baseUrl = import.meta.env.VITE_PROXY_URL
-  private initialized = false
-  readonly ready: Promise<void>
+  private loading: Promise<void> | null = null
+  private batchDepth = 0
+  private unannounced: ManifestChange | null = null
 
   constructor(
     @inject(LoggerSymbol) logger: ILogger,
@@ -78,25 +119,26 @@ export class ManifestRegistry {
   ) {
     this.log = logger.sub('[ManifestRegistry]')
     this.store = store
-    this.ready = this.init()
+    this.whenLoaded().catch((e) => {
+      this.log.error('Failed to load manifests:', e)
+    })
   }
 
-  getRunner(manifestId: string): ManifestRunner {
-    invariant(this.initialized, 'ManifestRegistry accessed before ready')
-    const entry = this.runners.get(manifestId)
-    if (!entry) {
+  async getRunner(manifestId: string): Promise<ManifestRunner> {
+    const runner = await this.findRunner(manifestId)
+    if (!runner) {
       throw new Error(`no manifest registered with id: ${manifestId}`)
     }
-    return entry.runner
+    return runner
   }
 
-  list(): string[] {
-    invariant(this.initialized, 'ManifestRegistry accessed before ready')
-    return [...this.runners.keys()]
+  async findRunner(manifestId: string): Promise<ManifestRunner | undefined> {
+    await this.whenLoaded()
+    return this.runners.get(manifestId)?.runner
   }
 
-  listManifests(locale?: string): ProviderManifestInfo[] {
-    invariant(this.initialized, 'ManifestRegistry accessed before ready')
+  async listManifests(locale?: string): Promise<ProviderManifestInfo[]> {
+    await this.whenLoaded()
     return [...this.runners.values()].map(({ runner, kind }) => {
       const { manifest } = runner
       const display = getDisplayStrings(manifest, locale)
@@ -106,26 +148,13 @@ export class ManifestRegistry {
         version: manifest.version,
         configSchema: display.configSchema,
         kind,
-        identityFields: manifest.identityFields,
       }
     })
   }
 
-  // The manifest's identityFields declaration, for namespace derivation. An
-  // unregistered manifest (e.g. legacy:maccms, or one deleted since the config
-  // was created) resolves as declaring none.
-  async getIdentityFields(manifestId: string): Promise<readonly string[]> {
-    await this.ready
-    return this.runners.get(manifestId)?.runner.manifest.identityFields ?? []
-  }
-
-  async getIdentityFieldsMap(): Promise<Record<string, readonly string[]>> {
-    await this.ready
-    const map: Record<string, readonly string[]> = {}
-    for (const [id, { runner }] of this.runners) {
-      map[id] = runner.manifest.identityFields
-    }
-    return map
+  async listIncompatible(): Promise<IncompatibleManifestInfo[]> {
+    await this.whenLoaded()
+    return [...this.incompatible.values()]
   }
 
   getLastCheckedAt(): Promise<number | null> {
@@ -133,62 +162,30 @@ export class ManifestRegistry {
   }
 
   // Stamp the catalog as freshly synced; the caller decides when it is current.
-  recordChecked(): Promise<void> {
-    return this.store.setLastCheckedAt(Date.now())
-  }
-
-  async register(manifest: unknown, kind: ManifestKind): Promise<void> {
-    await this.ready
-    const parsed = zManifest.safeParse(manifest)
-    if (!parsed.success) {
-      throw new Error(
-        `invalid manifest: ${JSON.stringify(parsed.error.issues)}`
-      )
-    }
-    await this.store.set(parsed.data.id, { manifest, kind })
-    this.runners.set(parsed.data.id, {
-      runner: this.buildRunner(parsed.data),
-      kind,
-    })
+  async recordChecked(): Promise<void> {
+    await this.store.setLastCheckedAt(Date.now())
+    this.recordChange([], true)
   }
 
   async unregister(manifestId: string): Promise<void> {
-    await this.ready
+    await this.whenLoaded()
     await this.store.remove(manifestId)
     this.runners.delete(manifestId)
+    this.incompatible.delete(manifestId)
+    this.recordChange([manifestId], false)
   }
 
-  async refresh(): Promise<void> {
-    await this.ready
-    const record = await this.store.getAll()
-    this.runners.clear()
-    for (const [id, entry] of Object.entries(record)) {
-      this.loadEntry(id, entry)
-    }
-  }
-
-  // Add-only for everything except a bundle-seeded entry: a changed
-  // preinstalled manifest surfaces via getPendingUpdates instead of being
-  // replaced here, but a 'bundled' entry auto-upgrades to the catalog copy
-  // the moment the index is reachable again, with no manual apply.
-  //
-  // Remote is primary because it's fresh; the bundled catalog is a same-shape
-  // fallback used only when remote is unusable, so providers still exist
-  // offline. The bundle can be stale, so the first successful sync replaces
-  // any still-listed bundled entry outright rather than waiting for a manual
-  // update, since the user never chose to install the bundled version.
+  // Add-only except for 'bundled' entries, which the catalog copy replaces
+  // with no manual apply. A changed preinstalled manifest surfaces via
+  // getPendingUpdates instead. A bundled entry whose file fails to download
+  // stays bundled until the next sync.
   async update(): Promise<CatalogSyncResult> {
-    await this.ready
+    await this.whenLoaded()
     const entries = await this.loadIndex()
     if (!entries) {
-      await this.seedFromBundle()
       return 'unreachable'
     }
-    // An index that parses but lists nothing usable (empty, or every entry
-    // dropped by the api-version filter) leaves the user with no sources just
-    // as an unreachable one does, so it falls back to the bundle too.
     if (entries.length === 0) {
-      await this.seedFromBundle()
       return 'empty'
     }
     const stored = await this.store.getAll()
@@ -205,7 +202,7 @@ export class ManifestRegistry {
   // check" must stay distinguishable, or a failed check would clear the
   // popup's pending list.
   async getPendingUpdates(): Promise<ManifestUpdate[]> {
-    await this.ready
+    await this.whenLoaded()
     const entries = await this.loadIndex()
     if (!entries) {
       throw new Error(CATALOG_UNREACHABLE_MESSAGE)
@@ -243,7 +240,7 @@ export class ManifestRegistry {
   // apply) so a user-driven update surfaces the error instead of silently
   // no-op'ing.
   async applyUpdates(manifestIds: string[]): Promise<void> {
-    await this.ready
+    await this.whenLoaded()
     const entries = await this.loadIndex()
     if (!entries) {
       throw new Error(CATALOG_UNREACHABLE_MESSAGE)
@@ -276,13 +273,15 @@ export class ManifestRegistry {
     mode: 'create' | 'update',
     expectedId?: string
   ): Promise<void> {
-    await this.ready
-    const parsed = zManifest.safeParse(manifest)
-    if (!parsed.success) {
-      throw new Error(
-        `invalid manifest: ${JSON.stringify(parsed.error.issues)}`
-      )
+    await this.whenLoaded()
+    const loaded = loadManifest(manifest)
+    if (loaded.status === 'incompatible') {
+      throw new ManifestIncompatibleError(loaded.incompatibility)
     }
+    if (loaded.status === 'malformed') {
+      throw new Error(`invalid manifest: ${JSON.stringify(loaded.issues)}`)
+    }
+    const parsed = { data: loaded.manifest }
     const id = parsed.data.id
     // The id is the manifest's identity; an update must target the id being
     // edited, or it would orphan the old entry and could overwrite an
@@ -298,12 +297,13 @@ export class ManifestRegistry {
     if (mode === 'update' && existing?.kind !== 'user') {
       throw new Error(`No user manifest with id "${id}" to update`)
     }
-    // Build before persisting: a manifest that passes zManifest can still throw
+    // Build before persisting: a manifest that loads can still throw
     // at runner construction, and a stored-but-unbuildable manifest would break
     // init() on the next startup.
     const runner = this.buildRunner(parsed.data)
     await this.store.set(id, { manifest, kind: 'user' })
     this.runners.set(id, { runner, kind: 'user' })
+    this.recordChange([id], false)
   }
 
   // Returns the raw stored manifest JSON (not the parsed runner form) so the
@@ -312,12 +312,67 @@ export class ManifestRegistry {
     return this.store.get(manifestId)
   }
 
-  private async init(): Promise<void> {
+  private whenLoaded(): Promise<void> {
+    this.loading ??= this.load().catch((e: unknown) => {
+      this.loading = null
+      throw e
+    })
+    return this.loading
+  }
+
+  // The bundle fills in whatever the store lacks, so the built-in sources exist
+  // before any catalog sync.
+  private async load(): Promise<void> {
+    this.runners.clear()
+    this.incompatible.clear()
     const record = await this.store.getAll()
+    for (const id of REMOVED_MANIFEST_IDS) {
+      if (record[id] && record[id].kind !== 'user') {
+        await this.store.remove(id)
+        delete record[id]
+      }
+    }
     for (const [id, entry] of Object.entries(record)) {
       this.loadEntry(id, entry)
     }
-    this.initialized = true
+    await this.seedFromBundle(record)
+  }
+
+  // Changes made while run is in flight are announced together when it
+  // settles, so a multi-step sync costs readers one refetch.
+  async batchChanges<T>(run: () => Promise<T>): Promise<T> {
+    this.batchDepth += 1
+    try {
+      return await run()
+    } finally {
+      this.batchDepth -= 1
+      if (this.batchDepth === 0) {
+        this.announce()
+      }
+    }
+  }
+
+  // Call only once both the store and the runners hold the change. Readers
+  // refetch on the announcement and must not see the old state.
+  private recordChange(manifestIds: string[], catalogChanged: boolean): void {
+    const previous = this.unannounced
+    this.unannounced = {
+      manifestIds: [
+        ...new Set([...(previous?.manifestIds ?? []), ...manifestIds]),
+      ],
+      catalogChanged: catalogChanged || (previous?.catalogChanged ?? false),
+    }
+    if (this.batchDepth === 0) {
+      this.announce()
+    }
+  }
+
+  private announce(): void {
+    if (!this.unannounced) {
+      return
+    }
+    publishDataChange({ type: 'manifestsChanged', ...this.unannounced })
+    this.unannounced = null
   }
 
   // Returns the ids actually stored; the caller can compare against what it
@@ -342,17 +397,18 @@ export class ManifestRegistry {
         kind: 'preinstalled',
       })
     }
+    this.recordChange(
+      fetched.map(({ parsed }) => parsed.id),
+      true
+    )
     return fetched.map(({ parsed }) => parsed.id)
   }
 
-  // Add-only, same contract as fetchAndStore: only ids absent from the store
-  // are seeded. Each bundled manifest is re-validated with zManifest so a
-  // corrupt bundle entry is skipped rather than crashing startup. Tagged
-  // 'bundled' rather than 'preinstalled' so update() knows to replace it
-  // outright on the next reachable sync instead of treating it as a normal
-  // installed source pinned until a manual apply.
-  private async seedFromBundle(): Promise<void> {
-    const stored = await this.store.getAll()
+  // Each bundled manifest is re-validated with loadManifest so a corrupt bundle
+  // entry is skipped rather than crashing startup. Tagged 'bundled' rather than 'preinstalled' so
+  // update() replaces it outright on the next reachable sync instead of
+  // treating it as an installed source pinned until a manual apply.
+  private async seedFromBundle(stored: ManifestRecord): Promise<void> {
     const missing = bundledCatalogIndex().filter((entry) => !stored[entry.id])
     if (missing.length === 0) {
       return
@@ -361,17 +417,13 @@ export class ManifestRegistry {
     const toRegister: Manifest[] = []
     for (const entry of missing) {
       const raw = bundledManifestRaw(entry.id)
-      const parsed = zManifest.safeParse(raw)
-      if (!parsed.success) {
-        this.log.error(
-          'Skipping invalid bundled manifest:',
-          entry.id,
-          parsed.error.issues
-        )
+      const loaded = loadManifest(raw)
+      if (loaded.status !== 'ok') {
+        this.log.error('Skipping unusable bundled manifest:', entry.id, loaded)
         continue
       }
-      updates[parsed.data.id] = { manifest: raw, kind: 'bundled' }
-      toRegister.push(parsed.data)
+      updates[loaded.manifest.id] = { manifest: raw, kind: 'bundled' }
+      toRegister.push(loaded.manifest)
     }
     if (toRegister.length === 0) {
       return
@@ -383,6 +435,10 @@ export class ManifestRegistry {
         kind: 'bundled',
       })
     }
+    this.recordChange(
+      toRegister.map((manifest) => manifest.id),
+      false
+    )
   }
 
   private async loadIndex(): Promise<CatalogEntry[] | null> {
@@ -402,15 +458,26 @@ export class ManifestRegistry {
 
   private async fetchIndex(): Promise<CatalogEntry[]> {
     const index = zCatalogIndex.parse(
-      await this.fetchJson(`${this.baseUrl}/manifest`)
+      await this.fetchJson(`${this.baseUrl}/manifest`, INDEX_TIMEOUT_MS)
     )
-    return index.manifests.filter((entry) =>
-      SUPPORTED_API_VERSIONS.has(entry.apiVersion)
-    )
+    return index.manifests.filter((entry) => {
+      const compatibility = checkManifestCompatibility(entry)
+      if (compatibility.compatible) {
+        return true
+      }
+      this.log.warn(
+        'Dropping catalog manifest this engine cannot run:',
+        entry.id,
+        compatibility.reason === 'api-version'
+          ? compatibility.apiVersion
+          : compatibility.minEngineVersion
+      )
+      return false
+    })
   }
 
   // Skip (null) on any per-manifest failure so one bad file doesn't block the
-  // rest; the next reconcile retries whatever is still missing.
+  // rest; the next sync retries whatever is still missing or bundled.
   private async fetchManifest(
     file: string,
     id: string
@@ -418,37 +485,34 @@ export class ManifestRegistry {
     let raw: unknown
     try {
       raw = await this.fetchJson(
-        `${this.baseUrl}/manifest/file?file=${encodeURIComponent(file)}`
+        `${this.baseUrl}/manifest/file?file=${encodeURIComponent(file)}`,
+        FILE_TIMEOUT_MS
       )
     } catch (e) {
-      this.log.error('Failed to fetch catalog manifest:', id, e)
+      this.log.error('Failed to fetch catalog manifest:', id, file, e)
       return null
     }
-    const parsed = zManifest.safeParse(raw)
-    if (!parsed.success) {
-      this.log.error(
-        'Skipping invalid catalog manifest:',
-        id,
-        parsed.error.issues
-      )
+    const loaded = loadManifest(raw)
+    if (loaded.status !== 'ok') {
+      this.log.error('Skipping unusable catalog manifest:', id, loaded)
       return null
     }
     // The store keys by the manifest's own id; a mismatch with the catalog id
     // would store it under the wrong key and loop as a never-resolving update.
-    if (parsed.data.id !== id) {
+    if (loaded.manifest.id !== id) {
       this.log.error(
         'Skipping catalog manifest with mismatched id:',
         id,
-        parsed.data.id
+        loaded.manifest.id
       )
       return null
     }
-    return { raw, parsed: parsed.data }
+    return { raw, parsed: loaded.manifest }
   }
 
-  private async fetchJson(url: string): Promise<unknown> {
+  private async fetchJson(url: string, timeoutMs: number): Promise<unknown> {
     const res = await extensionFetchLike(url, {
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(timeoutMs),
     })
     if (res.status !== 200) {
       throw new Error(`catalog fetch failed (${res.status}): ${url}`)
@@ -459,14 +523,24 @@ export class ManifestRegistry {
   private loadEntry(id: string, entry: ManifestEntry): void {
     // Per-manifest, and runner construction can throw past safeParse, so one
     // bad stored spec can't take the whole registry down on startup.
-    const parsed = zManifest.safeParse(entry.manifest)
-    if (!parsed.success) {
-      this.log.error('Failed to load manifest:', id, parsed.error.issues)
+    const loaded = loadManifest(entry.manifest)
+    if (loaded.status === 'incompatible') {
+      this.log.warn('Installed manifest needs a newer engine:', id, loaded)
+      this.incompatible.set(id, {
+        id,
+        name: storedString(entry.manifest, 'name') ?? id,
+        version: storedString(entry.manifest, 'version'),
+        incompatibility: loaded.incompatibility,
+      })
+      return
+    }
+    if (loaded.status === 'malformed') {
+      this.log.error('Failed to load manifest:', id, loaded.issues)
       return
     }
     try {
       this.runners.set(id, {
-        runner: this.buildRunner(parsed.data),
+        runner: this.buildRunner(loaded.manifest),
         kind: entry.kind,
       })
     } catch (e) {

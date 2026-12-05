@@ -1,29 +1,35 @@
+import type { ManifestRunner, RunOptions } from '@danmaku-anywhere/dango'
 import {
   type CommentEntity,
   EPISODE_SCHEMA_VERSION,
   type EpisodeMeta,
-  SEASON_SCHEMA_VERSION,
   type Season,
+  SEASON_SCHEMA_VERSION,
   type SeasonInsert,
   stripHtml,
   type WithSeason,
-} from '@danmaku-anywhere/danmaku-converter'
-import type { ManifestRunner, RunOptions } from '@mr-quin/dango'
+  zCommentEntity,
+} from '@danmaku-anywhere/danmaku-model'
+import type { z } from 'zod'
 import type { DanmakuFetchByMeta } from '@/common/danmaku/dto'
 import type { ILogger } from '@/common/Logger'
-import { computeNamespaceKey } from '@/common/providers/namespaceKey'
+import {
+  capabilitiesFromManifest,
+  MANIFEST_MISSING,
+  type SourceStatus,
+} from '@/common/providers/sourceCapabilities'
 import { findEpisodeByNumber } from './common/findEpisodeByNumber'
 import type {
-  IDanmakuProvider,
   OmitSeasonId,
   ParseUrlResult,
   SeasonSearchParams,
+  SourceProvider,
 } from './IDanmakuProvider'
-import type { ManifestRegistry } from './ManifestRegistry'
 import { resolveManifestInputs } from './manifestInputs'
+import type { ManifestRegistry } from './ManifestRegistry'
 
 // Manifest output shapes: the canonical fields a search/episodes/danmaku
-// pipeline must emit. The host adds `manifestId` / `namespaceKey` /
+// pipeline must emit. The host adds `manifestId` / `providerConfigId` /
 // `schemaVersion` and runs `stripHtml` on titles.
 interface ManifestSearchRow {
   providerIds: Record<string, unknown>
@@ -55,6 +61,42 @@ interface ManifestParseUrlOutput {
   episodeMeta?: ManifestEpisodeRow
 }
 
+interface DanmakuParseResult {
+  comments: CommentEntity[]
+  dropped: number
+  firstIssue: string | undefined
+}
+
+function formatFirstIssue(error: z.ZodError): string {
+  const [issue] = error.issues
+  return `${issue.path.join('.')}: ${issue.message}`
+}
+
+function describeType(value: unknown): string {
+  if (value === null) {
+    return 'null'
+  }
+  return typeof value
+}
+
+function parseComments(rows: unknown[]): DanmakuParseResult {
+  const comments: CommentEntity[] = []
+  let dropped = 0
+  let firstIssue: string | undefined
+  for (const row of rows) {
+    const parsed = zCommentEntity.safeParse(row)
+    if (parsed.success) {
+      comments.push(parsed.data)
+      continue
+    }
+    dropped += 1
+    if (firstIssue === undefined) {
+      firstIssue = formatFirstIssue(parsed.error)
+    }
+  }
+  return { comments, dropped, firstIssue }
+}
+
 export interface ManifestProviderConfig {
   manifestId: string
   providerConfigId: string
@@ -72,24 +114,25 @@ export const DANMAKU_RUN_OPTIONS: RunOptions = {
   continueOnError: true,
 }
 
-export class ManifestProviderService implements IDanmakuProvider {
+export class ManifestProviderService implements SourceProvider {
   constructor(
     private readonly config: ManifestProviderConfig,
     private readonly registry: ManifestRegistry,
     private readonly logger: ILogger
   ) {}
 
-  // Derived from the runner because the manifest declares which config fields
-  // identify an instance (identityFields).
-  private namespaceKeyFor(runner: ManifestRunner): string {
-    return computeNamespaceKey(
-      {
-        id: this.config.providerConfigId,
-        manifestId: this.config.manifestId,
-        configValues: this.config.configValues,
-      },
-      runner.manifest.identityFields
-    )
+  private stampSeason(row: ManifestSearchRow): SeasonInsert {
+    return {
+      ...row,
+      title: stripHtml(row.title),
+      manifestId: this.config.manifestId,
+      providerConfigId: this.config.providerConfigId,
+      schemaVersion: SEASON_SCHEMA_VERSION,
+    }
+  }
+
+  private getRunner(): Promise<ManifestRunner> {
+    return this.registry.getRunner(this.config.manifestId)
   }
 
   private resolveInputs(
@@ -103,21 +146,28 @@ export class ManifestProviderService implements IDanmakuProvider {
     )
   }
 
+  readonly kind = 'source'
+
+  async getStatus(): Promise<SourceStatus> {
+    const runner = await this.registry.findRunner(this.config.manifestId)
+    if (!runner) {
+      return { status: 'unavailable', reason: MANIFEST_MISSING }
+    }
+    return {
+      status: 'available',
+      capabilities: capabilitiesFromManifest(runner.manifest),
+    }
+  }
+
   async search(params: SeasonSearchParams): Promise<SeasonInsert[]> {
     this.logger.debug('Search via manifest', this.config.manifestId, params)
-    const runner = this.registry.getRunner(this.config.manifestId)
+    const runner = await this.getRunner()
     const inputs = this.resolveInputs(runner, { q: params.keyword })
     const rows = await runner.runSearch<ManifestSearchRow[]>(
       inputs,
       MANIFEST_RUN_OPTIONS
     )
-    return rows.map((row) => ({
-      ...row,
-      title: stripHtml(row.title),
-      manifestId: this.config.manifestId,
-      namespaceKey: this.namespaceKeyFor(runner),
-      schemaVersion: SEASON_SCHEMA_VERSION,
-    }))
+    return rows.map((row) => this.stampSeason(row))
   }
 
   async getSeason(
@@ -128,10 +178,7 @@ export class ManifestProviderService implements IDanmakuProvider {
       this.config.manifestId,
       seasonRemoteIds
     )
-    const runner = this.registry.getRunner(this.config.manifestId)
-    if (!runner.hasSeason()) {
-      return null
-    }
+    const runner = await this.getRunner()
     const inputs = this.resolveInputs(runner, seasonRemoteIds)
     const row = await runner.runSeason<ManifestSearchRow | null>(
       inputs,
@@ -140,13 +187,7 @@ export class ManifestProviderService implements IDanmakuProvider {
     if (row === null) {
       return null
     }
-    return {
-      ...row,
-      title: stripHtml(row.title),
-      manifestId: this.config.manifestId,
-      namespaceKey: this.namespaceKeyFor(runner),
-      schemaVersion: SEASON_SCHEMA_VERSION,
-    }
+    return this.stampSeason(row)
   }
 
   async getEpisodes(
@@ -157,7 +198,7 @@ export class ManifestProviderService implements IDanmakuProvider {
       this.config.manifestId,
       seasonRemoteIds
     )
-    const runner = this.registry.getRunner(this.config.manifestId)
+    const runner = await this.getRunner()
     const inputs = this.resolveInputs(runner, seasonRemoteIds)
     const rows = await runner.runEpisodes<ManifestEpisodeRow[]>(
       inputs,
@@ -179,14 +220,33 @@ export class ManifestProviderService implements IDanmakuProvider {
       this.config.manifestId,
       meta.providerIds
     )
-    const runner = this.registry.getRunner(this.config.manifestId)
+    const runner = await this.getRunner()
     // meta.params holds per-episode hints stashed at search/episodes time
     // (e.g. chConvert/withRelated). providerIds take precedence on key collision.
     const inputs = this.resolveInputs(runner, {
       ...meta.params,
       ...meta.providerIds,
     })
-    return runner.runDanmaku<CommentEntity[]>(inputs, DANMAKU_RUN_OPTIONS)
+    const output = await runner.runDanmaku<unknown>(inputs, DANMAKU_RUN_OPTIONS)
+    if (!Array.isArray(output)) {
+      throw new Error(
+        `Danmaku output from manifest ${this.config.manifestId} is not an array, got ${describeType(output)}`
+      )
+    }
+    const { comments, dropped, firstIssue } = parseComments(output)
+    if (dropped > 0) {
+      this.logger.warn(
+        `Dropped ${dropped} malformed comment(s) from manifest ${this.config.manifestId}, first: ${firstIssue}`
+      )
+    }
+    // Rows in but nothing usable out means the pipeline itself is wrong, not
+    // an episode that happens to have no danmaku.
+    if (comments.length === 0 && output.length > 0) {
+      throw new Error(
+        `Every comment from manifest ${this.config.manifestId} was malformed, first: ${firstIssue}`
+      )
+    }
+    return comments
   }
 
   async findEpisode(
@@ -205,13 +265,14 @@ export class ManifestProviderService implements IDanmakuProvider {
     }
   }
 
-  canParse(url: string): boolean {
-    return this.registry.getRunner(this.config.manifestId).canParse(url)
+  async canParse(url: string): Promise<boolean> {
+    const runner = await this.getRunner()
+    return runner.canParse(url)
   }
 
   async parseUrl(url: string): Promise<ParseUrlResult | null> {
     this.logger.debug('Parse URL via manifest', this.config.manifestId, url)
-    const runner = this.registry.getRunner(this.config.manifestId)
+    const runner = await this.getRunner()
     const result = await runner.runParseUrl<ManifestParseUrlOutput>(
       url,
       undefined,
@@ -225,13 +286,7 @@ export class ManifestProviderService implements IDanmakuProvider {
     }
     const now = Date.now()
     return {
-      seasonInsert: {
-        ...result.seasonInsert,
-        title: stripHtml(result.seasonInsert.title),
-        manifestId: this.config.manifestId,
-        namespaceKey: this.namespaceKeyFor(runner),
-        schemaVersion: SEASON_SCHEMA_VERSION,
-      },
+      seasonInsert: this.stampSeason(result.seasonInsert),
       episodeMeta: {
         ...result.episodeMeta,
         title: stripHtml(result.episodeMeta.title),

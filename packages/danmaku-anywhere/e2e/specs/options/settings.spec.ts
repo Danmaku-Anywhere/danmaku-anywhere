@@ -1,6 +1,7 @@
 import { Language } from '../../../src/common/localization/language'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiText, uiTextPart } from '../../setup/i18n'
 
 /**
  * Settings menu (/options) redesign: the grouped menu surfaces an account
@@ -40,8 +41,14 @@ test('settings menu shows the account card and live status subtitles', async ({
 
   const popup = await Popup.open(page, extensionId, '/options')
 
-  await expect(popup.options.subtitle('Sign in to sync')).toBeVisible()
-  await expect(popup.options.subtitle('Retention: 7 days')).toBeVisible()
+  await expect(
+    popup.options.subtitle(uiText('optionsPage.account.signInToBackUp'))
+  ).toBeVisible()
+  await expect(
+    popup.options.subtitle(
+      uiText('optionsPage.menu.retentionDays', { count: 7 })
+    )
+  ).toBeVisible()
 })
 
 test('toggling a player option persists the option', async ({
@@ -62,10 +69,12 @@ test('toggling a player option persists the option', async ({
 
   const popup = await Popup.open(page, extensionId, '/options')
 
-  await popup.options.openSubPage(/Player Settings/)
+  await popup.options.openSubPage(uiTextPart('optionsPage.pages.player'))
   await expect(page).toHaveURL(/#\/options\/player$/)
   // One-off section heading on the player sub-page, asserted only here.
-  await expect(page.getByText('In-player controls')).toBeVisible()
+  await expect(
+    page.getByText(uiText('optionsPage.player.inPlayerControls'))
+  ).toBeVisible()
 
   const skipButton = popup.options.toggle(0)
   await expect(skipButton).not.toBeChecked()

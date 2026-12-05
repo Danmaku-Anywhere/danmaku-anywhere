@@ -90,16 +90,25 @@ export const standaloneBackgroundHandlers: StandaloneRpcHandlers<BackgroundMetho
     episodeDeleteCustom: () => undefined,
     episodePreloadNext: () => undefined,
     episodeMatch: () => standaloneMatchEpisodeResult,
-    episodeFetch: () =>
-      null as unknown as BackgroundMethods['episodeFetch']['output'],
+    episodeFetch: () => ({
+      episode:
+        null as unknown as BackgroundMethods['episodeFetch']['output']['episode'],
+    }),
     episodeImport: () => ({
       success: [],
+      alreadyImported: [],
       error: [],
     }),
     mediaParseUrl: () =>
       null as unknown as BackgroundMethods['mediaParseUrl']['output'],
+    mediaFindUrlSource: () => ({ kind: 'unclaimed' }),
+    danmakuCountPurgeable: () => 0,
     danmakuPurgeCache: () => 0,
     providerProbeLogin: () => ({ hasLoginProbe: false, ok: true }),
+    providerGetCapabilities: () => ({
+      status: 'unavailable',
+      reason: 'standalone',
+    }),
     providerGetManifestSpec: () => ({ name: '', hasLoginProbe: false }),
     providerGetPendingUpdates: () => [],
     providerApplyUpdates: () => undefined,
@@ -124,7 +133,8 @@ export const standaloneBackgroundHandlers: StandaloneRpcHandlers<BackgroundMetho
     genericVodSearch: () => [],
     genericFetchDanmakuForUrl: () =>
       null as unknown as BackgroundMethods['genericFetchDanmakuForUrl']['output'],
-    setHeaders: () => undefined,
+    setHeaders: () => 0,
+    removeHeaders: () => undefined,
     extractTitle: () => {
       return {
         isShow: true,
@@ -145,7 +155,6 @@ export const standaloneBackgroundHandlers: StandaloneRpcHandlers<BackgroundMetho
     cloudBackupCreate: () => ({ success: false, id: '' }),
     cloudBackupDownload: () => standaloneBackupData,
     dataWipeDanmaku: () => undefined,
-    bilibiliSetCookies: () => undefined,
   }
 
 export const standaloneControllerHandlers: StandaloneRpcHandlers<ControllerMethods> =
@@ -162,12 +171,10 @@ export const standaloneControllerHandlers: StandaloneRpcHandlers<ControllerMetho
 
 export const standalonePlayerCommandHandlers: StandaloneRpcHandlers<PlayerRelayCommands> =
   {
-    'relay:command:mount': () => true,
-    'relay:command:unmount': () => true,
+    'relay:command:apply': () => undefined,
     'relay:command:start': () => undefined,
     'relay:command:seek': () => undefined,
     'relay:command:enterPip': () => undefined,
-    'relay:command:show': () => undefined,
     'relay:command:controllerReady': () => undefined,
     'relay:command:debugSkipButton': () => undefined,
     'relay:command:getSegmentationStats': () => ({

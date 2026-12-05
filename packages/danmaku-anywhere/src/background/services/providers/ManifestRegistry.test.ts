@@ -1,11 +1,15 @@
+import { fakeBrowser } from '@webext-core/fake-browser'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createLogger, type LogEntry } from '@/common/Logger'
+import { publishDataChange } from '@/common/messaging/dataChangeChannel'
 import { silentLogger } from '@/tests/silentLogger'
-import { bundledCatalogIndex } from './bundledCatalog'
-import { ManifestRegistry } from './ManifestRegistry'
-import type {
-  IManifestStore,
-  ManifestEntry,
-  ManifestRecord,
+import { bundledCatalogIndex, bundledManifestRaw } from './bundledCatalog'
+import { ManifestIncompatibleError, ManifestRegistry } from './ManifestRegistry'
+import {
+  type IManifestStore,
+  type ManifestEntry,
+  type ManifestRecord,
+  ManifestStore,
 } from './ManifestStore'
 
 /**
@@ -14,13 +18,21 @@ import type {
  * seeding (seed empty, add missing, never replace a changed preinstalled, leave
  * user imports), detect-vs-apply (getPendingUpdates diffs versions without
  * fetching files or applying; applyUpdates replaces only the named preinstalled
- * ids, never a user import or an unseeded id), skipping a bad/failed file,
- * index failures (one retry after a delay, then give up), the offline bundle
- * fallback seeding built-ins whenever the index yields no usable manifests
- * (unreachable, empty, or all entries dropped by the apiVersion filter) and
- * never when it yields some, that neither update() nor getPendingUpdates
+ * ids, never a user import or an unseeded id), skipping a bad/failed file
+ * (a timed-out file is logged with its error name and path while the rest
+ * still apply), file fetches getting a longer timeout than the index,
+ * index failures (one retry after a delay, then give up), the bundled
+ * manifests registered on init and replaced by the catalog copy once it
+ * downloads, that neither update() nor getPendingUpdates
  * stamps lastCheckedAt (only recordChecked does), and
- * register / unregister / hydrate-skip-invalid.
+ * unregister / hydrate-skip-invalid, and that a stored Bilibili manifest is
+ * deleted on load. Accessors wait for the stored manifests
+ * to load, and a load that fails is retried by the next call. A store that
+ * fails to read or write rejects the call and leaves the in-memory runners and
+ * the stored record as they were. Every change that lands is announced on the
+ * data-change channel with the manifest ids it touched and whether the
+ * catalog side moved, once per batch; a call that changes nothing stays
+ * quiet.
  */
 
 function makeManifest(
@@ -43,6 +55,7 @@ interface CatalogEntry {
   apiVersion: number
   version: string
   file: string
+  minEngineVersion?: string
 }
 
 function manifestPath(id: string): string {
@@ -103,6 +116,10 @@ function stubCatalogFetch(
   })
 }
 
+vi.mock('@/common/messaging/dataChangeChannel', () => ({
+  publishDataChange: vi.fn(),
+}))
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -141,10 +158,6 @@ class InMemoryStore implements IManifestStore {
     return this.record[id]
   }
 
-  async has(id: string) {
-    return id in this.record
-  }
-
   async set(id: string, entry: ManifestEntry) {
     await this.setMany({ [id]: entry })
   }
@@ -158,6 +171,19 @@ class InMemoryStore implements IManifestStore {
   }
 }
 
+const BUNDLED_IDS = new Set(bundledCatalogIndex().map((entry) => entry.id))
+
+// Every registry also holds the bundled manifests, so assertions about other
+// sources look past them.
+function nonBundled(ids: string[]): string[] {
+  return ids.filter((id) => !BUNDLED_IDS.has(id)).sort()
+}
+
+async function registeredIds(registry: ManifestRegistry): Promise<string[]> {
+  const manifests = await registry.listManifests()
+  return manifests.map((manifest) => manifest.id)
+}
+
 describe('ManifestRegistry', () => {
   it('hydrates runners from a populated store without fetching', async () => {
     const fetchMock = stubCatalogFetch([], {})
@@ -166,10 +192,37 @@ describe('ManifestRegistry', () => {
       'test:two': { manifest: makeManifest('test:two'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
+    await registry.listManifests()
 
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(registry.list().sort()).toEqual(['test:one', 'test:two'])
+    expect(nonBundled(await registeredIds(registry))).toEqual([
+      'test:one',
+      'test:two',
+    ])
+  })
+
+  it('deletes a stored Bilibili manifest on load and keeps the others', async () => {
+    stubCatalogFetch([], {})
+    const store = new InMemoryStore({
+      bilibili: { manifest: makeManifest('bilibili'), kind: 'preinstalled' },
+      'test:one': { manifest: makeManifest('test:one'), kind: 'preinstalled' },
+    })
+    const registry = new ManifestRegistry(silentLogger, store)
+
+    expect(await registeredIds(registry)).not.toContain('bilibili')
+    expect(nonBundled(await registeredIds(registry))).toEqual(['test:one'])
+    expect(await store.get('bilibili')).toBeUndefined()
+  })
+
+  it('keeps a user import that uses the bilibili id', async () => {
+    stubCatalogFetch([], {})
+    const store = new InMemoryStore({
+      bilibili: { manifest: makeManifest('bilibili'), kind: 'user' },
+    })
+    const registry = new ManifestRegistry(silentLogger, store)
+
+    expect(await registeredIds(registry)).toContain('bilibili')
+    expect((await store.get('bilibili'))?.kind).toBe('user')
   })
 
   it('update seeds an empty store as preinstalled', async () => {
@@ -182,53 +235,22 @@ describe('ManifestRegistry', () => {
     await registry.update()
 
     const record = await store.getAll()
-    expect(Object.keys(record).sort()).toEqual(['one', 'two'])
+    expect(nonBundled(Object.keys(record))).toEqual(['one', 'two'])
     for (const id of ['one', 'two']) {
       expect(record[id].kind).toBe('preinstalled')
-      expect(registry.getRunner(id)).toBeDefined()
+      expect(await registry.getRunner(id)).toBeDefined()
     }
   })
 
-  it('update seeds the bundled catalog when the index is unreachable and the store is empty', async () => {
-    const fetchMock = stubFetch(() => ({ status: 503, body: 'unavailable' }))
-    const store = new InMemoryStore()
-    const registry = new ManifestRegistry(silentLogger, store)
-    const result = await settleIndexRetry(() => registry.update())
-
-    expect(result).toBe('unreachable')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-
-    const bundledIds = bundledCatalogIndex()
-      .map((entry) => entry.id)
-      .sort()
-    expect(bundledIds).toEqual(
-      expect.arrayContaining(['dandanplay', 'bilibili', 'tencent'])
-    )
-    expect(registry.list().sort()).toEqual(bundledIds)
-    for (const id of bundledIds) {
-      expect(registry.getRunner(id)).toBeDefined()
-    }
-    const stored = await store.getAll()
-    for (const id of bundledIds) {
-      expect(stored[id]?.kind).toBe('bundled')
-    }
-  })
-
-  it('update seeds the bundled catalog when the index lists no manifests', async () => {
+  it('update reports an index that lists no manifests as empty', async () => {
     stubCatalogFetch([], {})
     const store = new InMemoryStore()
     const registry = new ManifestRegistry(silentLogger, store)
-    const result = await registry.update()
 
-    expect(result).toBe('empty')
-    expect(Object.keys(await store.getAll()).sort()).toEqual(
-      bundledCatalogIndex()
-        .map((entry) => entry.id)
-        .sort()
-    )
+    expect(await registry.update()).toBe('empty')
   })
 
-  it('update seeds the bundled catalog when every index entry fails the apiVersion check', async () => {
+  it('update reports an index whose entries all fail the apiVersion check as empty', async () => {
     const fetchMock = stubCatalogFetch(
       [
         catalogEntry('future', '1.0.0', 999),
@@ -242,11 +264,6 @@ describe('ManifestRegistry', () => {
 
     expect(result).toBe('empty')
     expect(fileFetches(fetchMock)).toEqual([])
-    const bundledIds = bundledCatalogIndex()
-      .map((entry) => entry.id)
-      .sort()
-    expect(Object.keys(await store.getAll()).sort()).toEqual(bundledIds)
-    expect(registry.list().sort()).toEqual(bundledIds)
   })
 
   it('update auto-upgrades a bundle-seeded entry once the index becomes reachable', async () => {
@@ -260,7 +277,6 @@ describe('ManifestRegistry', () => {
       [manifestPath('dandanplay')]: makeManifest('dandanplay', 1, '0.6.0'),
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
     const result = await registry.update()
 
     expect(result).toBe('synced')
@@ -280,7 +296,6 @@ describe('ManifestRegistry', () => {
       [manifestPath('other')]: makeManifest('other'),
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
     await registry.update()
 
     const stored = await store.get('user:one')
@@ -297,7 +312,6 @@ describe('ManifestRegistry', () => {
     })
     stubCatalogFetch([catalogEntry('dandanplay', '0.6.0')], {})
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     expect(await registry.getPendingUpdates()).toEqual([])
   })
@@ -313,7 +327,6 @@ describe('ManifestRegistry', () => {
       [manifestPath('dandanplay')]: makeManifest('dandanplay', 1, '0.6.0'),
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
     await registry.applyUpdates(['dandanplay'])
 
     const stored = await store.get('dandanplay')
@@ -321,23 +334,7 @@ describe('ManifestRegistry', () => {
     expect(stored?.manifest).toMatchObject({ version: '0.6.0' })
   })
 
-  it('update does not seed the bundle when the index is reachable', async () => {
-    stubCatalogFetch([catalogEntry('one')], {
-      [manifestPath('one')]: makeManifest('one'),
-    })
-    const store = new InMemoryStore()
-    const setMany = vi.spyOn(store, 'setMany')
-    const registry = new ManifestRegistry(silentLogger, store)
-    const result = await registry.update()
-
-    expect(result).toBe('synced')
-    expect(registry.list()).toEqual(['one'])
-    expect(setMany).toHaveBeenCalledTimes(1)
-    expect(Object.keys(setMany.mock.calls[0][0])).toEqual(['one'])
-  })
-
-  it('update bundle fallback does not overwrite a manifest already in the store', async () => {
-    stubFetch(() => ({ status: 503, body: 'unavailable' }))
+  it('init does not overwrite a stored manifest with its bundled copy', async () => {
     const store = new InMemoryStore({
       dandanplay: {
         manifest: makeManifest('dandanplay', 1, '0.0.1-custom'),
@@ -345,8 +342,7 @@ describe('ManifestRegistry', () => {
       },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
-    await settleIndexRetry(() => registry.update())
+    await registry.listManifests()
 
     const stored = await store.get('dandanplay')
     expect(stored?.kind).toBe('user')
@@ -360,9 +356,8 @@ describe('ManifestRegistry', () => {
       'mine:one': { manifest: makeManifest('mine:one'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
-    expect(registry.listManifests()).toEqual(
+    expect(await registry.listManifests()).toEqual(
       expect.arrayContaining([
         {
           id: 'one',
@@ -370,7 +365,6 @@ describe('ManifestRegistry', () => {
           version: '2.1.0',
           configSchema: undefined,
           kind: 'preinstalled',
-          identityFields: [],
         },
         {
           id: 'mine:one',
@@ -378,7 +372,6 @@ describe('ManifestRegistry', () => {
           version: '1.0.0',
           configSchema: undefined,
           kind: 'user',
-          identityFields: [],
         },
       ])
     )
@@ -403,9 +396,8 @@ describe('ManifestRegistry', () => {
       one: { manifest, kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
-    const [info] = registry.listManifests('zh-CN')
+    const [info] = await registry.listManifests('zh-CN')
     expect(info.name).toBe('来源')
     expect(info.configSchema?.properties?.baseUrl.title).toBe('基础地址')
   })
@@ -420,9 +412,8 @@ describe('ManifestRegistry', () => {
       one: { manifest, kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
-    expect(registry.listManifests()[0].name).toBe('Source')
+    expect((await registry.listManifests())[0].name).toBe('Source')
   })
 
   it('update does not stamp lastCheckedAt; recordChecked does', async () => {
@@ -448,10 +439,24 @@ describe('ManifestRegistry', () => {
     const registry = new ManifestRegistry(silentLogger, store)
     await registry.update()
 
-    expect(registry.list()).toEqual(['good'])
+    expect(nonBundled(await registeredIds(registry))).toEqual(['good'])
     expect(fileFetches(fetchMock).some((url) => url.includes('future'))).toBe(
       false
     )
+  })
+
+  it('update warns about each catalog entry dropped for an unsupported apiVersion', async () => {
+    stubCatalogFetch(
+      [catalogEntry('good'), catalogEntry('future', '1.0.0', 999)],
+      { [manifestPath('good')]: makeManifest('good') }
+    )
+    const warn = vi.spyOn(silentLogger, 'warn')
+    const registry = new ManifestRegistry(silentLogger, new InMemoryStore())
+    await registry.update()
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]).toContain('future')
+    expect(warn.mock.calls[0]).toContain(999)
   })
 
   it('update retries once, then falls back to the bundle when the index fetch keeps failing', async () => {
@@ -489,10 +494,10 @@ describe('ManifestRegistry', () => {
     )
 
     expect(indexCalls).toBe(2)
-    expect(registry.list()).toEqual(['one'])
+    expect(nonBundled(await registeredIds(registry))).toEqual(['one'])
   })
 
-  it('update falls back to the bundle when the index body is malformed', async () => {
+  it('update reports a malformed index body as unreachable', async () => {
     stubFetch((url) =>
       url.includes('/manifest/file')
         ? { status: 200, body: makeManifest('x') }
@@ -502,12 +507,6 @@ describe('ManifestRegistry', () => {
     const registry = new ManifestRegistry(silentLogger, store)
     await expect(settleIndexRetry(() => registry.update())).resolves.toBe(
       'unreachable'
-    )
-
-    expect(Object.keys(await store.getAll()).sort()).toEqual(
-      bundledCatalogIndex()
-        .map((entry) => entry.id)
-        .sort()
     )
   })
 
@@ -520,8 +519,8 @@ describe('ManifestRegistry', () => {
     const registry = new ManifestRegistry(silentLogger, store)
     await registry.update()
 
-    expect(registry.list()).toEqual(['good'])
-    expect(Object.keys(await store.getAll())).toEqual(['good'])
+    expect(nonBundled(await registeredIds(registry))).toEqual(['good'])
+    expect(nonBundled(Object.keys(await store.getAll()))).toEqual(['good'])
   })
 
   it('update skips a manifest whose id does not match the catalog entry', async () => {
@@ -533,7 +532,7 @@ describe('ManifestRegistry', () => {
     const registry = new ManifestRegistry(silentLogger, store)
     await registry.update()
 
-    expect(Object.keys(await store.getAll())).toEqual(['good'])
+    expect(nonBundled(Object.keys(await store.getAll()))).toEqual(['good'])
   })
 
   it('update skips a file that fails to fetch and re-fetches it next run', async () => {
@@ -545,14 +544,84 @@ describe('ManifestRegistry', () => {
     const store = new InMemoryStore()
     const registry = new ManifestRegistry(silentLogger, store)
     await registry.update()
-    expect(Object.keys(await store.getAll())).toEqual(['good'])
+    expect(nonBundled(Object.keys(await store.getAll()))).toEqual(['good'])
 
     stubCatalogFetch([catalogEntry('good'), catalogEntry('broken')], {
       [manifestPath('good')]: makeManifest('good'),
       [manifestPath('broken')]: makeManifest('broken'),
     })
     await registry.update()
-    expect(registry.list().sort()).toEqual(['broken', 'good'])
+    expect(nonBundled(await registeredIds(registry))).toEqual([
+      'broken',
+      'good',
+    ])
+  })
+
+  it('update applies the other files when one times out and logs the timeout readably', async () => {
+    const entries = [
+      catalogEntry('good'),
+      catalogEntry('slow'),
+      catalogEntry('other'),
+    ]
+    const files: Record<string, unknown> = {
+      [manifestPath('good')]: makeManifest('good'),
+      [manifestPath('other')]: makeManifest('other'),
+    }
+    stubFetch((url) => {
+      if (!url.includes('/manifest/file')) {
+        return { status: 200, body: { manifests: entries } }
+      }
+      const file = fileParam(url)
+      if (file === manifestPath('slow')) {
+        throw new DOMException('signal timed out', 'TimeoutError')
+      }
+      return { status: 200, body: files[file] }
+    })
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined)
+    const logEntries: LogEntry[] = []
+    const logger = createLogger('', {
+      onLog: (entry) => logEntries.push(entry),
+    })
+    const store = new InMemoryStore()
+    const registry = new ManifestRegistry(logger, store)
+
+    expect(await registry.update()).toBe('synced')
+    expect(nonBundled(Object.keys(await store.getAll()))).toEqual([
+      'good',
+      'other',
+    ])
+
+    const consoleArgs = consoleError.mock.calls.find((args) =>
+      args.includes('Failed to fetch catalog manifest:')
+    )
+    expect(consoleArgs).toBeDefined()
+    expect(consoleArgs?.every((arg) => typeof arg === 'string')).toBe(true)
+    const consoleLine = consoleArgs?.join(' ')
+    expect(consoleLine).toContain('TimeoutError: signal timed out')
+    expect(consoleLine).toContain(manifestPath('slow'))
+
+    const stored = logEntries.find((entry) =>
+      entry.message.includes('Failed to fetch catalog manifest')
+    )
+    expect(stored?.level).toBe('error')
+    expect(stored?.message).toContain(manifestPath('slow'))
+    expect(stored?.message).toContain('"name":"TimeoutError"')
+    expect(stored?.message).toContain('"message":"signal timed out"')
+  })
+
+  it('file fetches get a longer timeout than the index fetch', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    stubCatalogFetch([catalogEntry('one')], {
+      [manifestPath('one')]: makeManifest('one'),
+    })
+    const registry = new ManifestRegistry(silentLogger, new InMemoryStore())
+    await registry.update()
+
+    expect(timeout).toHaveBeenCalledTimes(2)
+    const [[indexMs], [fileMs]] = timeout.mock.calls
+    expect(fileMs).toBeGreaterThan(indexMs)
   })
 
   it('update does not re-fetch or rewrite an unchanged manifest', async () => {
@@ -562,9 +631,9 @@ describe('ManifestRegistry', () => {
     const store = new InMemoryStore({
       one: { manifest: makeManifest('one', 1, '1.0.0'), kind: 'preinstalled' },
     })
-    const setMany = vi.spyOn(store, 'setMany')
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
+    await registry.listManifests()
+    const setMany = vi.spyOn(store, 'setMany')
     await registry.update()
 
     expect(fileFetches(fetchMock)).toEqual([])
@@ -579,7 +648,6 @@ describe('ManifestRegistry', () => {
       one: { manifest: makeManifest('one', 1, '1.0.0'), kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
     await registry.update()
 
     expect((await store.get('one'))?.manifest).toMatchObject({
@@ -596,7 +664,6 @@ describe('ManifestRegistry', () => {
       one: { manifest: makeManifest('one', 1, '1.0.0'), kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     const pending = await registry.getPendingUpdates()
 
@@ -619,7 +686,6 @@ describe('ManifestRegistry', () => {
       two: { manifest: makeManifest('two', 1, '1.0.0'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     expect(await registry.getPendingUpdates()).toEqual([])
   })
@@ -630,7 +696,6 @@ describe('ManifestRegistry', () => {
       one: { manifest: makeManifest('one', 1, '1.0.0'), kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await registry.getPendingUpdates()
 
@@ -643,7 +708,6 @@ describe('ManifestRegistry', () => {
       one: { manifest: makeManifest('one', 1, '1.0.0'), kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await expect(
       settleIndexRetry(() => registry.getPendingUpdates())
@@ -663,7 +727,6 @@ describe('ManifestRegistry', () => {
       two: { manifest: makeManifest('two', 1, '1.0.0'), kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await registry.applyUpdates(['one'])
 
@@ -687,7 +750,6 @@ describe('ManifestRegistry', () => {
       mine: { manifest: makeManifest('mine', 1, '1.0.0'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await registry.applyUpdates(['mine', 'fresh'])
 
@@ -695,7 +757,7 @@ describe('ManifestRegistry', () => {
       manifest: makeManifest('mine', 1, '1.0.0'),
       kind: 'user',
     })
-    expect(await store.has('fresh')).toBe(false)
+    expect(await store.get('fresh')).toBeUndefined()
     expect(fileFetches(fetchMock)).toEqual([])
   })
 
@@ -709,7 +771,6 @@ describe('ManifestRegistry', () => {
       one: { manifest: makeManifest('one', 1, '1.0.0'), kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await expect(registry.applyUpdates(['one'])).rejects.toThrow(
       /Failed to apply updates/
@@ -726,7 +787,6 @@ describe('ManifestRegistry', () => {
       one: { manifest: makeManifest('one', 1, '1.0.0'), kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await expect(
       settleIndexRetry(() => registry.applyUpdates(['one']))
@@ -741,7 +801,6 @@ describe('ManifestRegistry', () => {
       one: { manifest: makeManifest('one', 1, '1.0.0'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
     await registry.update()
 
     const stored = await store.get('one')
@@ -762,10 +821,9 @@ describe('ManifestRegistry', () => {
       one: { manifest: makeManifest('one', 1, '1.0.0'), kind: 'preinstalled' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
     await registry.update()
 
-    expect(registry.list().sort()).toEqual(['one', 'two'])
+    expect(nonBundled(await registeredIds(registry))).toEqual(['one', 'two'])
   })
 
   it('getRunner throws for an unknown manifest id', async () => {
@@ -773,42 +831,10 @@ describe('ManifestRegistry', () => {
       'test:one': { manifest: makeManifest('test:one'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
-    expect(() => registry.getRunner('missing')).toThrow(
+    await expect(registry.getRunner('missing')).rejects.toThrow(
       /no manifest registered/
     )
-  })
-
-  it('register persists the manifest and builds a runner', async () => {
-    const store = new InMemoryStore({
-      'test:one': { manifest: makeManifest('test:one'), kind: 'preinstalled' },
-    })
-    const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
-
-    await registry.register(makeManifest('test:two'), 'user')
-
-    expect(await store.get('test:two')).toEqual({
-      manifest: makeManifest('test:two'),
-      kind: 'user',
-    })
-    expect(registry.getRunner('test:two')).toBeDefined()
-  })
-
-  it('register rejects an invalid manifest and leaves state unchanged', async () => {
-    const store = new InMemoryStore({
-      'test:one': { manifest: makeManifest('test:one'), kind: 'preinstalled' },
-    })
-    const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
-
-    await expect(
-      registry.register({ apiVersion: 1, id: 'bad' }, 'user')
-    ).rejects.toThrow(/invalid manifest/)
-
-    expect(await store.has('bad')).toBe(false)
-    expect(registry.list()).toEqual(['test:one'])
   })
 
   it('unregister removes the manifest from store and runners', async () => {
@@ -816,12 +842,11 @@ describe('ManifestRegistry', () => {
       'test:one': { manifest: makeManifest('test:one'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await registry.unregister('test:one')
 
-    expect(await store.has('test:one')).toBe(false)
-    expect(() => registry.getRunner('test:one')).toThrow()
+    expect(await store.get('test:one')).toBeUndefined()
+    await expect(registry.getRunner('test:one')).rejects.toThrow()
   })
 
   it('skips a manifest that fails safeParse without taking the registry down', async () => {
@@ -830,22 +855,20 @@ describe('ManifestRegistry', () => {
       'bad:one': { manifest: makeManifest('bad:one', 999), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
-    expect(registry.getRunner('good:one')).toBeDefined()
-    expect(() => registry.getRunner('bad:one')).toThrow()
-    expect(registry.list()).toEqual(['good:one'])
+    expect(await registry.getRunner('good:one')).toBeDefined()
+    await expect(registry.getRunner('bad:one')).rejects.toThrow()
+    expect(nonBundled(await registeredIds(registry))).toEqual(['good:one'])
   })
 
   it('saveUserManifest create stores a user manifest and builds its runner', async () => {
     const store = new InMemoryStore()
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await registry.saveUserManifest(makeManifest('mine:one'), 'create')
 
     expect(await store.get('mine:one')).toMatchObject({ kind: 'user' })
-    expect(registry.getRunner('mine:one')).toBeDefined()
+    expect(await registry.getRunner('mine:one')).toBeDefined()
   })
 
   it('saveUserManifest create rejects an id that already exists', async () => {
@@ -856,7 +879,6 @@ describe('ManifestRegistry', () => {
       },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await expect(
       registry.saveUserManifest(makeManifest('builtin:one'), 'create')
@@ -871,7 +893,6 @@ describe('ManifestRegistry', () => {
       'mine:one': { manifest: makeManifest('mine:one'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await registry.saveUserManifest(
       makeManifest('mine:one', 1, '2.0.0'),
@@ -889,7 +910,6 @@ describe('ManifestRegistry', () => {
       'mine:one': { manifest: makeManifest('mine:one'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await expect(
       registry.saveUserManifest(makeManifest('mine:one', 1, '2.0.0'), 'update')
@@ -904,7 +924,6 @@ describe('ManifestRegistry', () => {
       'mine:one': { manifest: makeManifest('mine:one'), kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await expect(
       registry.saveUserManifest(makeManifest('mine:two'), 'update', 'mine:one')
@@ -920,7 +939,6 @@ describe('ManifestRegistry', () => {
       },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     await expect(
       registry.saveUserManifest(
@@ -937,12 +955,466 @@ describe('ManifestRegistry', () => {
       'mine:one': { manifest: raw, kind: 'user' },
     })
     const registry = new ManifestRegistry(silentLogger, store)
-    await registry.ready
 
     expect(await registry.getSource('mine:one')).toEqual({
       manifest: raw,
       kind: 'user',
     })
     expect(await registry.getSource('missing')).toBeUndefined()
+  })
+})
+
+describe('ManifestRegistry storage failures', () => {
+  class FlakyStore extends InMemoryStore {
+    failReads = false
+    failWrites = false
+
+    override async getAll() {
+      if (this.failReads) {
+        throw new Error('IO error')
+      }
+      return super.getAll()
+    }
+
+    override async setMany(entries: ManifestRecord) {
+      if (this.failWrites) {
+        throw new Error('QUOTA_BYTES quota exceeded')
+      }
+      await super.setMany(entries)
+    }
+
+    override async remove(id: string) {
+      if (this.failWrites) {
+        throw new Error('QUOTA_BYTES quota exceeded')
+      }
+      await super.remove(id)
+    }
+  }
+
+  it('rejects accessors while the store cannot be read', async () => {
+    const store = new FlakyStore()
+    store.failReads = true
+    const registry = new ManifestRegistry(silentLogger, store)
+
+    await expect(registry.listManifests()).rejects.toThrow('IO error')
+    await expect(registry.getRunner('dandanplay')).rejects.toThrow('IO error')
+  })
+
+  it('loads on the next call once the store can be read again', async () => {
+    const store = new FlakyStore({
+      'mine:one': { manifest: makeManifest('mine:one'), kind: 'user' },
+    })
+    store.failReads = true
+    const registry = new ManifestRegistry(silentLogger, store)
+    await expect(registry.listManifests()).rejects.toThrow('IO error')
+
+    store.failReads = false
+
+    expect(nonBundled(await registeredIds(registry))).toEqual(['mine:one'])
+    expect(await registry.getRunner('mine:one')).toBeDefined()
+  })
+
+  it('saveUserManifest rejects on a failed write and registers no runner', async () => {
+    const store = new FlakyStore()
+    const registry = new ManifestRegistry(silentLogger, store)
+    await registry.listManifests()
+    store.failWrites = true
+
+    await expect(
+      registry.saveUserManifest(makeManifest('mine:one'), 'create')
+    ).rejects.toThrow('QUOTA_BYTES quota exceeded')
+
+    await expect(registry.getRunner('mine:one')).rejects.toThrow(
+      /no manifest registered/
+    )
+  })
+
+  it('unregister rejects on a failed write and keeps the runner', async () => {
+    const store = new FlakyStore({
+      'mine:one': { manifest: makeManifest('mine:one'), kind: 'user' },
+    })
+    const registry = new ManifestRegistry(silentLogger, store)
+    await registry.listManifests()
+    store.failWrites = true
+
+    await expect(registry.unregister('mine:one')).rejects.toThrow(
+      'QUOTA_BYTES quota exceeded'
+    )
+
+    expect(await registry.getRunner('mine:one')).toBeDefined()
+  })
+
+  it('update registers no catalog runner when the store write fails', async () => {
+    stubCatalogFetch([catalogEntry('one')], {
+      [manifestPath('one')]: makeManifest('one'),
+    })
+    const store = new FlakyStore()
+    const registry = new ManifestRegistry(silentLogger, store)
+    await registry.listManifests()
+    store.failWrites = true
+
+    await expect(registry.update()).rejects.toThrow(
+      'QUOTA_BYTES quota exceeded'
+    )
+
+    await expect(registry.getRunner('one')).rejects.toThrow(
+      /no manifest registered/
+    )
+  })
+
+  it('does not reseed over stored manifests that chrome.storage failed to read', async () => {
+    const userEntry: ManifestEntry = {
+      manifest: makeManifest('mine:one'),
+      kind: 'user',
+    }
+    await fakeBrowser.storage.local.set({
+      manifests: { 'mine:one': userEntry },
+    })
+    const get = vi
+      .spyOn(fakeBrowser.storage.local, 'get')
+      .mockRejectedValue(new Error('IO error'))
+
+    const registry = new ManifestRegistry(silentLogger, new ManifestStore())
+
+    await expect(registry.listManifests()).rejects.toThrow('IO error')
+    get.mockRestore()
+    expect(await fakeBrowser.storage.local.get('manifests')).toEqual({
+      manifests: { 'mine:one': userEntry },
+    })
+  })
+})
+
+describe('ManifestRegistry bundled manifests', () => {
+  it('registers the bundled manifests on load, with no catalog sync', async () => {
+    const fetchMock = stubCatalogFetch([], {})
+    const store = new InMemoryStore()
+    const registry = new ManifestRegistry(silentLogger, store)
+    await registry.listManifests()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(BUNDLED_IDS).toEqual(new Set(await registeredIds(registry)))
+    expect(BUNDLED_IDS).toContain('dandanplay')
+    expect((await registry.getRunner('dandanplay')).manifest.id).toBe(
+      'dandanplay'
+    )
+    const stored = await store.getAll()
+    for (const id of BUNDLED_IDS) {
+      expect(stored[id]?.kind).toBe('bundled')
+    }
+  })
+
+  it('keeps a source usable from its bundled copy when its catalog file fails to download', async () => {
+    stubCatalogFetch(
+      [catalogEntry('dandanplay'), catalogEntry('test:extra')],
+      { [manifestPath('test:extra')]: makeManifest('test:extra') },
+      { [manifestPath('dandanplay')]: 500 }
+    )
+    const store = new InMemoryStore()
+    const registry = new ManifestRegistry(silentLogger, store)
+
+    expect(await registry.update()).toBe('synced')
+    expect((await registry.getRunner('dandanplay')).manifest.id).toBe(
+      'dandanplay'
+    )
+    expect((await store.get('dandanplay'))?.kind).toBe('bundled')
+    expect((await store.get('test:extra'))?.kind).toBe('preinstalled')
+  })
+
+  it('prefers the stored declaration over the bundled one', async () => {
+    stubCatalogFetch([], {})
+    const store = new InMemoryStore({
+      dandanplay: {
+        manifest: {
+          ...makeManifest('dandanplay'),
+          configSchema: {
+            type: 'object',
+            properties: { token: { type: 'string' } },
+          },
+        },
+        kind: 'preinstalled',
+      },
+    })
+    const registry = new ManifestRegistry(silentLogger, store)
+
+    expect(
+      (await registry.getRunner('dandanplay')).manifest.configSchema?.properties
+    ).toHaveProperty('token')
+  })
+})
+
+describe('ManifestRegistry change announcements', () => {
+  function fullySeededStore(extra: ManifestRecord = {}): InMemoryStore {
+    const record: ManifestRecord = {}
+    for (const { id } of bundledCatalogIndex()) {
+      record[id] = { manifest: bundledManifestRaw(id), kind: 'bundled' }
+    }
+    return new InMemoryStore({ ...record, ...extra })
+  }
+
+  function announced(manifestIds: string[], catalogChanged: boolean) {
+    return { type: 'manifestsChanged', manifestIds, catalogChanged }
+  }
+
+  it('announces the bundle seed written on first load', async () => {
+    const registry = new ManifestRegistry(silentLogger, new InMemoryStore())
+
+    await registry.listManifests()
+
+    expect(publishDataChange).toHaveBeenCalledExactlyOnceWith(
+      announced([...BUNDLED_IDS], false)
+    )
+  })
+
+  it('stays quiet when a load writes nothing', async () => {
+    const registry = new ManifestRegistry(silentLogger, fullySeededStore())
+
+    await registry.listManifests()
+
+    expect(publishDataChange).not.toHaveBeenCalled()
+  })
+
+  it('announces the catalog copies a sync stores', async () => {
+    stubCatalogFetch([catalogEntry('one')], {
+      [manifestPath('one')]: makeManifest('one'),
+    })
+    const registry = new ManifestRegistry(silentLogger, fullySeededStore())
+
+    await registry.update()
+
+    expect(publishDataChange).toHaveBeenCalledExactlyOnceWith(
+      announced(['one'], true)
+    )
+  })
+
+  it('stays quiet when a catalog sync has nothing to store', async () => {
+    stubCatalogFetch([catalogEntry('one')], {})
+    const registry = new ManifestRegistry(
+      silentLogger,
+      fullySeededStore({
+        one: { manifest: makeManifest('one'), kind: 'preinstalled' },
+      })
+    )
+
+    expect(await registry.update()).toBe('synced')
+
+    expect(publishDataChange).not.toHaveBeenCalled()
+  })
+
+  it('announces applied updates as catalog changes', async () => {
+    stubCatalogFetch([catalogEntry('one', '2.0.0')], {
+      [manifestPath('one')]: makeManifest('one', 1, '2.0.0'),
+    })
+    const registry = new ManifestRegistry(
+      silentLogger,
+      fullySeededStore({
+        one: { manifest: makeManifest('one'), kind: 'preinstalled' },
+      })
+    )
+
+    await registry.applyUpdates(['one'])
+
+    expect(publishDataChange).toHaveBeenCalledExactlyOnceWith(
+      announced(['one'], true)
+    )
+  })
+
+  it('announces a recorded catalog check with no manifest ids', async () => {
+    const registry = new ManifestRegistry(silentLogger, fullySeededStore())
+
+    await registry.recordChecked()
+
+    expect(publishDataChange).toHaveBeenCalledExactlyOnceWith(
+      announced([], true)
+    )
+  })
+
+  it('announces a user manifest save and removal by id only', async () => {
+    const registry = new ManifestRegistry(silentLogger, fullySeededStore())
+
+    await registry.saveUserManifest(makeManifest('mine:one'), 'create')
+    await registry.unregister('mine:one')
+
+    expect(vi.mocked(publishDataChange).mock.calls).toEqual([
+      [announced(['mine:one'], false)],
+      [announced(['mine:one'], false)],
+    ])
+  })
+
+  it('stays quiet when a save fails to persist', async () => {
+    const store = fullySeededStore()
+    vi.spyOn(store, 'setMany').mockRejectedValue(new Error('quota'))
+    const registry = new ManifestRegistry(silentLogger, store)
+
+    await expect(
+      registry.saveUserManifest(makeManifest('mine:one'), 'create')
+    ).rejects.toThrow('quota')
+
+    expect(publishDataChange).not.toHaveBeenCalled()
+  })
+
+  it('announces everything changed inside a batch once, when it ends', async () => {
+    stubCatalogFetch([catalogEntry('one')], {
+      [manifestPath('one')]: makeManifest('one'),
+    })
+    const registry = new ManifestRegistry(silentLogger, fullySeededStore())
+
+    await registry.batchChanges(async () => {
+      await registry.update()
+      await registry.saveUserManifest(makeManifest('mine:one'), 'create')
+      await registry.recordChecked()
+      expect(publishDataChange).not.toHaveBeenCalled()
+    })
+
+    expect(publishDataChange).toHaveBeenCalledExactlyOnceWith(
+      announced(['one', 'mine:one'], true)
+    )
+  })
+
+  it('still announces what a failed batch changed', async () => {
+    const registry = new ManifestRegistry(silentLogger, fullySeededStore())
+
+    await expect(
+      registry.batchChanges(async () => {
+        await registry.saveUserManifest(makeManifest('mine:one'), 'create')
+        throw new Error('boom')
+      })
+    ).rejects.toThrow('boom')
+
+    expect(publishDataChange).toHaveBeenCalledExactlyOnceWith(
+      announced(['mine:one'], false)
+    )
+  })
+
+  describe('engine compatibility', () => {
+    const needsNewerEngine = {
+      ...makeManifest('future'),
+      minEngineVersion: '99.0.0',
+    }
+
+    it('update skips a catalog entry that needs a newer engine without fetching it', async () => {
+      const fetchMock = stubCatalogFetch(
+        [
+          catalogEntry('good'),
+          { ...catalogEntry('future'), minEngineVersion: '99.0.0' },
+        ],
+        { [manifestPath('good')]: makeManifest('good') }
+      )
+      const registry = new ManifestRegistry(silentLogger, new InMemoryStore())
+      await registry.update()
+
+      expect(nonBundled(await registeredIds(registry))).toEqual(['good'])
+      expect(fileFetches(fetchMock).some((url) => url.includes('future'))).toBe(
+        false
+      )
+    })
+
+    it('update fetches a catalog entry whose minEngineVersion the engine meets', async () => {
+      stubCatalogFetch(
+        [{ ...catalogEntry('old'), minEngineVersion: '0.1.0' }],
+        {
+          [manifestPath('old')]: {
+            ...makeManifest('old'),
+            minEngineVersion: '0.1.0',
+          },
+        }
+      )
+      const registry = new ManifestRegistry(silentLogger, new InMemoryStore())
+      await registry.update()
+
+      expect(nonBundled(await registeredIds(registry))).toEqual(['old'])
+    })
+
+    it('update drops a catalog entry with a malformed minEngineVersion', async () => {
+      stubCatalogFetch(
+        [{ ...catalogEntry('odd'), minEngineVersion: 'soon' }],
+        {}
+      )
+      const registry = new ManifestRegistry(silentLogger, new InMemoryStore())
+
+      expect(await registry.update()).toBe('empty')
+    })
+
+    it('update warns with the version the dropped entry needs', async () => {
+      stubCatalogFetch(
+        [{ ...catalogEntry('future'), minEngineVersion: '99.0.0' }],
+        {}
+      )
+      const warn = vi.spyOn(silentLogger, 'warn')
+      const registry = new ManifestRegistry(silentLogger, new InMemoryStore())
+      await registry.update()
+
+      expect(warn.mock.calls[0]).toContain('future')
+      expect(warn.mock.calls[0]).toContain('99.0.0')
+    })
+
+    it('saveUserManifest refuses a manifest that needs a newer engine and stores nothing', async () => {
+      const store = new InMemoryStore()
+      const registry = new ManifestRegistry(silentLogger, store)
+
+      await expect(
+        registry.saveUserManifest(needsNewerEngine, 'create')
+      ).rejects.toThrow(/99\.0\.0/)
+      expect(await store.get('future')).toBeUndefined()
+    })
+
+    it('saveUserManifest refuses an unsupported apiVersion with a compatibility error', async () => {
+      const registry = new ManifestRegistry(silentLogger, new InMemoryStore())
+
+      await expect(
+        registry.saveUserManifest(makeManifest('mine:v2', 2), 'create')
+      ).rejects.toBeInstanceOf(ManifestIncompatibleError)
+    })
+
+    it('saveUserManifest still reports a malformed manifest as invalid', async () => {
+      const registry = new ManifestRegistry(silentLogger, new InMemoryStore())
+
+      await expect(
+        registry.saveUserManifest({ apiVersion: 1, id: 'bad' }, 'create')
+      ).rejects.toThrow(/invalid manifest/)
+    })
+
+    it('loads the rest and reports an installed manifest that now needs a newer engine', async () => {
+      const store = new InMemoryStore({
+        ok: { manifest: makeManifest('ok'), kind: 'preinstalled' },
+        future: {
+          manifest: { ...needsNewerEngine, name: 'Future source' },
+          kind: 'user',
+        },
+      })
+      const registry = new ManifestRegistry(silentLogger, store)
+
+      expect(await registry.findRunner('ok')).toBeDefined()
+      expect(await registry.findRunner('future')).toBeUndefined()
+      expect(await registry.listIncompatible()).toEqual([
+        {
+          id: 'future',
+          name: 'Future source',
+          version: '1.0.0',
+          incompatibility: {
+            reason: 'engine-version',
+            minEngineVersion: '99.0.0',
+          },
+        },
+      ])
+    })
+
+    it('does not report a malformed stored manifest as incompatible', async () => {
+      const store = new InMemoryStore({
+        broken: { manifest: { apiVersion: 1, id: 'broken' }, kind: 'user' },
+      })
+      const registry = new ManifestRegistry(silentLogger, store)
+
+      expect(await registry.listIncompatible()).toEqual([])
+    })
+
+    it('stops reporting a manifest once it is unregistered', async () => {
+      const store = new InMemoryStore({
+        future: { manifest: needsNewerEngine, kind: 'user' },
+      })
+      const registry = new ManifestRegistry(silentLogger, store)
+      await registry.unregister('future')
+
+      expect(await registry.listIncompatible()).toEqual([])
+    })
   })
 })

@@ -6,6 +6,7 @@ import {
 } from '../../network/catalog'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -24,14 +25,14 @@ test('updates: a stale installed source surfaces and applying it clears the row'
   extensionId,
   da,
 }) => {
-  const current = manifestVersion('bilibili')
+  const current = manifestVersion('tencent')
 
   await applyProfile(context, da, {
-    providers: { bilibili: {} },
+    providers: { tencent: {} },
     rawStorage: [
       { area: 'local', key: 'manifests', value: manifestStoreSeed() },
     ],
-    network: [mockCatalog(undefined, { bilibili: BUMPED })],
+    network: [mockCatalog(undefined, { tencent: BUMPED })],
   })
 
   const popup = await Popup.open(page, extensionId, '/providers')
@@ -43,7 +44,7 @@ test('updates: a stale installed source surfaces and applying it clears the row'
   await expect(page.getByText(`v${current} → v${BUMPED}`)).toBeHidden()
 
   const stored = (await da.storage.get('local', 'manifests')) as StoredManifests
-  expect(stored.bilibili.manifest.version).toBe(BUMPED)
+  expect(stored.tencent.manifest.version).toBe(BUMPED)
 })
 
 test('updates: an uninstalled catalog source updates in place on refresh, not as a prompt', async ({
@@ -53,9 +54,9 @@ test('updates: an uninstalled catalog source updates in place on refresh, not as
   da,
 }) => {
   // iqiyi is not a built-in, so it never gets a config: a catalog-only source.
-  const ids = ['dandanplay', 'bilibili', 'tencent', 'iqiyi']
+  const ids = ['dandanplay', 'tencent', 'iqiyi']
 
-  // Built-ins disabled so no login probe fires; iqiyi stays the only catalog row.
+  // Built-ins disabled so no login probe fires.
   await applyProfile(context, da, {
     providers: {},
     rawStorage: [
@@ -69,10 +70,12 @@ test('updates: an uninstalled catalog source updates in place on refresh, not as
   // The catalog name localizes with the UI language (iQIYI -> 爱奇艺).
   const iqiyiName = /iQIYI|爱奇艺/
 
-  // Seeded stale with no runner yet, so it only surfaces once the refresh
-  // applies its update in place.
-  await expect(popup.providers.importButton(iqiyiName)).toBeHidden()
-  await expect(page.getByText(/Updates available|有可用更新/)).toBeHidden()
+  await expect(popup.providers.catalogRow(iqiyiName)).toContainText(
+    `v${manifestVersion('iqiyi')}`
+  )
+  await expect(
+    page.getByText(uiTextPart('providers.updates.title'))
+  ).toBeHidden()
 
   await popup.providers.refreshCatalog()
 
@@ -80,7 +83,9 @@ test('updates: an uninstalled catalog source updates in place on refresh, not as
     `v${BUMPED}`
   )
   await expect(popup.providers.importButton(iqiyiName)).toBeVisible()
-  await expect(page.getByText(/Updates available|有可用更新/)).toBeHidden()
+  await expect(
+    page.getByText(uiTextPart('providers.updates.title'))
+  ).toBeHidden()
 
   const stored = (await da.storage.get('local', 'manifests')) as StoredManifests
   expect(stored.iqiyi.manifest.version).toBe(BUMPED)

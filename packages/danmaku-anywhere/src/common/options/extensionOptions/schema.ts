@@ -2,7 +2,7 @@ import { DanDanChConvert } from '@danmaku-anywhere/danmaku-provider/ddp'
 import { z } from 'zod'
 
 import { Language } from '@/common/localization/language'
-import type { Options } from '@/common/options/OptionsService/types'
+import type { Options } from '@/common/options/optionsService/types'
 import { ColorMode } from '@/common/theme/enums'
 
 /**
@@ -160,7 +160,12 @@ export const extensionOptionsSchema = z.object({
   autoBookmark: z.boolean(),
 
   infoPanel: z.object({
-    enabled: z.boolean(),
+    /**
+     * Absent until the user flips the setting, so a later build can change
+     * INFO_PANEL_ENABLED_BY_DEFAULT without overriding an explicit choice.
+     * Read it through isInfoPanelEnabled.
+     */
+    enabled: z.boolean().optional(),
   }),
 })
 

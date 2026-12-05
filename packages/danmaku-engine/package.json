@@ -4,24 +4,24 @@
   "private": true,
   "description": "",
   "author": "Mr-Quin",
-  "repository": "https://github.com/Mr-Quin/danmaku-anywhere",
+  "repository": "https://github.com/Danmaku-Anywhere/danmaku-anywhere",
   "license": "MIT",
   "type": "module",
   "main": "src/index.js",
   "types": "src/index.d.ts",
   "scripts": {
     "test": "vitest run",
-    "build": "tsgo",
-    "lint": "tsgo&& biome check --fix",
-    "lint:ci": "biome ci",
-    "type-check": "tsgo --noEmit",
-    "dev": "tsgo -w"
+    "build": "tsc",
+    "lint": "tsc && oxlint --fix && oxfmt",
+    "lint:ci": "oxlint && oxfmt --check",
+    "type-check": "tsc --noEmit",
+    "dev": "tsc -w"
   },
   "dependencies": {
-    "@danmaku-anywhere/danmaku-converter": "workspace:*",
+    "@danmaku-anywhere/danmaku-model": "workspace:*",
     "@mr-quin/danmu": "0.20.0-rc.4"
   },
   "devDependencies": {
-    "vitest": "^4.0.13"
+    "vitest": "^5.1.2"
   }
 }

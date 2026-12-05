@@ -3,20 +3,20 @@ import {
   LEGACY_MACCMS_ID,
   PROVIDER_TO_BUILTIN_ID,
   stripBuiltinPrefix,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import { DanDanChConvert } from '@danmaku-anywhere/danmaku-provider/ddp'
 import {
   AUTO_IMPORT_PROVIDERS,
   autoImportToProviderConfig,
   PROXY_DDP_BASE_URL,
 } from './constant'
+import { REMOVED_MANIFEST_IDS } from './removedSources'
 import { type ProviderConfig, providerConfigSchema } from './schema'
 
 // Names for built-ins migrated from storage older than the manifest catalog.
 // Fresh installs take the name from the manifest instead (see ProviderService).
-const LEGACY_BUILTIN_NAMES: Record<string, string> = {
+export const LEGACY_BUILTIN_NAMES: Record<string, string> = {
   [PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.DanDanPlay]]: 'DanDanPlay',
-  [PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili]]: 'Bilibili',
   [PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent]]: 'Tencent',
 }
 
@@ -25,11 +25,8 @@ export const defaultProviderConfigs: ProviderConfig[] =
     autoImportToProviderConfig(entry, LEGACY_BUILTIN_NAMES[entry.manifestId])
   )
 
-const [
-  builtInDanDanPlayProvider,
-  builtInBilibiliProvider,
-  builtInTencentProvider,
-] = defaultProviderConfigs
+const [builtInDanDanPlayProvider, builtInTencentProvider] =
+  defaultProviderConfigs
 
 // Drop undefined-valued keys so manifest configSchema defaults can apply.
 function pruneUndefined(obj: Record<string, unknown>): Record<string, unknown> {
@@ -61,7 +58,7 @@ function runStep<T>(step: MigrationStep<T>): T {
 // pre-v21) to the new providerConfig array. Called from extensionOptions v21
 // migration; idempotent because v21 only runs once on upgrade.
 export function migrateDanmakuSourcesToProviders(
-  // biome-ignore lint/suspicious/noExplicitAny: legacy input shape
+  // oxlint-disable-next-line typescript/no-explicit-any -- legacy input shape
   oldSources: any
 ): ProviderConfig[] {
   try {
@@ -82,25 +79,6 @@ export function migrateDanmakuSourcesToProviders(
               baseUrl: PROXY_DDP_BASE_URL,
               chConvert:
                 oldSources.dandanplay.chConvert ?? DanDanChConvert.None,
-            }),
-          }
-        },
-      })
-    )
-
-    providers.push(
-      runStep({
-        label: 'Bilibili provider',
-        fallback: builtInBilibiliProvider,
-        build: () => {
-          if (!oldSources.bilibili) {
-            return builtInBilibiliProvider
-          }
-          return {
-            ...builtInBilibiliProvider,
-            enabled: oldSources.bilibili.enabled ?? false,
-            configValues: pruneUndefined({
-              danmakuFormat: oldSources.bilibili.danmakuTypePreference,
             }),
           }
         },
@@ -177,7 +155,7 @@ export function migrateDanmakuSourcesToProviders(
 // flat-shape refactor — they have configs stored under `options.X` with a
 // `type` discriminator.
 export function migrateProviderConfigsToFlat(
-  // biome-ignore lint/suspicious/noExplicitAny: legacy input shape
+  // oxlint-disable-next-line typescript/no-explicit-any -- legacy input shape
   data: any[]
 ): ProviderConfig[] {
   if (!Array.isArray(data)) {
@@ -328,7 +306,7 @@ export function migrateBuiltinPrefixedProviderIds(
     byId.set(id, { ...config, id, manifestId })
     order.push(id)
   }
-  // biome-ignore lint/style/noNonNullAssertion: ids in `order` were just set
+  // oxlint-disable-next-line typescript/no-non-null-assertion -- ids in `order` were just set
   return order.map((id) => byId.get(id)!)
 }
 
@@ -398,4 +376,10 @@ export function migrateDropDeadProviderFields(
     }
     return rest
   })
+}
+
+export function dropRemovedProviders(data: ProviderConfig[]): ProviderConfig[] {
+  return data.filter(
+    (config) => !REMOVED_MANIFEST_IDS.includes(config.manifestId)
+  )
 }

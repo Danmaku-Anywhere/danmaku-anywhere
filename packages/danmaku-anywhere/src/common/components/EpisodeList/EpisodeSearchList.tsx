@@ -3,7 +3,7 @@ import type {
   EpisodeLite,
   Season,
   WithSeason,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import type { MacCmsParsedPlayUrl } from '@danmaku-anywhere/danmaku-provider/maccms'
 import { Box, Skeleton, Stack } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
@@ -122,7 +122,7 @@ function CustomEpisodeListInner({
   filter,
 }: CustomSeasonListItemProps) {
   // TODO: Add MacCms as a provider type
-  // biome-ignore lint/suspicious/noExplicitAny: temporary
+  // oxlint-disable-next-line typescript/no-explicit-any -- temporary
   const episodes = (season as any).episodes as MacCmsParsedPlayUrl[]
 
   return (

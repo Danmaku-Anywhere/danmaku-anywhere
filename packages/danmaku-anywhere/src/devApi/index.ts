@@ -1,8 +1,12 @@
-import type { Container } from 'inversify'
+import type { Container, Newable } from 'inversify'
 import {
   type BookmarkApi,
   BookmarkNamespace,
 } from './namespaces/BookmarkNamespace'
+import {
+  type DanmakuRenderApi,
+  DanmakuRenderNamespace,
+} from './namespaces/DanmakuRenderNamespace'
 import {
   type EpisodeApi,
   EpisodeNamespace,
@@ -28,11 +32,12 @@ import {
 import {
   buildRegistry,
   type DaEnv,
+  type DevNamespace,
   type NamespaceDescription,
   type Registry,
 } from './registry'
 
-const NAMESPACE_TOKENS = [
+const NAMESPACE_TOKENS: readonly Newable<DevNamespace>[] = [
   ProviderConfigNamespace,
   StorageNamespace,
   ExtensionOptionsNamespace,
@@ -41,9 +46,10 @@ const NAMESPACE_TOKENS = [
   EpisodeNamespace,
   BookmarkNamespace,
   MountNamespace,
-] as const
+  DanmakuRenderNamespace,
+]
 
-export interface DaApi {
+interface DaApi {
   describe(): NamespaceDescription[]
   help(): NamespaceDescription[]
   providerConfig: ProviderConfigApi
@@ -54,6 +60,7 @@ export interface DaApi {
   episode: EpisodeApi
   bookmark: BookmarkApi
   mount: MountApi
+  danmakuRender: DanmakuRenderApi
 }
 
 declare global {

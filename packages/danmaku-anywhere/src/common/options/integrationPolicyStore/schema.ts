@@ -3,7 +3,9 @@ import { getRandomUUID } from '@/common/utils/utils'
 
 const regexString = z.string().refine(
   (v) => {
-    if (v.length === 0) return true
+    if (v.length === 0) {
+      return true
+    }
     try {
       new RegExp(v)
       return true
@@ -51,10 +53,7 @@ export type IntegrationPolicySelector = z.input<typeof selectorSchema>
 
 export const zIntegration = z.object({
   version: z.literal(3),
-  id: z
-    .uuid()
-    .optional()
-    .prefault(() => getRandomUUID()),
+  id: z.uuid().prefault(() => getRandomUUID()),
   name: z.string().min(1),
   policy: zIntegrationPolicy,
 })

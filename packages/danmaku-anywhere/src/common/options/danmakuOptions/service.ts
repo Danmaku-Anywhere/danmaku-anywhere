@@ -9,14 +9,19 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
-import type { PrevOptions } from '../OptionsService/types'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
+import { danmakuOptionsDescriptor } from '@/common/options/optionStores'
+import type { PrevOptions } from '../optionsService/types'
+import { danmakuOptionsSchema } from './schema'
+import { LATEST_DANMAKU_OPTIONS_VERSION } from './version'
 
 @injectable('Singleton')
 export class DanmakuOptionsService implements IStoreService {
   public readonly name = 'danmakuOptions'
+  public readonly descriptor = danmakuOptionsDescriptor
   public readonly options: OptionsService<DanmakuOptions>
+  public readonly backupSchema = danmakuOptionsSchema
 
   constructor(
     @inject(LoggerSymbol)
@@ -25,9 +30,10 @@ export class DanmakuOptionsService implements IStoreService {
     private readonly optionServiceFactory: IOptionsServiceFactory
   ) {
     this.options = this.optionServiceFactory(
-      'danmakuOptions',
+      danmakuOptionsDescriptor.key,
       defaultDanmakuOptions,
-      this.logger
+      this.logger,
+      danmakuOptionsDescriptor.area
     )
       .version(1, {
         upgrade: (data) => data,
@@ -132,7 +138,7 @@ export class DanmakuOptionsService implements IStoreService {
           })
         },
       })
-      .version(10, {
+      .version(LATEST_DANMAKU_OPTIONS_VERSION, {
         upgrade: (data) => {
           return produce<PrevOptions>(data, (draft) => {
             draft.occlusion = false

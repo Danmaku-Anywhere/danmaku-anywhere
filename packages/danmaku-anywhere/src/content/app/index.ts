@@ -6,7 +6,7 @@ import {
   type ExtRequest,
   type ExtResponse,
   setExtensionAttr,
-} from '@danmaku-anywhere/web-scraper'
+} from '@danmaku-anywhere/extension-protocol'
 import { EXTENSION_VERSION } from '@/common/constants'
 import { uiContainer } from '@/common/ioc/uiIoc'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
@@ -69,8 +69,12 @@ window.addEventListener(
     if (!isAllowedAppOrigin(event.origin)) {
       return
     }
-    if (event.data?.source !== DA_EXT_SOURCE_APP) return
-    if (event.data?.type === 'response') return
+    if (event.data?.source !== DA_EXT_SOURCE_APP) {
+      return
+    }
+    if (event.data?.type === 'response') {
+      return
+    }
 
     const request = event.data
 
@@ -174,6 +178,9 @@ window.addEventListener(
       }
       case 'setRequestHeaders': {
         return wrapRpc(() => chromeRpcClient.setHeaders(request.data))
+      }
+      case 'removeRequestHeaders': {
+        return wrapRpc(() => chromeRpcClient.removeHeaders(request.data))
       }
     }
   }

@@ -2,7 +2,7 @@ import type {
   CustomSeason,
   Season,
   SeasonInsert,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import { Check } from '@mui/icons-material'
 import { Box, ButtonBase, Skeleton, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
@@ -25,7 +25,7 @@ const THUMB_SX = {
   borderRadius: 0.75,
 } as const
 
-function PosterThumb({ src, alt }: { src?: string; alt?: string }) {
+export function PosterThumb({ src, alt }: { src?: string; alt?: string }) {
   const image = useImage(src || IMAGE_ASSETS.Fallback)
 
   if (image.isPending || !image.data) {
@@ -47,7 +47,7 @@ export function SeasonResultRow({ season, onClick }: SeasonResultRowProps) {
 
   const downloaded =
     season.localEpisodeCount !== undefined && season.localEpisodeCount > 0
-  const sourceType = seasonProviderType(season) ?? 'unknown'
+  const sourceType = seasonProviderType(season)
   const testId = `season-card-${sourceType}-${
     isPersistedSeason(season) ? season.id : season.indexedId
   }`

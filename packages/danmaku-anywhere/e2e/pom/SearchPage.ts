@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+import { uiText } from '../setup/i18n'
+
 const SELECTORS = {
   searchInput: '[data-testid="search-input"]',
   searchSubmit: '[data-testid="search-submit"]',
@@ -24,6 +26,10 @@ export class SearchPage {
     return this.page.locator(SELECTORS.parseSubmit)
   }
 
+  get noSourceNotice(): Locator {
+    return this.page.getByTestId('parse-no-source')
+  }
+
   // Enter, not click: the autocomplete dropdown can intercept the submit
   // button when open.
   async submit(term: string): Promise<void> {
@@ -36,7 +42,7 @@ export class SearchPage {
     await this.parseButton.click()
   }
 
-  // `impl` is the DanmakuSourceType enum value: 'Bilibili', 'DanDanPlay', 'Tencent'.
+  // `impl` is the DanmakuSourceType enum value: 'DanDanPlay', 'Tencent'.
   sourceChip(impl: string): Locator {
     return this.page.locator(`[data-testid="source-chip-${impl}"]`)
   }
@@ -78,10 +84,7 @@ export class SearchPage {
     return this.page.locator('[data-testid="search-retry"]')
   }
 
-  // Anchored so a count like 2 doesn't match 12/22; matches both locales.
   resultCount(count: number): Locator {
-    return this.page.getByText(
-      new RegExp(`^(${count} results|${count} 个结果)$`)
-    )
+    return this.page.getByText(uiText('searchPage.resultsCount', { count }))
   }
 }

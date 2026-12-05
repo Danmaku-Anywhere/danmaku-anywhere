@@ -3,7 +3,7 @@ import type {
   EpisodeLite,
   EpisodeMeta,
   WithSeason,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import { Check, Download } from '@mui/icons-material'
 import {
   Box,
@@ -112,7 +112,7 @@ export function BaseEpisodeListItem<
   const number = deriveEpisodeNumber(ep, index)
 
   const testIdSuffix = isSourceEpisode(ep) ? ep.indexedId : ep.id
-  const sourceKey = episodeProviderType(ep) ?? 'unknown'
+  const sourceKey = episodeProviderType(ep)
   const testId = `episode-list-item-${sourceKey}-${testIdSuffix}`
 
   const thumbSrc = isSourceEpisode(ep) ? ep.imageUrl : undefined
@@ -185,6 +185,7 @@ export function BaseEpisodeListItem<
           {isLite && (
             <Typography
               variant="caption"
+              data-testid="comment-count"
               sx={{
                 color: 'text.secondary',
               }}

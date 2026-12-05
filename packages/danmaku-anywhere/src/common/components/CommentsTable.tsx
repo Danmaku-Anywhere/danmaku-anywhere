@@ -1,10 +1,10 @@
-import type { CommentEntity } from '@danmaku-anywhere/danmaku-converter'
-import { parseCommentEntityP } from '@danmaku-anywhere/danmaku-converter'
 import {
   compile,
   type Decision,
   STAGE_DURATION_MS,
 } from '@danmaku-anywhere/danmaku-engine'
+import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
+import { parseCommentEntityP } from '@danmaku-anywhere/danmaku-model'
 import { ContentCopy, FilterList, Sync } from '@mui/icons-material'
 import {
   Box,
@@ -65,14 +65,14 @@ function chipFor(
       }
     case 'whitelist':
       return {
-        label: t('danmaku.disposition.whitelist', 'White list'),
+        label: t('danmaku.disposition.whitelist', 'Whitelist'),
         color: 'info',
       }
     case 'head':
       return {
         label: t(
           'danmaku.disposition.collapseHead',
-          'Collapse head: {{label}} ×{{count}}',
+          'Shown as {{label}} ×{{count}}',
           { label: decision.label, count: decision.finalCount }
         ),
         color: 'secondary',
@@ -108,7 +108,9 @@ function DispositionChip({
 }) {
   const { t } = useTranslation()
   const props = chipFor(decision, headLabelOf, t)
-  if (!props) return null
+  if (!props) {
+    return null
+  }
   return (
     <Chip
       label={props.label}
@@ -150,7 +152,9 @@ export const CommentsTable = ({
     const valid: CommentEntity[] = []
     for (const c of comments) {
       const options = parseCommentEntityP(c.p)
-      if (!options) continue
+      if (!options) {
+        continue
+      }
       timeByComment.set(c, options.time)
       valid.push(c)
     }
@@ -176,7 +180,9 @@ export const CommentsTable = ({
     inTimeOrder.forEach((c, i) => {
       decisionByComment.set(c, decisions[i])
       const d = decisions[i]
-      if (d.kind === 'head') headLabelByIndex.set(i, d.label)
+      if (d.kind === 'head') {
+        headLabelByIndex.set(i, d.label)
+      }
     })
     return { decisionByComment, headLabelByIndex }
   }, [
@@ -193,7 +199,9 @@ export const CommentsTable = ({
       comment: c,
       decision: decisionByComment.get(c) ?? ({ kind: 'normal' } as Decision),
     }))
-    if (!keyword) return withDecision
+    if (!keyword) {
+      return withDecision
+    }
     return withDecision.filter(({ comment }) =>
       comment.m.toLowerCase().includes(keyword)
     )

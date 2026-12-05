@@ -40,7 +40,9 @@ export const LabeledSlider = ({
     activeThumb: number
   ) => {
     setDrag(next)
-    if (!commitOnRelease) onChange?.(event, next, activeThumb)
+    if (!commitOnRelease) {
+      onChange?.(event, next, activeThumb)
+    }
   }
 
   const handleCommitted = (
@@ -48,7 +50,9 @@ export const LabeledSlider = ({
     next: number | number[]
   ) => {
     setDrag(null)
-    if (commitOnRelease) onChange?.(event as Event, next, 0)
+    if (commitOnRelease) {
+      onChange?.(event as Event, next, 0)
+    }
     onChangeCommitted?.(event, next)
   }
 

@@ -1,11 +1,12 @@
+import type { ManifestRunner } from '@danmaku-anywhere/dango'
 import {
   type CommentEntity,
   EPISODE_SCHEMA_VERSION,
   SEASON_SCHEMA_VERSION,
-} from '@danmaku-anywhere/danmaku-converter'
-import type { ManifestRunner } from '@mr-quin/dango'
+} from '@danmaku-anywhere/danmaku-model'
 import { describe, expect, it, vi } from 'vitest'
 import type { DanmakuFetchByMeta } from '@/common/danmaku/dto'
+import type { ILogger } from '@/common/Logger'
 import { silentLogger } from '@/tests/silentLogger'
 import {
   DANMAKU_RUN_OPTIONS,
@@ -17,18 +18,14 @@ import type { ManifestRegistry } from './ManifestRegistry'
 /**
  * Covers ManifestProviderService's host-side responsibilities: applying
  * `stripHtml` + canonical provider fields to search/episodes output and
- * forwarding danmaku pipeline output (already CommentEntity-shaped) to
- * the caller. Input precedence is exercised via the configValues path.
+ * validating danmaku pipeline output against the comment schema before it
+ * reaches the caller. Input precedence is exercised via the configValues path.
  */
 
 const RUN_OPTS = MANIFEST_RUN_OPTIONS
 
-function makeRunner(
-  returns: Record<string, unknown>,
-  identityFields: string[] = []
-): ManifestRunner {
+function makeRunner(returns: Record<string, unknown>): ManifestRunner {
   return {
-    manifest: { identityFields },
     runSearch: vi.fn(async () => returns.search ?? []),
     runEpisodes: vi.fn(async () => returns.episodes ?? []),
     runDanmaku: vi.fn(async () => returns.danmaku ?? []),
@@ -38,17 +35,17 @@ function makeRunner(
     configDefaults: vi.fn(
       () => (returns.configDefaults as Record<string, unknown>) ?? {}
     ),
-  } as unknown as ManifestRunner // lint-specs-allow-cast: ManifestRunner (from @mr-quin/dango) has private fields; double only implements the methods this suite exercises
+  } as unknown as ManifestRunner // lint-specs-allow-cast: ManifestRunner (from @danmaku-anywhere/dango) has private fields; double only implements the methods this suite exercises
 }
 
 function makeRegistry(runner: ManifestRunner): ManifestRegistry {
   return {
-    getRunner: vi.fn<ManifestRegistry['getRunner']>(() => runner),
+    getRunner: vi.fn<ManifestRegistry['getRunner']>(async () => runner),
   } as unknown as ManifestRegistry // lint-specs-allow-cast: ManifestRegistry has private fields; double only implements getRunner
 }
 
 describe('ManifestProviderService.search', () => {
-  it('adds provider / providerConfigId / schemaVersion and strips html on titles', async () => {
+  it('adds manifestId / providerConfigId / schemaVersion and strips html on titles', async () => {
     const runner = makeRunner({
       search: [
         {
@@ -78,7 +75,7 @@ describe('ManifestProviderService.search', () => {
       providerIds: { seasonId: 123 },
       title: 'Frieren',
       manifestId: 'bilibili',
-      namespaceKey: 'bilibili',
+      providerConfigId: 'bilibili',
       schemaVersion: SEASON_SCHEMA_VERSION,
     })
     expect(runner.runSearch).toHaveBeenCalledWith({ q: 'frieren' }, RUN_OPTS)
@@ -150,7 +147,7 @@ describe('ManifestProviderService.getSeason', () => {
       providerIds: { seasonId: 41410 },
       title: '新标题',
       manifestId: 'bilibili',
-      namespaceKey: 'bilibili',
+      providerConfigId: 'bilibili',
       schemaVersion: SEASON_SCHEMA_VERSION,
     })
     expect(runner.runSeason).toHaveBeenCalledWith({ seasonId: 41410 }, RUN_OPTS)
@@ -221,7 +218,24 @@ describe('ManifestProviderService.getDanmaku', () => {
     }
   }
 
-  it('forwards the danmaku pipeline output verbatim', async () => {
+  function makeDanmakuService(danmaku: unknown): {
+    svc: ManifestProviderService
+    warn: ReturnType<typeof vi.fn>
+  } {
+    const warn = vi.fn()
+    const logger = { ...silentLogger, warn } satisfies ILogger
+    const svc = new ManifestProviderService(
+      {
+        manifestId: 'dandanplay',
+        providerConfigId: 'dandanplay',
+      },
+      makeRegistry(makeRunner({ danmaku })),
+      logger
+    )
+    return { svc, warn }
+  }
+
+  it('returns the danmaku pipeline output when it is comment-shaped', async () => {
     const raw: CommentEntity[] = [{ cid: 1, p: '1,1,16777215', m: 'hi' }]
     const runner = makeRunner({ danmaku: raw })
     const svc = new ManifestProviderService(
@@ -235,11 +249,65 @@ describe('ManifestProviderService.getDanmaku', () => {
 
     const result = await svc.getDanmaku(makeRequest({ episodeId: 42 }))
 
-    expect(result).toBe(raw)
+    expect(result).toEqual(raw)
     expect(runner.runDanmaku).toHaveBeenCalledWith(
       { episodeId: 42 },
       DANMAKU_RUN_OPTIONS
     )
+  })
+
+  it('drops a comment missing its text and keeps the rest', async () => {
+    const { svc, warn } = makeDanmakuService([
+      { p: '1,1,16777215', m: 'hi' },
+      { p: '2,1,16777215' },
+      { p: '3,1,16777215', m: 'bye' },
+    ])
+
+    const result = await svc.getDanmaku(makeRequest({ episodeId: 42 }))
+
+    expect(result).toEqual([
+      { p: '1,1,16777215', m: 'hi' },
+      { p: '3,1,16777215', m: 'bye' },
+    ])
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/Dropped 1 malformed comment\(s\).*m: /)
+    )
+  })
+
+  it('drops a comment whose options the renderer cannot parse', async () => {
+    const { svc } = makeDanmakuService([
+      { p: '1,1,16777215', m: 'hi' },
+      { p: 'garbage', m: 'never renders' },
+    ])
+
+    const result = await svc.getDanmaku(makeRequest({ episodeId: 42 }))
+
+    expect(result).toEqual([{ p: '1,1,16777215', m: 'hi' }])
+  })
+
+  it('keeps an empty result empty instead of failing', async () => {
+    const { svc, warn } = makeDanmakuService([])
+
+    expect(await svc.getDanmaku(makeRequest({ episodeId: 42 }))).toEqual([])
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('throws when the pipeline emits something that is not an array', async () => {
+    const { svc } = makeDanmakuService({ comments: [] })
+
+    await expect(
+      svc.getDanmaku(makeRequest({ episodeId: 42 }))
+    ).rejects.toThrow(
+      'Danmaku output from manifest dandanplay is not an array, got object'
+    )
+  })
+
+  it('throws when every comment in a non-empty batch is malformed', async () => {
+    const { svc } = makeDanmakuService([{}, { p: 1 }])
+
+    await expect(
+      svc.getDanmaku(makeRequest({ episodeId: 42 }))
+    ).rejects.toThrow(/Every comment from manifest dandanplay was malformed/)
   })
 
   it('only the danmaku run tolerates a failed segment', () => {
@@ -250,24 +318,21 @@ describe('ManifestProviderService.getDanmaku', () => {
 
 describe('ManifestProviderService.parseUrl', () => {
   it('passes the private-host opt-in to the parseUrl pipeline', async () => {
-    const runner = makeRunner(
-      {
-        parseUrl: {
-          seasonInsert: {
-            providerIds: { seasonId: 1 },
-            indexedId: '1',
-            title: 'S',
-            type: 'tv',
-          },
-          episodeMeta: {
-            providerIds: { cid: 2 },
-            indexedId: '2',
-            title: 'E',
-          },
+    const runner = makeRunner({
+      parseUrl: {
+        seasonInsert: {
+          providerIds: { seasonId: 1 },
+          indexedId: '1',
+          title: 'S',
+          type: 'tv',
+        },
+        episodeMeta: {
+          providerIds: { cid: 2 },
+          indexedId: '2',
+          title: 'E',
         },
       },
-      ['baseUrl']
-    )
+    })
     const svc = new ManifestProviderService(
       {
         manifestId: 'dandanplay',
@@ -285,12 +350,9 @@ describe('ManifestProviderService.parseUrl', () => {
       undefined,
       RUN_OPTS
     )
-    // manifestId is the durable config identity; the per-instance namespaceKey
-    // is derived separately and is distinct from the bare manifestId.
     expect(result?.seasonInsert).toMatchObject({
       manifestId: 'dandanplay',
+      providerConfigId: 'custom-ddp-1',
     })
-    expect(result?.seasonInsert?.namespaceKey).toMatch(/^ns:/)
-    expect(result?.seasonInsert?.namespaceKey).not.toBe('dandanplay')
   })
 })

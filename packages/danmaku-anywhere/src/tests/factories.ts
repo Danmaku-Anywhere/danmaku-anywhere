@@ -2,7 +2,7 @@ import type {
   Episode,
   Season,
   SeasonInsert,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 
 // What Dexie's season table accepts on insert: the canonical insert plus the
@@ -27,6 +27,8 @@ export function makeSeasonInsert(
 ): SeasonInsert {
   return {
     title: 'Test season',
+    manifestId: 'dandanplay',
+    providerConfigId: 'dandanplay',
     type: 'anime',
     indexedId: 'season-1',
     providerIds: {},

@@ -1,0 +1,58 @@
+import { Popup } from '../../pom/Popup'
+import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
+import { applyProfile } from '../../setup/profile'
+import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
+
+/**
+ * A library filter that matches nothing says so and names the query, instead
+ * of claiming the library is empty, and its clear action brings the tree back.
+ * An empty library still shows the empty-library prompt.
+ */
+
+test('library filter with no matches offers to clear the filter', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    providers: { tencent: { enabled: true } },
+  })
+  const season = await da.season.add(makeTencentSeason())
+  await da.episode.add(makeTencentEpisode(season.id))
+
+  const popup = await Popup.open(page, extensionId, '/mount')
+  await popup.mount.waitForSeason(season.id)
+
+  await popup.mount.filter('zzzz')
+
+  await expect(popup.mount.noMatches()).toBeVisible()
+  await expect(popup.mount.noMatches()).toContainText('zzzz')
+  await expect(
+    page.getByText(uiTextPart('mountPage.libraryEmpty'))
+  ).toBeHidden()
+  await expect(popup.mount.seasonItem(season.id)).toBeHidden()
+
+  await popup.mount.clearFilter()
+
+  await expect(popup.mount.seasonItem(season.id)).toBeVisible()
+  await expect(popup.mount.noMatches()).toBeHidden()
+})
+
+test('an empty library keeps the empty-library prompt while filtering', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {})
+
+  const popup = await Popup.open(page, extensionId, '/mount')
+  await popup.mount.filter('zzzz')
+
+  await expect(
+    page.getByText(uiTextPart('mountPage.libraryEmpty'))
+  ).toBeVisible()
+  await expect(popup.mount.noMatches()).toBeHidden()
+})

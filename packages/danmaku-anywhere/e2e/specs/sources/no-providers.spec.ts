@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -20,7 +21,6 @@ test('search: noProviders error renders when all sources are disabled', async ({
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: false },
-      bilibili: { enabled: false },
       tencent: { enabled: false },
     },
   })
@@ -31,7 +31,5 @@ test('search: noProviders error renders when all sources are disabled', async ({
   // One-off guard testid asserted only in this spec; not worth a POM method.
   const guard = page.locator('[data-testid="search-no-providers"]')
   await expect(guard).toBeVisible()
-  await expect(guard).toContainText(
-    /No danmaku sources enabled|没有启用的弹幕来源/i
-  )
+  await expect(guard).toContainText(uiTextPart('searchPage.error.noProviders'))
 })

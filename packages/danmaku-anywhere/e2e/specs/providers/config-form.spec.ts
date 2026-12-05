@@ -2,19 +2,24 @@ import type { ProviderConfig } from '../../../src/common/options/providerConfig/
 import { mockLoginProbes } from '../../network/loginProbes'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
  * The generic provider config editor renders fields from the manifest's
  * configSchema (text, select, nested objects) instead of hand-written per
  * provider forms. Drives the editor for a custom DanDanPlay-compatible server
- * and the built-in Bilibili provider, asserting the schema-driven fields show,
+ * and the built-in Tencent provider, asserting the schema-driven fields show,
  * a save toast appears, and the edited values land in stored configValues.
  * Also asserts the schema's `required` constraint blocks saving an empty
  * auth header until it is filled, and that configSchema constraints
  * (format: uri, minimum) surface as field errors and block saving until
  * the values are fixed. Field titles localize with the UI language,
  * so they are matched against both the English source and the zh override.
+ * A labelled enum (oneOf const/title) lists its titles, not the raw values.
+ * The built-in DanDanPlay hides its server and credential fields behind a
+ * note, which a built-in without a server field does not show, and its
+ * editor fits the popup without a sideways scrollbar.
  * Finally, a provider whose manifest spec fails to load shows an error with a
  * retry action instead of a stripped name-only form that would drop its config.
  */
@@ -41,17 +46,14 @@ test('renders configSchema fields and saves a custom DanDanPlay server', async (
   const popup = await Popup.open(page, extensionId, '/providers')
   await popup.providers.edit('My DDP Server')
 
-  await popup.providers.expectFieldVisible(/Base URL|基础地址/)
-  await popup.providers.expectFieldVisible(/Chinese conversion|中文转换/)
+  await popup.providers.expectFieldVisible('baseUrl')
+  await popup.providers.expectFieldVisible('chConvert')
 
-  await popup.providers.fillField(
-    /Base URL|基础地址/,
-    'https://compat.example.invalid'
-  )
-  await popup.providers.selectOption(/Chinese conversion|中文转换/, '2')
+  await popup.providers.fillField('baseUrl', 'https://compat.example.invalid')
+  await popup.providers.selectOption('chConvert', 2)
   await popup.providers.save()
 
-  await popup.toast.expectSuccess(/Provider updated|弹幕源已更新/)
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.updated'))
 
   const saved = await da.providerConfig.get('custom-ddp-form')
   expect(saved?.configValues.baseUrl).toBe('https://compat.example.invalid')
@@ -64,7 +66,17 @@ test('enforces the schema required constraint on auth headers', async ({
   extensionId,
   da,
 }) => {
-  await applyProfile(context, da, { customProviders: [customDdp] })
+  await applyProfile(context, da, {
+    customProviders: [
+      {
+        ...customDdp,
+        configValues: {
+          ...customDdp.configValues,
+          baseUrl: 'https://compat.example.invalid',
+        },
+      },
+    ],
+  })
 
   const popup = await Popup.open(page, extensionId, '/providers')
   await popup.providers.edit('My DDP Server')
@@ -72,16 +84,15 @@ test('enforces the schema required constraint on auth headers', async ({
   await popup.providers.addArrayItem()
   await popup.providers.save()
 
-  await expect(popup.providers.field(/Header name|请求头名称/)).toHaveAttribute(
-    'aria-invalid',
-    'true'
-  )
+  await expect(
+    popup.providers.schemaInput('auth.headers.0.key')
+  ).toHaveAttribute('aria-invalid', 'true')
 
-  await popup.providers.fillField(/Header name|请求头名称/, 'X-Token')
-  await popup.providers.fillField(/Value|值/, 'secret')
+  await popup.providers.fillField('auth.headers.0.key', 'X-Token')
+  await popup.providers.fillField('auth.headers.0.value', 'secret')
   await popup.providers.save()
 
-  await popup.toast.expectSuccess(/Provider updated|弹幕源已更新/)
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.updated'))
 
   const saved = await da.providerConfig.get('custom-ddp-form')
   expect(saved?.configValues.auth).toMatchObject({
@@ -89,32 +100,142 @@ test('enforces the schema required constraint on auth headers', async ({
   })
 })
 
-test('edits the built-in Bilibili provider via the generic form', async ({
+test('edits the built-in Tencent provider via the generic form', async ({
   context,
   page,
   extensionId,
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    providers: { tencent: { enabled: true } },
     network: mockLoginProbes(),
   })
 
   const popup = await Popup.open(page, extensionId, '/providers')
-  await popup.providers.edit(/Bilibili|B站/)
+  await popup.providers.edit(/Tencent Video|腾讯视频/)
 
-  await popup.providers.expectFieldVisible(/Danmaku format|弹幕格式/)
   await expect(popup.providers.nameField()).toBeEnabled()
+  await expect(page.getByText(BUILTIN_SERVER_NOTE)).toHaveCount(0)
 
-  await popup.providers.nameField().fill('Bilibili Custom')
-  await popup.providers.selectOption(/Danmaku format|弹幕格式/, 'protobuf')
+  await popup.providers.nameField().fill('Tencent Custom')
   await popup.providers.save()
 
-  await popup.toast.expectSuccess(/Provider updated|弹幕源已更新/)
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.updated'))
+  await expect(popup.providers.row('Tencent Custom')).toBeVisible()
 
-  const saved = await da.providerConfig.get('bilibili')
-  expect(saved?.name).toBe('Bilibili Custom')
-  expect(saved?.configValues.danmakuFormat).toBe('protobuf')
+  const saved = await da.providerConfig.get('tencent')
+  expect(saved?.name).toBe('Tencent Custom')
+})
+
+const BUILTIN_SERVER_NOTE = uiTextPart('providers.editor.builtinServerLocked')
+const BUILTIN_ROW = new RegExp(
+  `\\((?:${uiTextPart('providers.installed.builtIn').source})\\)`
+)
+
+test('hides the server and credential fields of the built-in DanDanPlay', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    providers: { dandanplay: { enabled: true } },
+  })
+
+  const popup = await Popup.open(page, extensionId, '/providers')
+  await popup.providers.edit(BUILTIN_ROW)
+
+  await popup.providers.expectFieldVisible('chConvert')
+  await expect(page.getByText(BUILTIN_SERVER_NOTE)).toBeVisible()
+  for (const hidden of ['baseUrl', 'appId', 'appSecret', 'auth']) {
+    await expect(popup.providers.schemaField(hidden)).toHaveCount(0)
+  }
+})
+
+test('the built-in DanDanPlay editor does not scroll sideways', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    providers: { dandanplay: { enabled: true } },
+  })
+
+  const popup = await Popup.open(page, extensionId, '/providers')
+  await popup.providers.edit(BUILTIN_ROW)
+  await expect(page.getByText(BUILTIN_SERVER_NOTE)).toBeVisible()
+
+  const sidewaysScrollers = await page.evaluate(() => {
+    return [...document.querySelectorAll('body *')].filter((el) => {
+      const { overflowX } = getComputedStyle(el)
+      const scrolls = overflowX === 'auto' || overflowX === 'scroll'
+      return scrolls && el.scrollWidth > el.clientWidth + 1
+    }).length
+  })
+  expect(sidewaysScrollers).toBe(0)
+})
+
+const labelledManifest = {
+  apiVersion: 1,
+  id: 'user:labelled-source',
+  name: 'Labelled Source',
+  version: '1.0.0',
+  hosts: ['example.com'],
+  configSchema: {
+    type: 'object',
+    properties: {
+      convert: {
+        type: 'integer',
+        title: 'Conversion',
+        enum: [0, 1, 2],
+        oneOf: [
+          { const: 0, title: 'No conversion' },
+          { const: 1, title: 'To simplified' },
+          { const: 2, title: 'To traditional' },
+        ],
+        default: 0,
+      },
+    },
+  },
+  locales: {
+    'zh-CN': {
+      'configSchema.properties.convert.title': '转换',
+      'configSchema.properties.convert.oneOf.2.title': '转为繁体',
+    },
+  },
+}
+
+test('lists labelled enum options by their titles', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {})
+
+  const popup = await Popup.open(page, extensionId, '/providers')
+  await popup.providers.authorManifest()
+  await popup.providers.setManifestJson(JSON.stringify(labelledManifest))
+  await expect(popup.providers.manifestValid()).toBeVisible()
+  await popup.providers.save()
+  await popup.toast.expectSuccess(uiTextPart('providers.editor.manifest.saved'))
+
+  await popup.providers.edit('Labelled Source')
+  await expect(popup.providers.schemaSelect('convert')).toHaveText(
+    'No conversion'
+  )
+  await popup.providers.selectOptionByName(
+    'convert',
+    /^(To traditional|转为繁体)$/
+  )
+  await popup.providers.save()
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.updated'))
+
+  const saved = (await da.providerConfig.list()).find(
+    (config) => config.manifestId === 'user:labelled-source'
+  )
+  expect(saved?.configValues.convert).toBe(2)
 })
 
 // Authored through the manifest editor because no bundled manifest carries
@@ -155,15 +276,21 @@ test('enforces configSchema constraints before saving config values', async ({
   await popup.providers.setManifestJson(JSON.stringify(constrainedManifest))
   await expect(popup.providers.manifestValid()).toBeVisible()
   await popup.providers.save()
-  await popup.toast.expectSuccess(/Manifest saved|配置已保存/)
+  await popup.toast.expectSuccess(uiTextPart('providers.editor.manifest.saved'))
 
   await popup.providers.edit('Constrained Source')
-  await popup.providers.fillField('Base URL', 'not a url')
-  await popup.providers.fillField('Limit', '0')
+  await popup.providers.fillField('baseUrl', 'not a url')
+  await popup.providers.fillField('limit', '0')
   await popup.providers.save()
 
-  await expect(page.getByText(/Not a valid URL|不是有效的 URL/)).toBeVisible()
-  await expect(page.getByText(/Must be at least 1|不能小于 1/)).toBeVisible()
+  await expect(
+    page.getByText(uiTextPart('providers.editor.validation.url'))
+  ).toBeVisible()
+  await expect(
+    page.getByText(
+      uiTextPart('providers.editor.validation.minimum', { min: 1 })
+    )
+  ).toBeVisible()
 
   const blocked = (await da.providerConfig.list()).find(
     (config) => config.manifestId === 'user:constrained-source'
@@ -172,13 +299,13 @@ test('enforces configSchema constraints before saving config values', async ({
   expect(blocked?.configValues.limit).toBe(10)
 
   await popup.providers.fillField(
-    'Base URL',
+    'baseUrl',
     'https://constrained.example.invalid'
   )
-  await popup.providers.fillField('Limit', '50')
+  await popup.providers.fillField('limit', '50')
   await popup.providers.save()
 
-  await popup.toast.expectSuccess(/Provider updated|弹幕源已更新/)
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.updated'))
 
   const saved = (await da.providerConfig.list()).find(
     (config) => config.manifestId === 'user:constrained-source'
@@ -221,10 +348,10 @@ test.describe('manifest spec load failure', () => {
     await popup.providers.edit('Orphaned Source')
 
     await expect(
-      page.getByText(/Failed to load provider settings|加载弹幕源设置失败/)
+      page.getByText(uiTextPart('providers.editor.specError'))
     ).toBeVisible()
     await expect(
-      page.getByRole('button', { name: /^(Retry|重试)$/ })
+      page.getByRole('button', { name: uiText('common.retry') })
     ).toBeVisible()
 
     await expect(popup.providers.nameField()).toBeHidden()

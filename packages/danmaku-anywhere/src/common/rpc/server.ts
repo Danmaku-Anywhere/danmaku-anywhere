@@ -3,11 +3,11 @@ import { serializeError } from '../utils/serializeError'
 
 import type {
   AnyRPCDef,
+  RpcContext,
+  RpcOptions,
   RPCPayload,
   RPCRecord,
   RPCResponse,
-  RpcContext,
-  RpcOptions,
 } from './types'
 
 export type RRPServerHandler<TDef extends AnyRPCDef> = (
@@ -17,11 +17,11 @@ export type RRPServerHandler<TDef extends AnyRPCDef> = (
   options?: RpcOptions
 ) => Promise<TDef['output']>
 
-type RPCServerHandlers<TRecords extends RPCRecord> = {
+export type RPCServerHandlers<TRecords extends RPCRecord> = {
   [TKey in keyof TRecords]: RRPServerHandler<TRecords[TKey]>
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: the input can be any type
+// oxlint-disable-next-line typescript/no-explicit-any -- the input can be any type
 type Filter = (method: string, input: any) => boolean
 
 interface CreateRpcServerOptions<TContext extends RpcContext> {
@@ -62,11 +62,11 @@ class RpcServer<TRecords extends RPCRecord> {
     }
   }
 
-  listen(messageEvent: chrome.runtime.ExtensionMessageEvent) {
+  listen(messageEvent: typeof chrome.runtime.onMessage) {
     messageEvent.addListener(this.listener)
   }
 
-  unlisten(messageEvent: chrome.runtime.ExtensionMessageEvent) {
+  unlisten(messageEvent: typeof chrome.runtime.onMessage) {
     messageEvent.removeListener(this.listener)
   }
 

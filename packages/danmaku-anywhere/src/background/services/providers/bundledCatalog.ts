@@ -1,4 +1,4 @@
-import { SUPPORTED_API_VERSIONS, zManifest } from '@mr-quin/dango'
+import { loadManifest } from '@danmaku-anywhere/dango'
 
 export interface BundledCatalogEntry {
   id: string
@@ -13,10 +13,10 @@ interface BundledEntry extends BundledCatalogEntry {
 
 // Vite eager glob: the manifest JSON files are inlined at build time, so the
 // registry has an offline-usable catalog with no network round trip. The
-// pnpm symlink for @mr-quin/dango-manifests resolves through this glob same
+// pnpm symlink for @danmaku-anywhere/dango-manifests resolves through this glob same
 // as a real directory.
 const rawModules = import.meta.glob(
-  '/node_modules/@mr-quin/dango-manifests/src/manifests/*.json',
+  '/node_modules/@danmaku-anywhere/dango-manifests/src/manifests/*.json',
   { eager: true, import: 'default' }
 ) as Record<string, unknown>
 
@@ -27,14 +27,11 @@ function manifestFile(id: string): string {
 const bundledById = new Map<string, BundledEntry>()
 
 for (const raw of Object.values(rawModules)) {
-  const parsed = zManifest.safeParse(raw)
-  if (!parsed.success) {
+  const loaded = loadManifest(raw)
+  if (loaded.status !== 'ok') {
     continue
   }
-  const manifest = parsed.data
-  if (!SUPPORTED_API_VERSIONS.has(manifest.apiVersion)) {
-    continue
-  }
+  const manifest = loaded.manifest
   bundledById.set(manifest.id, {
     id: manifest.id,
     apiVersion: manifest.apiVersion,

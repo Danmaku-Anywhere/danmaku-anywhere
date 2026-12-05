@@ -1,9 +1,9 @@
 import { ColorMode } from '../../../src/common/theme/enums'
-import { mockBilibiliXml } from '../../network/bilibili'
 import { mockDandanplay } from '../../network/dandanplay'
+import { mockTencent, tencentFixtures } from '../../network/tencent'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture, loadTextFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -51,7 +51,7 @@ test('source filter chip text is painted by the bundled theme font, not a serif 
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      bilibili: { enabled: true },
+      tencent: { enabled: true },
     },
     network: [
       mockDandanplay({
@@ -59,12 +59,7 @@ test('source filter chip text is painted by the bundled theme font, not a serif 
         bangumi: loadJsonFixture('ddp-bangumi.json'),
         comments: loadJsonFixture('ddp-comments.json'),
       }),
-      ...mockBilibiliXml({
-        searchBangumi: loadJsonFixture('bilibili-search-bangumi.json'),
-        searchFt: loadJsonFixture('bilibili-search-ft.json'),
-        season: loadJsonFixture('bilibili-season.json'),
-        xml: loadTextFixture('bilibili-xml.xml'),
-      }),
+      ...mockTencent(tencentFixtures()),
     ],
   })
 

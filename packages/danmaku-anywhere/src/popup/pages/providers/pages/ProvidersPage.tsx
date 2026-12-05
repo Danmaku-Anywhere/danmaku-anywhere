@@ -32,6 +32,7 @@ import {
   matchesQuery,
 } from '../catalog'
 import { CatalogSection } from '../components/CatalogSection'
+import { IncompatibleManifestsCallout } from '../components/IncompatibleManifestsCallout'
 import { InstalledList } from '../components/InstalledList'
 import { NeedsAttentionCallout } from '../components/NeedsAttentionCallout'
 import { ProviderAddMenu } from '../components/ProviderAddMenu'
@@ -83,17 +84,16 @@ export const ProvidersPage = (): ReactElement => {
   }
 
   const handleAddDanDanPlayProvider = () => {
-    setEditingProvider(createCustomDanDanPlayProvider())
+    setEditingProvider(
+      createCustomDanDanPlayProvider({
+        name: t('providers.instance.defaultName', 'Self-hosted DanDanPlay'),
+      })
+    )
     setMode('add')
   }
 
   const handleAddMacCmsProvider = () => {
     setEditingProvider(createCustomMacCmsProvider())
-    setMode('add')
-  }
-
-  const handleAddInstance = () => {
-    setEditingProvider(createCustomDanDanPlayProvider())
     setMode('add')
   }
 
@@ -113,7 +113,7 @@ export const ProvidersPage = (): ReactElement => {
   const createConfig = (config: ProviderConfig) => {
     create.mutate(config, {
       onSuccess: () => {
-        toast.success(t('providers.alert.created', 'Provider created'))
+        toast.success(t('providers.alert.created', 'Source created'))
       },
       onError: (error) => {
         toast.error(error.message)
@@ -149,10 +149,10 @@ export const ProvidersPage = (): ReactElement => {
 
   const handleDelete = (provider: ProviderConfig) => {
     dialog.delete({
-      title: t('providers.delete.title', 'Delete Provider'),
+      title: t('providers.delete.title', 'Delete Source'),
       content: t(
-        'providers.delete.message',
-        'Are you sure you want to delete "{{name}}"? Once a provider is deleted, the season and episodes associated with it will no longer be able to be refreshed.',
+        'providers.delete.confirm',
+        'Delete "{{name}}"? Seasons you follow from it are unfollowed, and its saved seasons can no longer be refreshed. Adding the source again does not bring the follows back.',
         { name: provider.name }
       ),
       confirmText: t('common.delete', 'Delete'),
@@ -162,7 +162,7 @@ export const ProvidersPage = (): ReactElement => {
         }
         await remove.mutateAsync(provider.id, {
           onSuccess: () => {
-            toast.success(t('providers.alert.deleted', 'Provider deleted'))
+            toast.success(t('providers.alert.deleted', 'Source deleted'))
           },
           onError: (error) => {
             toast.error(error.message)
@@ -177,15 +177,15 @@ export const ProvidersPage = (): ReactElement => {
     dialog.delete({
       title: t('providers.delete.manifestTitle', 'Delete custom source'),
       content: t(
-        'providers.delete.manifestMessage',
-        'Delete "{{name}}"? This removes the manifest and its instances; saved danmaku for it can no longer be refreshed.',
+        'providers.delete.manifestConfirm',
+        'Delete "{{name}}"? This removes the source manifest and its instances. Seasons you follow from it are unfollowed, and its saved danmaku can no longer be refreshed.',
         { name }
       ),
       confirmText: t('common.delete', 'Delete'),
       onConfirm: async () => {
         await deleteManifest.mutateAsync(manifestId, {
           onSuccess: () => {
-            toast.success(t('providers.alert.deleted', 'Provider deleted'))
+            toast.success(t('providers.alert.deleted', 'Source deleted'))
           },
           onError: (error) => {
             toast.error(error.message)
@@ -198,7 +198,7 @@ export const ProvidersPage = (): ReactElement => {
   return (
     <>
       <TabLayout>
-        <TabToolbar title={t('providers.name', 'Danmaku Providers')}>
+        <TabToolbar title={t('providers.name', 'Danmaku sources')}>
           {reorderMode ? (
             <Button size="small" onClick={() => setReorderMode(false)}>
               {t('providers.installed.reorderDone', 'Done')}
@@ -220,7 +220,7 @@ export const ProvidersPage = (): ReactElement => {
               filterActive={false}
               onEdit={handleEdit}
               onDelete={handleDelete}
-              onAddInstance={handleAddInstance}
+              onAddInstance={handleAddDanDanPlayProvider}
               onAddDefaultInstance={handleAddDefaultInstance}
               onViewSource={handleViewSource}
               onDeleteManifest={handleDeleteManifest}
@@ -258,6 +258,9 @@ export const ProvidersPage = (): ReactElement => {
                 installedManifestIds={installedManifestIds}
                 manifestById={manifestById}
               />
+              <IncompatibleManifestsCallout
+                manifests={manifestData?.incompatible ?? []}
+              />
               <NeedsAttentionCallout configs={configs} filter={filter} />
               <SectionHeader
                 title={t('providers.installed.title', 'Installed')}
@@ -280,7 +283,7 @@ export const ProvidersPage = (): ReactElement => {
                 filterActive={filterActive}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
-                onAddInstance={handleAddInstance}
+                onAddInstance={handleAddDanDanPlayProvider}
                 onAddDefaultInstance={handleAddDefaultInstance}
                 onViewSource={handleViewSource}
                 onDeleteManifest={handleDeleteManifest}

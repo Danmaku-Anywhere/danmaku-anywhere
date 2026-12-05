@@ -1,12 +1,8 @@
-import { mockBilibiliXml } from '../../network/bilibili'
+import { mockTencent, tencentFixtures } from '../../network/tencent'
 import { Popup } from '../../pom/Popup'
-import {
-  makeBilibiliEpisode,
-  makeBilibiliSeason,
-} from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
-import { loadJsonFixture, loadTextFixture } from '../../setup/fixtures-loader'
 import { applyProfile } from '../../setup/profile'
+import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Bookmark-driven preload of the next episode. Bookmarks a season whose
@@ -14,6 +10,8 @@ import { applyProfile } from '../../setup/profile'
  * 2 as a stub. Invokes the production episodePreloadNext RPC (the transport
  * the player fires at 50% playback) for episode 1, then asserts the episode-2
  * stub row is replaced by a fetched episode row with a non-zero comment count.
+ * When the next episode has no danmaku upstream, the preload saves nothing
+ * and the stub row stays.
  */
 
 test('mount tree: bookmark-driven preload caches the next episode', async ({
@@ -23,26 +21,21 @@ test('mount tree: bookmark-driven preload caches the next episode', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
-    network: mockBilibiliXml({
-      searchBangumi: loadJsonFixture('bilibili-search-bangumi.json'),
-      searchFt: loadJsonFixture('bilibili-search-ft.json'),
-      season: loadJsonFixture('bilibili-season.json'),
-      xml: loadTextFixture('bilibili-xml.xml'),
-    }),
+    providers: { tencent: { enabled: true } },
+    network: mockTencent(tencentFixtures()),
   })
 
-  const season = await da.season.add(makeBilibiliSeason())
-  const episode = await da.episode.add(makeBilibiliEpisode(season.id))
+  const season = await da.season.add(makeTencentSeason())
+  const episode = await da.episode.add(makeTencentEpisode(season.id))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   const seasonItem = await popup.mount.waitForSeason(season.id)
 
   await popup.mount.openItemMenu(seasonItem, 'bookmarkAdd')
-  await expect(seasonItem).toContainText(/\+1/)
+  await expect(popup.mount.seasonEpisodeCount(season.id)).toHaveText('1/2')
 
   await popup.mount.expandSeason(season.id)
-  const nextStub = popup.mount.stubItem(season.id, '1300002')
+  const nextStub = popup.mount.stubItem(season.id, 'vid_2')
   await expect(nextStub).toBeVisible()
 
   // Invoke the production RPC the player fires at 50% playback, sending the
@@ -62,7 +55,7 @@ test('mount tree: bookmark-driven preload caches the next episode', async ({
   await popup.mount.expandSeason(season.id)
 
   await expect(nextStub).toBeHidden()
-  await expect(seasonItem).not.toContainText(/\+\d+/)
+  await expect(popup.mount.seasonEpisodeCount(season.id)).toHaveText('2')
 
   const episodeItems = popup.mount.episodeItems()
   await expect(episodeItems).toHaveCount(2)
@@ -82,4 +75,47 @@ test('mount tree: bookmark-driven preload caches the next episode', async ({
   await expect(popup.mount.episodeCommentCount(nextEpisodeId)).toHaveText(
     String(preloaded?.commentCount)
   )
+})
+
+test('mount tree: a preload that finds no danmaku leaves the next episode unfetched', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    providers: { tencent: { enabled: true } },
+    network: mockTencent(
+      tencentFixtures({
+        danmakuSegments: {
+          '0': { barrage_list: [] },
+          '30000': { barrage_list: [] },
+        },
+      })
+    ),
+  })
+
+  const season = await da.season.add(makeTencentSeason())
+  const episode = await da.episode.add(makeTencentEpisode(season.id))
+
+  const popup = await Popup.open(page, extensionId, '/mount')
+  const seasonItem = await popup.mount.waitForSeason(season.id)
+
+  await popup.mount.openItemMenu(seasonItem, 'bookmarkAdd')
+  await expect(popup.mount.seasonEpisodeCount(season.id)).toHaveText('1/2')
+
+  await page.evaluate((meta) => {
+    return chrome.runtime.sendMessage({
+      method: 'episodePreloadNext',
+      input: meta,
+    })
+  }, episode)
+
+  await page.reload()
+  await popup.mount.waitForSeason(season.id)
+  await popup.mount.expandSeason(season.id)
+
+  await expect(popup.mount.stubItem(season.id, 'vid_2')).toBeVisible()
+  await expect(popup.mount.seasonEpisodeCount(season.id)).toHaveText('1/2')
+  await expect(popup.mount.episodeItems()).toHaveCount(1)
 })

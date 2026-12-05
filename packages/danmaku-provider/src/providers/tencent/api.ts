@@ -1,6 +1,6 @@
-import type { CommentEntity } from '@danmaku-anywhere/danmaku-converter'
-import { ok, type Result } from '@danmaku-anywhere/result'
+import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
 import type { DanmakuProviderError } from '../../exceptions/BaseError.js'
+import { ok, type Result } from '../../result.js'
 import { createThrottle } from '../utils/createThrottle.js'
 import { fetchData } from '../utils/fetchData.js'
 
@@ -71,10 +71,14 @@ export const searchMedia = async (
     responseValidator: validateTencentResponse,
   })
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
 
   const dataResult = ensureData(result.data, 'data')
-  if (!dataResult.success) return dataResult
+  if (!dataResult.success) {
+    return dataResult
+  }
 
   const mainBox = dataResult.data.areaBoxList.find(
     (box) => box.boxId === 'MainNeed'
@@ -115,10 +119,14 @@ export const getPageDetails = async (
     responseValidator: validateTencentResponse,
   })
 
-  if (!result.success) return result
+  if (!result.success) {
+    return result
+  }
 
   const dataResult = ensureData(result.data, 'data')
-  if (!dataResult.success) return dataResult
+  if (!dataResult.success) {
+    return dataResult
+  }
 
   return ok(dataResult.data)
 }
@@ -244,7 +252,9 @@ export async function* getDanmakuGenerator(
 ): AsyncGenerator<Result<CommentEntity[], DanmakuProviderError>> {
   const segments = Object.values(segmentData.segment_index)
 
-  if (segmentData.segment_span === 0) return
+  if (segmentData.segment_span === 0) {
+    return
+  }
 
   for (const segment of segments) {
     await throttle()
@@ -269,14 +279,18 @@ export const getDanmaku = async (
 ): Promise<Result<CommentEntity[], DanmakuProviderError>> => {
   const segmentDataResult = await getDanmakuSegments(vid)
 
-  if (!segmentDataResult.success) return segmentDataResult
+  if (!segmentDataResult.success) {
+    return segmentDataResult
+  }
 
   const generator = getDanmakuGenerator(vid, segmentDataResult.data)
 
   const comments: CommentEntity[] = []
 
   for await (const segmentResult of generator) {
-    if (!segmentResult.success) return segmentResult
+    if (!segmentResult.success) {
+      return segmentResult
+    }
     comments.push(...segmentResult.data)
   }
 

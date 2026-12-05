@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto'
 import type { Integration } from '@danmaku-anywhere/integration-policy'
 import type { BrowserContext } from '@playwright/test'
 import { BUILT_IN_AI_PROVIDER_ID } from '../../src/common/options/aiProviderConfig/constant'
+import type { ExtensionOptions } from '../../src/common/options/extensionOptions/schema'
 import {
   zIntegration,
   zIntegrationPolicy,
 } from '../../src/common/options/integrationPolicyStore/schema'
 import { LATEST_INTEGRATION_POLICY_VERSION } from '../../src/common/options/integrationPolicyStore/version'
 import { LATEST_MOUNT_CONFIG_VERSION } from '../../src/common/options/mountConfig/version'
-import type { DaClient } from './da-client'
+import type { DaClient } from './daClient'
 import { applyProfile } from './profile'
 
 export interface IntegrationSeedInput {
@@ -85,8 +86,10 @@ export function buildFixtureIntegrationPolicy(): Integration['policy'] {
 export const FIXTURE_EPISODE_TITLE = 'DA Integration Test'
 // Seeking past FIXTURE_SEEK_TIME_S lands the cursor on at least one comment.
 export const FIXTURE_SEEK_TIME_S = 15
+// The comment due by FIXTURE_SEEK_TIME_S.
+export const FIXTURE_FIRST_TEXT = 'first'
 const FIXTURE_COMMENTS = [
-  { p: '12,1,16777215,e2e-1', m: 'first' },
+  { p: '12,1,16777215,e2e-1', m: FIXTURE_FIRST_TEXT },
   { p: '24,1,16777215,e2e-2', m: 'second' },
   { p: '36,1,16777215,e2e-3', m: 'third' },
 ]
@@ -97,10 +100,11 @@ const FIXTURE_COMMENTS = [
 export async function seedFixtureIntegration(
   context: BrowserContext,
   da: DaClient,
-  patterns: string[]
+  patterns: string[],
+  extensionOptions: Partial<ExtensionOptions> = {}
 ): Promise<{ episodeId: number }> {
   await applyProfile(context, da, {
-    extensionOptions: { matchLocalDanmaku: true },
+    extensionOptions: { matchLocalDanmaku: true, ...extensionOptions },
   })
 
   const customEpisode = await da.episode.addCustom({

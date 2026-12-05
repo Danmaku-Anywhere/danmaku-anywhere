@@ -1,4 +1,3 @@
-import { LEGACY_MACCMS_ID } from '@danmaku-anywhere/danmaku-converter'
 import { produce } from 'immer'
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
@@ -6,13 +5,15 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
+import { providerConfigDescriptor } from '@/common/options/optionStores'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
 import { isServiceWorker } from '@/common/utils/utils'
 import {
   defaultProviderConfigs,
+  dropRemovedProviders,
   ensureBuiltinProviders,
   migrateBuiltinPrefixedProviderIds,
   migrateDanDanPlayApiBaseUrl,
@@ -21,11 +22,14 @@ import {
 } from './migration'
 import type { ProviderConfig } from './schema'
 import { providerConfigSchema } from './schema'
+import { LATEST_PROVIDER_CONFIG_VERSION } from './version'
 
 @injectable('Singleton')
 export class ProviderConfigService implements IStoreService {
   public readonly name = 'providerConfig'
+  public readonly descriptor = providerConfigDescriptor
   public readonly options: OptionsService<ProviderConfig[]>
+  public readonly backupItemSchema = providerConfigSchema
 
   // Stored in sync alongside the configs so a second signed-in device reads the
   // same flag and does not re-seed the shared store.
@@ -41,10 +45,11 @@ export class ProviderConfigService implements IStoreService {
     private readonly optionServiceFactory: IOptionsServiceFactory
   ) {
     this.options = this.optionServiceFactory<ProviderConfig[]>(
-      'providerConfig',
+      providerConfigDescriptor.key,
       // Fresh installs start empty and are seeded after the catalog loads.
       [],
-      this.logger
+      this.logger,
+      providerConfigDescriptor.area
     )
       .version(2, {
         upgrade: (data) => {
@@ -102,6 +107,13 @@ export class ProviderConfigService implements IStoreService {
           }
         },
       })
+      .version(LATEST_PROVIDER_CONFIG_VERSION, {
+        upgrade: (data, context) => {
+          const kept = dropRemovedProviders(data)
+          context.retire(data.length - kept.length)
+          return kept
+        },
+      })
   }
 
   async hasSeeded(): Promise<boolean> {
@@ -110,11 +122,6 @@ export class ProviderConfigService implements IStoreService {
 
   async markSeeded(): Promise<void> {
     await this.seededFlag.set(true)
-  }
-
-  async isIdUnique(id: string, excludeId?: string): Promise<boolean> {
-    const configs = await this.options.get()
-    return !configs.some((item) => item.id === id && item.id !== excludeId)
   }
 
   async create(input: unknown) {
@@ -149,28 +156,6 @@ export class ProviderConfigService implements IStoreService {
 
   async getAll() {
     return this.options.get()
-  }
-
-  /**
-   * Returns the first automatic provider that is enabled
-   */
-  async getFirstAutomaticProvider(): Promise<ProviderConfig | undefined> {
-    const automaticProviders = await this.getAutomaticProviders()
-    return automaticProviders.find((item) => item.enabled)
-  }
-
-  async getAutomaticProviders(): Promise<ProviderConfig[]> {
-    const configs = await this.options.get()
-
-    return configs.filter(
-      (item) => item.enabled && this.supportsAutomaticMode(item)
-    )
-  }
-
-  supportsAutomaticMode(config: ProviderConfig): boolean {
-    // Manifest-driven sources support automatic mode implicitly. Legacy MacCMS
-    // has no manifest and is search-only, so it stays opt-out.
-    return config.manifestId !== LEGACY_MACCMS_ID
   }
 
   async update<T extends ProviderConfig>(

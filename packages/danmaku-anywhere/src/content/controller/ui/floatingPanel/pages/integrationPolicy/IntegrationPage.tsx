@@ -68,7 +68,7 @@ export const IntegrationPage = () => {
 
   return (
     <TabLayout>
-      <TabToolbar title={t('tabs.integration', 'Integration')}>
+      <TabToolbar title={t('tabs.integration', 'Automation')}>
         {activeConfig.mode === 'xpath' && (
           <DrilldownMenu
             ButtonProps={{ edge: 'end', size: 'small' }}

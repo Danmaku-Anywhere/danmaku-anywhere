@@ -7,12 +7,18 @@ export const useExternalConnection = () => {
   const toggleOpen = usePopup.use.toggleOpen()
 
   useEffect(() => {
-    if (!IS_EXTERNALLY_CONNECTABLE) return
+    if (!IS_EXTERNALLY_CONNECTABLE) {
+      return
+    }
 
     // accept message from window for onboarding workflow
     const windowMessageHandler = (event: MessageEvent) => {
-      if (event.source !== window) return
-      if (event.data?.type !== 'danmaku-anywhere') return
+      if (event.source !== window) {
+        return
+      }
+      if (event.data?.type !== 'danmaku-anywhere') {
+        return
+      }
       switch (event.data?.method) {
         case 'hello':
           window.postMessage({ type: 'danmaku-anywhere', method: 'ok' }, '*')

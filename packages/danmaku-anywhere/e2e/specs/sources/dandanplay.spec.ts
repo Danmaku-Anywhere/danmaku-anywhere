@@ -1,7 +1,7 @@
 import { mockDandanplay } from '../../network/dandanplay'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -12,24 +12,28 @@ import { applyProfile } from '../../setup/profile'
  * danmaku-provider stack and surface a comment count in the UI.
  */
 
-test('dandanplay: search → season → episode → fetch danmaku', {
-  tag: '@smoke',
-}, async ({ context, page, extensionId, da }) => {
-  await applyProfile(context, da, {
-    providers: { dandanplay: { enabled: true } },
-    network: [
-      mockDandanplay({
-        search: loadJsonFixture('ddp-search.json'),
-        bangumi: loadJsonFixture('ddp-bangumi.json'),
-        comments: loadJsonFixture('ddp-comments.json'),
-      }),
-    ],
-  })
+test(
+  'dandanplay: search → season → episode → fetch danmaku',
+  {
+    tag: '@smoke',
+  },
+  async ({ context, page, extensionId, da }) => {
+    await applyProfile(context, da, {
+      providers: { dandanplay: { enabled: true } },
+      network: [
+        mockDandanplay({
+          search: loadJsonFixture('ddp-search.json'),
+          bangumi: loadJsonFixture('ddp-bangumi.json'),
+          comments: loadJsonFixture('ddp-comments.json'),
+        }),
+      ],
+    })
 
-  const popup = await Popup.open(page, extensionId)
-  await popup.search.submit('frieren')
-  await popup.search.openFirstResult('DanDanPlay')
-  const episode =
-    await popup.seasonDetails.fetchDanmakuForFirstEpisode('DanDanPlay')
-  await popup.seasonDetails.expectCommentCount(episode)
-})
+    const popup = await Popup.open(page, extensionId)
+    await popup.search.submit('frieren')
+    await popup.search.openFirstResult('DanDanPlay')
+    const episode =
+      await popup.seasonDetails.fetchDanmakuForFirstEpisode('DanDanPlay')
+    await popup.seasonDetails.expectCommentCountToBe(episode, 4)
+  }
+)

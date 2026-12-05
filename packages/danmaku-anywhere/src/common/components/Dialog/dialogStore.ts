@@ -9,7 +9,8 @@ export interface DialogConfig {
   content?: ReactNode
   confirmText?: ReactNode
   cancelText?: ReactNode
-  onConfirm?: () => void | Promise<void>
+  // Resolving to false keeps the dialog open.
+  onConfirm?: () => void | boolean | Promise<void | boolean>
   onCancel?: () => void
   confirmButtonProps?: ButtonProps
   cancelButtonProps?: ButtonProps
@@ -63,7 +64,9 @@ const useDialogStoreBase = create<DialogState>((set, get) => ({
           ? state.dialogs[state.dialogs.length - 1].id
           : null)
 
-      if (!targetId) return state
+      if (!targetId) {
+        return state
+      }
 
       if (state.closingIds.includes(targetId)) {
         return state

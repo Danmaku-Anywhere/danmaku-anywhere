@@ -1,19 +1,16 @@
-import type {
-  EpisodeMeta,
-  WithSeason,
-} from '@danmaku-anywhere/danmaku-converter'
+import type { EpisodeMeta, WithSeason } from '@danmaku-anywhere/danmaku-model'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/common/components/Toast/toastStore'
-import { useFetchDanmaku } from '@/common/danmaku/queries/useFetchDanmaku'
+import { useFetchDanmakuWithToast } from '@/common/danmaku/queries/useFetchDanmaku'
 
 export const useRefreshDanmaku = () => {
   const { t } = useTranslation()
   const { toast } = useToast()
 
-  const mutation = useFetchDanmaku()
+  const mutation = useFetchDanmakuWithToast()
 
-  const refreshDanmaku = async (episode: WithSeason<EpisodeMeta>) => {
-    return await mutation.mutateAsync(
+  const refreshDanmaku = (episode: WithSeason<EpisodeMeta>) => {
+    mutation.mutate(
       {
         type: 'by-meta',
         meta: episode,
@@ -22,14 +19,17 @@ export const useRefreshDanmaku = () => {
         },
       },
       {
-        onSuccess: (result) => {
+        onSuccess: ({ episode: refreshed, keptStored }) => {
+          if (keptStored) {
+            return
+          }
           toast.success(
             t(
               'danmaku.alert.refreshed',
               'Danmaku Refreshed: {{name}} ({{count}})',
               {
                 name: `${episode.season.title} - ${episode.title}`,
-                count: result.commentCount,
+                count: refreshed.commentCount,
               }
             )
           )

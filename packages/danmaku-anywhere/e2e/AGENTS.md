@@ -14,81 +14,45 @@ The deciding question for any spec: **if you removed every UI assertion, would t
 
 ## Red before green
 
-A spec that has never failed has not been tested. Before a spec counts as verification, watch it
-fail against the build *without* the change and pass *with* it. A spec that passes both ways
-asserts something other than what changed.
+A spec that has never failed has not been tested. Before a spec counts as verification, watch it fail against the build _without_ the change and pass _with_ it. A spec that passes both ways asserts something other than what changed.
 
-Write the spec first where you can; that makes the "without" build the current tree and costs
-nothing. When the change is already written, build the merge base into a throwaway worktree and
-run the spec against that (~35s of building, measured).
+Write the spec first where you can, so the "without" build is the current tree. When the change is already written, build the merge base in a throwaway worktree (commands in the `verifying-changes` skill).
 
-Refactors are the exception: behavior deliberately did not change, so the spec goes green
-immediately. Do not weaken an assertion to manufacture a red.
+Refactors are the exception: behavior deliberately did not change, so the spec goes green immediately. Do not weaken an assertion to manufacture a red.
 
-Scratch specs live in `e2e/specs/.scratch/`, which is gitignored and skipped by the spec lint.
-A scratch spec becomes real coverage by moving the file into `e2e/specs/<area>/`.
+Scratch specs live in `e2e/specs/.scratch/`, which is gitignored and skipped by the spec lint. Moving the file into `e2e/specs/<area>/` makes it real coverage.
 
 ## The spec lint
 
-`pnpm run lint:specs` (part of `pnpm lint`) fails any spec that asserts only on state with no
-user-visible signal. It hard-fails locally and only warns under `CI`, so it bites the loop that
-wrote the spec without gating an outside contributor's PR.
+`pnpm run lint:specs` (part of `pnpm lint`) fails any spec that asserts only on state with no user-visible signal. It hard-fails locally and only warns under `CI`.
 
-Behavior with genuinely no UI surface opts out by naming the reason in a comment:
+Behavior with genuinely no UI surface opts out by naming the reason in a comment, held to the same standard as an `expectedConsoleErrors` entry:
 
 ```
 lint-specs-allow-state-only: OPFS scope has no DOM signal, so it asserts storage state.
 ```
 
-Treat an opt-out the same as an `expectedConsoleErrors` entry: one line, and it has to say why.
-
 ## Build before you run
 
-The suite loads `build/`, not your source. Playwright's global setup refuses to run against a
-stale or wrong-env build and prints the command, because otherwise a direct
-`playwright test <spec>` silently tests the previous build and reads as a real result.
+The suite loads `build/`, not your source. Global setup refuses to run against a stale or wrong-env build and prints the command; otherwise `playwright test <spec>` would silently test the previous build.
 
 ```bash
-VITE_DA_ENV=e2e pnpm run build   # ~11s, whatever changed
+VITE_DA_ENV=e2e pnpm run build
 ```
 
-It does not build for you: CI has its own build step, and a build started from inside the runner
-would surface its failures as test startup noise. `DA_E2E_ALLOW_STALE_BUILD=1` skips the check.
+It does not build for you, because a build started inside the runner would surface its failures as test startup noise. `DA_E2E_ALLOW_STALE_BUILD=1` skips the check.
 
 ## Which tests to run
 
-**Never run the full suite locally. That is CI's job.** Run the affected specs, and at most the
-smoke band on top.
+**Never run the full suite locally. That is CI's job.** Run the affected specs, and at most the smoke band on top.
 
-- `pnpm test:e2e:changed` — inner loop. **It only follows direct imports.** Measured on this suite:
-  editing `setup/fixtures.ts` selects 50 files and `pom/Popup.ts` selects 40, but editing
-  `pom/SearchPage.ts` or `pom/MountPage.ts`, which specs reach through `Popup`, selects **1**. A
-  source file the specs never import, such as a content script, selects **0**. It under-selects
-  quietly, which reads exactly like passing. After touching a leaf POM or product code, name the
-  covering specs by path instead of trusting it.
-- `pnpm test:e2e:smoke` — ~7s band tagged `@smoke`: install, mount, search. The most you should run
-  before pushing.
-- `pnpm test:e2e` — the full sweep. **CI only.** It is slow, it contends for the machine, and the
-  occlusion specs flake under that load, so a local red here tells you little.
-- `pnpm test:e2e:ui` — Playwright UI mode, for a human: watch mode, per-step DOM time travel,
-  pick-locator, console and network panes. It opens a window, so it needs a display and is not
-  something an agent can drive.
-- `pnpm test:e2e:verify <spec>` — the evidence run. Forces a full trace and writes the HTML report,
-  so `pnpm exec playwright show-report` gives a reviewer the run step by step. Use it on the spec a
-  PR adds, not on the suite.
+- `pnpm test:e2e:changed` is the inner loop, but it only follows direct imports. A leaf POM reached through `Popup` selects one spec, and a content script no spec imports selects none, which reads exactly like passing. After touching a leaf POM or product code, name the covering specs by path.
+- `pnpm test:e2e:smoke` runs the `@smoke` band (install, mount, search). The most to run before pushing.
+- `pnpm test:e2e` is the full sweep, CI only. The `occlusion-cross-origin` specs are load-sensitive and flake locally under parallel workers.
+- `pnpm test:e2e:ui` is Playwright UI mode for a human; it needs a display.
+- `pnpm test:e2e:verify <spec>` is the evidence run: full trace and HTML report (`pnpm exec playwright show-report`). Use it on the spec a PR adds.
 
-**Specs run headless, always.** Extensions load fine in Chromium's current headless mode,
-including the CDP Extensions domain the migration swap depends on, so nothing in the suite needs a
-display and no spec should opt itself into a window.
-
-`DA_HEADED=1` exists only for a human who needs to watch a run with their own eyes. Do not set it
-in a spec, a script, or CI. If a spec ever genuinely cannot work headless, that is a finding worth
-writing down next to the spec, not a flag to sprinkle.
-
-Headless is not a stability fix. The `occlusion-cross-origin` specs are load-sensitive under
-parallel workers and flake locally in either mode; they pass run on their own and they pass in CI.
-Local wall-clock swings more with machine load than with headless versus headed, so do not read a
-speed difference into it.
+Specs run headless, always. Extensions and the CDP Extensions domain work in current headless Chromium. `DA_HEADED=1` is for a human watching a run; never set it in a spec, a script or CI.
 
 ## Every e2e spec asserts at least one user-visible signal
 
@@ -111,25 +75,9 @@ The standard shape:
 4. Assert state: ground truth in DB / chrome.storage (optional but encouraged)
 ```
 
-## Comment rules
+## Comments
 
-### Header JSDoc
-3–6 lines, placed immediately after imports, before the first `test()` / `describe()`. Name what's exercised and what's asserted. No design-doc essays. No restating the test body step by step.
-
-### Inside the test body / POMs / setup files
-Default: **no comments.** Add one only when removing it would lead the next reader to file a wrong PR. The bar is "this would cost an hour of debugging if you didn't know." Examples that earn their keep:
-
-- `fixtures.ts` eager watcher attach — explains a Playwright timing footgun (workers register before fixtures resolve).
-- Anything that documents a known race, a library bug, a CDP delivery quirk, or an envelope constraint (MUI portal behavior, structuredClone limits, etc.).
-
-Examples that do NOT earn their keep — delete on sight:
-
-- Narration of what the next line does: `// Click the menu item` above `menu.click()`.
-- Explanations of Playwright auto-wait, locator chaining, or `dispatchEvent` mechanics. Readers know.
-- "We do X because Y is broken" without naming what Y is or when it can be removed.
-
-### Don't restate WHAT
-Well-named identifiers are the WHAT. Comment only the WHY, and only when WHY is non-obvious.
+Header JSDoc and the default-to-no-comments rule are in the root `CLAUDE.md`. In test bodies, POMs and setup files a comment earns its place only for a known race, a library bug, a CDP delivery quirk or an envelope constraint (the eager watcher attach in `fixtures.ts` is an example), and it names what is broken.
 
 ## Hacks to avoid
 
@@ -139,15 +87,16 @@ Well-named identifiers are the WHAT. Comment only the WHY, and only when WHY is 
 
 ## Seeding determinism (boot races)
 
-The fixture seeds the manifest store from the default catalog at boot (before the test body runs), and `applyProfile` clears storage. So a spec that seeds a *stale* manifest via `rawStorage` races the boot seed: under load, boot can overwrite your stale seed with the real version, and the spec flakes (the "update available" never appears). Don't seed staleness into storage.
+The fixture seeds the manifest store from the default catalog at boot (before the test body runs), and `applyProfile` clears storage. So a spec that seeds a _stale_ manifest via `rawStorage` races the boot seed: under load, boot can overwrite your stale seed with the real version, and the spec flakes (the "update available" never appears). Don't seed staleness into storage.
 
-The deterministic pattern for an update-flow spec: seed the store at the manifest's *real* version (`manifestStoreSeed`), and make the catalog advertise a newer one (`mockCatalog(ids, { id: '9.9.9' })`). The boot seed and your seed agree on the real version, so the race is benign; the "available update" comes from the catalog, whose request happens at popup time against the bumped mock. See `e2e/specs/sources/updates.spec.ts`.
+The deterministic pattern for an update-flow spec: seed the store at the manifest's _real_ version (`manifestStoreSeed`), and make the catalog advertise a newer one (`mockCatalog(ids, { id: '9.9.9' })`). The boot seed and your seed agree on the real version, so the race is benign; the "available update" comes from the catalog, whose request happens at popup time against the bumped mock. See `e2e/specs/sources/updates.spec.ts`.
 
 ## Baselines
 
 These are enforced by `e2e/setup/fixtures.ts` and apply to every spec by default.
 
 ### Network strict-mode
+
 Any HTTP request that isn't mocked by a per-spec route or covered by the project allow-list **fails the test**. Project allow-list covers `chrome-extension:`, `data:`, `blob:`, `about:`, and `*.invalid` hostnames.
 
 To opt extra origins in:
@@ -159,12 +108,15 @@ test.use({ allowedNetworkOrigins: ['accounts.google.com'] }) // OAuth redirect �
 One-line justification per entry. Prefer a per-spec mock over widening the allow-list.
 
 ### Console-error default-fail
+
 Any `console.error` during the test body fails it. Patterns match by `includes` (string) or `.test` (RegExp) against the formatted line — the entry includes a `[sw]` / `[page <url>]` prefix and a trailing `(<url>:<line>:<col>)`, so patterns can target any of those parts.
 
 To opt out:
 
 ```ts
-test.use({ expectedConsoleErrors: [/SchemaValidationError: known stale fixture/] })
+test.use({
+  expectedConsoleErrors: [/SchemaValidationError: known stale fixture/],
+})
 ```
 
 One-line justification per entry. Treat opt-outs as tech debt — leaving them unjustified means a real regression hides behind a "we always saw that one."
@@ -178,57 +130,48 @@ POMs live under `e2e/pom/`. The composed root is `Popup` (`e2e/pom/Popup.ts`); p
 Add methods to a POM rather than reaching into selectors from a spec. If a spec needs a one-off selector that isn't worth a POM method, add a one-line comment explaining why a method wasn't added.
 
 ### Locale-stable matchers
-Toast text and dialog title/body are i18n-translated. Prefer `popup.toast.expectSuccess` / `expectError` (which scope by `data-severity`) over raw text matching. When asserting message text, use a regex that matches both locales — see `SeasonDetailsPage.expectCommentCount` (matches `条弹幕` and `comments`).
+
+Never write UI wording into a spec or POM, in either language. Address elements by testid or role first. When the text itself is what you assert, or a role needs an accessible name, build the matcher from the translation key with `uiText(key, vars?)` (whole text, anchored) or `uiTextPart(key, vars?)` (substring) from `e2e/setup/i18n.ts`. Both match every shipped locale, take the same interpolation and plural options as `t()`, and are typed against the key set, so rewording a string changes nothing and renaming a key fails `pnpm type-check`. Text that is not translated (seeded names, show titles, file names) stays a literal.
+
+Toasts: prefer `popup.toast.expectSuccess` / `expectError` (which scope by `data-severity`) over raw text matching.
+
+Point a text matcher at the element that holds the text, not at an ancestor. Playwright matches a regex against an element's whole text content, and adjacent nodes concatenate with no separator: an episode row numbered 1 whose caption reads `0 comments` matches as `10 comments`, so a count assertion on the row passes on zero comments. That is why the count caption carries its own `comment-count` testid.
 
 ## Migration specs
 
-Live under `e2e/specs/migration/`. They are slower than baseline specs (~10 to 30s each first-run, dominated by downloading the prior release on a cold `.e2e-cache/`) and only run when changes might affect persisted shape: chrome.storage option schemas, Dexie IndexedDB schema versions, provider config reshapes, etc.
+Live under `e2e/specs/migration/`. They are slower than baseline specs (first run downloads the prior release) and only run when a change might affect persisted shape: chrome.storage option schemas, Dexie schema versions, provider config reshapes.
 
 ### The swap mechanism
 
-Launch a persistent Chromium context with the prior released build via `--load-extension`. Let it boot and write defaults. Then call CDP `Extensions.loadUnpacked` with the current build's path inside the SAME context. Both manifests embed `MIGRATION_EXTENSION_KEY`, so Chrome resolves them to the same extension ID. The bumped current manifest version (+99 on the build component) triggers Chrome's real update install path, which actually re-evaluates the SW against the new files and runs the upgrade pipeline.
+Launch a persistent Chromium context with the prior released build via `--load-extension`. Let it boot and write defaults. Then call CDP `Extensions.loadUnpacked` with the current build's path inside the SAME context. Both manifests embed `MIGRATION_EXTENSION_KEY`, so Chrome resolves them to the same extension ID. The bumped current manifest version (+99 on the build component) triggers Chrome's real update install path, which re-evaluates the SW against the new files and runs the upgrade pipeline.
 
-`--load-extension` close + relaunch with a different path is NOT a valid swap: Chrome keeps the prior compiled SW bytecode and silently no-ops every migration. CDP `Extensions.loadUnpacked` is the only path that actually re-evaluates the SW. The launch helper passes `--enable-unsafe-extension-debugging` to unlock the CDP Extensions domain.
+`--load-extension` close + relaunch with a different path is NOT a valid swap: Chrome keeps the prior compiled SW bytecode and silently no-ops every migration. The launch helper passes `--enable-unsafe-extension-debugging` to unlock the CDP Extensions domain.
 
 ### user_data_dir must be a short path
 
-Chrome's IDB / LevelDB silently breaks on Windows paths over `MAX_PATH` (260 chars). `testInfo.outputPath('userDataDir')` is too deep once Chrome adds its own per-origin subdir. Use `os.tmpdir()` for the user_data_dir or migrations will appear to never run because IDB never opens. This is a real Chrome quirk, not a test-only issue.
+Chrome's IDB / LevelDB silently breaks on Windows paths over `MAX_PATH` (260 chars). `testInfo.outputPath('userDataDir')` is too deep once Chrome adds its own per-origin subdir. Use `os.tmpdir()` or migrations will appear to never run because IDB never opens.
 
 ### Sourcing the prior release
 
-`ensurePriorRelease(tag)` resolves the prior build in this order:
-
-1. `DA_PRIOR_EXTENSIONS_DIR` env var pointing at a folder of pre-downloaded unpacked extensions (subdirs named after the version, e.g. `1.5.0/`). Skips the network. Useful for local iteration.
-2. The on-disk cache at `.e2e-cache/prior-releases/<tag>/`.
-3. Public HTTPS download from `github.com/{repo}/releases/download/{tag}/{asset}`. No auth required (the release asset is public). CI does not need a token.
-
-The baseline tag, repo, and asset filename template live in `e2e/migration.config.json` so bumping the baseline doesn't require code changes. Bumping the baseline (e.g. after a new prod release) is a JSON edit and a fresh cache key derivation.
+`ensurePriorRelease(tag)` uses `DA_PRIOR_EXTENSIONS_DIR` (a folder of unpacked extensions named by version, e.g. `1.5.0/`) when set, then the `.e2e-cache/prior-releases/<tag>/` cache, then a public download of the release asset. The baseline tag, repo and asset template live in `e2e/migration.config.json`; bumping the baseline is a JSON edit.
 
 ### Seed data
 
-The smoke seeds state by driving v1.5.0's own popup UI from `e2e/poms/legacy/v1.5.0/MigrationLegacyPopup`. Two flows:
+The smoke seeds state by driving v1.5.0's own popup UI through `e2e/pom/legacy/v1.5.0/MigrationLegacyPopup`. Two traps:
 
-- `restoreBackup(jsonPath)` — uploads to `/options/backup`, writes `chrome.storage`.
-- `importDanmaku(zipPath)` — uploads to `/mount`, writes IDB rows. v1.5.0's import auto-extracts zip files, so one zip can hold multiple danmaku files.
+- `addTitleMapping(snapshot)` sends v1.5.0's `seasonMapAdd` RPC because v1.5.0 only creates a seasonMap row from the content script's floating panel.
+- `backup.json.gz` (under `e2e/fixtures/migration/`) must be an export from v1.5.0 itself. An export from a later build is restored verbatim by v1.5.0, and the migration steps in between then never run.
 
-Fixtures are committed as binaries under `e2e/fixtures/migration/`:
-
-- `backup.json.gz` — redacted chrome.storage backup.
-- `danmaku.zip` — one representative danmaku export per provider type.
-
-Regenerate with `scripts/prepareMigrationFixtures.mjs <backup.json> <export-root>`. The script strips API keys, auth headers, and user-identifying URLs; refuses to write if it can still detect anything resembling a secret.
+Regenerate `backup.json.gz` with `pnpm exec playwright test --config e2e/fixture-gen/playwright.config.ts`; the migration specs assert on the values in `v150Backup.gen.ts`, so change both together. Regenerate `danmaku.zip` with `scripts/prepare-migration-fixtures.mjs <export-root>`. The script renames entries so filenames do not leak watch history; keep it that way, since the repo is public.
 
 ### Asserting post-swap
 
-Read state through a popup page (`chrome-extension://<id>/pages/popup.html`), not the service worker. The popup forces the new SW to wake and exercises RPC handlers, surfacing latent errors in the upgrade path. The swapped SW reference from Playwright may go stale.
+Read state through a popup page (`chrome-extension://<id>/pages/popup.html`), not the service worker. The popup wakes the new SW and exercises RPC handlers, surfacing latent errors in the upgrade path; the swapped SW reference from Playwright may go stale.
 
-Smoke assertions combine an error gate AND positive data integrity assertions. The error gate catches throwing migrations (`OptionsService` logs them, Dexie's `db.open()` rejects). Positive assertions catch silent corruption (a migration that returns `[]` or drops a field without throwing) since no error fires. Neither alone is sufficient. Assertions match seeded state by ID rather than byte-equality so a v22 to v25 migration that legitimately reshapes fields still passes; the test fails only when an entry goes missing or the upgrade explicitly errors.
+Combine three gates, since none alone is sufficient: an error gate (throwing migrations), a schema gate (`schemaViolations` in `e2e/setup/migrationState.ts` parses every upgraded options store against its current zod schema), and positive data assertions (a migration that returns `[]` or drops a field fires no error). Match seeded state by ID, not byte-equality, so a legitimate reshape still passes.
 
 ### Helpers
 
-- `ensurePriorRelease(tag)`: stages a prior release into `.e2e-cache/prior-releases/<tag>/extension/`, injecting the test key. Honors `DA_PRIOR_EXTENSIONS_DIR` for local sourcing.
-- `ensureCurrentBuildForMigration()`: copies the current `build/` into `.e2e-cache/prior-releases/current-<workerSlot>/extension/`, injects the test key, bumps the manifest version.
-- `launchExtension({ userDataDir, extensionPath })`: launches a persistent context with the prior build via `--load-extension` and the CDP Extensions flag.
-- `swapExtension(launched, { extensionPath })`: swaps to the current build via CDP `Extensions.loadUnpacked` in the same context.
+Use `upgradeToCurrentBuild(context, currentExt)` (`e2e/setup/priorInstall.ts`), not a bare `swapExtension`: it returns once the current popup gets past its upgrade screen, and a spec that reads storage right after a bare swap can catch a half-upgraded store.
 
-Vendored POMs for the prior release's UI live under `e2e/poms/legacy/<version>/` and are frozen. Never share with current POMs since current UI evolves.
+Vendored POMs for the prior release's UI live under `e2e/pom/legacy/<version>/` and are frozen. Never share them with current POMs.

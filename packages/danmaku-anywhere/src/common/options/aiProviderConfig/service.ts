@@ -5,16 +5,24 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
+import { aiProviderConfigDescriptor } from '@/common/options/optionStores'
 import { invariant } from '@/common/utils/utils'
 import { BUILT_IN_AI_PROVIDER, BUILT_IN_AI_PROVIDER_ID } from './constant'
-import { type AiProviderConfig, zAiProviderConfig } from './schema'
+import {
+  type AiProviderConfig,
+  zAiProviderConfig,
+  zStoredAiProviderConfig,
+} from './schema'
+import { LATEST_AI_PROVIDER_CONFIG_VERSION } from './version'
 
 @injectable('Singleton')
 export class AiProviderConfigService implements IStoreService {
   public readonly name = 'aiProviderConfig'
+  public readonly descriptor = aiProviderConfigDescriptor
   public readonly options: OptionsService<AiProviderConfig[]>
+  public readonly backupItemSchema = zStoredAiProviderConfig
 
   constructor(
     @inject(LoggerSymbol)
@@ -23,10 +31,11 @@ export class AiProviderConfigService implements IStoreService {
     private readonly optionServiceFactory: IOptionsServiceFactory
   ) {
     this.options = this.optionServiceFactory<AiProviderConfig[]>(
-      'aiProviderConfig',
+      aiProviderConfigDescriptor.key,
       [BUILT_IN_AI_PROVIDER],
-      this.logger
-    ).version(1, {
+      this.logger,
+      aiProviderConfigDescriptor.area
+    ).version(LATEST_AI_PROVIDER_CONFIG_VERSION, {
       upgrade: (data) => data,
     })
   }

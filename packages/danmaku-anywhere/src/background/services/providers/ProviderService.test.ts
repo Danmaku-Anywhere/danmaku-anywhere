@@ -1,29 +1,39 @@
+import 'fake-indexeddb/auto'
+import type { ManifestRunner } from '@danmaku-anywhere/dango'
 import {
+  type CommentEntity,
   DanmakuSourceType,
   type EpisodeMeta,
   LEGACY_MACCMS_ID,
   type WithSeason,
-} from '@danmaku-anywhere/danmaku-converter'
-import type { ManifestRunner } from '@mr-quin/dango'
+} from '@danmaku-anywhere/danmaku-model'
 import { fakeBrowser } from '@webext-core/fake-browser'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Dexie } from 'dexie'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { BookmarkService } from '@/background/services/persistence/BookmarkService'
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
-import { LoggerSymbol } from '@/common/Logger'
+import { DANMAKU_DB_NAME, DanmakuAnywhereDb } from '@/common/db/db'
 import { Language } from '@/common/localization/language'
+import { LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
-import { computeNamespaceKey } from '@/common/providers/namespaceKey'
+import {
+  capabilitiesFromManifest,
+  LEGACY_MACCMS_CAPABILITIES,
+  type SourceCapabilities,
+  type SourceStatus,
+} from '@/common/providers/sourceCapabilities'
 import {
   createTestContainer,
   type TestContainerOverride,
 } from '@/tests/createTestContainer'
+import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { makeSeason, makeSeasonInsert } from '@/tests/factories'
 import { silentLogger } from '@/tests/silentLogger'
-import type { IDanmakuProvider } from './IDanmakuProvider'
+import type { SourceProvider } from './IDanmakuProvider'
 import { MANIFEST_RUN_OPTIONS } from './ManifestProviderService'
 import { ManifestRegistry } from './ManifestRegistry'
 import { DanmakuProviderFactory } from './ProviderFactory'
@@ -57,16 +67,40 @@ function makeConfig(manifestId: string): ProviderConfig {
   }
 }
 
-function makeProvider(
-  overrides: Partial<
-    Pick<IDanmakuProvider, 'search' | 'getEpisodes' | 'getDanmaku'>
-  > = {}
-): Pick<IDanmakuProvider, 'search' | 'getEpisodes' | 'getDanmaku'> {
+type ProviderDouble = Pick<
+  SourceProvider,
+  'kind' | 'getStatus' | 'search' | 'getEpisodes' | 'getDanmaku'
+>
+
+const MANIFEST_CAPABILITIES = capabilitiesFromManifest({
+  search: {},
+  episodes: {},
+  danmaku: {},
+})
+
+function available(capabilities: SourceCapabilities) {
+  return vi.fn(async (): Promise<SourceStatus> => ({
+    status: 'available',
+    capabilities,
+  }))
+}
+
+function makeProvider(overrides: Partial<ProviderDouble> = {}): ProviderDouble {
   return {
+    kind: 'source',
+    getStatus: available(MANIFEST_CAPABILITIES),
     search: vi.fn(async () => []),
     getEpisodes: vi.fn(async () => []),
     getDanmaku: vi.fn(async () => []),
     ...overrides,
+  }
+}
+
+function makeMacCmsProvider(results: unknown[] = []) {
+  return {
+    kind: 'searchOnly' as const,
+    getStatus: available(LEGACY_MACCMS_CAPABILITIES),
+    search: vi.fn(async () => results),
   }
 }
 
@@ -85,6 +119,10 @@ interface ServiceDoubles {
 // each collaborator double is typed against the class it stands in for
 // instead of blanket-casting the whole constructor argument list. A test
 // only overrides the collaborators its scenario actually touches.
+function runBatch<T>(run: () => Promise<T>): Promise<T> {
+  return run()
+}
+
 function buildService(doubles: ServiceDoubles = {}) {
   const overrides: TestContainerOverride<unknown>[] = [
     { identifier: DanmakuService, value: doubles.danmakuService ?? {} },
@@ -93,10 +131,13 @@ function buildService(doubles: ServiceDoubles = {}) {
       identifier: ProviderConfigService,
       value: doubles.providerConfigService ?? {},
     },
-    { identifier: DanmakuProviderFactory, value: doubles.factory ?? vi.fn() },
+    {
+      identifier: DanmakuProviderFactory,
+      value: { create: doubles.factory ?? vi.fn() },
+    },
     {
       identifier: ManifestRegistry,
-      value: doubles.registry ?? { ready: Promise.resolve() },
+      value: doubles.registry ?? {},
     },
     { identifier: BookmarkService, value: doubles.bookmarkService ?? {} },
     { identifier: LoggerSymbol, value: doubles.logger ?? silentLogger },
@@ -110,9 +151,16 @@ function buildService(doubles: ServiceDoubles = {}) {
   )
 }
 
+function comments(count: number): CommentEntity[] {
+  return Array.from({ length: count }, (_, i) => ({
+    p: `${i},1,16777215`,
+    m: `comment ${i}`,
+  }))
+}
+
 function build(
   config: ProviderConfig,
-  provider: Pick<IDanmakuProvider, 'search' | 'getEpisodes' | 'getDanmaku'>,
+  provider: object,
   opts: {
     findExisting?: unknown
     existingDanmaku?: unknown[]
@@ -120,20 +168,23 @@ function build(
   } = {}
 ) {
   const filter = vi.fn(async () => opts.existingDanmaku ?? [])
-  // upsert<T extends EpisodeInsert> is generic; a double can't satisfy that
-  // signature without an unsafe cast, so it stays untyped here.
-  const upsert = vi.fn(async (e: unknown) => e)
-  const danmakuService = { filter, upsert }
+  const upsertUnlessFewer = vi.fn<DanmakuService['upsertUnlessFewer']>(
+    async (episode) => ({
+      episode: { ...episode, id: 1, version: 1, timeUpdated: 0 },
+    })
+  )
+  const danmakuService = { filter, upsertUnlessFewer }
 
   const season = makeSeason({
     manifestId: config.manifestId,
-    namespaceKey: computeNamespaceKey(config, []),
+    providerConfigId: config.id,
     providerIds: { animeId: 42 },
     title: 'Show',
   })
 
   const mustGetById = vi.fn<SeasonService['mustGetById']>(async () => season)
-  // findExisting<T extends SeasonInsert> is generic; same as upsert above.
+  // findExisting<T extends SeasonInsert> is generic; a double can't satisfy
+  // that signature without an unsafe cast, so it stays untyped here.
   const findExisting = vi.fn(async () => opts.findExisting)
   const seasonService = { mustGetById, findExisting }
 
@@ -148,17 +199,11 @@ function build(
 
   const factory = vi.fn(() => provider)
 
-  const getIdentityFieldsMap = vi.fn<ManifestRegistry['getIdentityFieldsMap']>(
-    async () => ({})
-  )
-  const registry = { ready: Promise.resolve(), getIdentityFieldsMap }
-
   const service = buildService({
     danmakuService,
     seasonService,
     providerConfigService,
     factory,
-    registry,
   })
 
   return { service, provider, danmakuService, seasonService }
@@ -170,11 +215,11 @@ describe('ProviderService.probeLogin', () => {
     // runLoginProbe<T = unknown> is generic, so a vi.fn double can't satisfy
     // ManifestRunner's real signature without an unsafe cast.
     const getRunner = vi.fn<ManifestRegistry['getRunner']>(
-      () => ({ runLoginProbe }) as unknown as ManifestRunner // lint-specs-allow-cast: generic method signature, see comment above
+      async () => ({ runLoginProbe }) as unknown as ManifestRunner // lint-specs-allow-cast: generic method signature, see comment above
     )
     const service = buildService({
       factory: vi.fn(() => makeProvider()),
-      registry: { ready: Promise.resolve(), getRunner },
+      registry: { getRunner },
     })
 
     await service.probeLogin('dandanplay')
@@ -186,11 +231,11 @@ describe('ProviderService.probeLogin', () => {
 describe('ProviderService.getManifestSpec', () => {
   function buildWithManifest(manifest: Record<string, unknown>) {
     const getRunner = vi.fn<ManifestRegistry['getRunner']>(
-      () => ({ manifest }) as ManifestRunner
+      async () => ({ manifest }) as ManifestRunner
     )
     return buildService({
       factory: vi.fn(() => makeProvider()),
-      registry: { ready: Promise.resolve(), getRunner },
+      registry: { getRunner },
     })
   }
 
@@ -235,12 +280,12 @@ describe('ProviderService.getManifestSpec', () => {
   })
 
   it('rejects when no manifest is registered for the id', async () => {
-    const getRunner = vi.fn<ManifestRegistry['getRunner']>(() => {
+    const getRunner = vi.fn<ManifestRegistry['getRunner']>(async () => {
       throw new Error('no manifest registered with id: missing')
     })
     const service = buildService({
       factory: vi.fn(() => makeProvider()),
-      registry: { ready: Promise.resolve(), getRunner },
+      registry: { getRunner },
     })
 
     await expect(service.getManifestSpec('missing')).rejects.toThrow()
@@ -263,14 +308,17 @@ describe('ProviderService legacy-maccms decoupling', () => {
       expect(provider.getEpisodes).toHaveBeenCalledWith({ animeId: 42 })
     })
 
-    it('throws for a legacy MacCMS config', async () => {
-      const provider = makeProvider()
-      const { service } = build(makeConfig(LEGACY_MACCMS_ID), provider)
-
-      await expect(service.fetchEpisodesBySeason(1)).rejects.toThrow(
-        'MacCMS does not support fetching episodes'
+    it('throws for a legacy MacCMS config, whose provider has no episode fetch', async () => {
+      const { service } = build(
+        makeConfig(LEGACY_MACCMS_ID),
+        makeMacCmsProvider()
       )
-      expect(provider.getEpisodes).not.toHaveBeenCalled()
+
+      await expect(service.fetchEpisodesBySeason(1)).rejects.toMatchObject({
+        name: 'SourceError',
+        problem: 'episodesUnsupported',
+        sourceName: LEGACY_MACCMS_ID,
+      })
     })
 
     it('throws a source-removed error when the season is orphaned', async () => {
@@ -279,9 +327,10 @@ describe('ProviderService legacy-maccms decoupling', () => {
         configMissing: true,
       })
 
-      await expect(service.fetchEpisodesBySeason(1)).rejects.toThrow(
-        'This source has been removed'
-      )
+      await expect(service.fetchEpisodesBySeason(1)).rejects.toMatchObject({
+        name: 'SourceError',
+        problem: 'sourceRemoved',
+      })
       expect(provider.getEpisodes).not.toHaveBeenCalled()
     })
   })
@@ -294,7 +343,7 @@ describe('ProviderService legacy-maccms decoupling', () => {
       }
       const existing = { ...insert, id: 99 }
       const provider = makeProvider({
-        search: vi.fn<IDanmakuProvider['search']>(async () => [insert]),
+        search: vi.fn<SourceProvider['search']>(async () => [insert]),
       })
       const { service, seasonService } = build(makeConfig('iqiyi'), provider, {
         findExisting: existing,
@@ -316,9 +365,7 @@ describe('ProviderService legacy-maccms decoupling', () => {
         ...makeSeasonInsert({ indexedId: 'c', title: 'C' }),
         provider: DanmakuSourceType.MacCMS,
       }
-      const provider = makeProvider({
-        search: vi.fn<IDanmakuProvider['search']>(async () => [customSeason]),
-      })
+      const provider = makeMacCmsProvider([customSeason])
       const { service, seasonService } = build(
         makeConfig(LEGACY_MACCMS_ID),
         provider,
@@ -344,7 +391,7 @@ describe('ProviderService legacy-maccms decoupling', () => {
       season: {
         id: 1,
         manifestId: iqiyiConfig.manifestId,
-        namespaceKey: computeNamespaceKey(iqiyiConfig, []),
+        providerConfigId: iqiyiConfig.id,
       },
     } as WithSeason<EpisodeMeta>
 
@@ -370,27 +417,75 @@ describe('ProviderService legacy-maccms decoupling', () => {
         options: {},
       })
 
-      expect(result).toEqual(cached)
+      expect(result).toEqual({ episode: cached })
       expect(provider.getDanmaku).not.toHaveBeenCalled()
     })
 
-    it('throws for a legacy MacCMS config', async () => {
-      const provider = makeProvider()
+    it('saves an empty result on a first manual fetch', async () => {
+      const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
+      const { service, danmakuService } = build(iqiyiConfig, provider)
+
+      const result = await service.getDanmaku({
+        type: 'by-meta',
+        meta,
+        options: {},
+      })
+
+      expect(danmakuService.upsertUnlessFewer).toHaveBeenCalledWith(
+        expect.objectContaining({ comments: [], commentCount: 0 })
+      )
+      expect(result.keptStored).toBeUndefined()
+    })
+
+    it('never saves an empty result from an automatic fetch', async () => {
+      const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
+      const { service, danmakuService } = build(iqiyiConfig, provider)
+
+      await expect(
+        service.getDanmaku({
+          type: 'by-meta',
+          meta,
+          options: { automatic: true },
+        })
+      ).rejects.toThrow('No danmaku found')
+      expect(danmakuService.upsertUnlessFewer).not.toHaveBeenCalled()
+    })
+
+    it('saves a non-empty result from an automatic fetch', async () => {
+      const provider = makeProvider({
+        getDanmaku: vi.fn(async () => comments(2)),
+      })
+      const { service, danmakuService } = build(iqiyiConfig, provider)
+
+      await service.getDanmaku({
+        type: 'by-meta',
+        meta,
+        options: { automatic: true },
+      })
+
+      expect(danmakuService.upsertUnlessFewer).toHaveBeenCalledWith(
+        expect.objectContaining({ commentCount: 2 })
+      )
+    })
+
+    it('throws for a legacy MacCMS config, whose provider cannot refetch danmaku', async () => {
       const maccmsConfig = makeConfig(LEGACY_MACCMS_ID)
       const maccmsMeta = {
         ...meta,
         season: {
           id: 1,
           manifestId: maccmsConfig.manifestId,
-          namespaceKey: computeNamespaceKey(maccmsConfig, []),
+          providerConfigId: maccmsConfig.id,
         },
       } as WithSeason<EpisodeMeta>
-      const { service } = build(maccmsConfig, provider)
+      const { service } = build(maccmsConfig, makeMacCmsProvider())
 
       await expect(
         service.getDanmaku({ type: 'by-meta', meta: maccmsMeta, options: {} })
-      ).rejects.toThrow('MacCMS episodes are not refetchable')
-      expect(provider.getDanmaku).not.toHaveBeenCalled()
+      ).rejects.toMatchObject({
+        name: 'SourceError',
+        problem: 'danmakuUnsupported',
+      })
     })
 
     it('throws a source-removed error when forcing an orphaned season', async () => {
@@ -405,9 +500,302 @@ describe('ProviderService legacy-maccms decoupling', () => {
           meta,
           options: { forceUpdate: true },
         })
-      ).rejects.toThrow('This source has been removed')
+      ).rejects.toMatchObject({ name: 'SourceError', problem: 'sourceRemoved' })
       expect(provider.getDanmaku).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('ProviderService capability gates', () => {
+  const searchOnly = capabilitiesFromManifest({ search: {} })
+  const config = makeConfig('search-only')
+
+  it('refuses to search a manifest without a search pipeline', async () => {
+    const provider = makeProvider({
+      getStatus: available(capabilitiesFromManifest({ episodes: {} })),
+    })
+    const { service } = build(config, provider)
+
+    await expect(
+      service.searchSeason({ providerConfigId: config.id, keyword: 'a' })
+    ).rejects.toMatchObject({
+      name: 'SourceError',
+      problem: 'searchUnsupported',
+    })
+    expect(provider.search).not.toHaveBeenCalled()
+  })
+
+  it('refuses episodes for a manifest without an episodes pipeline', async () => {
+    const provider = makeProvider({
+      getStatus: available(searchOnly),
+    })
+    const { service } = build(config, provider)
+
+    await expect(service.fetchEpisodesBySeason(1)).rejects.toMatchObject({
+      name: 'SourceError',
+      problem: 'episodesUnsupported',
+      sourceName: config.name,
+    })
+    expect(provider.getEpisodes).not.toHaveBeenCalled()
+  })
+
+  it('refuses danmaku for a manifest without a danmaku pipeline', async () => {
+    const provider = makeProvider({
+      getStatus: available(searchOnly),
+    })
+    const { service } = build(config, provider)
+    const meta = {
+      indexedId: 'ep1',
+      seasonId: 1,
+      providerIds: {},
+      season: {
+        id: 1,
+        manifestId: config.manifestId,
+        providerConfigId: config.id,
+      },
+    } as WithSeason<EpisodeMeta>
+
+    await expect(
+      service.getDanmaku({ type: 'by-meta', meta, options: {} })
+    ).rejects.toMatchObject({
+      name: 'SourceError',
+      problem: 'danmakuUnsupported',
+    })
+    expect(provider.getDanmaku).not.toHaveBeenCalled()
+  })
+
+  it('refuses a season refresh when its manifest has no season pipeline', async () => {
+    const season = makeSeason({
+      manifestId: config.manifestId,
+      providerConfigId: config.id,
+    })
+    const getSeason = vi.fn(async () => null)
+    const upsert = vi.fn()
+    const service = buildService({
+      seasonService: { filter: vi.fn(async () => [season]), upsert },
+      providerConfigService: { getAll: vi.fn(async () => [config]) },
+      factory: vi.fn(() => ({
+        kind: 'source',
+        getStatus: available(MANIFEST_CAPABILITIES),
+        getSeason,
+      })),
+    })
+
+    await expect(
+      service.refreshSeason({ id: season.id })
+    ).rejects.toMatchObject({
+      name: 'SourceError',
+      problem: 'seasonRefreshUnsupported',
+    })
+    expect(getSeason).not.toHaveBeenCalled()
+    expect(upsert).not.toHaveBeenCalled()
+  })
+})
+
+describe('ProviderService.parseUrl', () => {
+  it('falls through to the next source that can parse links', async () => {
+    const first = makeConfig('first')
+    const second = makeConfig('second')
+    const parses = available(capabilitiesFromManifest({ parseUrl: {} }))
+    const season = makeSeason()
+    const missed = vi.fn(async () => null)
+    const parsed = vi.fn(async () => ({
+      seasonInsert: makeSeasonInsert(),
+      episodeMeta: { title: 'E', indexedId: 'ep', providerIds: {} },
+    }))
+    const providers = new Map([
+      [first.id, { kind: 'source', getStatus: parses, parseUrl: missed }],
+      [second.id, { kind: 'source', getStatus: parses, parseUrl: parsed }],
+    ])
+    const service = buildService({
+      providerConfigService: { getAll: vi.fn(async () => [first, second]) },
+      seasonService: { upsert: vi.fn(async () => season) },
+      factory: vi.fn((config: ProviderConfig) => providers.get(config.id)),
+    })
+
+    const result = await service.parseUrl('x.example/play/1')
+
+    expect(result).toMatchObject({ indexedId: 'ep', season })
+    expect(missed).toHaveBeenCalledWith('https://x.example/play/1')
+  })
+
+  it('throws a no-parser source error when no source can parse the URL', async () => {
+    const { service } = build(makeConfig('iqiyi'), makeProvider())
+
+    await expect(
+      service.parseUrl('https://example.com/video/1')
+    ).rejects.toMatchObject({ name: 'SourceError', problem: 'noUrlParser' })
+  })
+})
+
+describe('ProviderService.getDanmaku against persisted episodes', () => {
+  const config = makeConfig('iqiyi')
+  let db: DanmakuAnywhereDb
+  let danmakuService: DanmakuService
+
+  beforeEach(async () => {
+    await Dexie.delete(DANMAKU_DB_NAME)
+    db = new DanmakuAnywhereDb()
+    await db.open()
+    danmakuService = new DanmakuService(new SeasonService(db), db, silentLogger)
+  })
+
+  afterEach(async () => {
+    db.close()
+    await Dexie.delete(DANMAKU_DB_NAME)
+    vi.restoreAllMocks()
+  })
+
+  async function setup(storedComments?: CommentEntity[]) {
+    const season = await new SeasonService(db).upsert(
+      makeSeasonInsert({
+        manifestId: config.manifestId,
+        providerConfigId: config.id,
+      })
+    )
+    const meta: WithSeason<EpisodeMeta> = {
+      title: 'Episode 1',
+      indexedId: 'ep1',
+      seasonId: season.id,
+      providerIds: {},
+      schemaVersion: 4,
+      lastChecked: 0,
+      season,
+    }
+    if (storedComments) {
+      const { season: _, ...insert } = meta
+      await danmakuService.upsert({
+        ...insert,
+        comments: storedComments,
+        commentCount: storedComments.length,
+      })
+    }
+
+    const first = Promise.withResolvers<CommentEntity[]>()
+    const second = Promise.withResolvers<CommentEntity[]>()
+    const getDanmaku = vi
+      .fn<SourceProvider['getDanmaku']>()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+    const getAll = vi.fn<ProviderConfigService['getAll']>(async () => [config])
+    const service = buildService({
+      danmakuService,
+      providerConfigService: { getAll },
+      factory: vi.fn(() => makeProvider({ getDanmaku })),
+    })
+
+    function fetch(forceUpdate: boolean) {
+      return service.getDanmaku({
+        type: 'by-meta',
+        meta,
+        options: { forceUpdate },
+      })
+    }
+
+    async function refetch(fetched: CommentEntity[]) {
+      first.resolve(fetched)
+      return fetch(true)
+    }
+
+    async function stored() {
+      const [episode] = await danmakuService.filter({
+        indexedId: meta.indexedId,
+        seasonId: season.id,
+      })
+      return episode
+    }
+
+    return { first, second, getDanmaku, fetch, refetch, stored }
+  }
+
+  it('keeps the stored episode when the refetch returns fewer comments', async () => {
+    const { refetch, stored } = await setup(comments(5))
+    const before = await stored()
+
+    const result = await refetch(comments(3))
+
+    expect(result.keptStored).toEqual({ fetchedCount: 3, storedCount: 5 })
+    expect(result.episode).toEqual(before)
+    expect(await stored()).toEqual(before)
+  })
+
+  it('keeps the stored episode when the refetch returns nothing', async () => {
+    const { refetch, stored } = await setup(comments(5))
+
+    const result = await refetch([])
+
+    expect(result.keptStored).toEqual({ fetchedCount: 0, storedCount: 5 })
+    expect((await stored()).commentCount).toBe(5)
+  })
+
+  it('replaces the stored episode when the refetch returns as many comments', async () => {
+    const { refetch, stored } = await setup(comments(3))
+
+    const result = await refetch(comments(3))
+
+    expect(result).not.toHaveProperty('keptStored')
+    expect((await stored()).version).toBe(2)
+  })
+
+  it('records when the replacing refetch checked the source', async () => {
+    const { refetch, stored } = await setup(comments(3))
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000)
+
+    await refetch(comments(4))
+
+    expect((await stored()).lastChecked).toBe(1_700_000_000_000)
+  })
+
+  it('does not count stored comments the renderer cannot parse', async () => {
+    const { refetch, stored } = await setup([
+      ...comments(2),
+      { p: '10,7,16777215', m: 'positioned' },
+    ])
+
+    const result = await refetch(comments(2))
+
+    expect(result).not.toHaveProperty('keptStored')
+    expect((await stored()).commentCount).toBe(2)
+  })
+
+  it('keeps the larger refetch when a smaller one resolves after it', async () => {
+    const { first, second, getDanmaku, fetch, stored } = await setup(
+      comments(3)
+    )
+
+    const refreshA = fetch(true)
+    const refreshB = fetch(true)
+    await vi.waitFor(() => expect(getDanmaku).toHaveBeenCalledTimes(2))
+
+    first.resolve(comments(6))
+    await expect(refreshA).resolves.not.toHaveProperty('keptStored')
+    second.resolve(comments(4))
+    await expect(refreshB).resolves.toMatchObject({
+      keptStored: { fetchedCount: 4, storedCount: 6 },
+    })
+
+    const episode = await stored()
+    expect(episode.comments).toHaveLength(6)
+    expect(episode.commentCount).toBe(6)
+  })
+
+  it('keeps the larger first fetch when a smaller one resolves after it', async () => {
+    const { first, second, getDanmaku, fetch, stored } = await setup()
+
+    const fetchA = fetch(false)
+    const fetchB = fetch(false)
+    await vi.waitFor(() => expect(getDanmaku).toHaveBeenCalledTimes(2))
+
+    first.resolve(comments(6))
+    await expect(fetchA).resolves.not.toHaveProperty('keptStored')
+    second.resolve(comments(4))
+    await expect(fetchB).resolves.toMatchObject({
+      keptStored: { fetchedCount: 4, storedCount: 6 },
+    })
+
+    const episode = await stored()
+    expect(episode.comments).toHaveLength(6)
+    expect(episode.commentCount).toBe(6)
   })
 })
 
@@ -428,18 +816,29 @@ describe('ProviderService.refreshCatalog', () => {
       async () => opts.pending
     )
     const update = vi.fn<ManifestRegistry['update']>(async () => 'synced')
-    const listManifests = vi.fn<ManifestRegistry['listManifests']>(() => [])
+    const listManifests = vi.fn<ManifestRegistry['listManifests']>(
+      async () => []
+    )
     const getLastCheckedAt = vi.fn<ManifestRegistry['getLastCheckedAt']>(
       async () => 0
     )
+    let batchDepth = 0
     const registry = {
-      ready: Promise.resolve(),
       update,
       getPendingUpdates,
       applyUpdates,
       recordChecked,
       listManifests,
+      listIncompatible: async () => [],
       getLastCheckedAt,
+      batchChanges: async <T>(run: () => Promise<T>): Promise<T> => {
+        batchDepth += 1
+        try {
+          return await run()
+        } finally {
+          batchDepth -= 1
+        }
+      },
     }
 
     const getAll = vi.fn<ProviderConfigService['getAll']>(async () =>
@@ -452,16 +851,23 @@ describe('ProviderService.refreshCatalog', () => {
 
     const service = buildService({ providerConfigService, registry })
 
-    return { service, applyUpdates, recordChecked, getPendingUpdates }
+    return {
+      service,
+      registry,
+      applyUpdates,
+      recordChecked,
+      getPendingUpdates,
+      inBatch: () => batchDepth > 0,
+    }
   }
 
   it('auto-applies updates for uninstalled manifests only', async () => {
     const { service, applyUpdates } = buildForRefresh({
       pending: [
-        { manifestId: 'bilibili', fromVersion: '1.0.0', toVersion: '2.0.0' },
+        { manifestId: 'agefans', fromVersion: '1.0.0', toVersion: '2.0.0' },
         { manifestId: 'iqiyi', fromVersion: '1.0.0', toVersion: '2.0.0' },
       ],
-      installedManifestIds: ['bilibili'],
+      installedManifestIds: ['agefans'],
     })
 
     await service.refreshCatalog()
@@ -469,12 +875,36 @@ describe('ProviderService.refreshCatalog', () => {
     expect(applyUpdates).toHaveBeenCalledWith(['iqiyi'])
   })
 
+  it('runs every registry write of a sync inside one batch', async () => {
+    const { service, registry, inBatch } = buildForRefresh({
+      pending: [
+        { manifestId: 'iqiyi', fromVersion: '1.0.0', toVersion: '2.0.0' },
+      ],
+      installedManifestIds: [],
+    })
+    const callsInBatch: boolean[] = []
+    registry.update.mockImplementation(async () => {
+      callsInBatch.push(inBatch())
+      return 'synced'
+    })
+    registry.applyUpdates.mockImplementation(async () => {
+      callsInBatch.push(inBatch())
+    })
+    registry.recordChecked.mockImplementation(async () => {
+      callsInBatch.push(inBatch())
+    })
+
+    await service.refreshCatalog()
+
+    expect(callsInBatch).toEqual([true, true, true])
+  })
+
   it('does not apply anything when every pending update is installed', async () => {
     const { service, applyUpdates } = buildForRefresh({
       pending: [
-        { manifestId: 'bilibili', fromVersion: '1.0.0', toVersion: '2.0.0' },
+        { manifestId: 'agefans', fromVersion: '1.0.0', toVersion: '2.0.0' },
       ],
-      installedManifestIds: ['bilibili'],
+      installedManifestIds: ['agefans'],
     })
 
     await service.refreshCatalog()
@@ -515,18 +945,21 @@ describe('ProviderService.refreshCatalog', () => {
       async () => []
     )
     const update = vi.fn<ManifestRegistry['update']>(async () => 'unreachable')
-    const listManifests = vi.fn<ManifestRegistry['listManifests']>(() => [])
+    const listManifests = vi.fn<ManifestRegistry['listManifests']>(
+      async () => []
+    )
     const getLastCheckedAt = vi.fn<ManifestRegistry['getLastCheckedAt']>(
       async () => 0
     )
     const registry = {
-      ready: Promise.resolve(),
       update,
       getPendingUpdates,
       applyUpdates: vi.fn(async () => {}),
       recordChecked,
       listManifests,
+      listIncompatible: async () => [],
       getLastCheckedAt,
+      batchChanges: runBatch,
     }
     const hasSeeded = vi.fn<ProviderConfigService['hasSeeded']>(
       async () => true
@@ -549,18 +982,21 @@ describe('ProviderService.refreshCatalog', () => {
     const getPendingUpdates = vi.fn<ManifestRegistry['getPendingUpdates']>(
       async () => []
     )
-    const listManifests = vi.fn<ManifestRegistry['listManifests']>(() => [])
+    const listManifests = vi.fn<ManifestRegistry['listManifests']>(
+      async () => []
+    )
     const getLastCheckedAt = vi.fn<ManifestRegistry['getLastCheckedAt']>(
       async () => 0
     )
     const registry = {
-      ready: Promise.resolve(),
       update,
       getPendingUpdates,
       applyUpdates: vi.fn(async () => {}),
       recordChecked: vi.fn(async () => {}),
       listManifests,
+      listIncompatible: async () => [],
       getLastCheckedAt,
+      batchChanges: runBatch,
     }
     const hasSeeded = vi.fn<ProviderConfigService['hasSeeded']>(
       async () => true
@@ -601,7 +1037,6 @@ describe('ProviderService.seedDefaultProviders', () => {
 
   const DEFAULT_MANIFESTS = [
     { id: 'dandanplay', name: '弹弹play' },
-    { id: 'bilibili', name: 'B站' },
     { id: 'tencent', name: '腾讯视频' },
   ]
 
@@ -611,6 +1046,7 @@ describe('ProviderService.seedDefaultProviders', () => {
     lang?: Language
     catalog?: 'synced' | 'unreachable' | 'empty'
     existingConfigs?: ProviderConfig[]
+    providerConfigService?: ProviderConfigService
   }) {
     let seeded = opts.seeded ?? false
     const set = vi.fn<ProviderConfigService['options']['set']>(
@@ -626,14 +1062,14 @@ describe('ProviderService.seedDefaultProviders', () => {
     const getAll = vi.fn<ProviderConfigService['getAll']>(
       async () => opts.existingConfigs ?? []
     )
-    const providerConfigService = {
+    const providerConfigService = opts.providerConfigService ?? {
       options: { set, onChange },
       markSeeded,
       hasSeeded,
       getAll,
     }
 
-    const listManifests = vi.fn(() => opts.manifests ?? DEFAULT_MANIFESTS)
+    const listManifests = vi.fn(async () => opts.manifests ?? DEFAULT_MANIFESTS)
     const recordChecked = vi.fn<ManifestRegistry['recordChecked']>(
       async () => {}
     )
@@ -644,11 +1080,12 @@ describe('ProviderService.seedDefaultProviders', () => {
       async () => []
     )
     const registry = {
-      ready: Promise.resolve(),
       update,
       getPendingUpdates,
       recordChecked,
       listManifests,
+      listIncompatible: async () => [],
+      batchChanges: runBatch,
     }
 
     const service = buildService({
@@ -667,17 +1104,9 @@ describe('ProviderService.seedDefaultProviders', () => {
 
     expect(set).toHaveBeenCalledTimes(1)
     const configs = set.mock.calls[0][0]
-    expect(configs.map((c) => c.manifestId)).toEqual([
-      'dandanplay',
-      'bilibili',
-      'tencent',
-    ])
-    expect(configs.map((c) => c.id)).toEqual([
-      'dandanplay',
-      'bilibili',
-      'tencent',
-    ])
-    expect(configs.map((c) => c.name)).toEqual(['弹弹play', 'B站', '腾讯视频'])
+    expect(configs.map((c) => c.manifestId)).toEqual(['dandanplay', 'tencent'])
+    expect(configs.map((c) => c.id)).toEqual(['dandanplay', 'tencent'])
+    expect(configs.map((c) => c.name)).toEqual(['弹弹play', '腾讯视频'])
     expect(markSeeded).toHaveBeenCalledTimes(1)
   })
 
@@ -686,7 +1115,6 @@ describe('ProviderService.seedDefaultProviders', () => {
       lang: Language.en,
       manifests: [
         { id: 'dandanplay', name: 'DanDanPlay' },
-        { id: 'bilibili', name: 'Bilibili' },
         { id: 'tencent', name: 'Tencent Video' },
       ],
     })
@@ -717,6 +1145,34 @@ describe('ProviderService.seedDefaultProviders', () => {
     expect(markSeeded).not.toHaveBeenCalled()
   })
 
+  it('leaves the seed flag unset when the config write fails', async () => {
+    const providerConfigService = createUpgradeContainer().get(
+      ProviderConfigService
+    )
+    await fakeBrowser.storage.sync.set({
+      providerConfig: {
+        data: [],
+        version: providerConfigService.options.latestVersion,
+      },
+    })
+    const syncSet = fakeBrowser.storage.sync.set.bind(fakeBrowser.storage.sync)
+    vi.spyOn(fakeBrowser.storage.sync, 'set').mockImplementation(
+      async (items) => {
+        if ('providerConfig' in items) {
+          throw new Error('QUOTA_BYTES quota exceeded')
+        }
+        return syncSet(items)
+      }
+    )
+    const { service } = buildForSeed({ providerConfigService })
+
+    await expect(service.seedDefaultProviders()).rejects.toThrow(
+      'QUOTA_BYTES quota exceeded'
+    )
+
+    expect(await providerConfigService.hasSeeded()).toBe(false)
+  })
+
   it('stays unseeded for a later retry when the catalog has no manifests yet', async () => {
     const { service, set, markSeeded } = buildForSeed({ manifests: [] })
 
@@ -728,10 +1184,7 @@ describe('ProviderService.seedDefaultProviders', () => {
 
   it('does not seed (or lock) a partial set when one preloaded manifest is still missing', async () => {
     const { service, set, markSeeded } = buildForSeed({
-      manifests: [
-        { id: 'dandanplay', name: '弹弹play' },
-        { id: 'bilibili', name: 'B站' },
-      ],
+      manifests: [{ id: 'dandanplay', name: '弹弹play' }],
     })
 
     await service.seedDefaultProviders()
@@ -746,7 +1199,10 @@ describe('ProviderService.seedDefaultProviders', () => {
     })
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'update' })
+    await fakeBrowser.runtime.onInstalled.trigger({
+      reason: 'update',
+      previousVersion: '1.5.0',
+    })
 
     expect(markSeeded).toHaveBeenCalled()
     expect(set).not.toHaveBeenCalled()
@@ -773,7 +1229,6 @@ describe('ProviderService.seedDefaultProviders', () => {
     expect(set).toHaveBeenCalledTimes(1)
     expect(set.mock.calls[0][0].map((c) => c.manifestId)).toEqual([
       'dandanplay',
-      'bilibili',
       'tencent',
     ])
     expect(markSeeded).toHaveBeenCalledTimes(1)
@@ -816,7 +1271,10 @@ describe('ProviderService.seedDefaultProviders', () => {
     const { service, set, markSeeded } = buildForSeed({})
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'update' })
+    await fakeBrowser.runtime.onInstalled.trigger({
+      reason: 'update',
+      previousVersion: '1.5.0',
+    })
 
     expect(set).toHaveBeenCalledTimes(1)
     expect(markSeeded).toHaveBeenCalledTimes(1)
@@ -826,11 +1284,108 @@ describe('ProviderService.seedDefaultProviders', () => {
     const { service, set, hasSeeded } = buildForSeed({ seeded: true })
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'update' })
+    await fakeBrowser.runtime.onInstalled.trigger({
+      reason: 'update',
+      previousVersion: '1.5.0',
+    })
 
     // hasSeeded proves the handler ran; without it the negative assertion below
     // would also hold when no listener was registered at all.
     expect(hasSeeded).toHaveBeenCalled()
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  const LEGACY_BUILTINS: ProviderConfig[] = [
+    {
+      id: 'dandanplay',
+      manifestId: 'dandanplay',
+      name: 'DanDanPlay',
+      enabled: true,
+      configValues: {},
+    },
+    {
+      id: 'tencent',
+      manifestId: 'tencent',
+      name: 'Tencent',
+      enabled: true,
+      configValues: {},
+    },
+  ]
+
+  it('gives migrated built-ins their localized names on the update that locks the seed', async () => {
+    const { service, set } = buildForSeed({
+      lang: Language.zh,
+      existingConfigs: LEGACY_BUILTINS,
+    })
+
+    service.setup()
+    await fakeBrowser.runtime.onInstalled.trigger({
+      reason: 'update',
+      previousVersion: '1.5.0',
+    })
+
+    expect(set).toHaveBeenCalledTimes(1)
+    expect(set.mock.calls[0][0].map((c) => c.name)).toEqual([
+      '弹弹play',
+      '腾讯视频',
+    ])
+  })
+
+  it('still renames when the catalog sync fails on the locking update', async () => {
+    const { service, set } = buildForSeed({
+      lang: Language.zh,
+      existingConfigs: LEGACY_BUILTINS,
+    })
+    vi.spyOn(service, 'syncCatalog').mockRejectedValue(new Error('boom'))
+
+    service.setup()
+    await fakeBrowser.runtime.onInstalled.trigger({
+      reason: 'update',
+      previousVersion: '1.5.0',
+    })
+
+    expect(set).toHaveBeenCalledTimes(1)
+    expect(set.mock.calls[0][0].map((c) => c.name)).toEqual([
+      '弹弹play',
+      '腾讯视频',
+    ])
+  })
+
+  it('leaves built-in names alone on a fresh install', async () => {
+    const { service, set } = buildForSeed({
+      existingConfigs: LEGACY_BUILTINS,
+    })
+
+    service.setup()
+    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' })
+
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  it('leaves built-in names alone on a later update', async () => {
+    const { service, set, hasSeeded } = buildForSeed({
+      seeded: true,
+      existingConfigs: LEGACY_BUILTINS,
+    })
+
+    service.setup()
+    await fakeBrowser.runtime.onInstalled.trigger({
+      reason: 'update',
+      previousVersion: '1.5.0',
+    })
+
+    expect(hasSeeded).toHaveBeenCalled()
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  it('leaves built-in names alone on a catalog sync', async () => {
+    const { service, set } = buildForSeed({
+      seeded: true,
+      existingConfigs: LEGACY_BUILTINS,
+    })
+
+    await service.syncCatalog()
+
     expect(set).not.toHaveBeenCalled()
   })
 })
@@ -844,13 +1399,8 @@ describe('ProviderService.deleteUserManifest', () => {
     const getSource = vi.fn<ManifestRegistry['getSource']>(async () =>
       opts.kind ? { manifest: {}, kind: opts.kind } : undefined
     )
-    const getIdentityFields = vi.fn<ManifestRegistry['getIdentityFields']>(
-      async () => []
-    )
     const registry = {
-      ready: Promise.resolve(),
       getSource,
-      getIdentityFields,
       unregister,
     }
 
@@ -862,10 +1412,10 @@ describe('ProviderService.deleteUserManifest', () => {
     )
     const providerConfigService = { getAll, deleteFromStorage }
 
-    const deleteBySeasonIdentity = vi.fn<
-      BookmarkService['deleteBySeasonIdentity']
+    const deleteByProviderConfig = vi.fn<
+      BookmarkService['deleteByProviderConfig']
     >(async () => {})
-    const bookmarkService = { deleteBySeasonIdentity }
+    const bookmarkService = { deleteByProviderConfig }
 
     const service = buildService({
       providerConfigService,
@@ -873,11 +1423,11 @@ describe('ProviderService.deleteUserManifest', () => {
       registry,
       bookmarkService,
     })
-    return { service, unregister, deleteFromStorage, deleteBySeasonIdentity }
+    return { service, unregister, deleteFromStorage, deleteByProviderConfig }
   }
 
   it('removes the manifest configs and their bookmarks, then unregisters', async () => {
-    const { service, unregister, deleteFromStorage, deleteBySeasonIdentity } =
+    const { service, unregister, deleteFromStorage, deleteByProviderConfig } =
       buildForDelete({
         kind: 'user',
         configs: [
@@ -890,18 +1440,18 @@ describe('ProviderService.deleteUserManifest', () => {
 
     expect(deleteFromStorage).toHaveBeenCalledTimes(1)
     expect(deleteFromStorage).toHaveBeenCalledWith('cfg-1')
-    // cfg-1 has no baseUrl, so its namespaceKey falls back to its manifestId.
-    expect(deleteBySeasonIdentity).toHaveBeenCalledWith('mine:one', 'mine:one')
+    expect(deleteByProviderConfig).toHaveBeenCalledTimes(1)
+    expect(deleteByProviderConfig).toHaveBeenCalledWith('cfg-1')
     expect(unregister).toHaveBeenCalledWith('mine:one')
   })
 
   it('refuses a preinstalled manifest', async () => {
     const { service, unregister, deleteFromStorage } = buildForDelete({
       kind: 'preinstalled',
-      configs: [{ id: 'cfg-1', manifestId: 'bilibili' }],
+      configs: [{ id: 'cfg-1', manifestId: 'agefans' }],
     })
 
-    await expect(service.deleteUserManifest('bilibili')).rejects.toThrow(
+    await expect(service.deleteUserManifest('agefans')).rejects.toThrow(
       /user manifests/
     )
     expect(deleteFromStorage).not.toHaveBeenCalled()
@@ -915,5 +1465,94 @@ describe('ProviderService.deleteUserManifest', () => {
       /user manifests/
     )
     expect(unregister).not.toHaveBeenCalled()
+  })
+})
+
+describe('ProviderService season resolution by config id', () => {
+  const serverA: ProviderConfig = {
+    id: 'd9d068cc-d7a5-4277-990b-73b28f7637f8',
+    manifestId: 'dandanplay',
+    name: 'Server A',
+    enabled: true,
+    configValues: { baseUrl: 'https://ddp.selfhosted.example' },
+  }
+  const serverAAgain: ProviderConfig = {
+    ...serverA,
+    id: '0f6a3c52-91b4-4c1e-8f0d-2b7e5a9c4d13',
+    name: 'Server A again',
+  }
+  let db: DanmakuAnywhereDb
+
+  beforeEach(async () => {
+    await Dexie.delete(DANMAKU_DB_NAME)
+    db = new DanmakuAnywhereDb()
+    await db.open()
+  })
+
+  afterEach(async () => {
+    db.close()
+    await Dexie.delete(DANMAKU_DB_NAME)
+  })
+
+  function buildWithDb(configs: ProviderConfig[]) {
+    const factory = vi.fn((config: ProviderConfig) => ({
+      kind: 'source',
+      getStatus: available(MANIFEST_CAPABILITIES),
+      search: async () => [
+        makeSeasonInsert({
+          manifestId: config.manifestId,
+          providerConfigId: config.id,
+          indexedId: 'show-1',
+          title: 'Fresh title',
+        }),
+      ],
+    }))
+    const mustGet = vi.fn<ProviderConfigService['mustGet']>(async (id) => {
+      const config = configs.find((c) => c.id === id)
+      if (!config) {
+        throw new Error(`missing ${id}`)
+      }
+      return config
+    })
+    return buildService({
+      seasonService: new SeasonService(db),
+      providerConfigService: { getAll: async () => configs, mustGet },
+      factory,
+    })
+  }
+
+  it('surfaces the stored row only for the config that fetched it', async () => {
+    const stored = await new SeasonService(db).upsert(
+      makeSeasonInsert({
+        providerConfigId: serverA.id,
+        indexedId: 'show-1',
+        title: 'Stored title',
+      })
+    )
+    const service = buildWithDb([serverA, serverAAgain])
+
+    const [fromA] = await service.searchSeason({
+      providerConfigId: serverA.id,
+      keyword: 'show',
+    })
+    const [fromAAgain] = await service.searchSeason({
+      providerConfigId: serverAAgain.id,
+      keyword: 'show',
+    })
+
+    expect(fromA).toMatchObject({ id: stored.id, title: 'Stored title' })
+    expect(fromAAgain).not.toHaveProperty('id')
+    expect(fromAAgain).toMatchObject({ providerConfigId: serverAAgain.id })
+  })
+
+  it('throws the source-removed error for a season whose config is gone', async () => {
+    const orphan = await new SeasonService(db).upsert(
+      makeSeasonInsert({ providerConfigId: serverA.id, indexedId: 'show-1' })
+    )
+    const service = buildWithDb([serverAAgain])
+
+    await expect(
+      service.fetchEpisodesBySeason(orphan.id)
+    ).rejects.toMatchObject({ name: 'SourceError', problem: 'sourceRemoved' })
   })
 })

@@ -3,16 +3,15 @@ import type {
   EpisodeStub,
   GenericEpisodeLite,
   Season,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import type { TreeViewDefaultItemModelProperties } from '@mui/x-tree-view/models'
-import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 
 interface SeasonTreeItem extends TreeViewDefaultItemModelProperties {
   kind: 'season'
   data: Season | CustomSeason
-  provider?: ProviderConfig
-  // True when the season's provider config has been deleted: the season stays
-  // viewable, but refresh is blocked since there is no source to re-fetch from.
+  providerName?: string
+  // True when the season's provider config has been deleted. The season stays
+  // viewable with a badge, but its bookmark stubs are dropped.
   orphaned?: boolean
   bookmarked?: boolean
   children?: ExtendedTreeItem[]
@@ -21,7 +20,6 @@ interface SeasonTreeItem extends TreeViewDefaultItemModelProperties {
 interface EpisodeTreeItem extends TreeViewDefaultItemModelProperties {
   kind: 'episode'
   data: GenericEpisodeLite
-  orphaned?: boolean
   children?: ExtendedTreeItem[]
 }
 

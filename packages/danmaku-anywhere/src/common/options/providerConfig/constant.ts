@@ -2,7 +2,7 @@ import {
   DanmakuSourceType,
   LEGACY_MACCMS_ID,
   PROVIDER_TO_BUILTIN_ID,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import { DanDanChConvert } from '@danmaku-anywhere/danmaku-provider/ddp'
 import { getRandomUUID } from '@/common/utils/utils'
 import type { ProviderConfig } from './schema'
@@ -20,14 +20,6 @@ export const AUTO_IMPORT_PROVIDERS: AutoImportProvider[] = [
     configValues: {
       baseUrl: PROXY_DDP_BASE_URL,
       chConvert: DanDanChConvert.None,
-    },
-  },
-  {
-    manifestId: PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Bilibili],
-    // Pin xml; the manifest defaults to protobuf, which would change the format
-    // for users who never picked it.
-    configValues: {
-      danmakuFormat: 'xml',
     },
   },
   {

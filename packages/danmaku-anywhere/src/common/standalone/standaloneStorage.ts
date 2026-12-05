@@ -19,7 +19,9 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
     `${STORAGE_PREFIX}${areaName}:${key}`
 
   const getStorageValue = (key: string): unknown => {
-    if (typeof localStorage === 'undefined') return undefined
+    if (typeof localStorage === 'undefined') {
+      return undefined
+    }
     try {
       const value = localStorage.getItem(getNamespacedKey(key))
       return value === null ? undefined : JSON.parse(value)
@@ -29,7 +31,9 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
   }
 
   const setStorageValue = (key: string, value: unknown) => {
-    if (typeof localStorage === 'undefined') return
+    if (typeof localStorage === 'undefined') {
+      return
+    }
     if (value === undefined) {
       localStorage.removeItem(getNamespacedKey(key))
       return
@@ -38,12 +42,16 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
   }
 
   const removeStorageValue = (key: string) => {
-    if (typeof localStorage === 'undefined') return
+    if (typeof localStorage === 'undefined') {
+      return
+    }
     localStorage.removeItem(getNamespacedKey(key))
   }
 
   const getStorageKeys = (): string[] => {
-    if (typeof localStorage === 'undefined') return []
+    if (typeof localStorage === 'undefined') {
+      return []
+    }
     const prefix = `${STORAGE_PREFIX}${areaName}:`
     const keys: string[] = []
     for (let i = 0; i < localStorage.length; i++) {
@@ -58,12 +66,34 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
   const emitChanges = (
     changes: Record<string, chrome.storage.StorageChange>
   ) => {
-    if (Object.keys(changes).length === 0) return
+    if (Object.keys(changes).length === 0) {
+      return
+    }
     listeners.forEach((listener) => listener(changes))
   }
 
+  // localStorage reports another tab's writes only through this event, and a
+  // tab that misses them keeps stale readiness and caches.
+  if (typeof window !== 'undefined') {
+    const prefix = `${STORAGE_PREFIX}${areaName}:`
+    window.addEventListener('storage', (event) => {
+      if (
+        event.storageArea !== localStorage ||
+        !event.key?.startsWith(prefix)
+      ) {
+        return
+      }
+      emitChanges({
+        [event.key.slice(prefix.length)]: {
+          oldValue: parseStored(event.oldValue),
+          newValue: parseStored(event.newValue),
+        },
+      })
+    })
+  }
+
   return {
-    // biome-ignore lint/suspicious/noExplicitAny: match chrome signature
+    // oxlint-disable-next-line typescript/no-explicit-any -- match chrome signature
     async get(keys?: any) {
       if (keys === null || keys === undefined) {
         const result: Record<string, unknown> = {}
@@ -98,7 +128,7 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
       })
       emitChanges(changes)
     },
-    // biome-ignore lint/suspicious/noExplicitAny: match chrome signature
+    // oxlint-disable-next-line typescript/no-explicit-any -- match chrome signature
     async getBytesInUse(keys?: any) {
       return 0
     },
@@ -158,9 +188,22 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
   } satisfies StorageAreaLike
 }
 
+function parseStored(value: string | null): unknown {
+  if (value === null) {
+    return undefined
+  }
+  try {
+    return JSON.parse(value)
+  } catch {
+    return undefined
+  }
+}
+
 export const getStandaloneStorageArea = (type: string): StorageAreaLike => {
   const existing = standaloneStorageAreas.get(type)
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
   const created = createStandaloneStorageArea(type)
   standaloneStorageAreas.set(type, created)
   return created

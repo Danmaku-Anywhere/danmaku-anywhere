@@ -38,7 +38,9 @@ export class GenAIService {
 
     if (activeProviderId === BUILT_IN_AI_PROVIDER_ID) {
       const result = await extractTitle(input)
-      if (!result.success) throw result.error
+      if (!result.success) {
+        throw result.error
+      }
       return result.data
     }
 
@@ -75,7 +77,7 @@ export class GenAIService {
 
     const { output } = await generateText({
       model,
-      system: systemPrompt + userInstruction,
+      instructions: systemPrompt + userInstruction,
       prompt: truncatedInput,
       output: Output.object({
         schema: z.object({
@@ -101,11 +103,12 @@ export class GenAIService {
   async testConnection(
     config: AiProviderConfigInput
   ): Promise<TestAiProviderResponse> {
-    if (config.provider === 'built-in')
+    if (config.provider === 'built-in') {
       return {
         state: 'error',
         message: 'Built-in provider does not support connection test',
       }
+    }
 
     const openaiCompat = createOpenAICompatible({
       name: config.name,

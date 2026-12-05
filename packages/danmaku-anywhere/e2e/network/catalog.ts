@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { getDisplayStrings, zManifest } from '@danmaku-anywhere/dango'
 import type { Route } from '@playwright/test'
+import { toManifestLocale } from '../../src/common/localization/language'
 import type { NetworkMock } from '../setup/profile'
 
 const nodeRequire = createRequire(import.meta.url)
 
 // The registry seeds runners from the backend catalog on first boot, so every
-// spec needs the built-in three available. Serve the real dango manifests so
+// spec needs the built-ins available. Serve the real dango manifests so
 // the seeded runners match production behavior.
-const CATALOG_IDS = ['dandanplay', 'bilibili', 'tencent'] as const
+const CATALOG_IDS = ['dandanplay', 'tencent'] as const
 
 function manifestFile(id: string): string {
   return `src/manifests/${id}.json`
@@ -16,13 +18,19 @@ function manifestFile(id: string): string {
 
 function loadManifest(id: string): { apiVersion: number; version: string } {
   const resolved = nodeRequire.resolve(
-    `@mr-quin/dango-manifests/manifests/${id}.json`
+    `@danmaku-anywhere/dango-manifests/manifests/${id}.json`
   )
   return JSON.parse(readFileSync(resolved, 'utf-8'))
 }
 
 export function manifestVersion(id: string): string {
   return loadManifest(id).version
+}
+
+// The name a fresh install seeds for this manifest in the given app language.
+export function manifestDisplayName(id: string, language: string): string {
+  const manifest = zManifest.parse(loadManifest(id))
+  return getDisplayStrings(manifest, toManifestLocale(language)).name
 }
 
 // Shape of the chrome.storage `manifests` record as specs read it back.
@@ -50,7 +58,7 @@ export function manifestStoreSeed(
   )
 }
 
-// Defaults to the built-in three. Pass extra ids to seed catalog-only sources
+// Defaults to the built-ins. Pass extra ids to seed catalog-only sources
 // (registered but unconfigured) so a spec can exercise the import flow.
 // versionOverrides bumps a manifest's version in both the index and its file,
 // so a store seeded at the real version sees an available update.
@@ -93,8 +101,7 @@ export function mockCatalog(
 }
 
 // Simulates a fully unreachable proxy: both the index and file endpoints
-// fail. Used to exercise the offline bundled-catalog fallback in
-// ManifestRegistry, which only kicks in once the index request fails.
+// fail.
 export function offlineCatalog(): NetworkMock {
   return {
     pattern: /\/manifest(\/file)?(\?|$)/,

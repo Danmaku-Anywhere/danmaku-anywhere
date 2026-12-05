@@ -10,7 +10,7 @@ import {
 import { TabBody } from '@/common/components/layout/TabBody'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { TabToolbar } from '@/common/components/layout/TabToolbar'
-import { FileUpload } from '@/popup/component/FileUpload'
+import { FileUpload } from '@/popup/components/FileUpload'
 
 export const ImportPageCore = () => {
   const { t } = useTranslation()
@@ -35,8 +35,8 @@ export const ImportPageCore = () => {
       <TabBody sx={{ py: 2 }}>
         <Typography variant="subtitle2" gutterBottom>
           {t(
-            'importPage.importDesc',
-            'When importing local danmaku, file names will be used as episode names. Supports .json, .xml, and .bin (Bilibili protobuf) files'
+            'importPage.importDescription',
+            'When importing local danmaku, file names will be used as episode names. Supports .json and .xml files.'
           )}
         </Typography>
         <FileUpload

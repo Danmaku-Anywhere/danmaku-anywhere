@@ -1,14 +1,12 @@
-import {
-  LEGACY_MACCMS_ID,
-  PROVIDER_TO_BUILTIN_ID,
-} from '@danmaku-anywhere/danmaku-converter'
+import { PROVIDER_TO_BUILTIN_ID } from '@danmaku-anywhere/danmaku-model'
 import { Box } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/common/components/Toast/toastStore'
 import { DanmakuSourceType } from '@/common/danmaku/enums'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { useEditProviderConfig } from '@/common/options/providerConfig/useProviderConfig'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { isLegacyMacCms } from '@/common/options/providerConfig/utils'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { MacCmsProviderForm } from '../components/forms/MacCmsProviderForm'
 import { ProviderConfigForm } from '../components/forms/ProviderConfigForm'
@@ -36,7 +34,7 @@ export const ProviderEditor = ({
         { id: provider.id, config: data },
         {
           onSuccess: () => {
-            toast.success(t('providers.alert.updated', 'Provider updated'))
+            toast.success(t('providers.alert.updated', 'Source updated'))
             onClose()
           },
           onError: (error) => {
@@ -48,7 +46,7 @@ export const ProviderEditor = ({
 
     return create.mutate(data, {
       onSuccess: () => {
-        toast.success(t('providers.alert.created', 'Provider created'))
+        toast.success(t('providers.alert.created', 'Source created'))
         onClose()
       },
       onError: (error) => {
@@ -62,24 +60,24 @@ export const ProviderEditor = ({
 
   const getTitle = () => {
     if (isEdit) {
-      return t('providers.editor.title.edit', 'Edit Provider: {{name}}', {
+      return t('providers.editor.title.edit', 'Edit Source: {{name}}', {
         name: provider.name,
       })
     }
     if (isCustomDdp) {
       return t(
         'providers.editor.title.addDanDanPlay',
-        'Add DanDanPlay Compatible Provider'
+        'Add DanDanPlay Compatible Source'
       )
     }
-    if (provider.manifestId === LEGACY_MACCMS_ID) {
-      return t('providers.editor.title.addMacCms', 'Add VOD Provider')
+    if (isLegacyMacCms(provider)) {
+      return t('providers.editor.title.addMacCms', 'Add VOD Source')
     }
-    return t('providers.editor.title.add', 'Add Provider')
+    return t('providers.editor.title.add', 'Add Source')
   }
 
   const renderForm = () => {
-    if (provider.manifestId === LEGACY_MACCMS_ID) {
+    if (isLegacyMacCms(provider)) {
       return (
         <MacCmsProviderForm
           provider={provider}

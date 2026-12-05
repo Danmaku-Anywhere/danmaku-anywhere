@@ -1,4 +1,4 @@
-import { CommentMode, hexToRgb888 } from '@danmaku-anywhere/danmaku-converter'
+import { CommentMode, hexToRgb888 } from '@danmaku-anywhere/danmaku-model'
 import { z } from 'zod'
 
 const zTencentApiResponseBase = z.object({
@@ -17,7 +17,7 @@ const zTencentVideoSeason = z.object({
     videoType: z.number(),
     typeName: z.string(),
     title: z.string(),
-    year: z.number().optional().prefault(0), // year of release, null or 0 for non-seasonal
+    year: z.number().prefault(0), // year of release, null or 0 for non-seasonal
     imgUrl: z.url(),
     episodeSites: z.array(
       z.object({

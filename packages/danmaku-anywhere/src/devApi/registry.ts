@@ -12,7 +12,7 @@ export interface ArgSpec {
 }
 
 export interface MethodDef<
-  // biome-ignore lint/suspicious/noExplicitAny: variance helper for AnyMethodDef
+  // oxlint-disable-next-line typescript/no-explicit-any -- variance helper for AnyMethodDef
   Args extends readonly any[] = readonly unknown[],
   Ret = unknown,
 > {
@@ -23,7 +23,7 @@ export interface MethodDef<
   handler: (...args: Args) => Ret | Promise<Ret>
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: variance helper
+// oxlint-disable-next-line typescript/no-explicit-any -- variance helper
 export type AnyMethodDef = MethodDef<any[], any>
 
 export function defineMethod<A extends readonly unknown[], R>(

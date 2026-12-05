@@ -1,5 +1,12 @@
-import type { ConfigSchema } from '@mr-quin/dango'
-import { Box, Button, CircularProgress, Stack, TextField } from '@mui/material'
+import type { ConfigSchema } from '@danmaku-anywhere/dango'
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Stack,
+  TextField,
+} from '@mui/material'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ErrorMessage } from '@/common/components/ErrorMessage'
@@ -10,6 +17,8 @@ import { FormActions } from './FormActions'
 import { SchemaObjectFields } from './SchemaFields'
 import {
   buildDefaultValues,
+  getObjectFields,
+  hiddenConfigFields,
   mergeConfigValues,
   validateConfigValues,
 } from './schemaForm'
@@ -33,6 +42,8 @@ function ConfigForm({
 }: ConfigFormProps) {
   const { t } = useTranslation()
   const toast = useToast.use.toast()
+
+  const hiddenKeys = hiddenConfigFields(provider)
 
   const methods = useForm<FormValues>({
     defaultValues: {
@@ -58,9 +69,14 @@ function ConfigForm({
       }
       // Rendered fields are already validated by their own rules, so an error
       // here usually sits on a field the form does not render. Toast it so the
-      // blocked save is never silent.
+      // blocked save is never silent, naming the field when it has no inline
+      // label to show the error next to.
       const [first] = configErrors
-      toast.error(`${first.path}: ${first.message}`)
+      const [topKey] = first.path.split('.')
+      const rendered =
+        configSchema?.properties?.[topKey] !== undefined &&
+        !hiddenKeys.has(topKey)
+      toast.error(rendered ? first.message : `${first.path}: ${first.message}`)
       return
     }
     const next: ProviderConfig = {
@@ -75,6 +91,10 @@ function ConfigForm({
     reset()
     onReset?.()
   }
+
+  const hidesServer = getObjectFields(configSchema).some((field) =>
+    hiddenKeys.has(field.key)
+  )
 
   return (
     <FormProvider {...methods}>
@@ -95,8 +115,20 @@ function ConfigForm({
           fullWidth
           required
         />
+        {hidesServer ? (
+          <Alert severity="info" sx={{ alignSelf: 'stretch' }}>
+            {t(
+              'providers.editor.builtinServerLocked',
+              'The server of a built-in source cannot be changed. To use another server, add an instance instead.'
+            )}
+          </Alert>
+        ) : null}
         {configSchema ? (
-          <SchemaObjectFields schema={configSchema} path="config" />
+          <SchemaObjectFields
+            schema={configSchema}
+            path="config"
+            hiddenKeys={hiddenKeys}
+          />
         ) : null}
         <FormActions
           isEdit={isEdit}
@@ -128,7 +160,7 @@ export const ProviderConfigForm = (props: ProviderFormProps) => {
       <ErrorMessage
         message={t(
           'providers.editor.specError',
-          'Failed to load provider settings. Some fields are missing, saving now would drop them.'
+          'Failed to load source settings. Some fields are missing, saving now would drop them.'
         )}
         size={160}
         beforeContent={

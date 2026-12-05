@@ -2,7 +2,7 @@ import { Box, CircularProgress, Tab, Tabs } from '@mui/material'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuthSession } from '@/common/hooks/user/useAuthSession'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { SignInForm } from './components/SignInForm'
 import { SignUpForm } from './components/SignUpForm'
@@ -36,8 +36,8 @@ export const AuthPage = () => {
           variant="fullWidth"
           sx={{ mb: 3 }}
         >
-          <Tab label={t('optionsPage.auth.signIn', 'Sign In')} value="signIn" />
-          <Tab label={t('optionsPage.auth.signUp', 'Sign Up')} value="signUp" />
+          <Tab label={t('optionsPage.auth.signIn', 'Sign in')} value="signIn" />
+          <Tab label={t('optionsPage.auth.signUp', 'Sign up')} value="signUp" />
         </Tabs>
         <Box
           sx={{

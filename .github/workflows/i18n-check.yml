@@ -5,6 +5,10 @@ on:
     paths:
       - 'packages/danmaku-anywhere/**'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-i18n:
     name: Validate i18n translations
@@ -12,7 +16,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [ 24.x ]
+        node-version: [26.x]
 
     permissions:
       pull-requests: write

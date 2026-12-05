@@ -3,7 +3,7 @@ import type {
   EpisodeMeta,
   Season,
   WithSeason,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import type { MatchingStrategyType } from './MatchingStrategyType'
 
@@ -21,7 +21,7 @@ export type SeasonQueryFilter = {
   id?: number
   ids?: number[]
   manifestId?: string
-  namespaceKey?: string
+  providerConfigId?: string
   indexedId?: string
 }
 
@@ -31,6 +31,9 @@ export interface MatchEpisodeInput {
   episodeNumber?: number
   // if available, use seasonId to disambiguate
   seasonId?: number
+  // the season as written on the page ("S2", "第二季", "2"), used to pick
+  // among search results
+  seasonDecorator?: string
   originalTitle?: string
 }
 

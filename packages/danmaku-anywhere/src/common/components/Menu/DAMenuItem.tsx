@@ -19,7 +19,7 @@ function resolveColor(theme: Theme, colorPath: string | undefined) {
     return
   }
 
-  // biome-ignore lint/suspicious/noExplicitAny: cannot safely type this, instead we check the type later
+  // oxlint-disable-next-line typescript/no-explicit-any -- cannot safely type this, instead we check the type later
   const palette = colorPath.split('.').reduce<any>((acc, part) => {
     if (acc) {
       return acc[part]
@@ -85,7 +85,11 @@ export const DAMenuItem = ({ item, onClose }: DAMenuItemProps) => {
               {item.loading ? <CircularProgress size={24} /> : item.icon}
             </ListItemIcon>
           ) : null}
-          <ListItemText>{item.label}</ListItemText>
+          <ListItemText
+            primary={item.label}
+            secondary={item.secondary}
+            slotProps={{ secondary: { variant: 'caption' } }}
+          />
         </StyledMenuItem>
       </div>
     </Tooltip>

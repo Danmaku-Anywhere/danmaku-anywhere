@@ -1,4 +1,3 @@
-import { BiliBiliMediaType } from '@danmaku-anywhere/danmaku-provider/bilibili'
 import type { AnimeType } from '@danmaku-anywhere/danmaku-provider/ddp'
 import { TencentVideoType } from '@danmaku-anywhere/danmaku-provider/tencent'
 
@@ -23,23 +22,6 @@ export const getDanDanPlayMediaIcon = (type: AnimeType) => {
   }
 }
 
-export const getBilibiliMediaIcon = (type: BiliBiliMediaType) => {
-  switch (type) {
-    case BiliBiliMediaType.Variety:
-      return '🤹‍♀️'
-    case BiliBiliMediaType.Bangumi:
-    case BiliBiliMediaType.TV:
-      return '📺'
-    case BiliBiliMediaType.Movie:
-      return '🎬'
-    case BiliBiliMediaType.Documentary:
-      return '🔎'
-    case BiliBiliMediaType.Guochuang:
-      return <CNFlagIcon />
-    default:
-      return '❓'
-  }
-}
 export const getTencentMediaIcon = (type: TencentVideoType) => {
   switch (type) {
     case TencentVideoType.Variety:

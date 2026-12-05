@@ -3,7 +3,9 @@ import { styled, Typography } from '@mui/material'
 export const FancyTypography = styled(Typography, {
   shouldForwardProp: (prop) => prop !== 'fancy',
 })<{ fancy?: boolean }>(({ fancy }) => {
-  if (fancy === false) return {}
+  if (fancy === false) {
+    return {}
+  }
 
   return {
     // backgroundImage:

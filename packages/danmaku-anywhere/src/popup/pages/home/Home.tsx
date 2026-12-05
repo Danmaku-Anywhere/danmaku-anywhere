@@ -15,8 +15,8 @@ import { ErrorMessage } from '@/common/components/ErrorMessage'
 import { FullPageSpinner } from '@/common/components/FullPageSpinner'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { SidebarTabs } from '@/common/components/SidebarTabs'
-import { MountAvailabilityBanner } from '@/popup/component/MountAvailabilityBanner'
-import { ReleaseNotes } from '@/popup/component/releaseNotes/ReleaseNotes'
+import { MountAvailabilityBanner } from '@/popup/components/MountAvailabilityBanner'
+import { ReleaseNotes } from '@/popup/components/releaseNotes/ReleaseNotes'
 import { AppToolBar } from './AppToolBar'
 
 export const Home = () => {
@@ -73,7 +73,7 @@ export const Home = () => {
           <Tab
             icon={<LanguageOutlinedIcon />}
             iconPosition="top"
-            label={t('tabs.config', 'Config')}
+            label={t('tabs.config', 'Sites')}
             value="/config"
             to="/config"
             component={Link}
@@ -81,7 +81,7 @@ export const Home = () => {
           <Tab
             icon={<BoltOutlinedIcon />}
             iconPosition="top"
-            label={t('tabs.providers', 'Providers')}
+            label={t('tabs.providers', 'Sources')}
             value="/providers"
             to="/providers"
             component={Link}

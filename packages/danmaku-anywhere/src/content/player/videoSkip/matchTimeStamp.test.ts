@@ -204,7 +204,7 @@ describe('matchTimeStamp', () => {
 
   describe('targetTime calculation', () => {
     it('should correctly calculate targetTime for various inputs', () => {
-      const testCases: Array<{ input: string; expectedTime: number }> = [
+      const testCases: { input: string; expectedTime: number }[] = [
         { input: '空降0:0', expectedTime: 0 },
         { input: '空降1:0', expectedTime: 60 },
         { input: '空降0:30', expectedTime: 30 },

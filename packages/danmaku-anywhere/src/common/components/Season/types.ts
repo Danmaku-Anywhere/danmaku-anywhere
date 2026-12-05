@@ -1,9 +1,0 @@
-import type {
-  CustomSeason,
-  Season,
-  SeasonInsert,
-} from '@danmaku-anywhere/danmaku-converter'
-
-export type HandleSeasonClick = (
-  season: Season | SeasonInsert | CustomSeason
-) => void

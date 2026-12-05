@@ -5,6 +5,7 @@ import {
   type IntegrationV3,
   migrateV1ToV2,
   migrateV2ToV3,
+  zIntegration,
 } from '@danmaku-anywhere/integration-policy'
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
@@ -12,14 +13,17 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
+import { integrationPolicyDescriptor } from '@/common/options/optionStores'
 import { LATEST_INTEGRATION_POLICY_VERSION } from './version'
 
 @injectable('Singleton')
 export class IntegrationPolicyService implements IStoreService {
   public readonly name = 'integrationPolicy'
+  public readonly descriptor = integrationPolicyDescriptor
   public readonly options: OptionsService<Integration[]>
+  public readonly backupItemSchema = zIntegration
 
   constructor(
     @inject(LoggerSymbol)
@@ -28,10 +32,10 @@ export class IntegrationPolicyService implements IStoreService {
     private readonly optionServiceFactory: IOptionsServiceFactory
   ) {
     this.options = this.optionServiceFactory<Integration[]>(
-      'xpathPolicy',
+      integrationPolicyDescriptor.key,
       [],
       this.logger,
-      'local'
+      integrationPolicyDescriptor.area
     )
       .version(1, {
         upgrade: (data) => data,

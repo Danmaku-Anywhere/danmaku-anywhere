@@ -10,16 +10,22 @@ export function* sampleByTime<T>(
   maxPerSecond: number,
   getTime: (item: T) => number
 ): Generator<T> {
-  if (maxPerSecond < 0) throw new RangeError('maxPerSecond must be positive')
+  if (maxPerSecond < 0) {
+    throw new RangeError('maxPerSecond must be positive')
+  }
 
   // if maxPerSecond is 0, return an empty generator
-  if (maxPerSecond === 0) return
+  if (maxPerSecond === 0) {
+    return
+  }
 
   // if maxPerSecond is Infinity, just return all comments
   if (maxPerSecond === Number.POSITIVE_INFINITY) {
     while (true) {
       const next = iterator.next()
-      if (next.done) return
+      if (next.done) {
+        return
+      }
       yield next.value
     }
   }
@@ -62,7 +68,9 @@ export function* sampleFromBucket<T>(bucket: T[], limit: number): Generator<T> {
     return
   }
 
-  if (limit === 0) return
+  if (limit === 0) {
+    return
+  }
 
   const interval = bucket.length / limit
   let i = Math.random() * interval

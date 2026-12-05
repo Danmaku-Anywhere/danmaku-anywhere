@@ -1,11 +1,60 @@
-import type { KazumiPolicy } from '@danmaku-anywhere/danmaku-provider/kazumi'
-import type { KazumiChapterResult, KazumiSearchResult } from '../types.js'
+import type {
+  KazumiChapterResult,
+  KazumiPolicy,
+  KazumiSearchResult,
+} from '@danmaku-anywhere/extension-protocol'
 import { createJob, createTab, Logger } from '../utils.js'
+import {
+  type KazumiApiOptions,
+  kazumiGetChaptersApi,
+  kazumiSearchApi,
+} from './api.js'
+
+type XPathStep =
+  | 'searchList'
+  | 'searchName'
+  | 'searchResult'
+  | 'chapterRoads'
+  | 'chapterResult'
+
+function findInvalidXPath(expressions: Partial<Record<XPathStep, string>>) {
+  for (const [step, xpath] of Object.entries(expressions)) {
+    try {
+      document.createExpression(xpath)
+    } catch {
+      return step as XPathStep
+    }
+  }
+  return null
+}
+
+async function assertValidXPath(
+  tabId: number,
+  policy: KazumiPolicy,
+  expressions: Partial<Record<XPathStep, string>>
+) {
+  const [injection] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: findInvalidXPath,
+    args: [expressions],
+  })
+  const step = injection?.result
+  if (step) {
+    throw new Error(
+      `Invalid XPath in rule ${policy.name}, ${step}: ${policy[step]}`
+    )
+  }
+}
 
 export const kazumiSearch = async (
   keyword: string,
-  policy: KazumiPolicy
+  policy: KazumiPolicy,
+  options: KazumiApiOptions = {}
 ): Promise<KazumiSearchResult[]> => {
+  if (policy.searchMode === 'api') {
+    return kazumiSearchApi(keyword, policy, options)
+  }
+
   // Replace @keyword in the search URL with the actual keyword
   const searchUrl = policy.searchURL.replace(
     '@keyword',
@@ -15,6 +64,12 @@ export const kazumiSearch = async (
   await using tabResource = await createTab(searchUrl)
 
   const { tabId } = tabResource
+
+  await assertValidXPath(tabId, policy, {
+    searchList: policy.searchList,
+    searchName: `.${policy.searchName}`,
+    searchResult: `.${policy.searchResult}`,
+  })
 
   const task = () =>
     chrome.scripting.executeScript<string[], KazumiSearchResult[]>({
@@ -100,11 +155,21 @@ export const kazumiSearch = async (
 
 export const kazumiGetChapters = async (
   contentUrl: string,
-  policy: KazumiPolicy
+  policy: KazumiPolicy,
+  options: KazumiApiOptions = {}
 ): Promise<KazumiChapterResult[][]> => {
+  if (policy.chapterMode === 'api') {
+    return kazumiGetChaptersApi(contentUrl, policy, options)
+  }
+
   await using tabResource = await createTab(contentUrl)
 
   const { tabId } = tabResource
+
+  await assertValidXPath(tabId, policy, {
+    chapterRoads: policy.chapterRoads,
+    chapterResult: `.${policy.chapterResult}`,
+  })
 
   const task = () =>
     chrome.scripting.executeScript<string[], KazumiChapterResult[][]>({

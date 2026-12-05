@@ -1,6 +1,7 @@
 import type { MountConfig } from '../../../src/common/options/mountConfig/schema'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -35,7 +36,7 @@ test('mount config: create, edit, then delete through the editor UI', async ({
   await popup.config.next()
   await popup.config.save()
 
-  await popup.toast.expectSuccess(/Config Created|配置已创建/)
+  await popup.toast.expectSuccess(uiTextPart('configs.alert.created'))
   await popup.config.expectRow('Alpha Config')
   await expect.poll(storedNames).toContain('Alpha Config')
 
@@ -44,7 +45,7 @@ test('mount config: create, edit, then delete through the editor UI', async ({
   await popup.config.next()
   await popup.config.save()
 
-  await popup.toast.expectSuccess(/Config Updated|配置已更新/)
+  await popup.toast.expectSuccess(uiTextPart('configs.alert.updated'))
   await popup.config.expectRow('Beta Config')
   await expect(popup.config.row('Alpha Config')).toBeHidden()
   await expect.poll(storedNames).toEqual(['Beta Config'])
@@ -52,7 +53,7 @@ test('mount config: create, edit, then delete through the editor UI', async ({
   await popup.config.openRowMenu('Beta Config', 'delete')
   await popup.dialog.confirm()
 
-  await popup.toast.expectSuccess(/Config Deleted|配置已删除/)
+  await popup.toast.expectSuccess(uiTextPart('configs.alert.deleted'))
   await expect(popup.config.row('Beta Config')).toBeHidden()
   await expect.poll(storedNames).toEqual([])
 })

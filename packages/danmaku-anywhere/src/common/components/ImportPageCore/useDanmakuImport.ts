@@ -1,12 +1,11 @@
-import { xmlToJSON } from '@danmaku-anywhere/danmaku-converter'
+import { xmlToJSON } from '@danmaku-anywhere/danmaku-model'
 import { useMutation } from '@tanstack/react-query'
-import { decodeBilibiliDanmakuProto } from '@/common/components/ImportPageCore/decodeBilibiliDanmakuProto'
 
 import type { DanmakuImportData } from '@/common/danmaku/dto'
 import { useInvalidateSeasonAndEpisode } from '@/common/hooks/useInvalidateSeasonAndEpisode'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 
-export const VALID_EXTENSIONS = ['.json', '.xml', '.bin'] as const
+export const VALID_EXTENSIONS = ['.json', '.xml'] as const
 
 function getExtension(file: File): string {
   const idx = file.name.lastIndexOf('.')
@@ -22,10 +21,6 @@ function isFileValid(file: File) {
 
 async function parseFile(file: File): Promise<unknown> {
   const ext = getExtension(file)
-  if (ext === '.bin') {
-    const buffer = await file.arrayBuffer()
-    return decodeBilibiliDanmakuProto(new Uint8Array(buffer))
-  }
   const text = await file.text()
   if (ext === '.xml') {
     return xmlToJSON(text)

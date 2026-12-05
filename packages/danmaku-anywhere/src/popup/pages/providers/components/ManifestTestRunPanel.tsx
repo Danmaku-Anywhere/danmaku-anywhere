@@ -1,4 +1,4 @@
-import type { ConfigSchema } from '@mr-quin/dango'
+import type { ConfigSchema } from '@danmaku-anywhere/dango'
 import { Search } from '@mui/icons-material'
 import {
   Button,
@@ -118,6 +118,7 @@ export const ManifestTestRunPanel = ({
             }
             disabled={disabled || search.isPending || keyword.trim() === ''}
             onClick={handleSearch}
+            sx={{ flexShrink: 0, whiteSpace: 'nowrap', alignSelf: 'stretch' }}
           >
             {t('providers.editor.testRun.search', 'Search')}
           </Button>

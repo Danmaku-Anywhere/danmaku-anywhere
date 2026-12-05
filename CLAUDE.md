@@ -1,140 +1,63 @@
-# CLAUDE.md — Agent Guide for Danmaku Anywhere
+# CLAUDE.md
 
-This file provides context for Claude and Cursor working on this codebase.
+Agent guide for Danmaku Anywhere, a browser extension that overlays danmaku (bullet comments) on video sites. Each package has its own `AGENTS.md` with conventions and gotchas: read it before working there, and keep it current.
 
-## What is this project?
+Related repos: the web app (Angular, `Danmaku-Anywhere/web`) installs `danmaku-model` and `extension-protocol` from npm; the backend (Cloudflare Workers, Hono, `Danmaku-Anywhere/backend`) installs `integration-policy` from npm.
 
-Danmaku Anywhere is an open-source project for overlaying danmaku (bullet comments) on video websites. It consists of:
+## Commands
 
-- **Browser extension** (`packages/danmaku-anywhere/`) — Chrome/Firefox extension that injects danmaku onto video pages (Plex, Jellyfin, YouTube, etc.)
-- **Web app** (`app/web/`) — Angular SPA for video discovery/playback using Kazumi rules, requires the extension
-- **Backend** (`backend/proxy/`) — Cloudflare Workers API (Hono) for proxying, auth, and LLM features
-- **Shared packages** — TypeScript libraries used across the above
-
-## Monorepo structure
-
-```
-packages/
-  danmaku-anywhere/     # Browser extension
-  danmaku-converter/    # Parse/normalize danmaku formats
-  danmaku-engine/       # Render danmaku on video containers
-  danmaku-provider/     # Fetch danmaku from APIs
-  web-scraper/          # Scrape video/page metadata from sites
-  bangumi-api/          # Typed Bangumi API schemas
-  result/               # Result<T, E> type for error handling
-  integration-policy/   # Schema for site/feature integration policies
-app/
-  web/                  # Angular web app
-backend/
-  proxy/                # Cloudflare Workers backend
-docs/                   # Astro-based documentation site
-```
-
-## Quick reference
-
-| Task | Command |
-|---|---|
-| Install deps | `pnpm install` |
-| Build all | `pnpm build` |
-| Build packages only | `pnpm build:packages` |
-| Lint & fix | `pnpm lint` |
-| Type check | `pnpm type-check` |
-| Run all tests | `pnpm test` |
-| Format | `pnpm format` |
-| Dev extension | `cd packages/danmaku-anywhere && pnpm dev` |
-| Dev web app | `cd app/web && pnpm start` |
-| Dev backend | `cd backend/proxy && pnpm dev` |
-| Extract i18n keys | `cd packages/danmaku-anywhere && pnpm i18n extract` |
-
-Always prefer scripts defined in `package.json` over ad-hoc commands. Run `pnpm type-check` instead of `tsc`/`tsgo`, `pnpm lint` instead of `biome check`, etc. When you need to run a CLI tool not available as a script, use `pnpx` (never `npx`).
-
-## Testing strategy
-
-- **Run affected tests only**: `pnpm --filter '...[origin/master]' test` to test only packages changed since master
-- **Single package**: `pnpm --filter <package> test`
-- **All tests**: `pnpm test` at root
-- Packages and backend use Vitest. The web app uses Jasmine+Karma (`pnpm test:ng` in `app/web/`).
-- Always run `pnpm type-check` and `pnpm lint` — these are fast and catch most issues.
-- **Never run the extension's full e2e suite locally.** `pnpm test:e2e` is CI's job. Locally run the
-  affected spec(s), and at most `pnpm test:e2e:smoke`. `pnpm test:e2e:changed` follows direct
-  imports only, so it under-selects silently: after touching a leaf POM or product code, name the
-  covering specs by path. Specs run headless; `DA_HEADED=1` is for a human watching a run, never
-  for a script or CI. Details in `packages/danmaku-anywhere/e2e/AGENTS.md`.
+- Prefer scripts in `package.json` over ad-hoc commands: `pnpm type-check` not `tsc`, `pnpm lint` not `oxlint`. For a CLI that has no script, use `pnpx`, never `npx`.
+- Translation keys: `cd packages/danmaku-anywhere && pnpm i18n extract`.
+- Run `pnpm build:packages` before running the extension in dev mode.
+- Never run the extension's full e2e suite locally; CI does. Which specs to run is in `packages/danmaku-anywhere/e2e/AGENTS.md`.
 
 ## Code style
 
-- **Formatter/linter**: Biome (not ESLint/Prettier). Config at root `biome.json`.
-- **Quotes**: Single quotes, no semicolons (except where required)
-- **Indentation**: 2 spaces
-- **Trailing commas**: ES5 style
-- **Imports**: Use `import type` for type-only imports (enforced by Biome)
-- **No `any`**: Use `unknown` when type is uncertain. `any` triggers a warning.
-- **No same-line if bodies**: always use a block `{ }` on the next line, even for early returns. `if (x) return` → `if (x) { return }`
-- **Prefer `function` declarations**: use `function` declarations over `const` arrow functions for named/exported functions. Arrow functions are fine for callbacks and inline expressions.
-- **No bodyless one-liner arrow functions**: use an explicit block with `return` when the function has a type annotation or is non-trivial. `(x) => x.foo` is fine for simple callbacks; named/typed functions should use `{ return ... }`
-- **No syntax soup**: avoid dense ternary chains, chained optional calls, or expressions that require more than one read to parse. Banned patterns include:
-  - Spread + conditional spread in object literals (e.g. `{ ...base, ...(cond && { foo, bar }) }`) — use a ternary returning the whole object, or assign to a named variable first
-  - Inline boolean-and shortcuts as element children for non-trivial branches — use a ternary or extract a render function
-  - Nested ternaries beyond one level — flatten with early returns, a lookup, or an if/else cascade
-- **Decouple business logic**: keep logic decoupled from UI frameworks for testability — single source of truth over scattered state
-- **No sectional comments**: sectional comments in a class are a code smell — split the class instead
-- **Test header comment**: every e2e spec under `packages/danmaku-anywhere/e2e/` MUST have a 3-6 line JSDoc block immediately after imports describing what the test exercises and what it asserts, before the first `test()`/`describe()` call. For unit and integration tests the same header is OPTIONAL and welcome (not discouraged): add it when it helps, skip it when the `describe`/`it` names already say enough. Do not strip an existing header from a unit/integration test just because it is optional.
+oxlint and oxfmt enforce lint rules, formatting, import order and braces on every `if` body (`pnpm lint`). Rules live in `.oxlintrc.json` and `.oxfmtrc.json` at the root. Beyond that:
+
+- Use `function` declarations for named and exported functions; arrow functions for callbacks.
+- No syntax soup: no dense ternary chains, nested ternaries, chained optional calls, `{ ...base, ...(cond && { x }) }`, or inline `&&` for non-trivial JSX branches. Use early returns, a lookup, or a named variable.
+- Expected failures return `{ success: true, data } | { success: false, error }`, the shape `danmaku-provider` already uses.
+
+## File names
+
+- A file is named after its main export: `PascalCase` for components and classes (`VideoSkipService.ts`, `SearchPage.tsx`), `camelCase` for everything else (`useSeasons.ts`, `matchPattern.ts`).
+- Folders under `src/` are `camelCase`. A folder holding one component and its parts takes the component's name (`components/DanmakuSelector/`).
+- A dotted segment is for tools and test scenarios only: `.test`, `.spec`, `.d`, `.config`, `.gen`, `.iife`, `.prod`, or `Foo.scenario.test.ts`. Never use it to say what a file holds (`.service`, `.types`, `.interface`, `.constant`).
+- Unit tests are `*.test.ts(x)` next to their source. e2e specs are `kebab-case.spec.ts`; e2e helpers and page objects follow the `src/` rules.
+- Scripts under `scripts/` are `kebab-case`.
+
+`unicorn/filename-case` in `.oxlintrc.json` checks the file-level rules; folder names and dotted segments are on you.
 
 ## Comments
 
-- Default to no comments. Add one only when the **what** or **why** is non-obvious from the code itself — a hidden constraint, a subtle invariant, a workaround, behavior that would surprise a future reader.
-- **Tests get a header.** The standing exception to "default to no comments": a test file may carry a short header block describing what it exercises (see the test-header rule under Code style). It is required for e2e specs and optional but welcome for unit/integration tests. The rest of these rules still apply inside that header and inside tests.
-- **No narration.** Don't restate what the next few lines do. Well-named identifiers carry that load.
-- **No conversation summaries.** Comments are not changelogs, review-response notes, or rationalizations for a decision someone questioned. Those belong in commit messages and PR descriptions.
-- **Don't reference invisible-from-code context.** No `// Added for DA-XXX`, `// Per Gemini review`, `// As discussed`, `// Phase 2 fix`, `// Previously…`. If a future reader can't see it in the tree, the comment is dead weight.
-- **Never put a ClickUp task id (`DA-XXX`) anywhere in source or comments** — not in a file or test header, not in a `for DA-XXX` note, not in a string. Task ids live only in commit messages, PR bodies, and ClickUp. This applies to all code, not just comments.
-- **No defensive comments.** If you're tempted to justify code that looks reasonable on its own, delete the comment. If the code looks unreasonable, fix the code.
-- **Terse, not essays.** Two or three lines is fine when the constraint genuinely needs them; a paragraph-long block comment is almost always wrong. If you find yourself writing one, ask whether the code itself should be restructured to make the constraint obvious instead.
-- **Plain and approachable.** When a comment earns its place, write it so someone new to the file follows it on the first read: full words, a natural sentence, the kind of explanation you'd give a teammate. Skip insider jargon, cryptic abbreviations, and shorthand that only parses if you already know the backstory.
-- **No em dashes (`—`, U+2014) anywhere new** — not in code, not in comments, not in commit messages, not in PR bodies, not in localization strings. Use a period, a comma, a colon, or parentheses instead. This applies to every locale: zh translations should not use `—` either. Existing em dashes in code/docs predate this rule; do not add new ones.
+- Default to no comments. Write one only for a hidden constraint, a subtle invariant, or a workaround, in plain full sentences.
+- No narration of what the next lines do, no history or review notes (`Previously`, `Per review`, `As discussed`), and no defensive justification: if the code looks unreasonable, fix the code. Inside tests too.
+- Never put a ClickUp id (`DA-XXX`) in source, tests, strings or comments. Ids live in commit messages and PR bodies.
+- No em dashes (U+2014) in anything new, including code, commits, PR bodies and every locale file.
+- Every e2e spec has a 3-6 line JSDoc header after the imports, before the first `test()` or `describe()`, saying what it exercises and asserts. For unit tests it is optional.
 
-## TypeScript
+## Checking a change in a browser
 
-- Strict mode enabled everywhere (`tsconfig.base.json`)
-- Prefer type inference when the type is obvious
-- Use proper type annotations for function parameters and return types
-- Prefer string union types over TypeScript enums
-- Minimize type assertions (`as`) — only use when truly necessary
+The extension is checked in a real Chromium with `build/` loaded, never `dev/chrome` (the human's `pnpm dev:browser` profile).
 
-## Error handling
+- Start with the `verifying-changes` skill; `browser-verify` explores, `e2e-spec` writes the spec, `preview-build` exercises a published build.
+- `cd packages/danmaku-anywhere && pnpm run verify:explore` rebuilds a stale `build/` and prints how to drive it.
+- Reload a rebuilt extension in a running browser with CDP `Extensions.loadUnpacked` (see `e2e/setup/swapExtension.ts`); `chrome.runtime.reload()` does not bring it back under `--load-extension`.
 
-- Use the `Result` type from `@danmaku-anywhere/result` for explicit error handling
-- Avoid throwing exceptions for expected error paths
+## Before opening a pull request
 
-## Model selection
+1. `pnpm lint`. It also runs `lint:specs`, which fails locally on `as unknown as` in unit tests, tests that only assert `toHaveBeenCalled*`, and `vi.mock` of modules nobody imports.
+2. `pnpm --filter '...[origin/master]' test`. CI runs the extension tests with `DA_DOCS_DIR` pointing at a `Danmaku-Anywhere/docs` checkout; locally, set it to any docs checkout or the `docsPaths` test skips (it throws when `CI` is set and the variable is missing).
+3. Changed translation keys: run `pnpm i18n extract`, translate new `zh` entries, commit the JSON.
+4. Runtime behaviour in the extension: the spec from `verifying-changes` (red before green), plus the affected e2e specs by path.
+5. `pnpm -s fallow audit --base origin/master --skip health`, the audit CI runs. Read the CI log and PR comment too: the check can pass with warnings.
+6. Title `(type) description [DA-XXX]`, type one of `extension`, `app`, `proxy`, `chore`, `docs`. If the branch name has a DA id, it must match the title's. When `CLICKUP_API_TOKEN` and `CLICKUP_TEAM_ID` are both set, CI also compares the type with the task's Type field in ClickUp. `changeset-release/` branches skip all title checks.
+7. A change a user can see gets before and after screenshots in the PR body, and a short clip when it involves motion. Capture steps are in `.claude/commands/da-dev.md`.
 
-When you launch a subagent or fan out work, match the model to the task instead of reflexively inheriting the current session's model or reaching for the most capable one. Subagents inherit the session model by default, which is usually more (and more expensive) than a narrow task needs, so scaling down is a deliberate choice you have to make.
+Fix failing CI checks on your PR without waiting to be asked.
 
-- Heavy reasoning, research, planning, spec writing, ambiguous problems: the most capable model available.
-- Routine implementation and well-scoped edits: a strong mid-tier model.
-- Cheap, narrow, deterministic work (locate a symbol, read a file, simple greps): the cheapest capable tier.
+## Pitfalls
 
-Don't hardcode a model name as policy; the roster changes. Reason in tiers and pick from what is currently offered (`claude --help` lists the session aliases). Know the override ceiling: explicit subagent overrides are limited to the tiers the Agent/Workflow tools expose (currently `opus`/`sonnet`/`haiku`). A top-flagship alias can only be chosen when launching a session with `claude --model`, so a subagent can be scaled down from the session model but not pushed up past the highest override tier.
-
-## Refactoring guidelines
-
-- Use TDD when refactoring — write tests first, start with reusable primitives
-- Step back and think holistically before refactoring — don't anchor to the current implementation
-
-## Per-package context
-
-Each package/app has its own `AGENTS.md` with package-specific conventions and gotchas. Read the relevant `AGENTS.md` when working on a specific package. See `package.json` in each package for available scripts and dependencies.
-
-Keep `AGENTS.md` files updated when adding conventions or gotchas that are specific to that package.
-
-## Pre-commit hooks
-
-Lefthook runs Biome check on staged files before each commit (auto-fixes formatting). If a commit fails, check the Biome output.
-
-## Common pitfalls
-
-- Always run `pnpm build:packages` before running the extension or web app in dev mode, since they import from workspace packages
-- The extension uses `@crxjs/vite-plugin` which has its own HMR behavior — don't confuse with standard Vite
-- The web app requires the browser extension to be installed for scraping features
-- `pnpm-lock.yaml` is in `.cursorignore` — don't try to read it
-- The project uses `pnpm@10.11.0` — do not use npm or yarn
+- Danmaku Builds (the release manager) lives in `Danmaku-Anywhere/release-manager`. Never delete the `release-manager-latest` release or its tag here: copies older than 0.5.0 still update through it.
+- The documentation site lives in `Danmaku-Anywhere/docs`. Its changelog page is regenerated daily from this repo's published releases, so fix changelog text in the release notes.

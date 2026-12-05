@@ -2,7 +2,7 @@ import {
   type CommentEntity,
   parseCommentEntityP,
   parseCommentGradient,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 
 import type { CollapseAnnotation } from './collapse/types'
 import type { DanmakuFilter } from './options'
@@ -90,7 +90,9 @@ export const transformComment = (
 // returns true if the comment should be filtered out
 export const applyFilter = (comment: string, filters: DanmakuFilter[]) => {
   return filters.some(({ type, value, enabled }) => {
-    if (!enabled) return false
+    if (!enabled) {
+      return false
+    }
 
     switch (type) {
       case 'text':

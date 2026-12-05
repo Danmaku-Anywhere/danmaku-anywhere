@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { Suspense, useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { Navigate } from 'react-router'
 import { FullPageSpinner } from '@/common/components/FullPageSpinner'
 import { useToast } from '@/common/components/Toast/toastStore'
 import { MountConfigAiSettingsForm } from '@/common/options/mountConfig/components/MountConfigAiSettingsForm'
@@ -12,14 +13,14 @@ import {
   type MountConfigInput,
 } from '@/common/options/mountConfig/schema'
 import { useEditMountConfig } from '@/common/options/mountConfig/useMountConfig'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { useGoBack } from '@/popup/hooks/useGoBack'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { useStore } from '@/popup/store'
 import { MountConfigAutomationStep } from '../components/MountConfigAutomationStep'
 import { MountConfigBasicStep } from '../components/MountConfigBasicStep'
 import type { MountConfigForm } from '../components/types'
-import { EMPTY_INTEGRATION_VALUE } from '../emptyIntegrationValue.constant'
+import { EMPTY_INTEGRATION_VALUE } from '../emptyIntegrationValue'
 
 const toForm = (config: MountConfigInput): MountConfigForm => {
   return {
@@ -77,6 +78,13 @@ export const MountConfigEditor = ({
 
   const toast = useToast.use.toast()
 
+  const patternRequiredMessage = () => {
+    return t(
+      'configPage.editor.patternRequired',
+      'At least one pattern is required'
+    )
+  }
+
   useEffect(() => {
     return subscribe({
       formState: {
@@ -99,13 +107,11 @@ export const MountConfigEditor = ({
   const handleNext = async () => {
     const isValid = await trigger(['name', 'mediaQuery', 'patterns'])
     if (isValid) {
-      // Check if at least one pattern is added and valid
       const currentPatterns = watch('patterns')
       if (currentPatterns.length === 0) {
-        toast.error('At least one pattern is required')
+        toast.error(patternRequiredMessage())
         return
       }
-      // Also check pattern values manually if needed, but trigger should handle validation defined in register
       setActiveStep((prev) => prev + 1)
     }
   }
@@ -116,7 +122,7 @@ export const MountConfigEditor = ({
 
   const handleSave = async (data: MountConfigForm) => {
     if (data.patterns.length === 0) {
-      toast.error('At least one pattern is required')
+      toast.error(patternRequiredMessage())
       return
     }
 
@@ -127,7 +133,7 @@ export const MountConfigEditor = ({
         { id: config.id, config: toUpdate },
         {
           onSuccess: () => {
-            toast.success(t('configs.alert.updated', 'Config Updated'))
+            toast.success(t('configs.alert.updated', 'Site updated'))
             goBack()
           },
           onError: (error) => {
@@ -138,7 +144,7 @@ export const MountConfigEditor = ({
     }
     return create.mutate(toUpdate, {
       onSuccess: () => {
-        toast.success(t('configs.alert.created', 'Config Created'))
+        toast.success(t('configs.alert.created', 'Site added'))
         goBack()
       },
       onError: (error) => {
@@ -149,6 +155,10 @@ export const MountConfigEditor = ({
 
   const automationMode = watch('mode')
   const isAiMode = automationMode === 'ai'
+
+  if (isEdit && !config.id) {
+    return <Navigate to="/config" replace />
+  }
 
   const handleSmartNext = async () => {
     if (activeStep === 0) {
@@ -170,7 +180,7 @@ export const MountConfigEditor = ({
             ? t('configPage.editor.title.edit', 'Edit {{name}}', {
                 name: config.name,
               })
-            : t('configPage.editor.title.create', 'Add Config')
+            : t('configPage.editor.title.create', 'Add Site')
         }
       />
       <Box

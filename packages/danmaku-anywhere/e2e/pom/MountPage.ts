@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+import { uiText } from '../setup/i18n'
+
 const SELECTORS = {
   treeItem: (id: string) => `[data-testid="tree-item-${id}"]`,
   treeItemPrefix: (prefix: string) => `[data-testid^="tree-item-${prefix}"]`,
@@ -9,10 +11,37 @@ const SELECTORS = {
   multiselectToggle: '[data-testid="multiselect-toggle"]',
   multiselectSelectAll: '[data-testid="multiselect-select-all"]',
   bulkDelete: '[data-testid="mount-bulk-delete"]',
+  noMatches: '[data-testid="library-no-matches"]',
+  mountHint: '[data-testid="library-mount-hint"]',
+  banner: (kind: string) => `[data-testid="mount-banner-${kind}"]`,
+  bannerCta: '[data-testid="mount-banner-cta"]',
+  bannerDismiss: '[data-testid="mount-banner-dismiss"]',
 }
+
+type BannerKind =
+  | 'noConfig'
+  | 'disabledConfig'
+  | 'disabled'
+  | 'unsupported'
+  | 'pending'
+
+const FILTER = uiText('common.search')
+const CLEAR_FILTER = uiText('mountPage.clearFilter')
 
 export class MountPage {
   constructor(private readonly page: Page) {}
+
+  banner(kind: BannerKind): Locator {
+    return this.page.locator(SELECTORS.banner(kind))
+  }
+
+  bannerCta(): Locator {
+    return this.page.locator(SELECTORS.bannerCta)
+  }
+
+  bannerDismiss(): Locator {
+    return this.page.locator(SELECTORS.bannerDismiss)
+  }
 
   treeItem(id: string): Locator {
     return this.page.locator(SELECTORS.treeItem(id))
@@ -20,6 +49,10 @@ export class MountPage {
 
   seasonItem(seasonId: number): Locator {
     return this.page.locator(SELECTORS.treeItem(`season-${seasonId}`))
+  }
+
+  seasonEpisodeCount(seasonId: number): Locator {
+    return this.seasonItem(seasonId).getByTestId('season-episode-count').first()
   }
 
   seasonExpand(seasonId: number): Locator {
@@ -32,6 +65,10 @@ export class MountPage {
 
   episodeCommentCount(episodeId: number): Locator {
     return this.episodeItem(episodeId).getByTestId('comment-count')
+  }
+
+  seasonItems(): Locator {
+    return this.page.locator(SELECTORS.treeItemPrefix('season-'))
   }
 
   episodeItems(): Locator {
@@ -131,5 +168,31 @@ export class MountPage {
 
   async bulkDelete(): Promise<void> {
     await this.page.locator(SELECTORS.bulkDelete).click()
+  }
+
+  bulkDeleteButton(): Locator {
+    return this.page.locator(SELECTORS.bulkDelete)
+  }
+
+  multiselectToggle(): Locator {
+    return this.page.locator(SELECTORS.multiselectToggle)
+  }
+
+  async filter(text: string): Promise<void> {
+    await this.page.getByRole('button', { name: FILTER }).click()
+    await this.page.getByRole('textbox', { name: FILTER }).fill(text)
+    await this.page.keyboard.press('Escape')
+  }
+
+  noMatches(): Locator {
+    return this.page.locator(SELECTORS.noMatches)
+  }
+
+  async clearFilter(): Promise<void> {
+    await this.noMatches().getByRole('button', { name: CLEAR_FILTER }).click()
+  }
+
+  mountHint(): Locator {
+    return this.page.locator(SELECTORS.mountHint)
   }
 }

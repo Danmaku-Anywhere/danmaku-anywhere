@@ -1,13 +1,11 @@
+import { getDisplayStrings } from '@danmaku-anywhere/dango'
 import type {
   CustomSeason,
-  Episode,
   EpisodeMeta,
   Season,
   SeasonInsert,
   WithSeason,
-} from '@danmaku-anywhere/danmaku-converter'
-import { LEGACY_MACCMS_ID } from '@danmaku-anywhere/danmaku-converter'
-import { getDisplayStrings } from '@mr-quin/dango'
+} from '@danmaku-anywhere/danmaku-model'
 import { inject, injectable } from 'inversify'
 import { BookmarkService } from '@/background/services/persistence/BookmarkService'
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
@@ -16,25 +14,27 @@ import type { SeasonQueryFilter, SeasonSearchRequest } from '@/common/anime/dto'
 import type {
   DanmakuFetchByMeta,
   DanmakuFetchRequest,
+  DanmakuFetchResult,
 } from '@/common/danmaku/dto'
-import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { toManifestLocale } from '@/common/localization/language'
-import { publishDataChange } from '@/common/messaging/dataChangeChannel'
+import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import {
   AUTO_IMPORT_PROVIDERS,
   autoImportToProviderConfig,
 } from '@/common/options/providerConfig/constant'
+import { localizeLegacyBuiltinNames } from '@/common/options/providerConfig/localizeLegacyNames'
+import { REMOVED_MANIFEST_IDS } from '@/common/options/providerConfig/removedSources'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
-import { computeNamespaceKey } from '@/common/providers/namespaceKey'
 import { resolveSeasonConfig } from '@/common/providers/resolveSeasonConfig'
-import { seasonQueryKeys } from '@/common/queries/queryKeys'
+import { SourceError } from '@/common/providers/SourceError'
 import type {
   ProviderLoginStatus,
   ProviderManifestList,
   ProviderManifestSpec,
 } from '@/common/rpcClient/background/types'
+import { withUrlScheme } from '@/common/utils/link'
 import { invariant, isServiceWorker } from '@/common/utils/utils'
 import type { OmitSeasonId } from './IDanmakuProvider'
 import { MANIFEST_RUN_OPTIONS } from './ManifestProviderService'
@@ -44,10 +44,7 @@ import {
   type CatalogSyncResult,
   ManifestRegistry,
 } from './ManifestRegistry'
-import {
-  DanmakuProviderFactory,
-  type IDanmakuProviderFactory,
-} from './ProviderFactory'
+import { SourceCapabilityService } from './SourceCapabilityService'
 
 function enrichEpisode(
   episode: OmitSeasonId<EpisodeMeta>,
@@ -71,15 +68,15 @@ export class ProviderService {
     @inject(SeasonService) private seasonService: SeasonService,
     @inject(ProviderConfigService)
     private providerConfigService: ProviderConfigService,
-    @inject(DanmakuProviderFactory)
-    private danmakuProviderFactory: IDanmakuProviderFactory,
     @inject(ManifestRegistry)
     private manifestRegistry: ManifestRegistry,
     @inject(BookmarkService)
     private bookmarkService: BookmarkService,
     @inject(LoggerSymbol) logger: ILogger,
     @inject(ExtensionOptionsService)
-    private extensionOptions: ExtensionOptionsService
+    private extensionOptions: ExtensionOptionsService,
+    @inject(SourceCapabilityService)
+    private sourceCapabilities: SourceCapabilityService
   ) {
     invariant(
       isServiceWorker(),
@@ -91,20 +88,18 @@ export class ProviderService {
   async searchSeason(
     params: SeasonSearchRequest
   ): Promise<(Season | SeasonInsert)[] | CustomSeason[]> {
-    await this.manifestRegistry.ready
     const providerConfig = await this.providerConfigService.mustGet(
       params.providerConfigId
     )
 
-    const service = this.danmakuProviderFactory(providerConfig)
+    const service = await this.sourceCapabilities.searchProvider(providerConfig)
 
-    const seasonInserts = await service.search(params)
-    // TODO: fix this once we fold custom seasons into the season insert
-    if (providerConfig.manifestId === LEGACY_MACCMS_ID) {
-      return seasonInserts as CustomSeason[]
+    // TODO: fold custom seasons into the season insert
+    if (service.kind === 'searchOnly') {
+      return service.search(params)
     }
     // Surface existing ids so bookmark / cache indicators still resolve.
-    const inserts = seasonInserts as SeasonInsert[]
+    const inserts = await service.search(params)
     return Promise.all(
       inserts.map(async (insert) => {
         const existing = await this.seasonService.findExisting(insert)
@@ -122,16 +117,15 @@ export class ProviderService {
   // The UI blocks refresh affordances for orphaned seasons, so this is the
   // fallback for any path that still reaches a provider call.
   private async getConfigForSeason(season: {
-    manifestId?: string
-    namespaceKey?: string
+    providerConfigId: string
   }): Promise<ProviderConfig> {
     const config = resolveSeasonConfig(
       season,
-      await this.providerConfigService.getAll(),
-      await this.manifestRegistry.getIdentityFieldsMap()
+      await this.providerConfigService.getAll()
     )
     if (!config) {
-      throw new Error(
+      throw new SourceError(
+        'sourceRemoved',
         'This source has been removed, so new danmaku cannot be fetched.'
       )
     }
@@ -141,22 +135,19 @@ export class ProviderService {
   async fetchEpisodesBySeason(
     seasonId: number
   ): Promise<WithSeason<EpisodeMeta>[]> {
-    await this.manifestRegistry.ready
     const season = await this.seasonService.mustGetById(seasonId)
 
     const providerConfig = await this.getConfigForSeason(season)
 
-    if (providerConfig.manifestId === LEGACY_MACCMS_ID) {
-      throw new Error('MacCMS does not support fetching episodes')
-    }
-
-    const service = this.danmakuProviderFactory(providerConfig)
+    const service = await this.sourceCapabilities.sourceProvider(
+      providerConfig,
+      'episodes'
+    )
     const episodes = await service.getEpisodes(season.providerIds)
     return episodes.map((episode) => enrichEpisode(episode, season))
   }
 
   async refreshSeason(filter: SeasonQueryFilter) {
-    await this.manifestRegistry.ready
     const [season] = await this.seasonService.filter(filter)
     if (!season) {
       throw new Error('No season found for refresh filter')
@@ -164,10 +155,10 @@ export class ProviderService {
 
     const providerConfig = await this.getConfigForSeason(season)
 
-    const service = this.danmakuProviderFactory(providerConfig)
-    if (!service.getSeason) {
-      return
-    }
+    const service = await this.sourceCapabilities.sourceProvider(
+      providerConfig,
+      'seasonRefresh'
+    )
     const seasonInsert = await service.getSeason(season.providerIds)
     if (seasonInsert) {
       await this.seasonService.upsert(seasonInsert)
@@ -196,8 +187,7 @@ export class ProviderService {
     return { type: 'by-meta', meta, options: request.options }
   }
 
-  async getDanmaku(request: DanmakuFetchRequest): Promise<WithSeason<Episode>> {
-    await this.manifestRegistry.ready
+  async getDanmaku(request: DanmakuFetchRequest): Promise<DanmakuFetchResult> {
     const resolved = await this.resolveMeta(request)
     const { options = {}, meta } = resolved
 
@@ -208,7 +198,7 @@ export class ProviderService {
 
     if (existingDanmaku && !options.forceUpdate) {
       this.logger.debug('Danmaku found in db', existingDanmaku)
-      return existingDanmaku
+      return { episode: existingDanmaku }
     }
 
     if (options.forceUpdate) {
@@ -219,45 +209,44 @@ export class ProviderService {
 
     const config = await this.getConfigForSeason(meta.season)
 
-    if (config.manifestId === LEGACY_MACCMS_ID) {
-      throw new Error('MacCMS episodes are not refetchable')
-    }
-
-    const service = this.danmakuProviderFactory(config)
+    const service = await this.sourceCapabilities.sourceProvider(
+      config,
+      'danmaku'
+    )
 
     const comments = await service.getDanmaku(resolved)
 
+    if (options.automatic && comments.length === 0) {
+      throw new Error(`No danmaku found for ${meta.title}`)
+    }
+
     const { season, ...rest } = meta
 
-    const saved = await this.danmakuService.upsert({
-      ...rest,
-      seasonId: season.id,
-      comments,
-      commentCount: comments.length,
-    })
+    const { episode, keptStored } = await this.danmakuService.upsertUnlessFewer(
+      {
+        ...rest,
+        seasonId: season.id,
+        comments,
+        commentCount: comments.length,
+        lastChecked: Date.now(),
+      }
+    )
 
-    return {
-      ...saved,
-      season,
+    if (keptStored) {
+      this.logger.warn(
+        `Fetch returned ${keptStored.fetchedCount} comments, fewer than the ${keptStored.storedCount} stored; keeping the stored episode`
+      )
+      return { episode: { ...episode, season }, keptStored }
     }
+
+    return { episode: { ...episode, season } }
   }
 
-  async parseUrl(url: string): Promise<WithSeason<EpisodeMeta>> {
-    // URL parsing is independent of provider enablement: the popup feeds
-    // any pasted URL regardless of which sources the user has toggled on.
-    // Disabling Bilibili would otherwise make a recognized bilibili.com
-    // URL fail with "No provider found".
-    await this.manifestRegistry.ready
-    const configs = await this.providerConfigService.getAll()
-    for (const config of configs) {
-      const service = this.danmakuProviderFactory(config)
-      if (!service.canParse?.(url)) {
-        continue
-      }
-      if (!service.parseUrl) {
-        continue
-      }
-      const result = await service.parseUrl(url)
+  async parseUrl(text: string): Promise<WithSeason<EpisodeMeta>> {
+    const url = withUrlScheme(text)
+    const parsers = await this.sourceCapabilities.getUrlParsers()
+    for (const { provider } of parsers) {
+      const result = await provider.parseUrl(url)
       if (result) {
         const { episodeMeta, seasonInsert } = result
         const season = await this.seasonService.upsert(seasonInsert)
@@ -265,14 +254,15 @@ export class ProviderService {
       }
     }
 
-    throw new Error('No provider found capable of parsing URL')
+    throw new SourceError(
+      'noUrlParser',
+      'No provider found capable of parsing URL'
+    )
   }
 
   async probeLogin<T = unknown>(manifestId: string): Promise<T | null> {
-    await this.manifestRegistry.ready
-    return this.manifestRegistry
-      .getRunner(manifestId)
-      .runLoginProbe<T>(undefined, MANIFEST_RUN_OPTIONS)
+    const runner = await this.manifestRegistry.getRunner(manifestId)
+    return runner.runLoginProbe<T>(undefined, MANIFEST_RUN_OPTIONS)
   }
 
   // Resolves whether a manifest-driven source needs a login/cookie action so
@@ -302,9 +292,9 @@ export class ProviderService {
 
   // Removes a user manifest along with its config instances and their
   // bookmarks. Seasons and episodes stay orphaned-but-viewable, the same
-  // semantics as deleting a single provider config. The manifest unregisters
-  // last so a partial failure stays retryable (the kind guard re-passes while
-  // the manifest still exists).
+  // semantics as deleting a single provider config. Each config goes only
+  // after its bookmarks, and the manifest unregisters last, so a retry after a
+  // partial failure still finds whatever is left to clean up.
   async deleteUserManifest(manifestId: string): Promise<void> {
     const source = await this.manifestRegistry.getSource(manifestId)
     if (source?.kind !== 'user') {
@@ -313,13 +303,8 @@ export class ProviderService {
     const configs = await this.providerConfigService.getAll()
     for (const config of configs) {
       if (config.manifestId === manifestId) {
-        // Resolve before unregistering, while the declaration is still known.
-        const namespaceKey = await this.computeConfigNamespaceKey(config)
+        await this.bookmarkService.deleteByProviderConfig(config.id)
         await this.providerConfigService.deleteFromStorage(config.id)
-        await this.bookmarkService.deleteBySeasonIdentity(
-          manifestId,
-          namespaceKey
-        )
       }
     }
     await this.manifestRegistry.unregister(manifestId)
@@ -329,9 +314,9 @@ export class ProviderService {
   // the popup can render the catalog section (registered manifests the user
   // has no config for) without bundling the manifest set itself.
   async listManifests(locale?: string): Promise<ProviderManifestList> {
-    await this.manifestRegistry.ready
     return {
-      manifests: this.manifestRegistry.listManifests(locale),
+      manifests: await this.manifestRegistry.listManifests(locale),
+      incompatible: await this.manifestRegistry.listIncompatible(),
       lastCheckedAt: await this.manifestRegistry.getLastCheckedAt(),
     }
   }
@@ -342,80 +327,67 @@ export class ProviderService {
         this.logger.error('Install handling failed:', e)
       })
     })
-    void this.reconcileSeasonIdentitiesOnce().catch((e) => {
-      this.logger.error('Season identity reconciliation failed:', e)
-    })
-    // Configs can also appear mid-session (another device syncing in, a
-    // re-added config); heal orphans right away rather than waiting for the
-    // next browser session.
-    this.providerConfigService.options.onChange(() => {
-      void this.reconcileSeasonIdentities().catch((e) => {
-        this.logger.error('Season identity reconciliation failed:', e)
-      })
-    })
-  }
-
-  // Once per browser session at startup, so routine service-worker wakes skip
-  // the sweep. Best-effort: a failure must never block startup.
-  private async reconcileSeasonIdentitiesOnce(): Promise<void> {
-    const RECONCILED_KEY = 'seasonIdentityReconciled'
-    const stored = await chrome.storage.session.get(RECONCILED_KEY)
-    if (stored[RECONCILED_KEY]) {
-      return
-    }
-    await this.reconcileSeasonIdentities()
-    await chrome.storage.session.set({ [RECONCILED_KEY]: true })
-  }
-
-  // Namespace of a config under its manifest's identityFields declaration.
-  async computeConfigNamespaceKey(config: ProviderConfig): Promise<string> {
-    return computeNamespaceKey(
-      config,
-      await this.manifestRegistry.getIdentityFields(config.manifestId)
-    )
-  }
-
-  // Heal v15-orphaned seasons against live configs. Open extension pages hold
-  // the season query cached, so a heal must broadcast an invalidation or they
-  // keep rendering the orphan state.
-  private async reconcileSeasonIdentities(): Promise<void> {
-    const configs = await this.providerConfigService.getAll()
-    const identityFields = await this.manifestRegistry.getIdentityFieldsMap()
-    const healed = await this.seasonService.reconcileIdentities(
-      configs.map((config) => ({
-        ...config,
-        identityFields: identityFields[config.manifestId] ?? [],
-      }))
-    )
-    if (healed > 0) {
-      this.logger.debug(`Reconciled identity for ${healed} orphaned season(s)`)
-      publishDataChange({
-        type: 'invalidateQueries',
-        keys: [seasonQueryKeys.all()],
-      })
-    }
   }
 
   private async onInstalled(reason: string): Promise<void> {
     if (reason === 'update') {
-      await this.lockSeedForExistingInstall()
+      await this.deleteRemovedSourceBookmarks().catch((e) => {
+        this.logger.error('Failed to delete bookmarks of removed sources:', e)
+      })
     }
-    await this.syncCatalog()
+    const lockedExistingInstall =
+      reason === 'update' && (await this.lockSeedForExistingInstall())
+    // The seed flag is already locked, so a sync failure here must not skip
+    // the one chance to rename.
+    try {
+      await this.syncCatalog()
+    } finally {
+      if (lockedExistingInstall) {
+        await this.localizeLegacyBuiltinNames()
+      }
+    }
+  }
+
+  private async deleteRemovedSourceBookmarks(): Promise<void> {
+    for (const id of REMOVED_MANIFEST_IDS) {
+      await this.bookmarkService.deleteByProviderConfig(id)
+    }
   }
 
   // Lock the flag for an existing install so its configs are never re-seeded,
   // even if the user has deleted them all. An unset flag with no configs is a
   // different user: their first-run seed never happened, so leave them
-  // unlocked for the sync that follows to heal.
-  private async lockSeedForExistingInstall(): Promise<void> {
+  // unlocked for the sync that follows to heal. Returns whether it locked.
+  private async lockSeedForExistingInstall(): Promise<boolean> {
     if (await this.providerConfigService.hasSeeded()) {
-      return
+      return false
     }
     const configs = await this.providerConfigService.getAll()
     if (configs.length === 0) {
-      return
+      return false
     }
     await this.providerConfigService.markSeeded()
+    return true
+  }
+
+  private async getLocalizedManifestNames(): Promise<Map<string, string>> {
+    const { lang } = await this.extensionOptions.get()
+    const manifests = await this.manifestRegistry.listManifests(
+      toManifestLocale(lang)
+    )
+    return new Map(manifests.map((m) => [m.id, m.name]))
+  }
+
+  // Only for configs that came from pre-manifest storage (the update that
+  // locked the seed flag, or a restored pre-manifest backup), so a name the
+  // user sets later is never touched.
+  async localizeLegacyBuiltinNames(): Promise<void> {
+    const names = await this.getLocalizedManifestNames()
+    const configs = await this.providerConfigService.getAll()
+    const localized = localizeLegacyBuiltinNames(configs, names)
+    if (localized !== configs) {
+      await this.providerConfigService.options.set(localized)
+    }
   }
 
   // Throws on a catalog that produced no usable list so a user-driven refresh
@@ -438,38 +410,39 @@ export class ProviderService {
   // manual via the Updates list. Records the check only on a real sync, so
   // "checked Nm ago" never advances on a bare detection. Returns how the
   // catalog index resolved.
-  async syncCatalog(): Promise<CatalogSyncResult> {
-    const result = await this.manifestRegistry.update()
-    if (result === 'synced') {
-      // update() just reached the index, so a failure here means it died
-      // mid-sync; skip the best-effort auto-apply rather than fail the sync.
-      const pending = await this.manifestRegistry
-        .getPendingUpdates()
-        .catch((e) => {
-          this.logger.warn('Failed to detect pending updates mid-sync:', e)
-          return []
-        })
-      const configs = await this.providerConfigService.getAll()
-      const installed = new Set(configs.map((config) => config.manifestId))
-      const uninstalled = pending
-        .filter((update) => !installed.has(update.manifestId))
-        .map((update) => update.manifestId)
-      if (uninstalled.length > 0) {
-        try {
-          await this.manifestRegistry.applyUpdates(uninstalled)
-        } catch (e) {
-          // Best-effort: a failed background apply retries next sync and must
-          // not block recording the check or the rest of the refresh.
-          this.logger.warn('Failed to auto-apply catalog updates:', e)
+  syncCatalog(): Promise<CatalogSyncResult> {
+    return this.manifestRegistry.batchChanges(async () => {
+      const result = await this.manifestRegistry.update()
+      if (result === 'synced') {
+        // update() just reached the index, so a failure here means it died
+        // mid-sync; skip the best-effort auto-apply rather than fail the sync.
+        const pending = await this.manifestRegistry
+          .getPendingUpdates()
+          .catch((e) => {
+            this.logger.warn('Failed to detect pending updates mid-sync:', e)
+            return []
+          })
+        const configs = await this.providerConfigService.getAll()
+        const installed = new Set(configs.map((config) => config.manifestId))
+        const uninstalled = pending
+          .filter((update) => !installed.has(update.manifestId))
+          .map((update) => update.manifestId)
+        if (uninstalled.length > 0) {
+          try {
+            await this.manifestRegistry.applyUpdates(uninstalled)
+          } catch (e) {
+            // Best-effort: a failed background apply retries next sync and must
+            // not block recording the check or the rest of the refresh.
+            this.logger.warn('Failed to auto-apply catalog updates:', e)
+          }
         }
+        await this.manifestRegistry.recordChecked()
       }
-      await this.manifestRegistry.recordChecked()
-    }
-    // update() leaves the registry populated either way, from the catalog or
-    // from the bundle, so an unusable catalog still seeds working sources
-    // instead of leaving a first-run user with an empty list.
-    await this.seedDefaultProviders()
-    return result
+      // The registry holds the bundled manifests from startup, so an unusable
+      // catalog still seeds working sources instead of an empty list.
+      await this.seedDefaultProviders()
+      return result
+    })
   }
 
   // syncCatalog can run concurrently (install, alarm, popup refresh) and the
@@ -498,13 +471,7 @@ export class ProviderService {
       await this.providerConfigService.markSeeded()
       return
     }
-    await this.manifestRegistry.ready
-    const { lang } = await this.extensionOptions.get()
-    const names = new Map(
-      this.manifestRegistry
-        .listManifests(toManifestLocale(lang))
-        .map((m) => [m.id, m.name])
-    )
+    const names = await this.getLocalizedManifestNames()
     const configs: ProviderConfig[] = []
     for (const entry of AUTO_IMPORT_PROVIDERS) {
       const name = names.get(entry.manifestId)
@@ -524,8 +491,7 @@ export class ProviderService {
     manifestId: string,
     locale?: string
   ): Promise<ProviderManifestSpec> {
-    await this.manifestRegistry.ready
-    const { manifest } = this.manifestRegistry.getRunner(manifestId)
+    const { manifest } = await this.manifestRegistry.getRunner(manifestId)
     const display = getDisplayStrings(manifest, locale)
     return {
       name: display.name,

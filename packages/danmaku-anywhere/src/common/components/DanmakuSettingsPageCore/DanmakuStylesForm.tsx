@@ -1,5 +1,6 @@
 import {
   Box,
+  Chip,
   Collapse,
   debounce,
   Stack,
@@ -13,7 +14,7 @@ import { DocIcon } from '@/common/components/DocIcon'
 import { getScrollBarProps } from '@/common/components/layout/ScrollBox'
 import { SegmentedTabs } from '@/common/components/SegmentedTabs'
 import { SettingsBlock } from '@/common/components/SettingsBlock'
-import { IS_CHROME } from '@/common/constants'
+import { IS_CHROME, IS_OCCLUSION_SUPPORTED } from '@/common/constants'
 import { usePlatformInfo } from '@/common/hooks/usePlatformInfo'
 import { useResetForm } from '@/common/hooks/useResetForm'
 import type { DanmakuOptions } from '@/common/options/danmakuOptions/constant'
@@ -411,7 +412,7 @@ export const DanmakuStylesForm = ({
                 label={t('stylePage.offset', 'Time Offset')}
                 tooltip={t(
                   'stylePage.tooltip.offsetScrubber',
-                  'Drag horizontally or use scroll wheel to adjust. Double-click to manual entry. Positive values make danmaku appear later, negative values earlier.'
+                  'Drag horizontally or use the scroll wheel to adjust, or double-click to type a value. Positive values make danmaku appear later, negative values make danmaku appear earlier.'
                 )}
                 value={field.value}
                 onChange={(newValue) => field.onChange(newValue)}
@@ -460,7 +461,9 @@ export const DanmakuStylesForm = ({
             )}
             value={[yStart, yEnd]}
             onChange={(_e, newValue, activeThumb) => {
-              if (!Array.isArray(newValue)) return
+              if (!Array.isArray(newValue)) {
+                return
+              }
 
               const minDist = 10
               const minVal = 0
@@ -500,7 +503,7 @@ export const DanmakuStylesForm = ({
                 label={t('stylePage.trackHeight', 'Track Height')}
                 tooltip={t(
                   'stylePage.tooltip.trackHeight',
-                  'Higher values makes danmaku farther apart'
+                  'Higher values make danmaku farther apart'
                 )}
                 value={field.value}
                 onChange={(_e, newValue) => field.onChange(newValue as number)}
@@ -518,7 +521,7 @@ export const DanmakuStylesForm = ({
             control={control}
             render={({ field }) => (
               <LabeledSlider
-                label={t('stylePage.maxOnScreen', 'Maximum Limit')}
+                label={t('stylePage.maxOnScreen', 'Max on screen')}
                 tooltip={t(
                   'stylePage.tooltip.maxOnScreen',
                   'The maximum number of danmaku that can be displayed on the screen at the same time.'
@@ -655,9 +658,28 @@ export const DanmakuStylesForm = ({
           />
         </Stack>
       </SettingsBlock>
-      {IS_CHROME && (
+      {IS_OCCLUSION_SUPPORTED && (
         <SettingsBlock
-          title={t('stylePage.occlusion', 'Render behind people')}
+          title={
+            <Stack
+              component="span"
+              direction="row"
+              spacing={1}
+              sx={{ alignItems: 'center' }}
+            >
+              <span>{t('stylePage.occlusion', 'Render behind people')}</span>
+              <Chip
+                component="span"
+                size="small"
+                color="warning"
+                label={t('stylePage.occlusionExperimental', 'Experimental')}
+              />
+            </Stack>
+          }
+          subtitle={t(
+            'stylePage.occlusionCaption',
+            'Works on live-action video. The built-in People model is not made for anime.'
+          )}
           sx={{
             borderWidth: 3,
             borderStyle: 'solid',

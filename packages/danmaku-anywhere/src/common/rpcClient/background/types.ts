@@ -1,4 +1,8 @@
 import type {
+  ConfigSchema,
+  ManifestIncompatibility,
+} from '@danmaku-anywhere/dango'
+import type {
   Bookmark,
   CommentEntity,
   CustomEpisode,
@@ -11,7 +15,7 @@ import type {
   Season,
   SeasonInsert,
   WithSeason,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import type { ExtractTitleResponse } from '@danmaku-anywhere/danmaku-provider/genAi'
 import type {
   KazumiChapterPayload,
@@ -19,8 +23,7 @@ import type {
   KazumiSearchPayload,
   KazumiSearchResult,
   SetHeaderRule,
-} from '@danmaku-anywhere/web-scraper'
-import type { ConfigSchema } from '@mr-quin/dango'
+} from '@danmaku-anywhere/extension-protocol'
 import type {
   GenericVodSearchData,
   MatchEpisodeInput,
@@ -51,6 +54,7 @@ import type { BaseUrlConfig } from '@/common/configs/types'
 import type {
   CustomEpisodeQueryFilter,
   DanmakuFetchDto,
+  DanmakuFetchResult,
   DanmakuImportData,
   DanmakuImportResult,
   EpisodeFetchBySeasonParams,
@@ -66,14 +70,17 @@ import type {
   MountConfig,
   MountConfigAiConfig,
 } from '@/common/options/mountConfig/schema'
+import type {
+  SourceCapabilityAnswer,
+  UrlSourceAnswer,
+} from '@/common/providers/sourceCapabilities'
 import type { SeasonMapSnapshot } from '@/common/seasonMap/SeasonMap'
-import type { OcclusionStatus } from '@/content/player/occlusion/Occlusion.types'
+import type { OcclusionStatus } from '@/content/player/occlusion/types'
 import type { RPCDef } from '../../rpc/types'
 
 type IconSetDto =
   | {
       state: 'active'
-      count: number
     }
   | {
       state: 'inactive'
@@ -122,13 +129,18 @@ export interface ProviderManifestInfo {
   version: string
   configSchema?: ConfigSchema
   kind: 'preinstalled' | 'user' | 'bundled'
-  // The manifest's declared instance-identity config fields; drives
-  // namespaceKey derivation wherever configs are matched to seasons.
-  identityFields: readonly string[]
+}
+
+export interface IncompatibleManifestInfo {
+  id: string
+  name: string
+  version?: string
+  incompatibility: ManifestIncompatibility
 }
 
 export interface ProviderManifestList {
   manifests: ProviderManifestInfo[]
+  incompatible: IncompatibleManifestInfo[]
   lastCheckedAt: number | null
 }
 
@@ -141,6 +153,7 @@ export interface ManifestUpdate {
 export interface ManifestValidationIssue {
   path: string
   message: string
+  incompatibility?: ManifestIncompatibility
 }
 
 export type ManifestValidationResult =
@@ -196,6 +209,7 @@ export type BackgroundMethods = {
   authSignOut: RPCDef<void, AuthSignOutResult>
   authDeleteAccount: RPCDef<void, AuthSignOutResult>
   mediaParseUrl: RPCDef<{ url: string }, WithSeason<EpisodeMeta>>
+  mediaFindUrlSource: RPCDef<{ url: string }, UrlSourceAnswer>
   seasonSearch: RPCDef<
     SeasonSearchRequest,
     (Season | SeasonInsert | CustomSeason)[]
@@ -212,7 +226,7 @@ export type BackgroundMethods = {
   episodeMatch: RPCDef<MatchEpisodeInput, MatchEpisodeResult>
   episodeFilterLite: RPCDef<EpisodeQueryFilter, WithSeason<EpisodeLite>[]>
   episodeFilter: RPCDef<EpisodeQueryFilter, WithSeason<Episode>[]>
-  episodeFetch: RPCDef<DanmakuFetchDto, WithSeason<Episode>>
+  episodeFetch: RPCDef<DanmakuFetchDto, DanmakuFetchResult>
   episodePreloadNext: RPCDef<WithSeason<EpisodeMeta>, void>
   episodeDelete: RPCDef<EpisodeQueryFilter, void>
   episodeFilterCustom: RPCDef<CustomEpisodeQueryFilter, CustomEpisode[]>
@@ -225,9 +239,13 @@ export type BackgroundMethods = {
   seasonMapDeleteMany: RPCDef<{ keys: string[] }, void>
 
   seasonMapGetAll: RPCDef<void, SeasonMapSnapshot[]>
+  danmakuCountPurgeable: RPCDef<number, number>
   danmakuPurgeCache: RPCDef<number, number>
-  bilibiliSetCookies: RPCDef<void, void>
   providerProbeLogin: RPCDef<{ manifestId: string }, ProviderLoginStatus>
+  providerGetCapabilities: RPCDef<
+    { providerConfigId: string },
+    SourceCapabilityAnswer
+  >
   providerGetManifestSpec: RPCDef<
     { manifestId: string; locale?: string },
     ProviderManifestSpec
@@ -262,7 +280,7 @@ export type BackgroundMethods = {
   >
   providerDeleteUserManifest: RPCDef<{ manifestId: string }, void>
   fetchImage: RPCDef<{ src: string }, string | null>
-  getActiveTabUrl: RPCDef<void, string | null>
+  getActiveTabUrl: RPCDef<{ tabId?: number } | void, string | null>
   getFrameId: RPCDef<void, number>
   getExtensionManifest: RPCDef<void, chrome.runtime.ManifestV3>
   getAlarm: RPCDef<string, chrome.alarms.Alarm | null>
@@ -276,7 +294,8 @@ export type BackgroundMethods = {
   kazumiGetChapters: RPCDef<KazumiChapterPayload, KazumiChapterResult[][]>
   genericVodSearch: RPCDef<GenericVodSearchData, CustomSeason[]>
   genericFetchDanmakuForUrl: RPCDef<MacCMSFetchData, CustomEpisode>
-  setHeaders: RPCDef<SetHeaderRule, void>
+  setHeaders: RPCDef<SetHeaderRule, number>
+  removeHeaders: RPCDef<{ ruleId: number }, void>
   extractTitle: RPCDef<
     {
       text: string
@@ -285,10 +304,10 @@ export type BackgroundMethods = {
     ExtractTitleResponse['result']
   >
   openPopupInNewWindow: RPCDef<
-    { path: string; width?: number; height?: number },
+    { path: string; tabId?: number; width?: number; height?: number },
     void
   >
-  openPopupInNewTab: RPCDef<{ path: string }, void>
+  openPopupInNewTab: RPCDef<{ path: string; tabId?: number }, void>
   getConfigMacCms: RPCDef<{ force?: boolean } | void, BaseUrlConfig>
   getConfigDanmuIcu: RPCDef<{ force?: boolean } | void, BaseUrlConfig>
   providerConfigDelete: RPCDef<string, void>
@@ -297,8 +316,10 @@ export type BackgroundMethods = {
   backupImport: RPCDef<unknown, BackupRestoreResult>
   cloudBackupList: RPCDef<void, CloudBackupItem[]>
   cloudBackupCreate: RPCDef<void, { success: boolean; id: string }>
-  cloudBackupDownload: RPCDef<string, BackupData>
+  cloudBackupDownload: RPCDef<string, unknown>
   dataWipeDanmaku: RPCDef<{ includeCustomEpisodes: boolean }, void>
+  optionsEnsureUpgraded: RPCDef<void, void>
+  optionsUpgrade: RPCDef<void, void>
   bookmarkAdd: RPCDef<BookmarkAddInput, Bookmark>
   bookmarkDelete: RPCDef<BookmarkDeleteInput, void>
   bookmarkDeleteBySeason: RPCDef<BookmarkDeleteBySeasonInput, void>
@@ -356,21 +377,46 @@ export interface PipelineEntry {
   provider?: DanmakuSourceType
 }
 
+export interface ControllerSession {
+  id: string
+  startedAt: number
+}
+
+export type PlayerContent =
+  | { kind: 'mount'; comments: CommentEntity[] }
+  | { kind: 'unmount' }
+  | { kind: 'keep' }
+
+/**
+ * The controller's desired state for one frame. `version` grows with every
+ * change and `contentVersion` is the version that last changed what is
+ * mounted, so a player can drop anything older than what it already applied.
+ */
+export interface PlayerApplyCommand {
+  session: string
+  version: number
+  contentVersion: number
+  content: PlayerContent
+  visible: boolean
+}
+
 // Controller -> Player communication
 // Here the frameId is used to identify the DESTINATION frame
 export type PlayerRelayCommands = {
-  'relay:command:mount': RPCDef<
-    InputWithFrameId<CommentEntity[]>,
-    boolean,
+  'relay:command:apply': RPCDef<
+    InputWithFrameId<PlayerApplyCommand>,
+    void,
     FrameContext
   >
-  'relay:command:unmount': RPCDef<InputWithFrameId<void>, boolean, FrameContext>
-  'relay:command:start': RPCDef<InputWithFrameId<string>, void, FrameContext>
+  'relay:command:start': RPCDef<
+    InputWithFrameId<{ query: string; session: ControllerSession }>,
+    void,
+    FrameContext
+  >
   'relay:command:seek': RPCDef<InputWithFrameId<number>, void, FrameContext>
   'relay:command:enterPip': RPCDef<InputWithFrameId<void>, void, FrameContext>
-  'relay:command:show': RPCDef<InputWithFrameId<boolean>, void, FrameContext>
   'relay:command:controllerReady': RPCDef<
-    InputWithFrameId<void>,
+    InputWithFrameId<{ session: ControllerSession }>,
     void,
     FrameContext
   >

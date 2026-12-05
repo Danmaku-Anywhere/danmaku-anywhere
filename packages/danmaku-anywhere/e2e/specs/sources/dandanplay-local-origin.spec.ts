@@ -2,7 +2,7 @@ import type { ProviderConfig } from '../../../src/common/options/providerConfig/
 import { mockDandanplayCustom } from '../../network/dandanplay'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
-import { loadJsonFixture } from '../../setup/fixtures-loader'
+import { loadJsonFixture } from '../../setup/fixturesLoader'
 import { applyProfile } from '../../setup/profile'
 
 /**
@@ -46,5 +46,5 @@ test('dandanplay: loopback baseUrl resolves with the private-host opt-in', async
   await popup.search.openFirstResult('DanDanPlay')
   const episode =
     await popup.seasonDetails.fetchDanmakuForFirstEpisode('DanDanPlay')
-  await popup.seasonDetails.expectCommentCount(episode)
+  await popup.seasonDetails.expectCommentCountToBe(episode, 2)
 })

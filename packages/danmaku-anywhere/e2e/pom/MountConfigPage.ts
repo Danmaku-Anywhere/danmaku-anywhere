@@ -1,16 +1,22 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+import { uiText, uiTextPart } from '../setup/i18n'
+
 const SELECTORS = {
   drilldownButton: '[data-testid="drilldown-menu-button"]',
   menuItem: (id: string) => `[data-testid="drilldown-menu-item-${id}"]`,
 }
 
-const ADD = /^(Add|添加)$/
-const NEXT = /^(Next|下一步)$/
-const SAVE = /^(Save|保存)$/
-const ADD_PATTERN = /^(Add Pattern|添加模式)$/
-const NAME_LABEL = /Name|名称/
-const PATTERN_LABEL = /(Pattern|模式) 1/
+const ADD = uiText('common.add')
+const NEXT = uiText('common.next')
+const SAVE = uiText('common.save')
+const ADD_PATTERN = uiText('configPage.editor.addPattern')
+const NAME_LABEL = uiTextPart('configPage.editor.name')
+const PATTERN_LABEL = new RegExp(
+  `(?:${uiTextPart('configPage.editor.pattern').source}) 1`
+)
+const IMPORT_SHARE_CODE = uiText('configPage.importShareCode')
+const SHARE_CODE_PLACEHOLDER = uiText('configPage.importShareCodePlaceholder')
 
 // POM for the mount-config list (#/config) and the stepper-based config editor
 // (#/config/add, #/config/edit). List rows carry no testid, so they are
@@ -56,6 +62,15 @@ export class MountConfigPage {
 
   async save(): Promise<void> {
     await this.page.getByRole('button', { name: SAVE }).click()
+  }
+
+  async importShareCode(code: string): Promise<void> {
+    await this.page.getByRole('button', { name: IMPORT_SHARE_CODE }).click()
+    await this.shareCodeInput().fill(code)
+  }
+
+  shareCodeInput(): Locator {
+    return this.page.getByPlaceholder(SHARE_CODE_PLACEHOLDER)
   }
 
   async openRowMenu(name: string, actionId: string): Promise<void> {

@@ -1,3 +1,5 @@
+/// <reference types="chrome" preserve="true" />
+
 export const Logger = console
 
 const waitForTabNavigation = async (
@@ -132,8 +134,8 @@ export const createTab = async (
       state: 'minimized',
     })
 
-    if (!win.id || !win.tabs || !win.tabs[0].id) {
-      if (win.id !== undefined) {
+    if (!win?.id || !win.tabs || !win.tabs[0].id) {
+      if (win?.id !== undefined) {
         await removeWindow(win.id)
       }
       throw new Error('Failed to create window')
@@ -235,7 +237,9 @@ export function createJob<T>(
         .then(() => {
           settled = true
         })
-      if (settled) return
+      if (settled) {
+        return
+      }
 
       try {
         const result = await callback()

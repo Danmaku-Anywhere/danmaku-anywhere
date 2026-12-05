@@ -7,11 +7,11 @@ import {
 } from '@mui/material/styles'
 import type * as React from 'react'
 import {
-  type SakuraPalette,
   sakuraDark,
   sakuraFontFamily,
   sakuraLight,
   sakuraMonoFontFamily,
+  type SakuraPalette,
 } from '@/common/theme/sakuraTokens'
 
 type SeverityKey = 'success' | 'warning' | 'info' | 'error'

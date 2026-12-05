@@ -26,12 +26,23 @@ export interface CompileConfig {
   stageDurationSec: number
 }
 
+// Texts that differ only in width, zero-width characters or whitespace look
+// identical on screen, so dedupe and auto-collapse group them together.
+function normalizeGroupText(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 /** Pure static pass over the time-sorted comment list. */
 export function compile(
   items: readonly CompileInput[],
   config: CompileConfig
 ): CompileResult {
   const decisions: Decision[] = new Array(items.length)
+  const groupTexts: string[] = new Array(items.length)
 
   const compiledPatterns = compilePatterns(config.collapse.pattern.patterns)
   const compiledWhiteList = compileRules(config.collapse.whiteList)
@@ -55,15 +66,16 @@ export function compile(
       decisions[i] = { kind: 'whitelist' }
       continue
     }
+    groupTexts[i] = normalizeGroupText(item.text)
     if (!dedupeEnabled) {
       continue
     }
-    const open = lastBatchByText.get(item.text)
+    const open = lastBatchByText.get(groupTexts[i])
     if (open && item.time - open.startTime <= dedupeWindowSec) {
       open.indices.push(i)
     } else {
       const batch: Batch = { startTime: item.time, indices: [i] }
-      lastBatchByText.set(item.text, batch)
+      lastBatchByText.set(groupTexts[i], batch)
       allBatches.push(batch)
     }
   }
@@ -88,7 +100,9 @@ export function compile(
   const allGroups: Group[] = []
 
   for (let i = 0; i < items.length; i++) {
-    if (decisions[i] !== undefined) continue
+    if (decisions[i] !== undefined) {
+      continue
+    }
     const item = items[i]
 
     let key: string | undefined
@@ -101,7 +115,7 @@ export function compile(
         key = `p:${m.pattern.label}`
         label = m.pattern.label
       } else if (autoCollapse) {
-        key = `a:${item.text}`
+        key = `a:${groupTexts[i]}`
         label = item.text
         auto = true
       }
@@ -129,7 +143,9 @@ export function compile(
   const heads: number[] = []
   for (const group of allGroups) {
     if (group.indices.length < minCount) {
-      for (const idx of group.indices) decisions[idx] = { kind: 'normal' }
+      for (const idx of group.indices) {
+        decisions[idx] = { kind: 'normal' }
+      }
       continue
     }
     const headIndex = group.indices[0]
@@ -174,9 +190,13 @@ export function createGroupStore(): GroupStore {
       return state
     },
     setCount(n) {
-      if (n <= state.count) return
+      if (n <= state.count) {
+        return
+      }
       state = { count: n }
-      for (const l of listeners) l()
+      for (const l of listeners) {
+        l()
+      }
     },
   }
 }

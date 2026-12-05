@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-const SAVE_BUTTON = /^(Save|保存)$/
+import { uiText, uiTextPart } from '../setup/i18n'
 
 // POM for the providers list (#/providers) and the generic provider config
 // editor. Form fields are driven by the manifest's configSchema, so they are
@@ -26,7 +26,9 @@ export class ProvidersPage {
   }
 
   filter(query: string): Promise<void> {
-    return this.page.getByPlaceholder(/Filter sources|筛选/).fill(query)
+    return this.page
+      .getByPlaceholder(uiText('providers.filter.placeholder'))
+      .fill(query)
   }
 
   catalogRow(name: string | RegExp): Locator {
@@ -35,7 +37,7 @@ export class ProvidersPage {
 
   importButton(name: string | RegExp): Locator {
     return this.catalogRow(name).getByRole('button', {
-      name: /^(Import|导入)$/,
+      name: uiText('providers.catalog.import'),
     })
   }
 
@@ -44,11 +46,15 @@ export class ProvidersPage {
   }
 
   async refreshCatalog(): Promise<void> {
-    await this.page.getByRole('button', { name: /^(Refresh|刷新)$/ }).click()
+    await this.page
+      .getByRole('button', { name: uiText('common.refresh') })
+      .click()
   }
 
   updateButton(): Locator {
-    return this.page.getByRole('button', { name: /^(Update|更新)$/ })
+    return this.page.getByRole('button', {
+      name: uiText('providers.updates.update'),
+    })
   }
 
   async update(): Promise<void> {
@@ -56,57 +62,93 @@ export class ProvidersPage {
   }
 
   updatingButton(): Locator {
-    return this.page.getByRole('button', { name: /^(Updating…|更新中…)$/ })
+    return this.page.getByRole('button', {
+      name: uiText('providers.updates.updating'),
+    })
   }
 
   retryButton(): Locator {
-    return this.page.getByRole('button', { name: /^(Retry|重试)$/ })
+    return this.page.getByRole('button', { name: uiText('common.retry') })
   }
 
   updateFailedLabel(): Locator {
-    return this.page.getByText(/^(Update failed|更新失败)$/)
+    return this.page.getByText(uiText('providers.updates.failed'))
   }
 
   installedHeading(count: number): Locator {
     return this.page.getByText(
-      new RegExp(`^(Installed|已安装) \\(${count}\\)$`)
+      new RegExp(
+        `^(?:${uiTextPart('providers.installed.title').source}) \\(${count}\\)$`
+      )
     )
   }
 
-  checkedNeverLabel(): Locator {
-    return this.page.getByText(/not checked yet|尚未检查/)
+  // Installed rows are cards with no list semantics, so a row is the innermost
+  // element holding both its name and a switch.
+  enabledSwitch(name: string | RegExp): Locator {
+    const toggle = this.page.getByRole('switch')
+    return this.page
+      .locator('*', { has: this.page.getByText(name, { exact: true }) })
+      .filter({ has: toggle })
+      .last()
+      .getByRole('switch')
   }
 
-  field(label: string | RegExp): Locator {
-    return this.page.getByLabel(label)
+  // Scoped to rows because the app bar carries its own switch.
+  switches(options: { checked?: boolean } = {}): Locator {
+    return this.page.getByRole('listitem').getByRole('switch', options)
+  }
+
+  checkedNeverLabel(): Locator {
+    return this.page.getByText(uiTextPart('providers.catalog.checked.never'))
+  }
+
+  // Schema fields are addressed by their property path in the manifest's
+  // configSchema (`baseUrl`, `auth.headers.0.key`), not by their title.
+  schemaField(key: string): Locator {
+    return this.page.getByTestId(`schema-field-config.${key}`)
+  }
+
+  // A select also renders a hidden native input, which is skipped here.
+  schemaInput(key: string): Locator {
+    return this.schemaField(key)
+      .locator('input:not([aria-hidden="true"]), textarea')
+      .first()
+  }
+
+  schemaSelect(key: string): Locator {
+    return this.schemaField(key).getByRole('combobox')
   }
 
   nameField(): Locator {
-    return this.page.getByLabel(/Name|名称/)
+    return this.page.getByLabel(uiTextPart('providers.editor.name'))
   }
 
-  async expectFieldVisible(label: string | RegExp): Promise<void> {
-    await expect(this.field(label)).toBeVisible()
+  async expectFieldVisible(key: string): Promise<void> {
+    await expect(this.schemaField(key)).toBeVisible()
   }
 
-  async fillField(label: string | RegExp, value: string): Promise<void> {
-    await this.field(label).fill(value)
+  async fillField(key: string, value: string): Promise<void> {
+    await this.schemaInput(key).fill(value)
   }
 
-  async selectOption(
-    label: string | RegExp,
-    optionName: string | RegExp
-  ): Promise<void> {
-    await this.field(label).click()
+  async selectOption(key: string, value: string | number): Promise<void> {
+    await this.schemaSelect(key).click()
     await this.page
-      .getByRole('option', { name: optionName, exact: true })
+      .locator(`[role="option"][data-value="${String(value)}"]`)
       .click()
+  }
+
+  // For specs whose subject is the option title itself.
+  async selectOptionByName(key: string, optionName: RegExp): Promise<void> {
+    await this.schemaSelect(key).click()
+    await this.page.getByRole('option', { name: optionName }).click()
   }
 
   async addArrayItem(): Promise<void> {
     await this.page
       .locator('form')
-      .getByRole('button', { name: /^(Add|添加)$/ })
+      .getByRole('button', { name: uiText('providers.editor.addItem') })
       .click()
   }
 
@@ -115,21 +157,27 @@ export class ProvidersPage {
   }
 
   saveButton(): Locator {
-    return this.page.getByRole('button', { name: SAVE_BUTTON })
+    return this.page.getByRole('button', { name: uiText('common.save') })
   }
 
   async authorManifest(): Promise<void> {
     await this.page
-      .getByRole('button', { name: /Add|添加/ })
+      .getByRole('button', { name: uiText('common.add') })
       .first()
       .click()
+    await this.page.getByTestId('drilldown-menu-item-author-manifest').click()
+  }
+
+  async addDanDanPlayProvider(): Promise<void> {
     await this.page
-      .getByRole('menuitem', { name: /Author a manifest|新建配置/ })
+      .getByRole('button', { name: uiText('common.add') })
+      .first()
       .click()
+    await this.page.getByTestId('drilldown-menu-item-add-dandanplay').click()
   }
 
   manifestJsonField(): Locator {
-    return this.page.getByLabel(/Manifest JSON|配置 JSON/)
+    return this.page.getByLabel(uiTextPart('providers.editor.manifest.json'))
   }
 
   setManifestJson(value: string): Promise<void> {
@@ -137,14 +185,16 @@ export class ProvidersPage {
   }
 
   manifestValid(): Locator {
-    return this.page.getByText(/Manifest is valid|配置有效/)
+    return this.page.getByText(uiTextPart('providers.editor.manifest.valid'))
   }
 
   manifestJsonError(): Locator {
-    return this.page.getByText(/Invalid JSON|JSON 格式错误/)
+    return this.page.getByText(
+      uiTextPart('providers.editor.manifest.invalidJson')
+    )
   }
 
   customChip(): Locator {
-    return this.page.getByText(/^(Custom|自定义)$/)
+    return this.page.getByText(uiText('providers.installed.custom'))
   }
 }

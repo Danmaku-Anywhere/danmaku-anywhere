@@ -13,8 +13,7 @@ export interface DanmakuDensityChartOptions {
 
 export class DanmakuDensityChart {
   private readonly wrapper: HTMLElement
-  private readonly clipId =
-    `danmaku-density-clip-${Math.random().toString(36).slice(2)}`
+  private readonly clipId = `danmaku-density-clip-${Math.random().toString(36).slice(2)}`
 
   private options: {
     height: number
@@ -133,10 +132,12 @@ export class DanmakuDensityChart {
       this.redraw()
     }
     if (colorsChanged) {
-      if (this.pathUnplayed)
+      if (this.pathUnplayed) {
         this.pathUnplayed.attr('fill', this.options.colors.unplayed)
-      if (this.pathPlayed)
+      }
+      if (this.pathPlayed) {
         this.pathPlayed.attr('fill', this.options.colors.played)
+      }
     }
     if (this.svg && opacityChanged) {
       this.svg.attr('opacity', this.options.opacity)

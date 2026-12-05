@@ -6,7 +6,7 @@ import {
   type EpisodeStub,
   type GenericEpisodeLite,
   providerTypeFromManifestId,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGetAllSeasonsSuspense } from '@/common/anime/queries/useGetAllSeasonsSuspense'
@@ -22,9 +22,9 @@ import {
   isSourceEpisode,
   splitCustomEpisodePath,
 } from '@/common/danmaku/utils'
+import { providerDisplayNames } from '@/common/options/providerConfig/displayName'
 import { useProviderConfig } from '@/common/options/providerConfig/useProviderConfig'
 import { resolveSeasonConfig } from '@/common/providers/resolveSeasonConfig'
-import { useIdentityFieldsByManifest } from '@/common/providers/useIdentityFieldsByManifest'
 import { compareLocale } from '@/common/utils/collator'
 import { matchWithPinyin } from '@/common/utils/utils'
 
@@ -39,12 +39,7 @@ const matchesTypeFilter = (
   episode: GenericEpisodeLite,
   typeFilter: DanmakuSourceType[]
 ): boolean => {
-  const type = episodeProviderType(episode)
-  // An orphan has no provider type and no chip can select it; keep it visible.
-  if (type === undefined) {
-    return true
-  }
-  return typeFilter.includes(type)
+  return typeFilter.includes(episodeProviderType(episode))
 }
 
 const filterEpisodes = <T extends GenericEpisodeLite>(
@@ -159,13 +154,13 @@ export const useDanmakuTree = (
   const { data: seasons } = useGetAllSeasonsSuspense({ includeEmpty: true })
   const { data: bookmarks } = useBookmarksSuspense()
   const { getProviderById, configs } = useProviderConfig()
-  const identityFields = useIdentityFieldsByManifest()
 
   const { t } = useTranslation()
 
   const { treeItems, treeItemMap } = useMemo(() => {
     const treeItemMap = new Map<string, ExtendedTreeItem>()
     const treeItems: ExtendedTreeItem[] = []
+    const displayNames = providerDisplayNames(configs)
 
     function register(item: ExtendedTreeItem) {
       treeItemMap.set(item.id, item)
@@ -190,7 +185,7 @@ export const useDanmakuTree = (
 
         const folderPath = pathParts.join('/')
         if (folderMap.has(folderPath)) {
-          // biome-ignore lint/style/noNonNullAssertion: safe assertion since we just checked
+          // oxlint-disable-next-line typescript/no-non-null-assertion -- safe assertion since we just checked
           return folderMap.get(folderPath)!.children
         }
 
@@ -263,14 +258,9 @@ export const useDanmakuTree = (
         return
       }
 
-      const resolvedConfig = resolveSeasonConfig(
-        season,
-        configs,
-        identityFields
-      )
+      const resolvedConfig = resolveSeasonConfig(season, configs)
       const orphaned = resolvedConfig === undefined
-      const provider =
-        resolvedConfig ?? getProviderById(season.manifestId ?? '')
+      const provider = resolvedConfig ?? getProviderById(season.manifestId)
 
       const children = groupEpisodes.map((ep) =>
         register({
@@ -278,7 +268,6 @@ export const useDanmakuTree = (
           label: ep.title,
           kind: 'episode',
           data: ep,
-          orphaned,
         })
       )
 
@@ -290,7 +279,7 @@ export const useDanmakuTree = (
           label: season.title,
           kind: 'season',
           data: season,
-          provider,
+          providerName: provider && displayNames.get(provider.id),
           orphaned,
           children,
         })
@@ -310,19 +299,10 @@ export const useDanmakuTree = (
         continue
       }
 
-      const resolvedConfig = resolveSeasonConfig(
-        season,
-        configs,
-        identityFields
-      )
+      const resolvedConfig = resolveSeasonConfig(season, configs)
       const orphaned = resolvedConfig === undefined
 
-      // Mirror matchesTypeFilter: an orphan has no provider type and no chip
-      // can select it; keep it visible.
-      const providerType = season.manifestId
-        ? providerTypeFromManifestId(season.manifestId)
-        : undefined
-      if (providerType !== undefined && !typeFilter.includes(providerType)) {
+      if (!typeFilter.includes(providerTypeFromManifestId(season.manifestId))) {
         continue
       }
 
@@ -376,14 +356,13 @@ export const useDanmakuTree = (
 
       // Season has no fetched episodes: create the node from its stubs (empty
       // for an orphan).
-      const provider =
-        resolvedConfig ?? getProviderById(season.manifestId ?? '')
+      const provider = resolvedConfig ?? getProviderById(season.manifestId)
       const seasonNode = register({
         id: `season-${season.id}`,
         label: season.title,
         kind: 'season' as const,
         data: season,
-        provider,
+        providerName: provider && displayNames.get(provider.id),
         orphaned,
         bookmarked: true,
         children: stubNodes.sort(compareEpisodes),
@@ -412,7 +391,6 @@ export const useDanmakuTree = (
     t,
     getProviderById,
     configs,
-    identityFields,
   ])
 
   return {

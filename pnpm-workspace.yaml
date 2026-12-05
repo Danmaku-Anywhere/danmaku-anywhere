@@ -1,8 +1,5 @@
 packages:
-  - 'packages/**'
-  - 'backend/**'
-  - 'app/**'
-  - 'tools/**'
+  - 'packages/*'
 nodeLinker: isolated
 allowBuilds:
   '@parcel/watcher': false
@@ -16,5 +13,5 @@ allowBuilds:
   spawn-sync: false
   workerd: false
 minimumReleaseAgeExclude:
-  - '@mr-quin/dango'
-  - '@mr-quin/dango-manifests'
+  - '@danmaku-anywhere/dango'
+  - '@danmaku-anywhere/dango-manifests'

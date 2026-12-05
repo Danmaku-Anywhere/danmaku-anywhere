@@ -4,7 +4,9 @@ import type { IntegrationV2 } from './v2.js'
 
 const regexString = z.string().refine(
   (v) => {
-    if (v.length === 0) return true
+    if (v.length === 0) {
+      return true
+    }
     try {
       new RegExp(v)
       return true
@@ -50,10 +52,7 @@ export const zIntegrationPolicyV3 = z.object({
 
 export const zIntegrationV3 = z.object({
   version: z.literal(3),
-  id: z
-    .uuid()
-    .optional()
-    .prefault(() => getRandomUUID()),
+  id: z.uuid().prefault(() => getRandomUUID()),
   name: z.string().min(1),
   policy: zIntegrationPolicyV3,
 })

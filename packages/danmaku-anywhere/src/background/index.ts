@@ -5,10 +5,13 @@ import { setupCookieReplay } from '@/background/netRequest/cookieReplay'
 import { NetRequestManager } from '@/background/netRequest/NetrequestManager'
 import { PortsManager } from '@/background/ports/PortsManager'
 import { RpcManager } from '@/background/rpc/RpcManager'
+import { MissedInjectionRecoveryService } from '@/background/scripting/MissedInjectionRecoveryService'
 import { MountConfigTabReloader } from '@/background/scripting/MountConfigTabReloader'
 import { ScriptingManager } from '@/background/scripting/ScriptingManager'
+import { BuildSwapReloader } from '@/background/selfReload/BuildSwapReloader'
 import { ProviderService } from '@/background/services/providers/ProviderService'
 import { OptionsManager } from '@/background/syncOptions/OptionsManager'
+import { UpgradeFailureBadge } from '@/background/syncOptions/UpgradeFailureBadge'
 import { deferredConfigureStore } from '@/background/utils/deferredConfigureStore'
 import { generateId } from '@/background/utils/generateId'
 import {
@@ -20,7 +23,7 @@ import {
 import { attachDevApi } from '@/devApi'
 import { setLogService } from './backgroundLogger'
 import { container } from './ioc'
-import { LogService } from './services/Logging/Log.service'
+import { LogService } from './services/logging/LogService'
 
 configureApiStore({
   baseUrl: import.meta.env.VITE_PROXY_URL,
@@ -28,12 +31,16 @@ configureApiStore({
 })
 
 container.get(OptionsManager).setup()
-container.get(ScriptingManager).setup()
+container.get(UpgradeFailureBadge).setup()
+const scriptingManager: ScriptingManager = container.get(ScriptingManager)
+scriptingManager.setup()
 container.get(MountConfigTabReloader).setup()
+container.get(MissedInjectionRecoveryService).setup()
 container.get(RpcManager).setup()
 container.get(NetRequestManager).setup()
 setupCookieReplay()
 container.get(AlarmManager).setup()
+container.get(BuildSwapReloader).setup()
 container.get(PortsManager).setup()
 
 container.get(ProviderService).setup()

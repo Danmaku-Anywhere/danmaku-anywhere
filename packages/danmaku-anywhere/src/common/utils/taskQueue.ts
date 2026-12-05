@@ -27,7 +27,9 @@ export const createTaskQueue = (): TaskQueue => {
   }
 
   const runQueue = async () => {
-    if (isRunning) return
+    if (isRunning) {
+      return
+    }
     isRunning = true
     try {
       while (queue.length > 0) {
@@ -43,7 +45,9 @@ export const createTaskQueue = (): TaskQueue => {
       }
     } finally {
       isRunning = false
-      if (queue.length > 0) scheduleRun()
+      if (queue.length > 0) {
+        scheduleRun()
+      }
     }
   }
 

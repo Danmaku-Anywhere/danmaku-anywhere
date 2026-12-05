@@ -3,7 +3,7 @@ import { useDialogStore } from '@/common/components/Dialog/dialogStore'
 import { useToast } from '@/common/components/Toast/toastStore'
 import { useStore } from '@/content/controller/store/store'
 
-// biome-ignore lint/suspicious/noExplicitAny: debug serialization
+// oxlint-disable-next-line typescript/no-explicit-any -- debug serialization
 const JsonBlock = ({ title, data }: { title: string; data: any }) => (
   <Box
     sx={{

@@ -1,4 +1,4 @@
-import type { ConfigSchema } from '@mr-quin/dango'
+import type { ConfigSchema } from '@danmaku-anywhere/dango'
 import { OpenInNew } from '@mui/icons-material'
 import {
   Alert,
@@ -18,9 +18,10 @@ import { useToast } from '@/common/components/Toast/toastStore'
 import { useEditProviderConfig } from '@/common/options/providerConfig/useProviderConfig'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import type { ManifestValidationIssue } from '@/common/rpcClient/background/types'
+import { DOCS_PATHS } from '@/common/utils/docsPaths'
 import { tryCatchSync } from '@/common/utils/tryCatch'
 import { docsLink } from '@/common/utils/utils'
-import { OptionsPageToolBar } from '@/popup/component/OptionsPageToolbar'
+import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { useGoBack } from '@/popup/hooks/useGoBack'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { createConfigFromManifest, manifestNeedsConfigForm } from '../catalog'
@@ -29,9 +30,8 @@ import {
   useManifestSource,
   useSaveUserManifest,
 } from '../hooks/useManifestEditor'
+import { incompatibilityMessage } from '../incompatibility'
 import { STARTER_MANIFEST, stringifyManifest } from '../manifestEditor'
-
-const MANIFEST_DOCS_PATH = 'docs/danmaku-manifest/'
 
 type EditorMode = 'create' | 'edit' | 'view'
 
@@ -147,9 +147,9 @@ function ManifestEditor({
       return t('providers.editor.manifest.viewTitle', 'Manifest source')
     }
     if (mode === 'edit') {
-      return t('providers.editor.manifest.editTitle', 'Edit manifest')
+      return t('providers.editor.manifest.editTitle', 'Edit source manifest')
     }
-    return t('providers.editor.manifest.createTitle', 'Author manifest')
+    return t('providers.editor.manifest.createTitle', 'New source manifest')
   }
 
   // Forking a read-only manifest must not reuse its id, or the create-guard
@@ -252,7 +252,7 @@ function ManifestEditor({
         variant="text"
         size="small"
         component="a"
-        href={docsLink(MANIFEST_DOCS_PATH)}
+        href={docsLink(DOCS_PATHS.manifest)}
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -304,7 +304,9 @@ function ManifestEditor({
                 {issues.map((issue, index) => (
                   <li key={`${issue.path}:${issue.message}:${index}`}>
                     {issue.path ? `${issue.path}: ` : ''}
-                    {issue.message}
+                    {issue.incompatibility
+                      ? incompatibilityMessage(t, issue.incompatibility)
+                      : issue.message}
                   </li>
                 ))}
               </Stack>

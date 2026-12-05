@@ -1,4 +1,5 @@
 import type { BrowserContext } from '@playwright/test'
+import { alarmKeys } from '../../../src/common/alarms/constants'
 import {
   manifestVersion,
   mockCatalog,
@@ -9,24 +10,18 @@ import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
 
 /**
- * First-boot offline fallback: the manifest catalog proxy is unreachable
- * (index and file endpoints both fail) on a fresh profile with an empty
- * manifest store. ManifestRegistry seeds its bundled dango manifests and the
- * boot sync still seeds the default provider configs from them, so the
- * built-in sources land installed and usable with no successful network round
- * trip, and the catalog is reported as never having been checked. Once the
- * proxy recovers, the next reachable sync auto-replaces a bundle-seeded
- * manifest with the catalog copy with no manual apply, and does not re-seed
- * the configs on top of the offline ones.
+ * First-boot offline fallback: with the catalog proxy unreachable on a fresh
+ * profile, the Sources page opened right away fills in the built-in sources
+ * from the bundled manifests and reports the catalog as never checked. Once
+ * the proxy recovers, a sync started from the page or by the background alarm
+ * replaces a bundle-seeded manifest with the catalog copy, and the open page
+ * shows it without being reopened.
  */
 
 const BUMPED = '9.9.9'
+const IQIYI_NAME = /iQIYI|爱奇艺/
 
-const BUILT_IN_NAMES = [
-  /DanDanPlay|弹弹play/,
-  /Bilibili|B站/,
-  /Tencent Video|腾讯视频/,
-]
+const BUILT_IN_NAMES = [/DanDanPlay|弹弹play/, /Tencent Video|腾讯视频/]
 
 test.use({
   catalogMock: offlineCatalog(),
@@ -48,6 +43,21 @@ async function routeLoginProbes(context: BrowserContext): Promise<void> {
   }
 }
 
+// Alarms fire with no minimum delay for an unpacked extension.
+async function fireCatalogSyncAlarm(context: BrowserContext): Promise<void> {
+  const [serviceWorker] = context.serviceWorkers()
+  await serviceWorker.evaluate((name) => {
+    return chrome.alarms.create(name, { when: Date.now() })
+  }, alarmKeys.REFRESH_MANIFESTS)
+}
+
+async function recoverCatalog(context: BrowserContext): Promise<void> {
+  const recovered = mockCatalog(['dandanplay', 'tencent', 'iqiyi'], {
+    iqiyi: BUMPED,
+  })
+  await context.route(recovered.pattern, recovered.respond)
+}
+
 test('built-in sources are installed from the bundled catalog when the proxy is unreachable on first boot', async ({
   context,
   page,
@@ -56,24 +66,10 @@ test('built-in sources are installed from the bundled catalog when the proxy is 
 }) => {
   await routeLoginProbes(context)
 
-  // The offline index retries once with a 1s delay before falling back to the
-  // bundle, so the seed lands well after the popup would otherwise mount and
-  // query an empty list once with no later refetch. Wait for the configs (the
-  // seed's ground truth) before opening the popup.
-  await expect
-    .poll(
-      async () => {
-        const configs = await da.providerConfig.list()
-        return configs.map((config) => config.manifestId).sort()
-      },
-      { timeout: 10_000 }
-    )
-    .toEqual(['bilibili', 'dandanplay', 'tencent'])
-
   const popup = await Popup.open(page, extensionId, '/providers')
 
   await expect(popup.providers.checkedNeverLabel()).toBeVisible()
-  await expect(popup.providers.installedHeading(3)).toBeVisible()
+  await expect(popup.providers.installedHeading(2)).toBeVisible()
 
   for (const name of BUILT_IN_NAMES) {
     await expect(popup.providers.row(name).first()).toBeVisible()
@@ -81,6 +77,10 @@ test('built-in sources are installed from the bundled catalog when the proxy is 
   }
 
   const configs = await da.providerConfig.list()
+  expect(configs.map((config) => config.manifestId).sort()).toEqual([
+    'dandanplay',
+    'tencent',
+  ])
   expect(configs.every((config) => config.enabled)).toBe(true)
 })
 
@@ -92,42 +92,24 @@ test('a bundle-seeded source auto-upgrades to the catalog copy on the next reach
 }) => {
   await routeLoginProbes(context)
 
-  const iqiyiName = /iQIYI|爱奇艺/
-  const bundledVersion = manifestVersion('iqiyi')
-
-  await expect
-    .poll(
-      async () => {
-        const stored = (await da.storage.get('local', 'manifests')) as Record<
-          string,
-          { kind: string }
-        >
-        return stored?.iqiyi?.kind
-      },
-      { timeout: 10_000 }
-    )
-    .toBe('bundled')
-
   const popup = await Popup.open(page, extensionId, '/providers')
-  await expect(popup.providers.catalogRow(iqiyiName)).toContainText(
-    `v${bundledVersion}`
+  await expect(popup.providers.catalogRow(IQIYI_NAME)).toContainText(
+    `v${manifestVersion('iqiyi')}`
   )
+  const seeded = (await da.storage.get('local', 'manifests')) as Record<
+    string,
+    { kind: string }
+  >
+  expect(seeded.iqiyi.kind).toBe('bundled')
 
-  // The proxy recovers: shadow the offline mock with a working one that
-  // advertises a newer iQIYI, same as a normal catalog update.
-  const recovered = mockCatalog(
-    ['dandanplay', 'bilibili', 'tencent', 'iqiyi'],
-    { iqiyi: BUMPED }
-  )
-  await context.route(recovered.pattern, recovered.respond)
-
+  await recoverCatalog(context)
   await popup.providers.refreshCatalog()
 
-  await expect(popup.providers.catalogRow(iqiyiName)).toContainText(
+  await expect(popup.providers.catalogRow(IQIYI_NAME)).toContainText(
     `v${BUMPED}`
   )
   await expect(popup.providers.checkedNeverLabel()).toBeHidden()
-  await expect(popup.providers.installedHeading(3)).toBeVisible()
+  await expect(popup.providers.installedHeading(2)).toBeVisible()
 
   const stored = (await da.storage.get('local', 'manifests')) as Record<
     string,
@@ -135,4 +117,27 @@ test('a bundle-seeded source auto-upgrades to the catalog copy on the next reach
   >
   expect(stored.iqiyi.kind).toBe('preinstalled')
   expect(stored.iqiyi.manifest.version).toBe(BUMPED)
+})
+
+test('an open Sources page follows a background catalog sync once the proxy recovers', async ({
+  context,
+  page,
+  extensionId,
+}) => {
+  await routeLoginProbes(context)
+
+  const popup = await Popup.open(page, extensionId, '/providers')
+  await expect(popup.providers.checkedNeverLabel()).toBeVisible()
+  await expect(popup.providers.catalogRow(IQIYI_NAME)).toContainText(
+    `v${manifestVersion('iqiyi')}`
+  )
+
+  await recoverCatalog(context)
+  await fireCatalogSyncAlarm(context)
+
+  await expect(popup.providers.catalogRow(IQIYI_NAME)).toContainText(
+    `v${BUMPED}`
+  )
+  await expect(popup.providers.checkedNeverLabel()).toBeHidden()
+  await expect(popup.providers.installedHeading(2)).toBeVisible()
 })

@@ -1,6 +1,11 @@
-import type { ConfigSchema } from '@mr-quin/dango'
+import {
+  type ConfigIssue,
+  type ConfigSchema,
+  validateConfig,
+} from '@danmaku-anywhere/dango'
 import { i18n } from '@/common/localization/i18n'
-import { tryCatchSync } from '@/common/utils/tryCatch'
+import { isBuiltinConfig } from '@/common/options/providerConfig/displayName'
+import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 
 export type FieldKind =
   | 'text'
@@ -31,8 +36,71 @@ export function toNumberOrUndefined(value: unknown): number | undefined {
   return Number.isNaN(parsed) ? undefined : parsed
 }
 
+// Seasons are keyed by the config that fetched them, so pointing the built-in
+// at another server would mix two catalogs under one id. A different server
+// gets its own instance. The built-in talks to the hosted proxy, which signs
+// requests itself, so its credential fields have nothing to do either.
+const BUILTIN_HIDDEN_FIELDS: ReadonlySet<string> = new Set([
+  'baseUrl',
+  'appId',
+  'appSecret',
+  'auth',
+])
+
+const NO_HIDDEN_FIELDS: ReadonlySet<string> = new Set()
+
+export function hiddenConfigFields(
+  config: ProviderConfig
+): ReadonlySet<string> {
+  return isBuiltinConfig(config) ? BUILTIN_HIDDEN_FIELDS : NO_HIDDEN_FIELDS
+}
+
+export interface SelectOption {
+  value: string | number
+  label: string
+}
+
+function isOptionValue(value: unknown): value is string | number {
+  return typeof value === 'string' || typeof value === 'number'
+}
+
+// JSON Schema's labelled enum: `oneOf: [{ const, title }]`. Only used when
+// every branch is such an option, so a oneOf that combines real subschemas is
+// not mistaken for a choice list.
+function labelledOptions(branches: unknown): SelectOption[] | null {
+  if (!Array.isArray(branches) || branches.length === 0) {
+    return null
+  }
+  const options: SelectOption[] = []
+  for (const branch of branches) {
+    if (!isRecord(branch) || !isOptionValue(branch.const)) {
+      return null
+    }
+    const title = branch.title
+    options.push({
+      value: branch.const,
+      label:
+        typeof title === 'string' && title.length > 0
+          ? title
+          : String(branch.const),
+    })
+  }
+  return options
+}
+
+export function getSelectOptions(schema: ConfigSchema): SelectOption[] {
+  const labelled =
+    labelledOptions(schema.oneOf) ?? labelledOptions(schema.anyOf)
+  if (labelled) {
+    return labelled
+  }
+  return (schema.enum ?? [])
+    .filter(isOptionValue)
+    .map((value) => ({ value, label: String(value) }))
+}
+
 export function getFieldKind(schema: ConfigSchema): FieldKind {
-  if (Array.isArray(schema.enum) && schema.enum.length > 0) {
+  if (getSelectOptions(schema).length > 0) {
     return 'select'
   }
   switch (schema.type) {
@@ -107,14 +175,14 @@ function buildFieldDefault(schema: ConfigSchema, value: unknown): unknown {
       }
       return typeof schema.default === 'boolean' ? schema.default : false
     case 'select': {
-      const options = schema.enum ?? []
-      if (hasStoredValue(value) && options.includes(value)) {
+      const values = getSelectOptions(schema).map((option) => option.value)
+      if (hasStoredValue(value) && values.some((option) => option === value)) {
         return value
       }
       if (schema.default !== undefined) {
         return schema.default
       }
-      return options[0] ?? ''
+      return values[0] ?? ''
     }
     case 'number':
       if (hasStoredValue(value)) {
@@ -144,99 +212,6 @@ export function buildDefaultValues(
   return out
 }
 
-function isEmptyValue(value: unknown): boolean {
-  return value === undefined || value === null || value === ''
-}
-
-function numberConstraint(
-  schema: ConfigSchema,
-  key: string
-): number | undefined {
-  const value = schema[key]
-  return typeof value === 'number' ? value : undefined
-}
-
-function validateString(schema: ConfigSchema, value: string): string | null {
-  const minLength = numberConstraint(schema, 'minLength')
-  if (minLength !== undefined && value.length < minLength) {
-    return i18n.t(
-      'providers.editor.validation.minLength',
-      'Must be at least {{min}} characters',
-      { min: minLength }
-    )
-  }
-  const maxLength = numberConstraint(schema, 'maxLength')
-  if (maxLength !== undefined && value.length > maxLength) {
-    return i18n.t(
-      'providers.editor.validation.maxLength',
-      'Must be at most {{max}} characters',
-      { max: maxLength }
-    )
-  }
-  const pattern = schema.pattern
-  if (typeof pattern === 'string' && pattern.length > 0) {
-    const [regex] = tryCatchSync(() => new RegExp(pattern))
-    if (regex && !regex.test(value)) {
-      return i18n.t(
-        'providers.editor.validation.pattern',
-        'Must match the pattern {{pattern}}',
-        { pattern }
-      )
-    }
-  }
-  if (schema.format === 'uri' || schema.format === 'url') {
-    const [, error] = tryCatchSync(() => new URL(value))
-    if (error) {
-      return i18n.t('providers.editor.validation.url', 'Not a valid URL')
-    }
-  }
-  return null
-}
-
-function validateNumber(schema: ConfigSchema, value: number): string | null {
-  const minimum = numberConstraint(schema, 'minimum')
-  if (minimum !== undefined && value < minimum) {
-    return i18n.t(
-      'providers.editor.validation.minimum',
-      'Must be at least {{min}}',
-      { min: minimum }
-    )
-  }
-  const maximum = numberConstraint(schema, 'maximum')
-  if (maximum !== undefined && value > maximum) {
-    return i18n.t(
-      'providers.editor.validation.maximum',
-      'Must be at most {{max}}',
-      { max: maximum }
-    )
-  }
-  if (schema.type === 'integer' && !Number.isInteger(value)) {
-    return i18n.t(
-      'providers.editor.validation.integer',
-      'Must be a whole number'
-    )
-  }
-  return null
-}
-
-// Empty values are valid here; `required` is enforced separately so optional
-// fields can stay blank without tripping their constraints.
-export function validateScalar(
-  schema: ConfigSchema,
-  value: unknown
-): string | null {
-  if (isEmptyValue(value)) {
-    return null
-  }
-  if (typeof value === 'string') {
-    return validateString(schema, value)
-  }
-  if (typeof value === 'number') {
-    return validateNumber(schema, value)
-  }
-  return null
-}
-
 export interface ConfigValueError {
   path: string
   message: string
@@ -246,60 +221,148 @@ function joinPath(path: string, key: string): string {
   return path === '' ? key : `${path}.${key}`
 }
 
-function collectErrors(
+function fieldTitle(schema: ConfigSchema, key: string): string {
+  const title = schema.properties?.[key]?.title
+  return typeof title === 'string' && title.length > 0 ? title : key
+}
+
+function schemaAt(
   schema: ConfigSchema,
-  value: unknown,
-  path: string,
-  errors: ConfigValueError[]
-): void {
-  switch (getFieldKind(schema)) {
-    case 'object': {
-      collectObjectErrors(schema, isRecord(value) ? value : {}, path, errors)
-      return
+  path: (string | number)[]
+): ConfigSchema | undefined {
+  let node: ConfigSchema | undefined = schema
+  for (const step of path) {
+    node =
+      typeof step === 'number' ? node?.items : node?.properties?.[String(step)]
+  }
+  return node
+}
+
+function valueAt(value: unknown, path: (string | number)[]): unknown {
+  let node = value
+  for (const step of path) {
+    if (node === null || typeof node !== 'object') {
+      return undefined
     }
-    case 'array': {
-      const itemSchema = schema.items
-      if (!itemSchema || !Array.isArray(value)) {
-        return
+    node = (node as Record<string | number, unknown>)[step]
+  }
+  return node
+}
+
+function alternativesMessage(
+  node: ConfigSchema | undefined,
+  alternatives: string[][]
+): string {
+  const language = i18n.language
+  const and = new Intl.ListFormat(language, { type: 'conjunction' })
+  const or = new Intl.ListFormat(language, { type: 'disjunction' })
+  const fields = or.format(
+    alternatives.map((keys) =>
+      and.format(keys.map((key) => (node ? fieldTitle(node, key) : key)))
+    )
+  )
+  return i18n.t(
+    'providers.editor.validation.requiredAlternatives',
+    'Fill in {{fields}}',
+    { fields }
+  )
+}
+
+// Codes without a message here (enum, type other than integer, array bounds,
+// additionalProperties, a pattern that is not a regex) are not shown to the
+// user: the form inputs cannot produce them and a schema mistake is not
+// something the user can fix.
+function issueMessage(
+  issue: ConfigIssue,
+  schema: ConfigSchema,
+  values: unknown
+): string | null {
+  const { min, max, pattern } = issue.params ?? {}
+  switch (issue.code) {
+    case 'required':
+      return i18n.t(
+        'providers.editor.validation.required',
+        'This field is required'
+      )
+    case 'requiredAlternatives':
+      return alternativesMessage(
+        schemaAt(schema, issue.path),
+        alternativesOf(issue)
+      )
+    case 'minLength':
+      return i18n.t(
+        'providers.editor.validation.minLength',
+        'Must be at least {{min}} characters',
+        { min }
+      )
+    case 'maxLength':
+      return i18n.t(
+        'providers.editor.validation.maxLength',
+        'Must be at most {{max}} characters',
+        { max }
+      )
+    case 'pattern':
+      return i18n.t(
+        'providers.editor.validation.pattern',
+        'Must match the pattern {{pattern}}',
+        { pattern }
+      )
+    case 'format':
+      return i18n.t('providers.editor.validation.url', 'Not a valid URL')
+    case 'minimum':
+      return i18n.t(
+        'providers.editor.validation.minimum',
+        'Must be at least {{min}}',
+        { min }
+      )
+    case 'maximum':
+      return i18n.t(
+        'providers.editor.validation.maximum',
+        'Must be at most {{max}}',
+        { max }
+      )
+    case 'type':
+      if (
+        issue.params?.expected === 'integer' &&
+        typeof valueAt(values, issue.path) === 'number'
+      ) {
+        return i18n.t(
+          'providers.editor.validation.integer',
+          'Must be a whole number'
+        )
       }
-      value.forEach((item, index) => {
-        collectErrors(itemSchema, item, joinPath(path, String(index)), errors)
-      })
-      return
-    }
-    default: {
-      const message = validateScalar(schema, value)
-      if (message) {
-        errors.push({ path, message })
-      }
-    }
+      return null
+    default:
+      return null
   }
 }
 
-function collectObjectErrors(
-  schema: ConfigSchema,
-  record: Record<string, unknown>,
-  path: string,
-  errors: ConfigValueError[]
-): void {
-  const required = new Set(schema.required ?? [])
-  for (const [key, propSchema] of Object.entries(schema.properties ?? {})) {
-    const childPath = joinPath(path, key)
-    const childValue = record[key]
-    if (isEmptyValue(childValue)) {
-      if (required.has(key)) {
-        errors.push({
-          path: childPath,
-          message: i18n.t(
-            'providers.editor.validation.required',
-            'This field is required'
-          ),
-        })
-      }
-      continue
-    }
-    collectErrors(propSchema, childValue, childPath, errors)
+function isDeclaredRequirement(
+  issue: ConfigIssue,
+  schema: ConfigSchema
+): boolean {
+  if (issue.code !== 'required') {
+    return true
   }
+  const key = String(issue.path[issue.path.length - 1])
+  return (
+    schemaAt(schema, issue.path.slice(0, -1))?.properties?.[key] !== undefined
+  )
+}
+
+// Empty values are valid here; `required` is enforced separately so optional
+// fields can stay blank without tripping their constraints.
+export function validateScalar(
+  schema: ConfigSchema,
+  value: unknown
+): string | null {
+  for (const issue of validateConfig(schema, value)) {
+    const message = issueMessage(issue, schema, value)
+    if (message) {
+      return message
+    }
+  }
+  return null
 }
 
 export function validateConfigValues(
@@ -310,8 +373,35 @@ export function validateConfigValues(
     return []
   }
   const errors: ConfigValueError[] = []
-  collectObjectErrors(schema, values, '', errors)
+  const reported = new Set<string>()
+  for (const issue of validateConfig(schema, values)) {
+    const issuePath = `${issue.code === 'requiredAlternatives' ? 'alt:' : ''}${issue.path.join('.')}`
+    const message = issueMessage(issue, schema, values)
+    if (
+      !message ||
+      reported.has(issuePath) ||
+      !isDeclaredRequirement(issue, schema)
+    ) {
+      continue
+    }
+    reported.add(issuePath)
+    errors.push({ path: errorPath(issue), message })
+  }
   return errors
+}
+
+function alternativesOf(issue: ConfigIssue): string[][] {
+  const alternatives = issue.params?.alternatives
+  return Array.isArray(alternatives) ? (alternatives as string[][]) : []
+}
+
+function errorPath(issue: ConfigIssue): string {
+  const path = issue.path.join('.')
+  if (issue.code !== 'requiredAlternatives') {
+    return path
+  }
+  const [firstKey] = alternativesOf(issue)[0] ?? []
+  return firstKey === undefined ? path : joinPath(path, firstKey)
 }
 
 // Schema fields fully replace their stored values, but stored keys the schema

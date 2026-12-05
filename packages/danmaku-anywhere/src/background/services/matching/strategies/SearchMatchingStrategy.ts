@@ -1,17 +1,19 @@
-import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-converter'
+import type { Season } from '@danmaku-anywhere/danmaku-model'
 import { inject, injectable } from 'inversify'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
 import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
 import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
+import {
+  namedSeasonOf,
+  narrowCandidates,
+  parseSeasonNumber,
+  rankBySeason,
+} from '@/common/anime/seasonRank'
 import { isCustomSeason } from '@/common/danmaku/utils'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { SeasonMap } from '@/common/seasonMap/SeasonMap'
 import { serializeError } from '@/common/utils/serializeError'
-import {
-  DanmakuProviderFactory,
-  type IDanmakuProviderFactory,
-} from '../../providers/ProviderFactory'
+import { SourceCapabilityService } from '../../providers/SourceCapabilityService'
 import { EpisodeResolutionService } from '../EpisodeResolutionService'
 import type { IMatchingStrategy } from './IMatchingStrategy'
 
@@ -22,10 +24,8 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
   private logger: ILogger
 
   constructor(
-    @inject(ProviderConfigService)
-    private providerConfigService: ProviderConfigService,
-    @inject(DanmakuProviderFactory)
-    private danmakuProviderFactory: IDanmakuProviderFactory,
+    @inject(SourceCapabilityService)
+    private sourceCapabilities: SourceCapabilityService,
     @inject(SeasonService) private seasonService: SeasonService,
     @inject(TitleMappingService)
     private titleMappingService: TitleMappingService,
@@ -40,40 +40,38 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     const { title, mapKey, episodeNumber } = input
 
     const autoProvider =
-      await this.providerConfigService.getFirstAutomaticProvider()
+      await this.sourceCapabilities.getFirstSearchMatchProvider()
 
     if (!autoProvider) {
       return null
     }
 
-    const service = this.danmakuProviderFactory(autoProvider)
-
-    this.logger.debug(`Searching for season: ${title}`)
-    const foundSeasonInserts = (await service.search({
-      keyword: title,
-    })) as SeasonInsert[] // TODO: technically unsafe, fix by folding custom season into season
-
-    if (
-      foundSeasonInserts[0] &&
-      isCustomSeason(foundSeasonInserts[0] as unknown as Season)
-    ) {
-      // should not be reached
-      throw new Error('Custom season found, but not supported')
+    const service = await this.sourceCapabilities.searchProvider(autoProvider)
+    if (service.kind === 'searchOnly') {
+      return null
     }
 
-    const foundSeasons = await this.seasonService.bulkUpsert(foundSeasonInserts)
+    const search = async (keyword: string) => {
+      this.logger.debug(`Searching for season: ${keyword}`)
+      return this.seasonService.bulkUpsert(await service.search({ keyword }))
+    }
+
+    const foundSeasons = await search(title)
 
     if (foundSeasons.length === 0) {
       return { status: 'notFound', data: null, cause: 'No seasons found' }
     }
 
-    if (foundSeasons.length === 1) {
-      const firstSeason = foundSeasons[0] as Season
-      this.logger.debug('Single season found, auto-mapping', firstSeason)
+    const { chosen, ordered } = await this.pickBySeason(
+      foundSeasons,
+      input,
+      search
+    )
 
-      await this.titleMappingService.add(
-        SeasonMap.fromSeason(mapKey, firstSeason)
-      )
+    if (chosen) {
+      this.logger.debug('Single season found, auto-mapping', chosen)
+
+      await this.titleMappingService.add(SeasonMap.fromSeason(mapKey, chosen))
 
       if (episodeNumber === undefined) {
         return {
@@ -85,7 +83,7 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
 
       try {
         const data = await this.episodeResolver.resolveEpisode(
-          firstSeason,
+          chosen,
           episodeNumber
         )
         return {
@@ -104,8 +102,57 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
 
     return {
       status: 'disambiguation',
-      data: foundSeasons.filter((s) => !isCustomSeason(s)),
+      data: ordered.filter((s) => !isCustomSeason(s)),
       metadata: { strategy: 'search', providerConfig: autoProvider },
     }
+  }
+
+  private async pickBySeason(
+    foundSeasons: Season[],
+    { mapKey, episodeNumber, seasonDecorator }: MatchEpisodeInput,
+    search: (keyword: string) => Promise<Season[]>
+  ): Promise<{ chosen: Season | undefined; ordered: Season[] }> {
+    const wanted =
+      seasonDecorator === undefined ? null : parseSeasonNumber(seasonDecorator)
+
+    if (wanted === null) {
+      return {
+        chosen: foundSeasons.length === 1 ? foundSeasons[0] : undefined,
+        ordered: foundSeasons,
+      }
+    }
+
+    const { matches } = rankBySeason(foundSeasons, wanted)
+    const candidates = narrowCandidates(matches, episodeNumber)
+    this.logger.debug(
+      `Season ${wanted}: ${matches.length} results match, ${candidates.length} remain`
+    )
+    const ordered = [
+      ...candidates,
+      ...foundSeasons.filter((season) => !candidates.includes(season)),
+    ]
+
+    if (candidates.length === 1) {
+      return { chosen: candidates[0], ordered }
+    }
+
+    // The map key is the title with the season appended ("Show S2"), which
+    // the provider narrows to that season itself.
+    if (matches.length === 0) {
+      try {
+        const onSeason = (await search(mapKey)).filter((season) => {
+          const named = namedSeasonOf(season)
+          return named === null || named === wanted
+        })
+        const retried = narrowCandidates(onSeason, episodeNumber)
+        if (retried.length === 1) {
+          return { chosen: retried[0], ordered }
+        }
+      } catch (e) {
+        this.logger.warn('Search with the season keyword failed', e)
+      }
+    }
+
+    return { chosen: undefined, ordered }
   }
 }

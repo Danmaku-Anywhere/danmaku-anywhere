@@ -4,15 +4,23 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
+import { namingRuleDescriptor } from '@/common/options/optionStores'
 import { defaultNamingRuleOptions } from './constant'
-import type { NamingRule, NamingRuleOptions } from './schema'
+import {
+  type NamingRule,
+  type NamingRuleOptions,
+  namingRuleOptionsSchema,
+} from './schema'
+import { LATEST_NAMING_RULE_VERSION } from './version'
 
 @injectable('Singleton')
 export class NamingRuleService implements IStoreService {
   public readonly name = 'localMatchingRule'
+  public readonly descriptor = namingRuleDescriptor
   public readonly options: OptionsService<NamingRuleOptions>
+  public readonly backupSchema = namingRuleOptionsSchema
 
   constructor(
     @inject(LoggerSymbol)
@@ -21,11 +29,11 @@ export class NamingRuleService implements IStoreService {
     private readonly optionServiceFactory: IOptionsServiceFactory
   ) {
     this.options = this.optionServiceFactory(
-      'localMatchingRule',
+      namingRuleDescriptor.key,
       defaultNamingRuleOptions,
       this.logger,
-      'local'
-    ).version(1, {
+      namingRuleDescriptor.area
+    ).version(LATEST_NAMING_RULE_VERSION, {
       upgrade: () => defaultNamingRuleOptions,
     })
   }

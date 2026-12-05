@@ -1,12 +1,15 @@
 import { defineManifest } from '@crxjs/vite-plugin'
-import { getBuildContext } from './scripts/getBuildContext'
-import { getAppUrls } from './src/common/appUrls'
+import { getBuildContext } from './scripts/get-build-context'
+import {
+  getAppUrls,
+  getExternallyConnectablePatterns,
+} from './src/common/appUrls'
 
 const { isDev, browser, appVersion } = getBuildContext()
 
 const { isChrome, isFirefox } = browser
 
-const permissions: chrome.runtime.ManifestPermissions[] = [
+const permissions: chrome.runtime.ManifestPermission[] = [
   'storage',
   'unlimitedStorage',
   'activeTab',
@@ -33,7 +36,7 @@ export const manifest = defineManifest({
   version: appVersion,
   action: {
     default_popup: 'pages/popup.html',
-    default_title: 'Danmaku anywhere',
+    default_title: '__MSG_extName__',
     default_icon: { 32: 'grey_32.png' },
   },
   background: {
@@ -62,10 +65,7 @@ export const manifest = defineManifest({
     isFirefox
       ? undefined
       : {
-          matches: [
-            '*://danmaku.weeblify.app/*',
-            ...(isDev ? ['http://localhost:4321/*'] : []),
-          ],
+          matches: getExternallyConnectablePatterns(isDev),
         },
   icons: {
     16: 'normal_16.png',
@@ -97,11 +97,6 @@ export const manifest = defineManifest({
         id: 'bgm-next',
         enabled: true,
         path: 'rules/bgm.json',
-      },
-      {
-        id: 'danmaku-provider',
-        enabled: true,
-        path: 'rules/danmaku-provider.json',
       },
     ],
   },

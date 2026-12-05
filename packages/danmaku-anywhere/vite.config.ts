@@ -5,8 +5,11 @@ import react from '@vitejs/plugin-react'
 import { defaultClientConditions, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { manifest } from './manifest'
-import { getBuildContext } from './scripts/getBuildContext'
-import { vendorRuntimeAssets } from './scripts/vendorRuntimeAssets'
+import { getBuildContext } from './scripts/get-build-context'
+import {
+  dropOcclusionRuntimes,
+  vendorRuntimeAssets,
+} from './scripts/vendor-runtime-assets'
 
 const { browser, appVersion, isDev, daEnv, gitBranch } = getBuildContext()
 
@@ -79,6 +82,8 @@ export default defineConfig({
     react({}),
     crx({ manifest, browser: browser.name }),
     buildInfo(),
+    // Occlusion only runs in Chrome.
+    ...(isFirefox ? [dropOcclusionRuntimes()] : []),
   ],
   // Don't pre-bundle the variable font packages: when crxjs serves dev assets,
   // `?url` for pre-bundled CSS resolves to a `/vendor/...__url.js` shim instead
@@ -118,7 +123,7 @@ export default defineConfig({
   define: {
     'import.meta.env.VITE_TARGET_BROWSER': JSON.stringify(browser.name),
     'import.meta.env.VERSION': JSON.stringify(appVersion),
-    'import.meta.env.VITE_STANDALONE': JSON.stringify(false),
+    'import.meta.env.VITE_STANDALONE': JSON.stringify('false'),
     'import.meta.env.VITE_DA_ENV': JSON.stringify(daEnv),
     'import.meta.env.VITE_DEV_SERVER_URL': JSON.stringify(
       `http://localhost:${port}`
@@ -130,7 +135,7 @@ export default defineConfig({
   },
   build: {
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         app: 'pages/popup.html',
         dashboard: 'pages/dashboard.html',

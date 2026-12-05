@@ -1,10 +1,14 @@
 {
   "name": "@danmaku-anywhere/danmaku-provider",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "",
   "author": "Mr-Quin",
-  "repository": "https://github.com/Mr-Quin/danmaku-anywhere",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Danmaku-Anywhere/danmaku-anywhere",
+    "directory": "packages/danmaku-provider"
+  },
   "license": "MIT",
   "type": "module",
   "main": "src/index.js",
@@ -18,14 +22,6 @@
       "types": "./src/providers/ddp/index.d.ts",
       "default": "./src/providers/ddp/index.js"
     },
-    "./bilibili": {
-      "types": "./src/providers/bilibili/index.d.ts",
-      "default": "./src/providers/bilibili/index.js"
-    },
-    "./bilibili-proto": {
-      "types": "./src/protobuf/protobuf.d.ts",
-      "default": "./src/protobuf/protobuf.js"
-    },
     "./tencent": {
       "types": "./src/providers/tencent/index.d.ts",
       "default": "./src/providers/tencent/index.js"
@@ -37,10 +33,6 @@
     "./genAi": {
       "types": "./src/providers/genAi/index.d.ts",
       "default": "./src/providers/genAi/index.js"
-    },
-    "./kazumi": {
-      "types": "./src/providers/kazumi/index.d.ts",
-      "default": "./src/providers/kazumi/index.js"
     },
     "./config": {
       "types": "./src/providers/config/index.d.ts",
@@ -57,24 +49,20 @@
   },
   "scripts": {
     "test": "vitest run",
-    "protobuf:compile": "pbjs -t static-module -w es6 -o src/protobuf/protobuf.js src/protobuf/definition/bilibili.dm.proto && pbts -o src/protobuf/protobuf.d.ts src/protobuf/protobuf.js",
-    "build": "pnpm protobuf:compile && tsgo",
-    "lint": "tsgo && biome check --fix",
-    "lint:ci": "biome ci",
-    "type-check": "tsgo --noEmit",
-    "dev": "tsgo -w",
+    "build": "tsc",
+    "lint": "tsc && oxlint --fix && oxfmt",
+    "lint:ci": "oxlint && oxfmt --check",
+    "type-check": "tsc --noEmit",
+    "dev": "tsc -w",
     "openapi-ts": "openapi-ts"
   },
   "dependencies": {
-    "@danmaku-anywhere/danmaku-converter": "workspace:*",
-    "@danmaku-anywhere/result": "workspace:*",
-    "protobufjs": "^7.5.4",
-    "zod": "^4.3.5"
+    "@danmaku-anywhere/danmaku-model": "workspace:^",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@hey-api/openapi-ts": "^0.88.0",
-    "copyfiles": "^2.4.1",
-    "protobufjs-cli": "^1.1.3",
-    "vitest": "^4.0.13"
+    "@hey-api/openapi-ts": "^0.99.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -18,6 +18,7 @@ import type {
 } from '@/common/options/integrationPolicyStore/schema'
 import { zIntegration } from '@/common/options/integrationPolicyStore/schema'
 import { useIntegrationPolicyStore } from '@/common/options/integrationPolicyStore/useIntegrationPolicyStore'
+import { DOCS_PATHS } from '@/common/utils/docsPaths'
 import { docsLink } from '@/common/utils/utils'
 import { useActiveConfig } from '@/content/controller/common/context/useActiveConfig'
 import { useActiveIntegration } from '@/content/controller/common/context/useActiveIntegration'
@@ -41,8 +42,6 @@ export const IntegrationEditor = (): ReactElement => {
   useEffect(() => {
     setIsPicking(showSelector)
   }, [showSelector, setIsPicking])
-
-  const isEdit = !!activePolicy
 
   const { toggleEditor } = useStore.use.integrationForm()
 
@@ -79,11 +78,7 @@ export const IntegrationEditor = (): ReactElement => {
       )
     },
     onSuccess: () => {
-      if (isEdit) {
-        toast.success(t('configs.alert.updated'))
-      } else {
-        toast.success(t('configs.alert.created'))
-      }
+      toast.success(t('common.saved', 'Saved'))
       toggleEditor()
     },
     onError: (error) => {
@@ -115,7 +110,7 @@ export const IntegrationEditor = (): ReactElement => {
           <TabToolbar
             title={t(
               'integrationPolicyPage.editor.title',
-              'Configure Integration'
+              'Configure Automation'
             )}
             showBackButton
             onGoBack={() => toggleEditor()}
@@ -124,7 +119,7 @@ export const IntegrationEditor = (): ReactElement => {
               <Button
                 variant="text"
                 component="a"
-                href={docsLink('docs/integration-policy/')}
+                href={docsLink(DOCS_PATHS.integrationPolicy)}
                 target="_blank"
               >
                 {t('common.docs', 'Docs')}

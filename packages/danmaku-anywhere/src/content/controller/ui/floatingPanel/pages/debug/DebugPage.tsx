@@ -82,7 +82,7 @@ export const DebugPage = () => {
   )
 
   const handleCopyState = async () => {
-    // biome-ignore lint/suspicious/noExplicitAny: debug page serialization
+    // oxlint-disable-next-line typescript/no-explicit-any -- debug page serialization
     const snapshot = produce(state, (draft: any) => {
       delete draft.danmaku.comments
       if (draft.danmaku.episodes) {

@@ -1,22 +1,17 @@
-import type { CommentEntity } from '@danmaku-anywhere/danmaku-converter'
-import { computeNamespaceKey } from '../../../src/common/providers/namespaceKey'
+import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
 import { mockLoginProbes } from '../../network/loginProbes'
 import { Popup } from '../../pom/Popup'
-import {
-  makeBilibiliEpisode,
-  makeBilibiliSeason,
-} from '../../setup/bilibiliSeed'
 import { expect, test } from '../../setup/fixtures'
+import { uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
+import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
- * A season reparents onto a re-added config that shares its namespace. Seeds a
- * live Bilibili season (asserts it is NOT orphaned), deletes the Bilibili
- * provider (asserts the season goes orphaned), then re-adds the same-identity
- * Bilibili config and asserts the season is no longer orphaned and its Refresh
- * Metadata / Follow actions re-enable. Also covers the v15-orphan path: a
- * season that kept its raw providerConfigId heals as soon as that config
- * appears mid-session, without a browser restart.
+ * A season belongs to the config id that fetched it. Deleting the built-in
+ * Tencent source orphans its season, and re-adding it (built-ins keep their
+ * id) reattaches it with Follow re-enabled. A deleted
+ * self-hosted source re-created with the same server gets a new id, so its
+ * season stays orphaned until a relink action exists.
  */
 
 const COMMENTS: CommentEntity[] = [
@@ -24,12 +19,12 @@ const COMMENTS: CommentEntity[] = [
   { p: '2,1,16777215', m: 'second' },
 ]
 
-const BILIBILI_CONFIG = {
-  id: 'bilibili',
-  manifestId: 'bilibili',
-  name: 'Bilibili',
+const TENCENT_CONFIG = {
+  id: 'tencent',
+  manifestId: 'tencent',
+  name: 'Tencent',
   enabled: true,
-  configValues: { danmakuFormat: 'xml' as const },
+  configValues: {},
 }
 
 test('a season reparents when its source config is re-added', async ({
@@ -39,91 +34,87 @@ test('a season reparents when its source config is re-added', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    providers: { tencent: { enabled: true } },
     network: mockLoginProbes(),
   })
 
-  const season = await da.season.add(makeBilibiliSeason())
-  await da.episode.add(makeBilibiliEpisode(season.id, { comments: COMMENTS }))
+  const season = await da.season.add(makeTencentSeason())
+  await da.episode.add(makeTencentEpisode(season.id, { comments: COMMENTS }))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   await popup.mount.waitForSeason(season.id)
   await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeHidden()
 
   await Popup.open(page, extensionId, '/providers')
-  await popup.providers.deleteProvider('Bilibili')
+  await popup.providers.deleteProvider(/Tencent Video|腾讯视频/)
   await popup.dialog.confirm()
-  await popup.toast.expectSuccess(/Provider deleted|弹幕源已删除/)
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.deleted'))
 
   await Popup.open(page, extensionId, '/mount')
   await popup.mount.waitForSeason(season.id)
   await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeVisible()
 
-  // Re-add the Bilibili config with the same id/manifestId, so it resolves to
-  // the same namespaceKey the orphaned season still carries.
   const remaining = await da.providerConfig.list()
-  await da.providerConfig.set([...remaining, BILIBILI_CONFIG])
+  await da.providerConfig.set([...remaining, TENCENT_CONFIG])
 
   await Popup.open(page, extensionId, '/mount')
   const seasonItem = await popup.mount.waitForSeason(season.id)
   await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeHidden()
 
   await popup.mount.openContextMenu(seasonItem)
-  await expect(popup.mount.contextMenuItem('refresh')).toBeEnabled()
   await expect(popup.mount.contextMenuItem('bookmarkAdd')).toBeEnabled()
 })
 
-const SELF_HOSTED_ID = 'd9d068cc-d7a5-4277-990b-73b28f7637f8'
-
-const SELF_HOSTED_CONFIG = {
-  id: SELF_HOSTED_ID,
+const SELF_HOSTED = {
+  id: '6c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5',
   manifestId: 'dandanplay',
-  name: 'SelfHosted',
+  name: 'Home Server',
   enabled: true,
   configValues: {
-    baseUrl: 'http://my-server.invalid/api',
+    baseUrl: 'https://ddp.home.invalid',
     auth: { enabled: false, headers: [] },
   },
 }
 
-test('a v15 orphan heals when its config appears mid-session', async ({
+test('a season stays orphaned when its self-hosted source is deleted and re-created', async ({
   context,
   page,
   extensionId,
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { bilibili: { enabled: true } },
+    customProviders: [SELF_HOSTED],
     network: mockLoginProbes(),
   })
 
-  // A v15-style orphan: no identity, but the raw providerConfigId retained
-  // for the reconciler.
   const season = await da.season.add({
-    title: 'Self-hosted Show',
+    manifestId: 'dandanplay',
+    providerConfigId: SELF_HOSTED.id,
+    indexedId: '5550',
+    title: 'Home Show',
     type: '',
-    indexedId: '12345',
-    providerIds: { animeId: 12345 },
+    providerIds: { animeId: 5550 },
     schemaVersion: 1,
-    providerConfigId: SELF_HOSTED_ID,
-  } as never)
-  await da.episode.add(makeBilibiliEpisode(season.id, { comments: COMMENTS }))
+  })
+  await da.episode.add(makeTencentEpisode(season.id, { comments: COMMENTS }))
 
   const popup = await Popup.open(page, extensionId, '/mount')
   await popup.mount.waitForSeason(season.id)
-  await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeVisible()
+  await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeHidden()
+
+  await Popup.open(page, extensionId, '/providers')
+  await popup.providers.deleteProvider('Home Server')
+  await popup.dialog.confirm()
+  await popup.toast.expectSuccess(uiTextPart('providers.alert.deleted'))
 
   const remaining = await da.providerConfig.list()
-  await da.providerConfig.set([...remaining, SELF_HOSTED_CONFIG])
-
-  await expect
-    .poll(async () => (await da.season.get(season.id))?.manifestId)
-    .toBe('dandanplay')
-  await expect
-    .poll(async () => (await da.season.get(season.id))?.namespaceKey)
-    .toBe(computeNamespaceKey(SELF_HOSTED_CONFIG, ['baseUrl']))
+  await da.providerConfig.set([
+    ...remaining,
+    { ...SELF_HOSTED, id: '0b9c8d7e-6f5a-4b3c-9d2e-1f0a9b8c7d6e' },
+  ])
 
   await Popup.open(page, extensionId, '/mount')
-  await popup.mount.waitForSeason(season.id)
-  await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeHidden()
+  const seasonItem = await popup.mount.waitForSeason(season.id)
+  await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeVisible()
+  await expect(seasonItem).toContainText('Home Show')
 })

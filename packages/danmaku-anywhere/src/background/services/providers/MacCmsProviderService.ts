@@ -1,26 +1,24 @@
 import {
-  type CommentEntity,
   type CustomSeason,
-  type EpisodeMeta,
   LEGACY_MACCMS_ID,
-} from '@danmaku-anywhere/danmaku-converter'
+} from '@danmaku-anywhere/danmaku-model'
 import {
   fetchDanmuIcuComments,
   searchMacCmsVod,
 } from '@danmaku-anywhere/danmaku-provider/maccms'
 import type { DanmakuService } from '@/background/services/persistence/DanmakuService'
-import type { DanmakuFetchByMeta } from '@/common/danmaku/dto'
 import type { ILogger } from '@/common/Logger'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import type { ProviderConfigService } from '@/common/options/providerConfig/service'
+import { isLegacyMacCms } from '@/common/options/providerConfig/utils'
+import {
+  LEGACY_MACCMS_CAPABILITIES,
+  type SourceStatus,
+} from '@/common/providers/sourceCapabilities'
 import { invariant, isServiceWorker } from '@/common/utils/utils'
-import type {
-  IDanmakuProvider,
-  OmitSeasonId,
-  SeasonSearchParams,
-} from './IDanmakuProvider'
+import type { SearchOnlyProvider, SeasonSearchParams } from './IDanmakuProvider'
 
-export class MacCmsProviderService implements IDanmakuProvider {
+export class MacCmsProviderService implements SearchOnlyProvider {
   private logger: ILogger
 
   constructor(
@@ -36,6 +34,12 @@ export class MacCmsProviderService implements IDanmakuProvider {
 
   private get configValues(): MacCmsConfigValues {
     return this.config.configValues as unknown as MacCmsConfigValues
+  }
+
+  readonly kind = 'searchOnly'
+
+  async getStatus(): Promise<SourceStatus> {
+    return { status: 'available', capabilities: LEGACY_MACCMS_CAPABILITIES }
   }
 
   async search(params: SeasonSearchParams): Promise<CustomSeason[]> {
@@ -98,7 +102,7 @@ export class MacCmsProviderService implements IDanmakuProvider {
         `Provider config with ID "${providerConfigId}" not found. Please ensure the provider configuration exists.`
       )
     }
-    if (config.manifestId !== LEGACY_MACCMS_ID) {
+    if (!isLegacyMacCms(config)) {
       throw new Error(
         `Invalid provider manifest "${config.manifestId}" for MacCMS service. Expected ${LEGACY_MACCMS_ID}.`
       )
@@ -118,16 +122,6 @@ export class MacCmsProviderService implements IDanmakuProvider {
     const comments = commentsResult.data
 
     return danmakuService.importCustom({ title, comments })
-  }
-
-  async getEpisodes(
-    _providerIds: unknown
-  ): Promise<OmitSeasonId<EpisodeMeta>[]> {
-    throw new Error('Method not implemented.')
-  }
-
-  async getDanmaku(_request: DanmakuFetchByMeta): Promise<CommentEntity[]> {
-    throw new Error('Method not implemented.')
   }
 }
 

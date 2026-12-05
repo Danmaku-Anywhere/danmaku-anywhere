@@ -1,8 +1,8 @@
 import {
-  type SakuraPalette,
   sakuraFontFamily,
   sakuraFontSize,
   sakuraMonoFontFamily,
+  type SakuraPalette,
   sakuraPalette,
   sakuraRadii,
 } from '@/common/theme/sakuraTokens'

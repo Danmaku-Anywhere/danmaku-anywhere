@@ -4,11 +4,11 @@ on:
   pull_request:
     paths:
       - 'packages/danmaku-anywhere/**'
-      - 'packages/danmaku-converter/**'
+      - 'packages/danmaku-model/**'
       - 'packages/danmaku-engine/**'
       - 'packages/danmaku-provider/**'
+      - 'packages/extension-protocol/**'
       - 'packages/integration-policy/**'
-      - 'packages/result/**'
       - 'packages/web-scraper/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -18,12 +18,16 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   e2e:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [24.x]
+        node-version: [26.x]
 
     steps:
       - name: Checkout

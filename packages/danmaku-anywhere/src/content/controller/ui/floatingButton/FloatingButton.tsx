@@ -9,6 +9,7 @@ import {
 } from '@mui/material'
 import type { MouseEventHandler } from 'react'
 import { forwardRef, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAnyLoading } from '@/common/hooks/useAnyLoading'
 import { useMergeRefs } from '@/common/hooks/useMergeRefs'
 import { isConfigIncomplete } from '@/common/options/mountConfig/isPermissive'
@@ -48,6 +49,7 @@ export const FloatingButton = forwardRef<
   HTMLButtonElement,
   FloatingButtonProps
 >(({ onOpen, isOpen }: FloatingButtonProps, ref) => {
+  const { t } = useTranslation()
   const isLoading = useAnyLoading()
 
   const showFab = useWindowActive()
@@ -141,6 +143,11 @@ export const FloatingButton = forwardRef<
                   >
                     <StyledFab
                       size="small"
+                      data-testid="floating-button"
+                      aria-label={t(
+                        'floatingButton.label',
+                        'Open Danmaku Anywhere'
+                      )}
                       onContextMenu={handleContextMenu}
                       ref={mergedFabRefs}
                       color={dialColor}

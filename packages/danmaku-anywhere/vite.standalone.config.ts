@@ -2,14 +2,16 @@
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { getBuildContext } from './scripts/getBuildContext'
+import { getBuildContext } from './scripts/get-build-context'
+import { dropOcclusionRuntimes } from './scripts/vendor-runtime-assets'
 
 const { browser, appVersion } = getBuildContext()
 
 const port = 3052
 
 export default defineConfig({
-  plugins: [react({})],
+  // The ort wasm is over the 25 MiB limit for one Cloudflare Workers asset.
+  plugins: [react({}), dropOcclusionRuntimes()],
   publicDir: path.resolve('public'),
   resolve: {
     alias: {
@@ -27,11 +29,11 @@ export default defineConfig({
   define: {
     'import.meta.env.VITE_TARGET_BROWSER': JSON.stringify(browser.name),
     'import.meta.env.VERSION': JSON.stringify(`${appVersion}-standalone`),
-    'import.meta.env.VITE_STANDALONE': JSON.stringify(true),
+    'import.meta.env.VITE_STANDALONE': JSON.stringify('true'),
   },
   build: {
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         index: 'index.html',
       },

@@ -4,16 +4,4 @@ Scraping utilities intended to run in the browser extension context (content/bac
 
 ## Usage
 
-Used by the extension and the Angular web app (with extension present). Depends on `danmaku-converter` and `danmaku-provider`.
-
-## Scripts
-
-| Command | Description |
-| ------- | ----------- |
-| `pnpm build` | Compile with tsgo |
-| `pnpm lint` | Biome |
-| `pnpm type-check` | TypeScript |
-
-## Dependencies
-
-- `@danmaku-anywhere/danmaku-converter`, `@danmaku-anywhere/danmaku-provider`, `zod`
+Used by the extension. The message types it shares with the web app live in `extension-protocol`.

@@ -1,25 +1,32 @@
 import { DanDanChConvert } from '@danmaku-anywhere/danmaku-provider/ddp'
 import { produce } from 'immer'
 import { inject, injectable } from 'inversify'
-import { type ILogger, Logger, LoggerSymbol } from '@/common/Logger'
 import { Language } from '@/common/localization/language'
+import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { defaultExtensionOptions } from '@/common/options/extensionOptions/constant'
 import { defaultKeymap } from '@/common/options/extensionOptions/hotkeys'
-import type { ExtensionOptions } from '@/common/options/extensionOptions/schema'
+import {
+  type ExtensionOptions,
+  extensionOptionsSchema,
+} from '@/common/options/extensionOptions/schema'
 import type { IStoreService } from '@/common/options/IStoreService'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
-} from '@/common/options/OptionsService/OptionServiceFactory'
-import type { OptionsService } from '@/common/options/OptionsService/OptionsService'
+} from '@/common/options/optionsService/OptionServiceFactory'
+import type { OptionsService } from '@/common/options/optionsService/OptionsService'
+import { extensionOptionsDescriptor } from '@/common/options/optionStores'
 import { migrateDanmakuSourcesToProviders } from '@/common/options/providerConfig/migration'
 import { ColorMode } from '@/common/theme/enums'
 import { ProviderConfigService } from '../providerConfig/service'
+import { LATEST_EXTENSION_OPTIONS_VERSION } from './version'
 
 @injectable('Singleton')
 export class ExtensionOptionsService implements IStoreService {
   public readonly name = 'extensionOptions'
+  public readonly descriptor = extensionOptionsDescriptor
   public readonly options: OptionsService<ExtensionOptions>
+  public readonly backupSchema = extensionOptionsSchema
 
   constructor(
     @inject(LoggerSymbol)
@@ -30,9 +37,10 @@ export class ExtensionOptionsService implements IStoreService {
     private readonly optionServiceFactory: IOptionsServiceFactory
   ) {
     this.options = this.optionServiceFactory(
-      'extensionOptions',
+      extensionOptionsDescriptor.key,
       defaultExtensionOptions,
-      this.logger
+      this.logger,
+      extensionOptionsDescriptor.area
     )
       .version(1, {
         upgrade: (data) => data,
@@ -83,7 +91,7 @@ export class ExtensionOptionsService implements IStoreService {
               draft.danmakuSources.dandanplay.enabled = true
               draft.danmakuSources.bilibili = {
                 enabled: false,
-                // biome-ignore lint/suspicious/noExplicitAny: deprecated field
+                // oxlint-disable-next-line typescript/no-explicit-any -- deprecated field
               } as any
             }
           }),
@@ -219,26 +227,20 @@ export class ExtensionOptionsService implements IStoreService {
           }),
       })
       .version(21, {
-        upgrade: (data) => {
-          if (data.danmakuSources) {
-            const providers = migrateDanmakuSourcesToProviders(
-              data.danmakuSources
-            )
-
-            // set data in separate storage
-            try {
-              void this.providerConfigService.options.set(providers)
-            } catch (error) {
-              Logger.error(
-                'Failed to migrate provider configs from extension service to provider service'
-              )
-              Logger.error(error)
-            }
-
-            const { danmakuSources, ...rest } = data
-            return rest
+        upgrade: (data, context) => {
+          if (!data.danmakuSources) {
+            return data
           }
-          return data
+          const providers = migrateDanmakuSourcesToProviders(
+            data.danmakuSources
+          )
+          const { options } = this.providerConfigService
+          context.defer({
+            store: options.key,
+            run: () => options.setUnblocked(providers),
+          })
+          const { danmakuSources, ...rest } = data
+          return rest
         },
       })
       .version(22, {
@@ -251,6 +253,10 @@ export class ExtensionOptionsService implements IStoreService {
       .version(23, {
         upgrade: (data) =>
           produce<ExtensionOptions>(data, (draft) => {
+            if (!draft.playerOptions) {
+              draft.playerOptions = defaultExtensionOptions.playerOptions
+              return
+            }
             draft.playerOptions.enableFullscreenInteraction = true
           }),
       })
@@ -277,12 +283,10 @@ export class ExtensionOptionsService implements IStoreService {
             draft.autoBookmark = false
           }),
       })
-      .version(27, {
+      .version(LATEST_EXTENSION_OPTIONS_VERSION, {
         upgrade: (data) =>
           produce<ExtensionOptions>(data, (draft) => {
-            draft.infoPanel = {
-              enabled: true,
-            }
+            draft.infoPanel = {}
           }),
       })
   }

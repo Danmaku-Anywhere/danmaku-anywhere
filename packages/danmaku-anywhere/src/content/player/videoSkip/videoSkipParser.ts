@@ -1,4 +1,4 @@
-import type { CommentEntity } from '@danmaku-anywhere/danmaku-converter'
+import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
 import { matchTimeStamp } from '@/content/player/videoSkip/matchTimeStamp'
 import { SkipTarget } from '@/content/player/videoSkip/SkipTarget'
 
@@ -19,7 +19,9 @@ function parseTimestampsFromComment(comment: CommentEntity): SkipTarget | null {
 }
 
 function mergeOverlappingTargets(candidates: SkipTarget[]): SkipTarget[] {
-  if (candidates.length === 0) return []
+  if (candidates.length === 0) {
+    return []
+  }
 
   const normalizedStart = (t: SkipTarget) => Math.min(t.startTime, t.endTime)
   const sorted = candidates

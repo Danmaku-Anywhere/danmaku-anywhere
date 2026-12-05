@@ -1,4 +1,4 @@
-import { alpha, Switch, styled } from '@mui/material'
+import { alpha, styled, Switch } from '@mui/material'
 
 export const StyledEnableSwitch = styled(Switch)(({ theme }) => {
   const isDark = theme.palette.mode === 'dark'
