@@ -40,6 +40,15 @@ function holdStoredManifests() {
   return () => release.resolve({})
 }
 
+function stubGlobalFetchUnreachable() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new TypeError('offline')
+    })
+  )
+}
+
 function settle<T>(promise: Promise<T>) {
   return promise.then(
     (value) => ({ value }),
@@ -52,6 +61,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  vi.unstubAllGlobals()
   await Dexie.delete(DANMAKU_DB_NAME)
 })
 
@@ -176,5 +186,40 @@ describe('ProviderService.deleteUserManifest over real storage', () => {
     expect(await db.bookmark.count()).toBe(0)
     expect(await container.get(ProviderConfigService).getAll()).toEqual([])
     expect(await registry.getSource('mine:one')).toBeUndefined()
+  })
+})
+
+describe('ProviderService on extension update', () => {
+  it('deletes the bookmarks of Bilibili seasons and keeps the seasons and other bookmarks', async () => {
+    await seedProviders(dandanplay)
+    stubGlobalFetchUnreachable()
+    const container = createUpgradeContainer()
+    const seasons = container.get(SeasonService)
+    const db = container.get(DanmakuAnywhereDb)
+    const bili = await seasons.upsert(
+      makeSeasonInsert({ providerConfigId: 'bilibili', indexedId: 'b1' })
+    )
+    const ddp = await seasons.upsert(
+      makeSeasonInsert({ providerConfigId: 'dandanplay', indexedId: 'd1' })
+    )
+    for (const seasonId of [bili.id, ddp.id]) {
+      await db.bookmark.add({
+        seasonId,
+        episodes: [],
+        lastRefreshed: 0,
+        timeUpdated: 0,
+        version: 1,
+      })
+    }
+
+    container.get(ProviderService).setup()
+    await fakeBrowser.runtime.onInstalled.trigger({
+      reason: 'update',
+      previousVersion: '1.6.0',
+    })
+
+    const bookmarks = await container.get(BookmarkService).getAll()
+    expect(bookmarks.map((b) => b.seasonId)).toEqual([ddp.id])
+    expect(await db.season.get(bili.id)).toBeDefined()
   })
 })

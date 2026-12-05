@@ -333,11 +333,11 @@
         "invalidScheme": "Only http and https URLs are supported.",
         "invalidUrl": "Not a valid URL.",
         "sizeLimitExceeded": "File is larger than the {{limit}} limit.",
-        "unsupportedExtension": "URL must point to a .json, .xml, .bin, or .zip file."
+        "unsupportedFileType": "URL must point to a .json, .xml, or .zip file."
       },
       "submit": "Fetch & Import",
       "title": "Import from URL",
-      "urlHelper": "Direct link to a .json, .xml, .bin, or .zip file",
+      "urlHelperText": "Direct link to a .json, .xml, or .zip file",
       "urlLabel": "URL"
     },
     "willImport_one": "Will import {{count}} file",

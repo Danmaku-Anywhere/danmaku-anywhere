@@ -56,6 +56,10 @@ describe('validateImportUrl', () => {
       ok: false,
       reason: 'unsupportedExtension',
     })
+    expect(validateImportUrl('https://example.com/segment.bin')).toEqual({
+      ok: false,
+      reason: 'unsupportedExtension',
+    })
   })
 
   it('rejects URLs whose basename is "."', () => {
@@ -72,7 +76,7 @@ describe('validateImportUrl', () => {
     })
   })
 
-  it('accepts .json / .xml / .bin / .zip with mixed case', () => {
+  it('accepts .json / .xml / .zip with mixed case', () => {
     expect(validateImportUrl('https://example.com/a.JSON')).toMatchObject({
       ok: true,
       filename: 'a.JSON',
@@ -82,11 +86,6 @@ describe('validateImportUrl', () => {
       ok: true,
       filename: 'a.Xml',
       extension: '.xml',
-    })
-    expect(validateImportUrl('https://example.com/a.BIN')).toMatchObject({
-      ok: true,
-      filename: 'a.BIN',
-      extension: '.bin',
     })
     expect(validateImportUrl('https://example.com/a.Zip')).toMatchObject({
       ok: true,
@@ -136,14 +135,10 @@ describe('fetchUrlAsFile', () => {
     expect(Array.from(bytes)).toEqual(Array.from(payload))
   })
 
-  it('tags .xml with text/xml and .bin with application/octet-stream', async () => {
+  it('tags .xml with text/xml', async () => {
     mockFetchOnce(new Response('<i></i>', { status: 200 }))
     const xml = await fetchUrlAsFile('https://example.com/a.xml')
     expect(xml.type).toBe('text/xml')
-
-    mockFetchOnce(new Response(new Uint8Array([1, 2, 3]), { status: 200 }))
-    const bin = await fetchUrlAsFile('https://example.com/a.bin')
-    expect(bin.type).toBe('application/octet-stream')
   })
 
   it('rejects httpError with status for a non-2xx response', async () => {
@@ -209,7 +204,7 @@ describe('fetchUrlAsFile', () => {
     } as unknown as Response // lint-specs-allow-cast: partial fetch Response fixture, not a collaborator
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response))
 
-    const err = await fetchUrlAsFile('https://example.com/a.bin', {
+    const err = await fetchUrlAsFile('https://example.com/a.zip', {
       maxBytes: 16,
     }).catch((e) => e)
 

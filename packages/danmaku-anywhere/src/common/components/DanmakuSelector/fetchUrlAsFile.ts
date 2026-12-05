@@ -22,7 +22,7 @@ export class ImportFromUrlError extends Error {
   }
 }
 
-const SUPPORTED_EXTENSIONS = ['.json', '.xml', '.bin', '.zip'] as const
+const SUPPORTED_EXTENSIONS = ['.json', '.xml', '.zip'] as const
 type SupportedExtension = (typeof SUPPORTED_EXTENSIONS)[number]
 
 const DEFAULT_MAX_BYTES = 500 * 1024 * 1024
@@ -79,8 +79,6 @@ function contentTypeFor(extension: SupportedExtension): string {
   switch (extension) {
     case '.xml':
       return 'text/xml'
-    case '.bin':
-      return 'application/octet-stream'
     case '.zip':
       return 'application/zip'
     default:

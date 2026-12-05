@@ -24,6 +24,7 @@ import {
   autoImportToProviderConfig,
 } from '@/common/options/providerConfig/constant'
 import { localizeLegacyBuiltinNames } from '@/common/options/providerConfig/localizeLegacyNames'
+import { REMOVED_MANIFEST_IDS } from '@/common/options/providerConfig/removedSources'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { resolveSeasonConfig } from '@/common/providers/resolveSeasonConfig'
@@ -329,6 +330,11 @@ export class ProviderService {
   }
 
   private async onInstalled(reason: string): Promise<void> {
+    if (reason === 'update') {
+      await this.deleteRemovedSourceBookmarks().catch((e) => {
+        this.logger.error('Failed to delete bookmarks of removed sources:', e)
+      })
+    }
     const lockedExistingInstall =
       reason === 'update' && (await this.lockSeedForExistingInstall())
     // The seed flag is already locked, so a sync failure here must not skip
@@ -339,6 +345,12 @@ export class ProviderService {
       if (lockedExistingInstall) {
         await this.localizeLegacyBuiltinNames()
       }
+    }
+  }
+
+  private async deleteRemovedSourceBookmarks(): Promise<void> {
+    for (const id of REMOVED_MANIFEST_IDS) {
+      await this.bookmarkService.deleteByProviderConfig(id)
     }
   }
 

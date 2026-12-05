@@ -13,6 +13,7 @@ import {
   type ManifestChange,
   publishDataChange,
 } from '@/common/messaging/dataChangeChannel'
+import { REMOVED_MANIFEST_IDS } from '@/common/options/providerConfig/removedSources'
 import type {
   IncompatibleManifestInfo,
   ManifestUpdate,
@@ -100,8 +101,6 @@ interface RegisteredManifest {
   runner: ManifestRunner
   kind: ManifestKind
 }
-
-const REMOVED_MANIFEST_IDS = ['bilibili']
 
 @injectable('Singleton')
 export class ManifestRegistry {
@@ -328,7 +327,7 @@ export class ManifestRegistry {
     this.incompatible.clear()
     const record = await this.store.getAll()
     for (const id of REMOVED_MANIFEST_IDS) {
-      if (record[id]) {
+      if (record[id] && record[id].kind !== 'user') {
         await this.store.remove(id)
         delete record[id]
       }

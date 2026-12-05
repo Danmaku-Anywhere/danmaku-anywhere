@@ -10,6 +10,7 @@ import {
   autoImportToProviderConfig,
   PROXY_DDP_BASE_URL,
 } from './constant'
+import { REMOVED_MANIFEST_IDS } from './removedSources'
 import { type ProviderConfig, providerConfigSchema } from './schema'
 
 // Names for built-ins migrated from storage older than the manifest catalog.
@@ -370,8 +371,8 @@ export function migrateDropDeadProviderFields(
   })
 }
 
-const REMOVED_MANIFEST_IDS = new Set(['bilibili'])
-
 export function dropRemovedProviders(data: ProviderConfig[]): ProviderConfig[] {
-  return data.filter((config) => !REMOVED_MANIFEST_IDS.has(config.manifestId))
+  return data.filter(
+    (config) => !REMOVED_MANIFEST_IDS.includes(config.manifestId)
+  )
 }

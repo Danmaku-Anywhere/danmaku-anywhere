@@ -60,11 +60,7 @@ async function extractZipFile(file: File): Promise<File[]> {
 
     const blob = await zipEntry.async('blob')
     const extractedFile = new File([blob], toAbsolutePath(path), {
-      type: lowerPath.endsWith('.xml')
-        ? 'text/xml'
-        : lowerPath.endsWith('.bin')
-          ? 'application/octet-stream'
-          : 'application/json',
+      type: lowerPath.endsWith('.xml') ? 'text/xml' : 'application/json',
     })
     files.push(extractedFile)
   }

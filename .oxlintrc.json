@@ -8,8 +8,7 @@
     "**/dev",
     "**/extension-profile",
     "**/patches",
-    "**/code-gen",
-    "**/protobuf.d.ts"
+    "**/code-gen"
   ],
   "categories": {
     "correctness": "off"

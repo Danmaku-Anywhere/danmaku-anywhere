@@ -21,7 +21,6 @@
     "**/extension-profile",
     "**/patches",
     "**/code-gen",
-    "**/protobuf.d.ts",
     "**/*.md",
     "**/*.html",
     "**/*.yml",

@@ -214,6 +214,17 @@ describe('ManifestRegistry', () => {
     expect(await store.get('bilibili')).toBeUndefined()
   })
 
+  it('keeps a user import that uses the bilibili id', async () => {
+    stubCatalogFetch([], {})
+    const store = new InMemoryStore({
+      bilibili: { manifest: makeManifest('bilibili'), kind: 'user' },
+    })
+    const registry = new ManifestRegistry(silentLogger, store)
+
+    expect(await registeredIds(registry)).toContain('bilibili')
+    expect((await store.get('bilibili'))?.kind).toBe('user')
+  })
+
   it('update seeds an empty store as preinstalled', async () => {
     stubCatalogFetch([catalogEntry('one'), catalogEntry('two')], {
       [manifestPath('one')]: makeManifest('one'),

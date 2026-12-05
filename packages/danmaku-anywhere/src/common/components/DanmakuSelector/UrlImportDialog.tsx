@@ -43,8 +43,8 @@ const ERROR_MESSAGE: Record<
     ),
   unsupportedExtension: () =>
     i18n.t(
-      'importPage.urlDialog.errors.unsupportedExtension',
-      'URL must point to a .json, .xml, .bin, or .zip file.'
+      'importPage.urlDialog.errors.unsupportedFileType',
+      'URL must point to a .json, .xml, or .zip file.'
     ),
   fetchFailed: () =>
     i18n.t(
@@ -164,8 +164,8 @@ export function UrlImportDialog({
               {displayedError
                 ? ERROR_MESSAGE[displayedError.code](displayedError.params)
                 : t(
-                    'importPage.urlDialog.urlHelper',
-                    'Direct link to a .json, .xml, .bin, or .zip file'
+                    'importPage.urlDialog.urlHelperText',
+                    'Direct link to a .json, .xml, or .zip file'
                   )}
             </span>
           }
