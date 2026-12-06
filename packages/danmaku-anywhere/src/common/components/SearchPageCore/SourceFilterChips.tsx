@@ -15,7 +15,7 @@ import { computeChipOverflow } from './computeChipOverflow'
 
 const GAP = 6
 
-export interface SourceChipState {
+interface SourceChipState {
   isPending: boolean
   count?: number
 }
