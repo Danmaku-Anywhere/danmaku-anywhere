@@ -5,11 +5,17 @@ import { RpcException } from '@/common/rpc/types'
 
 interface RelayPassThroughOptions {
   /**
-   * The controller frame may already be gone when an event arrives, for
-   * example after the page navigates out of the site config. Events have no
-   * reply to wait for, so a missing receiver is not an error.
+   * The relay reaches every frame in the tab. Once the controller frame is
+   * gone, for example after the page navigates out of the site config, only
+   * player listeners remain, none of them answers, and the send resolves with
+   * no reply. Events have nothing to wait for, so that case is not an error.
    */
   fireAndForget?: boolean
+}
+
+function eventRelayOptions(options?: RpcOptions): RpcOptions {
+  const { optional: _optional, ...rest } = options ?? {}
+  return { ...rest, allowNoReply: true }
 }
 
 export function relayPassThrough<TRPCDef extends AnyRPCDef>(
@@ -20,9 +26,9 @@ export function relayPassThrough<TRPCDef extends AnyRPCDef>(
     // tab.index can be -1, which tabs.query rejects
     const tabIndex = sender.tab?.index === -1 ? undefined : sender.tab?.index
 
-    let relayOptions: RpcOptions | undefined = options
+    let relayOptions = options
     if (fireAndForget) {
-      relayOptions = { ...options, optional: true }
+      relayOptions = eventRelayOptions(options)
     }
 
     const res = await clientMethod(data, relayOptions, {

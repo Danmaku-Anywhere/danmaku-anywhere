@@ -11,9 +11,10 @@ vi.mock('@/common/rpc/sender', () => ({
 }))
 
 /**
- * Relays a player frame's message to the controller frame when the controller
- * no longer answers, as after the page navigates out of the site config. An
- * event resolves quietly; a command still rejects.
+ * Relays a player frame's message to the controller frame. An event nobody
+ * answers, as after the page navigates out of the site config, resolves; an
+ * errored reply or a failed send still rejects. A command rejects on all three.
+ * Caller options other than optional reach the payload sent to the tab.
  */
 
 type RelayMethods = {
@@ -26,25 +27,71 @@ const sender = {
   tab: { id: 7, index: 0, windowId: 1 },
 } as chrome.runtime.MessageSender
 const setContext = vi.fn()
+const input = { frameId: 1 }
+
+function eventHandler() {
+  return relayPassThrough(client.event, { fireAndForget: true })
+}
+
+function commandHandler() {
+  return relayPassThrough(client.command)
+}
 
 describe('relayPassThrough', () => {
   beforeEach(() => {
-    vi.mocked(tabSender).mockResolvedValue(undefined as never)
+    vi.mocked(tabSender).mockReset()
   })
 
-  it('resolves a fire-and-forget event nobody answers', async () => {
-    const handler = relayPassThrough(client.event, { fireAndForget: true })
+  describe('when nobody answers', () => {
+    beforeEach(() => {
+      vi.mocked(tabSender).mockResolvedValue(undefined as never)
+    })
+
+    it('resolves an event', async () => {
+      await expect(
+        eventHandler()(input, sender, setContext)
+      ).resolves.toBeUndefined()
+    })
+
+    it('rejects a command', async () => {
+      await expect(commandHandler()(input, sender, setContext)).rejects.toThrow(
+        RpcException
+      )
+    })
+  })
+
+  it('rejects an event whose handler errored', async () => {
+    vi.mocked(tabSender).mockResolvedValue({
+      state: 'errored',
+      error: 'controller handler failed',
+    })
 
     await expect(
-      handler({ frameId: 1 }, sender, setContext)
-    ).resolves.toBeUndefined()
+      eventHandler()(input, sender, setContext, { optional: true })
+    ).rejects.toThrow('controller handler failed')
   })
 
-  it('rejects a command nobody answers', async () => {
-    const handler = relayPassThrough(client.command)
+  it('rejects an event whose send failed', async () => {
+    vi.mocked(tabSender).mockRejectedValue(new RpcException('Tab not found'))
 
-    await expect(handler({ frameId: 1 }, sender, setContext)).rejects.toThrow(
-      RpcException
-    )
+    await expect(
+      eventHandler()(input, sender, setContext, { optional: true })
+    ).rejects.toThrow('Tab not found')
+  })
+
+  it('forwards caller options other than optional to the tab', async () => {
+    vi.mocked(tabSender).mockResolvedValue({
+      state: 'success',
+      output: undefined,
+      context: {},
+    })
+
+    await eventHandler()(input, sender, setContext, {
+      silent: true,
+      optional: true,
+    })
+
+    const [payload] = vi.mocked(tabSender).mock.calls[0]
+    expect(payload.options).toEqual({ silent: true, allowNoReply: true })
   })
 })

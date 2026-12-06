@@ -13,6 +13,11 @@ export interface RpcOptions {
    * or if the connection cannot be established.
    */
   optional?: boolean
+  /**
+   * When true, a message no receiver answers resolves with undefined data.
+   * Errored replies and failed sends still throw.
+   */
+  allowNoReply?: boolean
 }
 
 export interface RPCDef<

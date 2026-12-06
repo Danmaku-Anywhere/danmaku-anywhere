@@ -72,7 +72,7 @@ const handleRpcResponse = <TRecords extends RPCRecord>(
   }
 
   if (!result) {
-    if (options?.optional) {
+    if (options?.optional || options?.allowNoReply) {
       return emptyResponse
     }
     throw new RpcException(
