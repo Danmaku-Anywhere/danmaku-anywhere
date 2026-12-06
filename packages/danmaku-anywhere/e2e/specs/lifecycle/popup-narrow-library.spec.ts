@@ -1,11 +1,11 @@
 import type { Locator } from '@playwright/test'
 import { Language } from '../../../src/common/localization/language'
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { uiText } from '../../setup/i18n'
 import { emulatePlatform } from '../../setup/platform'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * The library on a 360 px phone popup in Chinese, with multiselect on. The
@@ -25,11 +25,11 @@ test('library bars fit a 360 px popup in Chinese', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
     extensionOptions: { lang: Language.zh },
   })
-  const season = await da.season.add(makeTencentSeason())
-  await da.episode.add(makeTencentEpisode(season.id))
+  const season = await da.season.add(makeExampleSeason())
+  await da.episode.add(makeExampleEpisode(season.id))
 
   await emulatePlatform(context, 'android')
   await page.setViewportSize({ width: 360, height: 640 })

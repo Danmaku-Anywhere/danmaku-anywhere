@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import { Language } from '../../../src/common/localization/language'
 import type { ProviderConfig } from '../../../src/common/options/providerConfig/schema'
 import { mockDandanplay, mockDandanplayCustom } from '../../network/dandanplay'
-import { mockTencent, tencentFixtures } from '../../network/tencent'
+import { mockExampleSource } from '../../network/exampleSource'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
 import { loadJsonFixture } from '../../setup/fixturesLoader'
@@ -10,7 +10,7 @@ import { applyProfile } from '../../setup/profile'
 
 /**
  * Source filter chip selection survives navigation into season details and
- * back: picking the Tencent chip then returning keeps Tencent active rather
+ * back: picking the example chip then returning keeps it active rather
  * than resetting to the first provider. Also covers chip overflow at a narrow
  * width: providers that don't fit collapse into a +N chip whose menu activates
  * the hidden source and swaps it into the visible row. A self-hosted
@@ -27,7 +27,7 @@ test('source chips: selection persists across season details navigation', async 
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      tencent: { enabled: true },
+      example: { enabled: true },
     },
     network: [
       mockDandanplay({
@@ -35,31 +35,31 @@ test('source chips: selection persists across season details navigation', async 
         bangumi: loadJsonFixture('ddp-bangumi.json'),
         comments: loadJsonFixture('ddp-comments.json'),
       }),
-      ...mockTencent(tencentFixtures()),
+      mockExampleSource(),
     ],
   })
 
   const popup = await Popup.open(page, extensionId)
   await popup.search.submit('frieren')
 
-  await expect(popup.search.seasonCard('DanDanPlay')).toBeVisible()
+  await expect(popup.search.seasonCard('dandanplay')).toBeVisible()
 
-  await popup.search.sourceChip('Tencent').click()
-  await expect(popup.search.sourceChip('Tencent')).toHaveAttribute(
+  await popup.search.sourceChip('example').click()
+  await expect(popup.search.sourceChip('example')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
-  await popup.search.openFirstResult('Tencent')
+  await popup.search.openFirstResult('example')
   await expect(page).toHaveURL(/#\/search\/season$/)
 
   await page.goBack()
   await expect(page).toHaveURL(/#\/search$/)
 
-  await expect(popup.search.sourceChip('Tencent')).toHaveAttribute(
+  await expect(popup.search.sourceChip('example')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
-  await expect(popup.search.seasonCard('Tencent')).toBeVisible()
+  await expect(popup.search.seasonCard('example')).toBeVisible()
 })
 
 test('source chips: overflow collapses into a +N menu that activates hidden sources', async ({
@@ -73,7 +73,7 @@ test('source chips: overflow collapses into a +N menu that activates hidden sour
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      tencent: { enabled: true },
+      example: { enabled: true },
     },
     network: [
       mockDandanplay({
@@ -81,7 +81,7 @@ test('source chips: overflow collapses into a +N menu that activates hidden sour
         bangumi: loadJsonFixture('ddp-bangumi.json'),
         comments: loadJsonFixture('ddp-comments.json'),
       }),
-      ...mockTencent(tencentFixtures()),
+      mockExampleSource(),
     ],
   })
 
@@ -90,17 +90,17 @@ test('source chips: overflow collapses into a +N menu that activates hidden sour
   })
   await popup.search.submit('frieren')
 
-  await expect(popup.search.seasonCard('DanDanPlay')).toBeVisible()
+  await expect(popup.search.seasonCard('dandanplay')).toBeVisible()
   await expect(popup.search.overflowChip).toBeVisible()
 
   await popup.search.overflowChip.click()
-  await popup.search.overflowMenuItem('tencent').click()
+  await popup.search.overflowMenuItem('example').click()
 
-  await expect(popup.search.sourceChip('Tencent')).toHaveAttribute(
+  await expect(popup.search.sourceChip('example')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
-  await expect(popup.search.seasonCard('Tencent')).toBeVisible()
+  await expect(popup.search.seasonCard('example')).toBeVisible()
 })
 
 test('source chips: a self-hosted DanDanPlay named like the built-in shows its host', async ({
@@ -142,7 +142,7 @@ test('source chips: a self-hosted DanDanPlay named like the built-in shows its h
   const popup = await Popup.open(page, extensionId)
   await popup.search.submit('frieren')
 
-  const chips = popup.search.sourceChip('DanDanPlay')
+  const chips = popup.search.sourceChip('dandanplay')
   await expect(chips).toHaveCount(2)
   await expect(chips.nth(0)).toHaveText(/^DanDanPlay(?! \()/)
   await expect(chips.nth(1)).toHaveText(/^DanDanPlay \(ddp\.home\.invalid\)/)

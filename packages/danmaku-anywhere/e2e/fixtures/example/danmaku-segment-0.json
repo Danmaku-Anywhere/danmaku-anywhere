@@ -1,0 +1,6 @@
+{
+  "comments": [
+    { "time": 5, "color": 16777215, "user": "u1", "text": "hello" },
+    { "time": 12.345, "color": 16711680, "user": "u2", "text": "测试" }
+  ]
+}

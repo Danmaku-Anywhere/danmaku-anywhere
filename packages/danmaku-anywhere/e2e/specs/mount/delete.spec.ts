@@ -1,7 +1,7 @@
 import { Popup } from '../../pom/Popup'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { applyProfile } from '../../setup/profile'
-import { makeTencentEpisode, makeTencentSeason } from '../../setup/tencentSeed'
 
 /**
  * Per-item delete on the DanmakuTree (/mount) via the context menu:
@@ -18,12 +18,12 @@ test('mount tree: delete season removes it + cascades episodes', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
   })
 
-  const season = await da.season.add(makeTencentSeason())
+  const season = await da.season.add(makeExampleSeason())
   const ep = await da.episode.add(
-    makeTencentEpisode(season.id, { vid: 'vid_1', episodeNumber: '1' })
+    makeExampleEpisode(season.id, { episodeId: 'ep-1', episodeNumber: '1' })
   )
 
   const popup = await Popup.open(page, extensionId, '/mount')
@@ -45,15 +45,15 @@ test('mount tree: delete single episode keeps season + siblings', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
   })
 
-  const season = await da.season.add(makeTencentSeason())
+  const season = await da.season.add(makeExampleSeason())
   const ep1 = await da.episode.add(
-    makeTencentEpisode(season.id, { vid: 'vid_1', episodeNumber: '1' })
+    makeExampleEpisode(season.id, { episodeId: 'ep-1', episodeNumber: '1' })
   )
   const ep2 = await da.episode.add(
-    makeTencentEpisode(season.id, { vid: 'vid_2', episodeNumber: '2' })
+    makeExampleEpisode(season.id, { episodeId: 'ep-2', episodeNumber: '2' })
   )
 
   const popup = await Popup.open(page, extensionId, '/mount')

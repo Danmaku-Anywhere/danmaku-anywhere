@@ -1,6 +1,6 @@
 import { ColorMode } from '../../../src/common/theme/enums'
 import { mockDandanplay } from '../../network/dandanplay'
-import { mockTencent, tencentFixtures } from '../../network/tencent'
+import { mockExampleSource } from '../../network/exampleSource'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
 import { loadJsonFixture } from '../../setup/fixturesLoader'
@@ -51,7 +51,7 @@ test('source filter chip text is painted by the bundled theme font, not a serif 
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      tencent: { enabled: true },
+      example: { enabled: true },
     },
     network: [
       mockDandanplay({
@@ -59,14 +59,14 @@ test('source filter chip text is painted by the bundled theme font, not a serif 
         bangumi: loadJsonFixture('ddp-bangumi.json'),
         comments: loadJsonFixture('ddp-comments.json'),
       }),
-      ...mockTencent(tencentFixtures()),
+      mockExampleSource(),
     ],
   })
 
   const popup = await Popup.open(page, extensionId)
   await popup.search.submit('frieren')
 
-  const chip = popup.search.sourceChip('DanDanPlay')
+  const chip = popup.search.sourceChip('dandanplay')
   await expect(chip).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 
@@ -79,7 +79,7 @@ test('source filter chip text is painted by the bundled theme font, not a serif 
   })
   const { nodeId } = await cdp.send('DOM.querySelector', {
     nodeId: root.nodeId,
-    selector: '[data-testid="source-chip-DanDanPlay"]',
+    selector: '[data-testid="source-chip-dandanplay"]',
   })
   const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
   await cdp.detach()
@@ -115,7 +115,7 @@ test('search history dropdown text stays readable when ambient color is stripped
 
   const popup = await Popup.open(page, extensionId)
   await popup.search.submit('frieren')
-  await expect(popup.search.seasonCard('DanDanPlay')).toBeVisible()
+  await expect(popup.search.seasonCard('dandanplay')).toBeVisible()
 
   // The content-script controller portals this dropdown into its shadow root,
   // where shadow.css `all: initial` strips inherited color. The popup keeps an

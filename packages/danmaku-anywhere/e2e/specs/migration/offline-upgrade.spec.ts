@@ -6,7 +6,12 @@ import { createGunzip } from 'node:zlib'
 import type { BrowserContext, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { DANMAKU_DB_NAME } from '../../../src/common/db/db'
-import { mockCatalog, offlineCatalog } from '../../network/catalog'
+import {
+  bundledCatalogOnlyId,
+  manifestNameMatcher,
+  mockCatalog,
+  offlineCatalog,
+} from '../../network/catalog'
 import { mockDandanplay } from '../../network/dandanplay'
 import { mockLoginProbes } from '../../network/loginProbes'
 import { MigrationLegacyPopup } from '../../pom/legacy/v1.5.0/MigrationLegacyPopup'
@@ -118,7 +123,9 @@ async function run({
   // never a config the user owned, so it can only come from the bundle.
   let popup = await Popup.open(page, MIGRATION_EXTENSION_ID, '/providers')
   await expect(popup.providers.checkedNeverLabel()).toBeVisible()
-  await expect(popup.providers.importButton(/iQIYI|爱奇艺/)).toBeVisible()
+  await expect(
+    popup.providers.importButton(manifestNameMatcher(bundledCatalogOnlyId()))
+  ).toBeVisible()
 
   const manifestsAfterSwap = await readManifestKinds(page)
   expect(

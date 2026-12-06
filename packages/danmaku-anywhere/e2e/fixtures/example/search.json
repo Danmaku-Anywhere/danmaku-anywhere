@@ -1,0 +1,12 @@
+{
+  "shows": [
+    {
+      "id": "show-1",
+      "title": "Starlight Harbor",
+      "type": "Animation",
+      "imageUrl": "https://images.example.invalid/show-1.jpg",
+      "episodeCount": 12,
+      "year": 2023
+    }
+  ]
+}

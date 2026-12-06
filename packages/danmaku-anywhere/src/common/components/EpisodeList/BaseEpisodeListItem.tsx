@@ -16,11 +16,8 @@ import {
 } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { useImage } from '@/common/components/image/useImage'
-import {
-  episodeProviderType,
-  isCustomEpisode,
-  isSourceEpisode,
-} from '@/common/danmaku/utils'
+import { seasonSourceKey } from '@/common/danmaku/seasonLabel'
+import { isCustomEpisode, isSourceEpisode } from '@/common/danmaku/utils'
 
 const isEpisodeLite = (
   episode: WithSeason<EpisodeMeta> | CustomEpisodeLite
@@ -112,7 +109,7 @@ export function BaseEpisodeListItem<
   const number = deriveEpisodeNumber(ep, index)
 
   const testIdSuffix = isSourceEpisode(ep) ? ep.indexedId : ep.id
-  const sourceKey = episodeProviderType(ep)
+  const sourceKey = isSourceEpisode(ep) ? seasonSourceKey(ep.season) : 'unknown'
   const testId = `episode-list-item-${sourceKey}-${testIdSuffix}`
 
   const thumbSrc = isSourceEpisode(ep) ? ep.imageUrl : undefined

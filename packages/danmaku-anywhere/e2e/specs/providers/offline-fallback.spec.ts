@@ -1,9 +1,12 @@
 import type { BrowserContext } from '@playwright/test'
 import { alarmKeys } from '../../../src/common/alarms/constants'
 import {
+  bundledCatalogOnlyId,
+  manifestNameMatcher,
   manifestVersion,
   mockCatalog,
   offlineCatalog,
+  SHIPPED_BUILTIN_IDS,
 } from '../../network/catalog'
 import { mockLoginProbes } from '../../network/loginProbes'
 import { Popup } from '../../pom/Popup'
@@ -19,9 +22,10 @@ import { expect, test } from '../../setup/fixtures'
  */
 
 const BUMPED = '9.9.9'
-const IQIYI_NAME = /iQIYI|爱奇艺/
 
-const BUILT_IN_NAMES = [/DanDanPlay|弹弹play/, /Tencent Video|腾讯视频/]
+const CATALOG_ONLY_ID = bundledCatalogOnlyId()
+const CATALOG_ONLY_NAME = manifestNameMatcher(CATALOG_ONLY_ID)
+const BUILT_IN_NAMES = SHIPPED_BUILTIN_IDS.map(manifestNameMatcher)
 
 test.use({
   catalogMock: offlineCatalog(),
@@ -52,8 +56,8 @@ async function fireCatalogSyncAlarm(context: BrowserContext): Promise<void> {
 }
 
 async function recoverCatalog(context: BrowserContext): Promise<void> {
-  const recovered = mockCatalog(['dandanplay', 'tencent', 'iqiyi'], {
-    iqiyi: BUMPED,
+  const recovered = mockCatalog([...SHIPPED_BUILTIN_IDS, CATALOG_ONLY_ID], {
+    [CATALOG_ONLY_ID]: BUMPED,
   })
   await context.route(recovered.pattern, recovered.respond)
 }
@@ -77,10 +81,9 @@ test('built-in sources are installed from the bundled catalog when the proxy is 
   }
 
   const configs = await da.providerConfig.list()
-  expect(configs.map((config) => config.manifestId).sort()).toEqual([
-    'dandanplay',
-    'tencent',
-  ])
+  expect(configs.map((config) => config.manifestId).sort()).toEqual(
+    [...SHIPPED_BUILTIN_IDS].sort()
+  )
   expect(configs.every((config) => config.enabled)).toBe(true)
 })
 
@@ -93,19 +96,19 @@ test('a bundle-seeded source auto-upgrades to the catalog copy on the next reach
   await routeLoginProbes(context)
 
   const popup = await Popup.open(page, extensionId, '/providers')
-  await expect(popup.providers.catalogRow(IQIYI_NAME)).toContainText(
-    `v${manifestVersion('iqiyi')}`
+  await expect(popup.providers.catalogRow(CATALOG_ONLY_NAME)).toContainText(
+    `v${manifestVersion(CATALOG_ONLY_ID)}`
   )
   const seeded = (await da.storage.get('local', 'manifests')) as Record<
     string,
     { kind: string }
   >
-  expect(seeded.iqiyi.kind).toBe('bundled')
+  expect(seeded[CATALOG_ONLY_ID].kind).toBe('bundled')
 
   await recoverCatalog(context)
   await popup.providers.refreshCatalog()
 
-  await expect(popup.providers.catalogRow(IQIYI_NAME)).toContainText(
+  await expect(popup.providers.catalogRow(CATALOG_ONLY_NAME)).toContainText(
     `v${BUMPED}`
   )
   await expect(popup.providers.checkedNeverLabel()).toBeHidden()
@@ -115,8 +118,8 @@ test('a bundle-seeded source auto-upgrades to the catalog copy on the next reach
     string,
     { kind: string; manifest: { version: string } }
   >
-  expect(stored.iqiyi.kind).toBe('preinstalled')
-  expect(stored.iqiyi.manifest.version).toBe(BUMPED)
+  expect(stored[CATALOG_ONLY_ID].kind).toBe('preinstalled')
+  expect(stored[CATALOG_ONLY_ID].manifest.version).toBe(BUMPED)
 })
 
 test('an open Sources page follows a background catalog sync once the proxy recovers', async ({
@@ -128,14 +131,14 @@ test('an open Sources page follows a background catalog sync once the proxy reco
 
   const popup = await Popup.open(page, extensionId, '/providers')
   await expect(popup.providers.checkedNeverLabel()).toBeVisible()
-  await expect(popup.providers.catalogRow(IQIYI_NAME)).toContainText(
-    `v${manifestVersion('iqiyi')}`
+  await expect(popup.providers.catalogRow(CATALOG_ONLY_NAME)).toContainText(
+    `v${manifestVersion(CATALOG_ONLY_ID)}`
   )
 
   await recoverCatalog(context)
   await fireCatalogSyncAlarm(context)
 
-  await expect(popup.providers.catalogRow(IQIYI_NAME)).toContainText(
+  await expect(popup.providers.catalogRow(CATALOG_ONLY_NAME)).toContainText(
     `v${BUMPED}`
   )
   await expect(popup.providers.checkedNeverLabel()).toBeHidden()

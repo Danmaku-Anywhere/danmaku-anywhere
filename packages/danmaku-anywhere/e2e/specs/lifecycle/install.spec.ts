@@ -1,7 +1,5 @@
-import {
-  DanmakuSourceType,
-  PROVIDER_TO_BUILTIN_ID,
-} from '@danmaku-anywhere/danmaku-model'
+import { Language } from '../../../src/common/localization/language'
+import { manifestDisplayName, SHIPPED_BUILTIN_IDS } from '../../network/catalog'
 import { mockLoginProbes } from '../../network/loginProbes'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
@@ -18,16 +16,9 @@ import { expect, test } from '../../setup/fixtures'
  * extension does not respawn after reload, so the case isn't exercisable.
  */
 
-const PRELOADED_PROVIDER_IDS = [
-  PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.DanDanPlay],
-  PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent],
-] as const
-
-// The manifests' zh-CN display names; the default UI language is Chinese.
-const LOCALIZED_NAMES_BY_ID: Record<string, string> = {
-  [PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.DanDanPlay]]: '弹弹play',
-  [PROVIDER_TO_BUILTIN_ID[DanmakuSourceType.Tencent]]: '腾讯视频',
-}
+const LOCALIZED_NAMES_BY_ID: Record<string, string> = Object.fromEntries(
+  SHIPPED_BUILTIN_IDS.map((id) => [id, manifestDisplayName(id, Language.zh)])
+)
 
 test(
   'fresh install: default options seeded, no console errors',
@@ -50,7 +41,7 @@ test(
         const providers = await da.providerConfig.list()
         return providers.map((p) => p.id).sort()
       })
-      .toEqual([...PRELOADED_PROVIDER_IDS].sort())
+      .toEqual([...SHIPPED_BUILTIN_IDS].sort())
 
     const providers = await da.providerConfig.list()
     for (const provider of providers) {
@@ -64,7 +55,7 @@ test(
     }
 
     const popup = await Popup.open(page, extensionId, '/providers')
-    for (const id of PRELOADED_PROVIDER_IDS) {
+    for (const id of SHIPPED_BUILTIN_IDS) {
       await expect(
         popup.providers.row(LOCALIZED_NAMES_BY_ID[id]).first()
       ).toBeVisible()

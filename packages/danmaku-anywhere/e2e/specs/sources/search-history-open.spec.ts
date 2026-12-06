@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { mockDandanplay } from '../../network/dandanplay'
-import { mockTencent, tencentFixtures } from '../../network/tencent'
+import { mockExampleSource } from '../../network/exampleSource'
 import { Popup } from '../../pom/Popup'
 import { test } from '../../setup/fixtures'
 import { loadJsonFixture } from '../../setup/fixturesLoader'
@@ -22,7 +22,7 @@ test('returning from season details keeps the history dropdown off the source ch
   await applyProfile(context, da, {
     providers: {
       dandanplay: { enabled: true },
-      tencent: { enabled: true },
+      example: { enabled: true },
     },
     network: [
       mockDandanplay({
@@ -30,30 +30,30 @@ test('returning from season details keeps the history dropdown off the source ch
         bangumi: loadJsonFixture('ddp-bangumi.json'),
         comments: loadJsonFixture('ddp-comments.json'),
       }),
-      ...mockTencent(tencentFixtures()),
+      mockExampleSource(),
     ],
   })
 
   const popup = await Popup.open(page, extensionId)
   await popup.search.submit('frieren')
 
-  await expect(popup.search.seasonCard('DanDanPlay')).toBeVisible()
-  await expect(popup.search.sourceChip('Tencent')).toBeVisible()
+  await expect(popup.search.seasonCard('dandanplay')).toBeVisible()
+  await expect(popup.search.sourceChip('example')).toBeVisible()
 
-  await popup.search.openFirstResult('DanDanPlay')
+  await popup.search.openFirstResult('dandanplay')
 
   await page.goBack()
 
   await expect(popup.search.input).toHaveValue('frieren')
-  await expect(popup.search.sourceChip('Tencent')).toBeVisible()
+  await expect(popup.search.sourceChip('example')).toBeVisible()
   await expect(popup.search.historyOption('frieren')).toBeHidden()
 
-  await popup.search.sourceChip('Tencent').click()
-  await expect(popup.search.sourceChip('Tencent')).toHaveAttribute(
+  await popup.search.sourceChip('example').click()
+  await expect(popup.search.sourceChip('example')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
-  await expect(popup.search.seasonCard('Tencent')).toBeVisible()
+  await expect(popup.search.seasonCard('example')).toBeVisible()
 
   await popup.search.input.fill('fri')
   await expect(popup.search.historyOption('frieren')).toBeVisible()

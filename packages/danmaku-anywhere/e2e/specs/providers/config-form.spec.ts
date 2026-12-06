@@ -9,7 +9,7 @@ import { applyProfile } from '../../setup/profile'
  * The generic provider config editor renders fields from the manifest's
  * configSchema (text, select, nested objects) instead of hand-written per
  * provider forms. Drives the editor for a custom DanDanPlay-compatible server
- * and the built-in Tencent provider, asserting the schema-driven fields show,
+ * and a manifest source, asserting the schema-driven fields show,
  * a save toast appears, and the edited values land in stored configValues.
  * Also asserts the schema's `required` constraint blocks saving an empty
  * auth header until it is filled, and that configSchema constraints
@@ -100,31 +100,31 @@ test('enforces the schema required constraint on auth headers', async ({
   })
 })
 
-test('edits the built-in Tencent provider via the generic form', async ({
+test('edits a manifest source via the generic form', async ({
   context,
   page,
   extensionId,
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
     network: mockLoginProbes(),
   })
 
   const popup = await Popup.open(page, extensionId, '/providers')
-  await popup.providers.edit(/Tencent Video|腾讯视频/)
+  await popup.providers.edit(/Example Video|示例视频/)
 
   await expect(popup.providers.nameField()).toBeEnabled()
   await expect(page.getByText(BUILTIN_SERVER_NOTE)).toHaveCount(0)
 
-  await popup.providers.nameField().fill('Tencent Custom')
+  await popup.providers.nameField().fill('Example Custom')
   await popup.providers.save()
 
   await popup.toast.expectSuccess(uiTextPart('providers.alert.updated'))
-  await expect(popup.providers.row('Tencent Custom')).toBeVisible()
+  await expect(popup.providers.row('Example Custom')).toBeVisible()
 
-  const saved = await da.providerConfig.get('tencent')
-  expect(saved?.name).toBe('Tencent Custom')
+  const saved = await da.providerConfig.get('example')
+  expect(saved?.name).toBe('Example Custom')
 })
 
 const BUILTIN_SERVER_NOTE = uiTextPart('providers.editor.builtinServerLocked')

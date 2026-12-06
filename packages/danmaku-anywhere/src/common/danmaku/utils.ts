@@ -45,15 +45,6 @@ export function episodeProviderType<T extends AnyEpisode>(
   return providerTypeFromManifestId(episode.season.manifestId)
 }
 
-export function seasonProviderType(
-  season: Season | SeasonInsert | CustomSeason
-): DanmakuSourceType {
-  if (isCustomSeason(season)) {
-    return DanmakuSourceType.MacCMS
-  }
-  return providerTypeFromManifestId(season.manifestId)
-}
-
 export const episodeToString = (episode: GenericEpisodeLite) => {
   if (isSourceEpisode(episode)) {
     return `${episode.season.title} - ${episode.title}`

@@ -188,7 +188,7 @@ test('two results on the page season open the selector with them first', async (
     timeout: 15_000,
   })
   const selector = new SelectorPage(page)
-  const rows = selector.options('DanDanPlay')
+  const rows = selector.options('dandanplay')
   await expect(rows).toHaveCount(4)
   await expect(selector.titleOf(rows.nth(0))).toHaveText(`${SHOW} 第二季`)
   await expect(selector.titleOf(rows.nth(1))).toHaveText(`${SHOW} Season 2`)
@@ -222,7 +222,7 @@ test('a movie and a season too short for the episode leave the "Likely" group', 
     timeout: 15_000,
   })
   const selector = new SelectorPage(page)
-  const rows = selector.options('DanDanPlay')
+  const rows = selector.options('dandanplay')
   const likely = selector.likelyGroup().locator(rows)
   const others = selector.othersGroup().locator(rows)
   await expect(likely).toHaveCount(2)
@@ -243,7 +243,7 @@ test('one click on a row mounts that season', async ({ context, page, da }) => {
     timeout: 15_000,
   })
   const selector = new SelectorPage(page)
-  await selector.options('DanDanPlay').nth(1).click()
+  await selector.options('dandanplay').nth(1).click()
 
   const toast = new Toast(page)
   await toast.expectSuccess(mountedPattern(`${SHOW} Season 2`), {

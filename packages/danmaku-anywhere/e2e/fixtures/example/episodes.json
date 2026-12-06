@@ -1,0 +1,16 @@
+{
+  "episodes": [
+    {
+      "id": "ep-1",
+      "title": "Arrival",
+      "number": 1,
+      "imageUrl": "https://images.example.invalid/ep-1.jpg"
+    },
+    {
+      "id": "ep-2",
+      "title": "The Lighthouse",
+      "number": 2,
+      "imageUrl": "https://images.example.invalid/ep-2.jpg"
+    }
+  ]
+}

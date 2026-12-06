@@ -36,14 +36,14 @@ test('a failed update marks the row and Retry applies it once the outage clears'
   extensionId,
   da,
 }) => {
-  const current = manifestVersion('tencent')
+  const current = manifestVersion('example')
 
   await applyProfile(context, da, {
-    providers: { tencent: {} },
+    providers: { example: {} },
     rawStorage: [
       { area: 'local', key: 'manifests', value: manifestStoreSeed() },
     ],
-    network: [mockCatalog(undefined, { tencent: BUMPED })],
+    network: [mockCatalog(undefined, { example: BUMPED })],
   })
 
   // Registered after applyProfile so it shadows the catalog mock's file
@@ -77,7 +77,7 @@ test('a failed update marks the row and Retry applies it once the outage clears'
 
   await expect(page.getByText(`v${current} → v${BUMPED}`)).toBeHidden()
   const stored = (await da.storage.get('local', 'manifests')) as StoredManifests
-  expect(stored.tencent.manifest.version).toBe(BUMPED)
+  expect(stored.example.manifest.version).toBe(BUMPED)
 })
 
 test('a failed update keeps its row when the whole catalog is unreachable', async ({
@@ -86,14 +86,14 @@ test('a failed update keeps its row when the whole catalog is unreachable', asyn
   extensionId,
   da,
 }) => {
-  const current = manifestVersion('tencent')
+  const current = manifestVersion('example')
 
   await applyProfile(context, da, {
-    providers: { tencent: {} },
+    providers: { example: {} },
     rawStorage: [
       { area: 'local', key: 'manifests', value: manifestStoreSeed() },
     ],
-    network: [mockCatalog(undefined, { tencent: BUMPED })],
+    network: [mockCatalog(undefined, { example: BUMPED })],
   })
 
   // Registered after applyProfile so it shadows the whole catalog mock
@@ -126,7 +126,7 @@ test('a catalog refresh against an unreachable index surfaces an error toast', a
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: {} },
+    providers: { example: {} },
     rawStorage: [
       { area: 'local', key: 'manifests', value: manifestStoreSeed() },
     ],

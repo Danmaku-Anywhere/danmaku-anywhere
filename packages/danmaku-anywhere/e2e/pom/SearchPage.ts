@@ -42,16 +42,15 @@ export class SearchPage {
     await this.parseButton.click()
   }
 
-  // `impl` is the DanmakuSourceType enum value: 'DanDanPlay', 'Tencent'.
-  sourceChip(impl: string): Locator {
-    return this.page.locator(`[data-testid="source-chip-${impl}"]`)
+  sourceChip(manifestId: string): Locator {
+    return this.page.locator(`[data-testid="source-chip-${manifestId}"]`)
   }
 
   get overflowChip(): Locator {
     return this.page.locator('[data-testid="source-chip-overflow"]')
   }
 
-  // `providerId` is the config id, e.g. 'tencent'.
+  // `providerId` is the config id, e.g. 'example'.
   overflowMenuItem(providerId: string): Locator {
     return this.page.locator(
       `[data-testid="drilldown-menu-item-${providerId}"]`

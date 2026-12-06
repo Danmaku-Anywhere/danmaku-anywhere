@@ -1,0 +1,55 @@
+{
+  "apiVersion": 1,
+  "id": "sample",
+  "name": "Sample Stream",
+  "locales": {
+    "zh-CN": {
+      "name": "样例影视"
+    }
+  },
+  "version": "1.0.0",
+  "hosts": ["stream.example.org"],
+  "search": {
+    "inputs": ["q"],
+    "steps": [
+      {
+        "type": "http",
+        "id": "search",
+        "request": {
+          "method": "GET",
+          "url": "'https://stream.example.org/api/search?q=' & $encodeUrlComponent(q)"
+        }
+      }
+    ],
+    "output": "[search.shows.{ 'providerIds': { 'showId': id }, 'indexedId': id, 'title': title }]"
+  },
+  "episodes": {
+    "inputs": ["showId"],
+    "steps": [
+      {
+        "type": "http",
+        "id": "list",
+        "request": {
+          "method": "GET",
+          "url": "'https://stream.example.org/api/shows/' & showId"
+        }
+      }
+    ],
+    "output": "[list.episodes.{ 'providerIds': { 'episodeId': id }, 'indexedId': id, 'title': title }]"
+  },
+  "danmaku": {
+    "inputs": ["episodeId"],
+    "steps": [
+      {
+        "type": "http",
+        "id": "comments",
+        "request": {
+          "method": "GET",
+          "url": "'https://stream.example.org/api/danmaku/' & episodeId"
+        }
+      }
+    ],
+    "output": "comments.comments",
+    "map": "{ 'p': $string(time) & ',1,16777215,', 'm': text }"
+  }
+}

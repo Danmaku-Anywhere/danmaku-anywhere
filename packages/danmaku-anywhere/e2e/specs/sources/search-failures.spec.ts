@@ -1,3 +1,10 @@
+import {
+  EXAMPLE_EPISODE_URL,
+  EXAMPLE_SEARCH_URL,
+  EXAMPLE_SESSION_URL,
+  EXAMPLE_SHOW_URL,
+  mockExampleSource,
+} from '../../network/exampleSource'
 import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
 import { loadJsonFixture } from '../../setup/fixturesLoader'
@@ -13,10 +20,6 @@ import { applyProfile } from '../../setup/profile'
  * A failed URL parse stays on screen with Retry and a way back to searching.
  */
 
-const TENCENT_DETAILS_URL =
-  /pbaccess\.video\.qq\.com\/.*page_server_rpc\.PageServer\/GetPageData/
-const TENCENT_SEARCH_URL =
-  /pbaccess\.video\.qq\.com\/trpc\.videosearch\.mobile_search\.MultiTerminalSearch\/MbSearch/
 const DDP_SEARCH_URL = /\/ddp\/api\/v2\/search\/anime/
 
 test.describe('unreachable source', () => {
@@ -89,7 +92,7 @@ test.describe('repeated search', () => {
 
     await popup.search.submit('frieren')
 
-    await expect(popup.search.seasonCard('DanDanPlay')).toBeVisible()
+    await expect(popup.search.seasonCard('dandanplay')).toBeVisible()
     expect(calls).toBe(2)
   })
 })
@@ -101,19 +104,15 @@ test('a logged-out source with no results asks for a sign-in', async ({
   da,
 }) => {
   await applyProfile(context, da, {
-    providers: { tencent: { enabled: true } },
+    providers: { example: { enabled: true } },
     network: [
       {
-        pattern: TENCENT_DETAILS_URL,
-        respond: (route) =>
-          route.fulfill({ json: { ret: -1100001, msg: 'cookie required' } }),
+        pattern: EXAMPLE_SESSION_URL,
+        respond: (route) => route.fulfill({ json: { loggedIn: false } }),
       },
       {
-        pattern: TENCENT_SEARCH_URL,
-        respond: (route) =>
-          route.fulfill({
-            json: { ret: 0, data: { normalList: { itemList: [] } } },
-          }),
+        pattern: EXAMPLE_SEARCH_URL,
+        respond: (route) => route.fulfill({ json: { shows: [] } }),
       },
     ],
   })
@@ -126,7 +125,7 @@ test('a logged-out source with no results asks for a sign-in', async ({
   ).toBeVisible()
   await expect(page.getByTestId('search-sign-in')).toHaveAttribute(
     'href',
-    /^https:\/\/v\.qq\.com/
+    /^https:\/\/videos\.example\.com/
   )
   await expect(
     page.getByText(uiTextPart('searchPage.error.noResultFound'))
@@ -145,10 +144,11 @@ test.describe('url parse failure', () => {
     da,
   }) => {
     await applyProfile(context, da, {
-      providers: { tencent: { enabled: true } },
+      providers: { example: { enabled: true } },
       network: [
+        mockExampleSource(),
         {
-          pattern: TENCENT_DETAILS_URL,
+          pattern: EXAMPLE_SHOW_URL,
           respond: (route) =>
             route.fulfill({ status: 500, body: 'season failed' }),
         },
@@ -156,9 +156,7 @@ test.describe('url parse failure', () => {
     })
 
     const popup = await Popup.open(page, extensionId)
-    await popup.search.submitUrl(
-      'https://v.qq.com/x/cover/mzc00200qkxg2td/vid_1.html'
-    )
+    await popup.search.submitUrl(EXAMPLE_EPISODE_URL)
 
     const failure = page.getByTestId('parse-error')
     await expect(failure).toContainText(uiTextPart('searchPage.parse.failed'))
