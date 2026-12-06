@@ -20,6 +20,7 @@ import type {
   ProviderManifestInfo,
 } from '@/common/rpcClient/background/types'
 import { sleep } from '@/common/utils/utils'
+import { findBlockedHost } from './blockedHosts'
 import { bundledCatalogIndex, bundledManifestRaw } from './bundledCatalog'
 import { extensionFetchLike } from './extensionFetchLike'
 import {
@@ -281,6 +282,10 @@ export class ManifestRegistry {
     if (loaded.status === 'malformed') {
       throw new Error(`invalid manifest: ${JSON.stringify(loaded.issues)}`)
     }
+    const blockedHost = findBlockedHost(manifest)
+    if (blockedHost) {
+      throw new Error(`A manifest cannot request ${blockedHost}`)
+    }
     const parsed = { data: loaded.manifest }
     const id = parsed.data.id
     // The id is the manifest's identity; an update must target the id being
@@ -422,6 +427,13 @@ export class ManifestRegistry {
         this.log.error('Skipping unusable bundled manifest:', entry.id, loaded)
         continue
       }
+      if (findBlockedHost(raw)) {
+        this.log.error(
+          'Skipping bundled manifest with a blocked host:',
+          entry.id
+        )
+        continue
+      }
       updates[loaded.manifest.id] = { manifest: raw, kind: 'bundled' }
       toRegister.push(loaded.manifest)
     }
@@ -497,6 +509,10 @@ export class ManifestRegistry {
       this.log.error('Skipping unusable catalog manifest:', id, loaded)
       return null
     }
+    if (findBlockedHost(raw)) {
+      this.log.error('Skipping catalog manifest with a blocked host:', id)
+      return null
+    }
     // The store keys by the manifest's own id; a mismatch with the catalog id
     // would store it under the wrong key and loop as a never-resolving update.
     if (loaded.manifest.id !== id) {
@@ -521,6 +537,10 @@ export class ManifestRegistry {
   }
 
   private loadEntry(id: string, entry: ManifestEntry): void {
+    if (findBlockedHost(entry.manifest)) {
+      this.log.error('Not loading stored manifest with a blocked host:', id)
+      return
+    }
     // Per-manifest, and runner construction can throw past safeParse, so one
     // bad stored spec can't take the whole registry down on startup.
     const loaded = loadManifest(entry.manifest)

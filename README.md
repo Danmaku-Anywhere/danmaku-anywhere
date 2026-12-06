@@ -76,8 +76,6 @@
 
 ### 效果截图
 
-<video src="https://github.com/user-attachments/assets/c5df8221-4381-4d58-9f88-3ca73a1431bb"></video>
-
 <details>
 <summary>点击展开截图</summary>
 
