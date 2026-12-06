@@ -6,7 +6,6 @@ on:
       - 'packages/danmaku-anywhere/**'
       - 'packages/danmaku-model/**'
       - 'packages/danmaku-engine/**'
-      - 'packages/danmaku-provider/**'
       - 'packages/extension-protocol/**'
       - 'packages/integration-policy/**'
       - 'packages/web-scraper/**'

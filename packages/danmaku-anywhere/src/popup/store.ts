@@ -1,5 +1,5 @@
+import type { SearchEpisodesQuery } from '@danmaku-anywhere/backend-sdk/ddp'
 import type { Season } from '@danmaku-anywhere/danmaku-model'
-import type { SearchEpisodesQuery } from '@danmaku-anywhere/danmaku-provider/ddp'
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { DanmakuSourceType } from '@/common/danmaku/enums'

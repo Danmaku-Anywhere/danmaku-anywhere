@@ -2,7 +2,7 @@ import {
   createCloudBackup as createCloudBackupApi,
   downloadCloudBackup as downloadCloudBackupApi,
   listCloudBackups,
-} from '@danmaku-anywhere/danmaku-provider/backup'
+} from '@danmaku-anywhere/backend-sdk/backup'
 import { inject, injectable } from 'inversify'
 import { ConfigStateService } from '@/background/services/backup/ConfigStateService'
 import type { IBackupSink } from '@/background/services/backup/sinks/IBackupSink'

@@ -1,4 +1,4 @@
-import { configureApiStore } from '@danmaku-anywhere/danmaku-provider'
+import { configureApiStore } from '@danmaku-anywhere/backend-sdk'
 import { AlarmManager } from '@/background/alarm/AlarmManager'
 import { ContextMenuManager } from '@/background/contextMenu/ContextMenuManager'
 import { setupCookieReplay } from '@/background/netRequest/cookieReplay'

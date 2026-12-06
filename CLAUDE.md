@@ -17,7 +17,7 @@ oxlint and oxfmt enforce lint rules, formatting, import order and braces on ever
 
 - Use `function` declarations for named and exported functions; arrow functions for callbacks.
 - No syntax soup: no dense ternary chains, nested ternaries, chained optional calls, `{ ...base, ...(cond && { x }) }`, or inline `&&` for non-trivial JSX branches. Use early returns, a lookup, or a named variable.
-- Expected failures return `{ success: true, data } | { success: false, error }`, the shape `danmaku-provider` already uses.
+- Expected failures return `{ success: true, data } | { success: false, error }`, the shape the backend SDK (`@danmaku-anywhere/backend-sdk`) already uses.
 
 ## File names
 

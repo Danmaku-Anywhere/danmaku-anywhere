@@ -11,17 +11,9 @@
     "packages/danmaku-anywhere/src/content/player/occlusion/segmenterFrame.ts",
     "packages/danmaku-anywhere/src/popup/index.tsx",
     // vite.config.ts swaps this in for @/devApi in production builds.
-    "packages/danmaku-anywhere/src/devApi/index.prod.ts",
-    "packages/danmaku-provider/src/providers/*/index.ts"
+    "packages/danmaku-anywhere/src/devApi/index.prod.ts"
   ],
-  "supportEntry": [
-    "scripts/*.mjs",
-    "packages/danmaku-anywhere/scripts/*.mjs",
-    "packages/danmaku-provider/openapi-ts.config.ts"
-  ],
-  // The provider's exports map points at src/**/*.js, which only exists as .ts.
-  // Bundlers and tsc swap the extension, fallow does not.
-  "ignoreUnresolvedImports": ["@danmaku-anywhere/danmaku-provider/*"],
+  "supportEntry": ["scripts/*.mjs", "packages/danmaku-anywhere/scripts/*.mjs"],
   // Read through import.meta.glob and a template-literal import, which fallow cannot follow.
   "ignoreDependencies": ["@danmaku-anywhere/dango-manifests"],
   // An interface merged with a const of the same name. Only the const is imported

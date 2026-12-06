@@ -10,9 +10,6 @@ const config: KnipConfig = {
     'packages/integration-policy': {},
     'packages/danmaku-model': {},
     'packages/danmaku-engine': {},
-    'packages/danmaku-provider': {
-      entry: ['src/index.ts', 'src/providers/*/index.ts'],
-    },
     'packages/web-scraper': {},
     'packages/extension-protocol': {},
     'packages/danmaku-anywhere': {

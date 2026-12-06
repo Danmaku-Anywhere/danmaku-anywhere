@@ -1,4 +1,4 @@
-import { uploadFile } from '@danmaku-anywhere/danmaku-provider/files'
+import { uploadFile } from '@danmaku-anywhere/backend-sdk/files'
 import { inject, injectable } from 'inversify'
 import JSZip from 'jszip'
 import { NetRequestManager } from '@/background/netRequest/NetrequestManager'

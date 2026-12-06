@@ -1,10 +1,10 @@
+import type { GetCommentQuery } from '@danmaku-anywhere/backend-sdk/ddp'
 import type {
   Episode,
   EpisodeMeta,
   EpisodeStub,
   WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
-import type { GetCommentQuery } from '@danmaku-anywhere/danmaku-provider/ddp'
 
 export type EpisodeFetchBySeasonParams = {
   seasonId: number

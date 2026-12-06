@@ -1,10 +1,10 @@
+import { DanDanChConvert } from '@danmaku-anywhere/backend-sdk/ddp'
 import {
   DanmakuSourceType,
   LEGACY_MACCMS_ID,
   PROVIDER_TO_BUILTIN_ID,
   stripBuiltinPrefix,
 } from '@danmaku-anywhere/danmaku-model'
-import { DanDanChConvert } from '@danmaku-anywhere/danmaku-provider/ddp'
 import {
   AUTO_IMPORT_PROVIDERS,
   autoImportToProviderConfig,

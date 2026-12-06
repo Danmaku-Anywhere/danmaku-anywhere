@@ -1,4 +1,4 @@
-import { DanDanChConvert } from '@danmaku-anywhere/danmaku-provider/ddp'
+import { DanDanChConvert } from '@danmaku-anywhere/backend-sdk/ddp'
 import { produce } from 'immer'
 import { inject, injectable } from 'inversify'
 import { Language } from '@/common/localization/language'
