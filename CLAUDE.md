@@ -17,7 +17,7 @@ oxlint and oxfmt enforce lint rules, formatting, import order and braces on ever
 
 - Use `function` declarations for named and exported functions; arrow functions for callbacks.
 - No syntax soup: no dense ternary chains, nested ternaries, chained optional calls, `{ ...base, ...(cond && { x }) }`, or inline `&&` for non-trivial JSX branches. Use early returns, a lookup, or a named variable.
-- Expected failures return `{ success: true, data } | { success: false, error }`, the shape `danmaku-provider` already uses.
+- Expected failures return `{ success: true, data } | { success: false, error }`, the shape the backend SDK (`@danmaku-anywhere/backend-sdk`) already uses.
 
 ## File names
 
@@ -59,5 +59,5 @@ Fix failing CI checks on your PR without waiting to be asked.
 
 ## Pitfalls
 
-- Danmaku Builds (the release manager) lives in `Danmaku-Anywhere/release-manager`. Never delete the `release-manager-latest` release or its tag here: copies older than 0.5.0 still update through it.
+- Danmaku Builds (the release manager) lives in `Danmaku-Anywhere/release-manager`.
 - The documentation site lives in `Danmaku-Anywhere/docs`. Its changelog page is regenerated daily from this repo's published releases, so fix changelog text in the release notes.

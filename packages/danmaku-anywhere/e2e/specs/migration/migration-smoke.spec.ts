@@ -431,12 +431,12 @@ function assertProviderOrder(snapshot: OptionsSnapshot): void {
   expect
     .soft(
       configs.map((config) => [config.id, config.enabled]),
-      'sources keep the order and enabled flags the user left in v1.5.0'
+      'sources keep their order and enabled flags, except MacCMS, which arrives disabled'
     )
     .toEqual([
       [SELF_HOSTED_DDP_CONFIG_ID, true],
       ['dandanplay', true],
-      [MACCMS_CONFIG_ID, true],
+      [MACCMS_CONFIG_ID, false],
       ['tencent', false],
       [PUBLIC_COMPAT_DDP_CONFIG_ID, true],
     ])
@@ -566,8 +566,8 @@ async function assertUpgradedUi(context: BrowserContext): Promise<void> {
   // The user picked English in v1.5.0, so this heading is not locale-agnostic
   // on purpose. The three DanDanPlay servers render as one group.
   await expect(page.getByText('Installed (3)', { exact: true })).toBeVisible()
-  await expect(popup.providers.switches({ checked: false })).toHaveCount(1)
-  await expect(popup.providers.enabledSwitch('VOD')).toBeChecked()
+  await expect(popup.providers.switches({ checked: false })).toHaveCount(2)
+  await expect(popup.providers.enabledSwitch('VOD')).not.toBeChecked()
 
   popup = await Popup.open(page, MIGRATION_EXTENSION_ID, '/config')
   await popup.config.expectRow('Danmaku Somewhere')
@@ -696,7 +696,7 @@ async function readMacCmsConfig(
   page: Page
 ): Promise<StoredProviderConfig | undefined> {
   const configs = await readProviderConfigs(page)
-  return configs.find((config) => config.manifestId === 'legacy:maccms')
+  return configs.find((config) => config.manifestId === 'maccms')
 }
 
 // Both seeded DanDanPlayCompatible servers must survive with their content
@@ -731,10 +731,10 @@ function assertCustomDdpConfigs(configs: StoredProviderConfig[]): void {
 function assertMacCmsConfig(config: StoredProviderConfig | undefined): void {
   expect(
     config?.configValues,
-    'the MacCMS config kept every field, not just its id'
+    'the MacCMS config moved onto the maccms manifest with every field'
   ).toEqual({
-    danmakuBaseUrl: 'https://vod.selfhosted.example/danmaku',
-    danmuicuBaseUrl: 'https://vod.selfhosted.example/danmuicu',
+    baseUrl: 'https://vod.selfhosted.example',
+    danmakuApiUrl: 'https://vod.selfhosted.example',
     stripColor: false,
   })
 }

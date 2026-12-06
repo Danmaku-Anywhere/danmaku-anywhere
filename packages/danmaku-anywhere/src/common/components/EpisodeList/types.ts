@@ -3,7 +3,6 @@ import type {
   EpisodeMeta,
   WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
-import type { MacCmsParsedPlayUrl } from '@danmaku-anywhere/danmaku-provider/maccms'
 import type { ReactNode } from 'react'
 
 export type RenderEpisodeData = {
@@ -13,10 +12,4 @@ export type RenderEpisodeData = {
   index: number
 }
 
-export type RenderCustomEpisodeData = {
-  episode: MacCmsParsedPlayUrl
-  index: number
-}
-
 export type RenderEpisode = (data: RenderEpisodeData) => ReactNode
-export type RenderCustomEpisode = (data: RenderCustomEpisodeData) => ReactNode

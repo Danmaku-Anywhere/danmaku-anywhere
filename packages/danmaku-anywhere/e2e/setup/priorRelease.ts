@@ -1,24 +1,21 @@
-import { execFile } from 'node:child_process'
-import { createWriteStream } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
-import migrationConfig from '../migration.config.json' with { type: 'json' }
 import { MIGRATION_EXTENSION_KEY } from './extensionKey'
-
-const execFileAsync = promisify(execFile)
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const EXTENSION_ROOT = path.join(__dirname, '..', '..')
 const CACHE_ROOT = path.join(EXTENSION_ROOT, '.e2e-cache', 'prior-releases')
 
+const PRIOR_BUILDS_ROOT = path.join(
+  EXTENSION_ROOT,
+  '.e2e-cache',
+  'prior-builds'
+)
+
 // Source precedence: DA_PRIOR_EXTENSIONS_DIR override (fails closed if set
-// but tag missing) -> .e2e-cache -> public download from
-// github.com/{repo}/releases/download/{tag}/{asset}. Releases are public,
-// no auth needed.
+// but tag missing) -> .e2e-cache -> the build `pnpm e2e:prior-release` makes
+// from the git tag. The release no longer carries a downloadable zip.
 export async function ensurePriorRelease(tag: string): Promise<string> {
   // `tag` flows into fs paths and an `fs.rm -r`; guard against traversal.
   if (!/^v?\d+(\.\d+)*$/.test(tag)) {
@@ -27,10 +24,11 @@ export async function ensurePriorRelease(tag: string): Promise<string> {
   const dir = path.join(CACHE_ROOT, tag)
   const extensionDir = path.join(dir, 'extension')
   const readyMarker = path.join(dir, '.ready')
+  const version = tag.replace(/^v/, '')
 
   const localRoot = process.env.DA_PRIOR_EXTENSIONS_DIR
   if (localRoot) {
-    const localSrc = path.join(localRoot, tag.replace(/^v/, ''))
+    const localSrc = path.join(localRoot, version)
     if (!(await pathExists(path.join(localSrc, 'manifest.json')))) {
       throw new Error(
         `DA_PRIOR_EXTENSIONS_DIR is set but ${localSrc}/manifest.json does not exist. ` +
@@ -50,19 +48,22 @@ export async function ensurePriorRelease(tag: string): Promise<string> {
     return extensionDir
   }
 
+  const builtSrc = path.join(PRIOR_BUILDS_ROOT, version)
+  if (!(await pathExists(path.join(builtSrc, 'manifest.json')))) {
+    throw new Error(
+      `No build of ${tag} at ${builtSrc}. Run \`pnpm e2e:prior-release\` once to build it from the git tag.`
+    )
+  }
+
   // Stage into a temp dir and atomic-rename so concurrent test workers
-  // can't observe a half-extracted cache.
+  // can't observe a half-copied cache.
   const stagingDir = `${dir}.staging-${process.pid}-${Date.now()}`
   const stagingExt = path.join(stagingDir, 'extension')
   await fs.mkdir(stagingExt, { recursive: true })
 
   try {
-    const zipName = renderAssetName(tag)
-    const zipPath = path.join(stagingDir, zipName)
-    await downloadReleaseAsset(tag, zipName, zipPath)
-    await unzip(zipPath, stagingExt)
+    await fs.cp(builtSrc, stagingExt, { recursive: true })
     await injectKey(path.join(stagingExt, 'manifest.json'))
-    await fs.unlink(zipPath).catch(() => undefined)
     await fs.writeFile(path.join(stagingDir, '.ready'), tag)
 
     try {
@@ -86,26 +87,6 @@ export async function ensurePriorRelease(tag: string): Promise<string> {
   return extensionDir
 }
 
-function renderAssetName(tag: string): string {
-  return migrationConfig.assetNameTemplate.replace(
-    '{version}',
-    tag.replace(/^v/, '')
-  )
-}
-
-async function downloadReleaseAsset(
-  tag: string,
-  assetName: string,
-  destPath: string
-): Promise<void> {
-  const url = `https://github.com/${migrationConfig.repo}/releases/download/${tag}/${assetName}`
-  const res = await fetch(url, { redirect: 'follow' })
-  if (!res.ok || !res.body) {
-    throw new Error(`GET ${url} -> HTTP ${res.status}`)
-  }
-  await pipeline(Readable.fromWeb(res.body), createWriteStream(destPath))
-}
-
 async function pathExists(p: string): Promise<boolean> {
   try {
     await fs.access(p)
@@ -113,29 +94,6 @@ async function pathExists(p: string): Promise<boolean> {
   } catch {
     return false
   }
-}
-
-async function unzip(zipPath: string, destDir: string): Promise<void> {
-  if (process.platform === 'win32') {
-    // Pass paths via env vars so they don't touch the shell command string.
-    await execFileAsync(
-      'powershell.exe',
-      [
-        '-NoProfile',
-        '-Command',
-        'Expand-Archive -Force -Path $env:DA_ZIP_PATH -DestinationPath $env:DA_DEST_PATH',
-      ],
-      {
-        env: {
-          ...process.env,
-          DA_ZIP_PATH: zipPath,
-          DA_DEST_PATH: destDir,
-        },
-      }
-    )
-    return
-  }
-  await execFileAsync('unzip', ['-o', '-q', zipPath, '-d', destDir])
 }
 
 async function injectKey(manifestPath: string): Promise<void> {

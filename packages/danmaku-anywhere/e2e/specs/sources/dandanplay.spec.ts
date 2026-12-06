@@ -9,7 +9,7 @@ import { applyProfile } from '../../setup/profile'
  * /v2/search/anime → /v2/bangumi/{id} → /v2/comment/{id}. Verifies that
  * the search submit, season-card click, episode-list render, and per-
  * episode danmaku fetch all wire through the popup → background RPC →
- * danmaku-provider stack and surface a comment count in the UI.
+ * backend SDK stack and surface a comment count in the UI.
  */
 
 test(

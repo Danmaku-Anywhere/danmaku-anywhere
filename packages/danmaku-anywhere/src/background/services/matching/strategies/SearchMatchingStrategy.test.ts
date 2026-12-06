@@ -54,7 +54,7 @@ function build(
 
   const sourceCapabilities = {
     getFirstSearchMatchProvider: async () => providerConfig,
-    searchProvider: async () => ({ kind: 'source', search }),
+    searchProvider: async () => ({ search }),
   }
   const seasonService = {
     bulkUpsert: async (inserts: SeasonInsert[]) =>

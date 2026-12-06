@@ -5,10 +5,8 @@ import { useToast } from '@/common/components/Toast/toastStore'
 import { DanmakuSourceType } from '@/common/danmaku/enums'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { useEditProviderConfig } from '@/common/options/providerConfig/useProviderConfig'
-import { isLegacyMacCms } from '@/common/options/providerConfig/utils'
 import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
-import { MacCmsProviderForm } from '../components/forms/MacCmsProviderForm'
 import { ProviderConfigForm } from '../components/forms/ProviderConfigForm'
 
 interface ProviderEditorProps {
@@ -70,29 +68,7 @@ export const ProviderEditor = ({
         'Add DanDanPlay Compatible Source'
       )
     }
-    if (isLegacyMacCms(provider)) {
-      return t('providers.editor.title.addMacCms', 'Add VOD Source')
-    }
     return t('providers.editor.title.add', 'Add Source')
-  }
-
-  const renderForm = () => {
-    if (isLegacyMacCms(provider)) {
-      return (
-        <MacCmsProviderForm
-          provider={provider}
-          onSubmit={handleSave}
-          isEdit={isEdit}
-        />
-      )
-    }
-    return (
-      <ProviderConfigForm
-        provider={provider}
-        onSubmit={handleSave}
-        isEdit={isEdit}
-      />
-    )
   }
 
   return (
@@ -103,7 +79,11 @@ export const ProviderEditor = ({
           p: 2,
         }}
       >
-        {renderForm()}
+        <ProviderConfigForm
+          provider={provider}
+          onSubmit={handleSave}
+          isEdit={isEdit}
+        />
       </Box>
     </OptionsPageLayout>
   )

@@ -37,17 +37,11 @@ interface InstalledListProps {
   onDeleteManifest: (manifestId: string) => void
 }
 
-export function versionSubtitle(
-  config: ProviderConfig,
-  manifest?: ProviderManifestInfo
-): string {
+export function versionSubtitle(manifest?: ProviderManifestInfo): string {
   if (manifest) {
     return `v${manifest.version}`
   }
-  // Legacy MacCMS has no manifest, and neither does anything else until the
-  // registry finishes seeding, which on a fresh offline start takes a moment.
-  // Show a base URL in place of a version when there is one.
-  return (config.configValues?.danmakuBaseUrl as string) ?? ''
+  return ''
 }
 
 export const InstalledList = ({
@@ -107,7 +101,7 @@ export const InstalledList = ({
         renderPrimary={(config) => displayName(config)}
         renderSecondary={(config) =>
           (config.configValues?.baseUrl as string) ??
-          versionSubtitle(config, manifestById.get(config.manifestId))
+          versionSubtitle(manifestById.get(config.manifestId))
         }
       />
     )
@@ -184,10 +178,7 @@ export const InstalledList = ({
                     kind={manifestById.get(config.manifestId)?.kind}
                   />
                 }
-                secondary={versionSubtitle(
-                  config,
-                  manifestById.get(config.manifestId)
-                )}
+                secondary={versionSubtitle(manifestById.get(config.manifestId))}
                 onClick={() => onEdit(config)}
                 action={
                   <>

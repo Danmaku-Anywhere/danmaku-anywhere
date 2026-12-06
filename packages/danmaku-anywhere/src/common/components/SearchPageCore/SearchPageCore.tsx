@@ -1,5 +1,4 @@
 import type {
-  CustomSeason,
   Episode,
   Season,
   SeasonInsert,
@@ -18,7 +17,7 @@ import { SearchSettings } from './SearchSettings'
 
 export interface SearchPageCoreProps {
   onSeasonClick: (
-    season: Season | SeasonInsert | CustomSeason,
+    season: Season | SeasonInsert,
     provider: ProviderConfig
   ) => void
   onImportSuccess?: (episode: WithSeason<Episode>) => void

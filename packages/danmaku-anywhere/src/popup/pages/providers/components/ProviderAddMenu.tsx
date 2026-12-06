@@ -5,13 +5,11 @@ import { DrilldownMenu } from '@/common/components/Menu/DrilldownMenu'
 
 interface ProviderAddMenuProps {
   onAddDanDanPlayProvider: () => void
-  onAddMacCmsProvider: () => void
   onAuthorManifest: () => void
 }
 
 export const ProviderAddMenu = ({
   onAddDanDanPlayProvider,
-  onAddMacCmsProvider,
   onAuthorManifest,
 }: ProviderAddMenuProps) => {
   const { t } = useTranslation()
@@ -31,16 +29,6 @@ export const ProviderAddMenu = ({
             'A self-hosted or third-party server'
           ),
           onClick: onAddDanDanPlayProvider,
-          icon: <Add />,
-        },
-        {
-          id: 'add-maccms',
-          label: t('providers.add.vod', 'VOD'),
-          secondary: t(
-            'providers.add.vodHint',
-            'Danmaku API of a MacCMS video site'
-          ),
-          onClick: onAddMacCmsProvider,
           icon: <Add />,
         },
         { kind: 'separator', id: 'advanced-separator' },

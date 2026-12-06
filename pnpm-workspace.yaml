@@ -13,5 +13,6 @@ allowBuilds:
   spawn-sync: false
   workerd: false
 minimumReleaseAgeExclude:
+  - '@danmaku-anywhere/backend-sdk'
   - '@danmaku-anywhere/dango'
   - '@danmaku-anywhere/dango-manifests'

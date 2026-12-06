@@ -1,7 +1,6 @@
 import type { MatchEpisodeResult } from '@/common/anime/dto'
 import type { AuthSessionState } from '@/common/auth/types'
 import type { BackupData, BackupRestoreResult } from '@/common/backup/dto'
-import type { BaseUrlConfig } from '@/common/configs/types'
 import type {
   BackgroundMethods,
   PlayerRelayCommands,
@@ -10,10 +9,6 @@ import type {
 import type { ControllerMethods } from '@/common/rpcClient/controller/types'
 import type { MountConfig } from '../options/mountConfig/schema'
 import type { StandaloneRpcHandlers } from './createStandaloneRpcClient'
-
-const standaloneBaseUrlConfig: BaseUrlConfig = {
-  baseUrls: ['https://example.com'],
-}
 
 const standaloneBackupData: BackupData = {
   meta: {
@@ -130,9 +125,6 @@ export const standaloneBackgroundHandlers: StandaloneRpcHandlers<BackgroundMetho
     mountConfigGetAll: () => [standaloneMountConfig],
     kazumiSearchContent: () => [],
     kazumiGetChapters: () => [],
-    genericVodSearch: () => [],
-    genericFetchDanmakuForUrl: () =>
-      null as unknown as BackgroundMethods['genericFetchDanmakuForUrl']['output'],
     setHeaders: () => 0,
     removeHeaders: () => undefined,
     extractTitle: () => {
@@ -145,8 +137,6 @@ export const standaloneBackgroundHandlers: StandaloneRpcHandlers<BackgroundMetho
     },
     openPopupInNewWindow: () => undefined,
     openPopupInNewTab: () => undefined,
-    getConfigMacCms: () => standaloneBaseUrlConfig,
-    getConfigDanmuIcu: () => standaloneBaseUrlConfig,
     providerConfigDelete: () => undefined,
     testAiProvider: () => ({ state: 'success' }),
     backupExport: () => standaloneBackupData,

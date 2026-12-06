@@ -29,7 +29,7 @@ describe('cookieReplay', () => {
   ): chrome.webRequest.OnHeadersReceivedDetails {
     return {
       requestId: '1',
-      url: 'https://acs.youku.com/weakget',
+      url: 'https://api.example.com/weakget',
       method: 'GET',
       frameId: 0,
       parentFrameId: -1,
@@ -75,16 +75,19 @@ describe('cookieReplay', () => {
   it('captures Set-Cookie from SW traffic (tabId === -1)', () => {
     capturedListener(
       makeDetails({
-        url: 'https://acs.youku.com/weakget',
+        url: 'https://api.example.com/weakget',
         tabId: -1,
         responseHeaders: [
-          { name: 'set-cookie', value: '_m_h5_tk=abc123; Partitioned; Secure' },
+          {
+            name: 'set-cookie',
+            value: 'session_token=abc123; Partitioned; Secure',
+          },
         ],
       })
     )
 
-    expect(consumeSetCookies('https://acs.youku.com/weakget')).toBe(
-      '_m_h5_tk=abc123; Partitioned; Secure'
+    expect(consumeSetCookies('https://api.example.com/weakget')).toBe(
+      'session_token=abc123; Partitioned; Secure'
     )
   })
 
@@ -96,16 +99,16 @@ describe('cookieReplay', () => {
   it('ignores traffic from real tabs (tabId !== -1)', () => {
     capturedListener(
       makeDetails({
-        url: 'https://acs.youku.com/page',
+        url: 'https://api.example.com/page',
         tabId: 42,
         responseHeaders: [
-          { name: 'set-cookie', value: '_m_h5_tk=should_not_capture' },
+          { name: 'set-cookie', value: 'session_token=should_not_capture' },
         ],
       })
     )
 
-    expect(consumeSetCookies('https://acs.youku.com/page')).toBeNull()
-    expect(getCookiesForHost('acs.youku.com')).toBeNull()
+    expect(consumeSetCookies('https://api.example.com/page')).toBeNull()
+    expect(getCookiesForHost('api.example.com')).toBeNull()
   })
 
   it('joins multiple Set-Cookie headers with "; "', () => {
@@ -131,89 +134,93 @@ describe('cookieReplay', () => {
   it('populates the per-host cookie jar for getCookiesForHost', () => {
     capturedListener(
       makeDetails({
-        url: 'https://acs.youku.com/weakget',
+        url: 'https://api.example.com/weakget',
         responseHeaders: [
           {
             name: 'set-cookie',
             value:
-              '_m_h5_tk=HASH_TIMESTAMP; Partitioned; SameSite=None; Secure',
+              'session_token=HASH_TIMESTAMP; Partitioned; SameSite=None; Secure',
           },
           {
             name: 'set-cookie',
-            value: '_m_h5_tk_enc=ENC_VALUE; Partitioned; SameSite=None; Secure',
+            value:
+              'session_token_enc=ENC_VALUE; Partitioned; SameSite=None; Secure',
           },
         ],
       })
     )
 
-    const cookieHeader = getCookiesForHost('acs.youku.com')
-    expect(cookieHeader).toContain('_m_h5_tk=HASH_TIMESTAMP')
-    expect(cookieHeader).toContain('_m_h5_tk_enc=ENC_VALUE')
+    const cookieHeader = getCookiesForHost('api.example.com')
+    expect(cookieHeader).toContain('session_token=HASH_TIMESTAMP')
+    expect(cookieHeader).toContain('session_token_enc=ENC_VALUE')
   })
 
   it('removes a cookie from the jar when Max-Age=0 arrives with a non-empty dummy value', () => {
     capturedListener(
       makeDetails({
-        url: 'https://acs.youku.com/step1',
+        url: 'https://api.example.com/step1',
         responseHeaders: [
-          { name: 'set-cookie', value: '_m_h5_tk=abc123; Secure' },
+          { name: 'set-cookie', value: 'session_token=abc123; Secure' },
         ],
       })
     )
-    expect(getCookiesForHost('acs.youku.com')).toBe('_m_h5_tk=abc123')
+    expect(getCookiesForHost('api.example.com')).toBe('session_token=abc123')
 
     capturedListener(
       makeDetails({
-        url: 'https://acs.youku.com/step2',
+        url: 'https://api.example.com/step2',
         responseHeaders: [
-          { name: 'set-cookie', value: '_m_h5_tk=deleted; Max-Age=0; Path=/' },
+          {
+            name: 'set-cookie',
+            value: 'session_token=deleted; Max-Age=0; Path=/',
+          },
         ],
       })
     )
-    expect(getCookiesForHost('acs.youku.com')).toBeNull()
+    expect(getCookiesForHost('api.example.com')).toBeNull()
   })
 
   it('removes a cookie from the jar when an empty-value Set-Cookie arrives', () => {
     capturedListener(
       makeDetails({
-        url: 'https://acs.youku.com/step1',
+        url: 'https://api.example.com/step1',
         responseHeaders: [
-          { name: 'set-cookie', value: '_m_h5_tk=abc123; Secure' },
+          { name: 'set-cookie', value: 'session_token=abc123; Secure' },
         ],
       })
     )
-    expect(getCookiesForHost('acs.youku.com')).toBe('_m_h5_tk=abc123')
+    expect(getCookiesForHost('api.example.com')).toBe('session_token=abc123')
 
     capturedListener(
       makeDetails({
-        url: 'https://acs.youku.com/step2',
+        url: 'https://api.example.com/step2',
         responseHeaders: [
-          { name: 'set-cookie', value: '_m_h5_tk=; Max-Age=0; Path=/' },
+          { name: 'set-cookie', value: 'session_token=; Max-Age=0; Path=/' },
         ],
       })
     )
-    expect(getCookiesForHost('acs.youku.com')).toBeNull()
+    expect(getCookiesForHost('api.example.com')).toBeNull()
   })
 
   it('overwrites a cookie in the jar when the same name arrives again', () => {
     capturedListener(
       makeDetails({
-        url: 'https://acs.youku.com/first',
+        url: 'https://api.example.com/first',
         responseHeaders: [
-          { name: 'set-cookie', value: '_m_h5_tk=OLD_TOKEN; Secure' },
+          { name: 'set-cookie', value: 'session_token=OLD_TOKEN; Secure' },
         ],
       })
     )
     capturedListener(
       makeDetails({
-        url: 'https://acs.youku.com/second',
+        url: 'https://api.example.com/second',
         responseHeaders: [
-          { name: 'set-cookie', value: '_m_h5_tk=NEW_TOKEN; Secure' },
+          { name: 'set-cookie', value: 'session_token=NEW_TOKEN; Secure' },
         ],
       })
     )
 
-    expect(getCookiesForHost('acs.youku.com')).toBe('_m_h5_tk=NEW_TOKEN')
+    expect(getCookiesForHost('api.example.com')).toBe('session_token=NEW_TOKEN')
   })
 
   it('returns null from getCookiesForHost for unknown hosts', () => {

@@ -146,8 +146,6 @@ export class ManifestProviderService implements SourceProvider {
     )
   }
 
-  readonly kind = 'source'
-
   async getStatus(): Promise<SourceStatus> {
     const runner = await this.registry.findRunner(this.config.manifestId)
     if (!runner) {

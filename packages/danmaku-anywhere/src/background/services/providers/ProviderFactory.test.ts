@@ -1,7 +1,6 @@
 import type { ManifestRunner } from '@danmaku-anywhere/dango'
 import {
   DanmakuSourceType,
-  LEGACY_MACCMS_ID,
   PROVIDER_TO_BUILTIN_ID,
 } from '@danmaku-anywhere/danmaku-model'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,11 +17,9 @@ import { ManifestRegistry } from './ManifestRegistry'
 import { DanmakuProviderFactory } from './ProviderFactory'
 
 /**
- * ProviderFactory dispatches on `config.manifestId` and constructs either
- * a ManifestProviderService configured for the source, or the legacy
- * MacCmsProviderService for `legacy:maccms` configs. Any non-maccms
- * manifestId (built-in or catalog) resolves to a ManifestProviderService
- * whose provider tag is derived from the manifestId. Custom DanDanPlay servers
+ * ProviderFactory builds a ManifestProviderService for every config, built-in
+ * or catalog, threading the config's values into the run inputs and deriving
+ * the provider tag from the manifestId. Custom DanDanPlay servers
  * share the `dandanplay` manifest and thread their baseUrl/auth through
  * configValues; there is no DDP-compat special case.
  */
@@ -39,14 +36,6 @@ const mockRunner = {
 const getRunner = vi.fn<ManifestRegistry['getRunner']>(
   async () => mockRunner as unknown as ManifestRunner // lint-specs-allow-cast: ManifestRunner (from @danmaku-anywhere/dango) has private fields; double only implements the methods this suite exercises
 )
-
-vi.mock('./MacCmsProviderService', () => ({
-  MacCmsProviderService: class FakeMacCmsProvider {
-    readonly forProvider = DanmakuSourceType.MacCMS
-    readonly tag = 'maccms-legacy'
-    constructor(_config: unknown, _logger: unknown) {}
-  },
-}))
 
 beforeEach(() => {
   mockRunner.runSearch.mockClear()
@@ -144,19 +133,6 @@ describe('ProviderFactory dispatch', () => {
       },
       RUN_OPTS
     )
-  })
-
-  it('routes legacy MacCMS to MacCmsProviderService (not ManifestProviderService)', async () => {
-    const factory = buildFactory()
-    const service = factory.create({
-      id: LEGACY_MACCMS_ID,
-      manifestId: LEGACY_MACCMS_ID,
-      name: 'MacCMS',
-      enabled: true,
-      configValues: {},
-    })
-
-    expect((service as { tag?: string }).tag).toBe('maccms-legacy')
   })
 
   it('resolves a non-built-in catalog manifestId to ManifestProviderService with the tag derived from the manifestId', async () => {

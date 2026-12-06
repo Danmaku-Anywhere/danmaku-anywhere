@@ -111,11 +111,11 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
   it('stores the derived providers at the current providerConfig version', async () => {
     const service = await upgradeLegacyProfile(unconfiguredCustom)
 
-    expect((await readStoredProviders()).version).toBe(6)
-    expect(service.options.latestVersion).toBe(6)
+    expect((await readStoredProviders()).version).toBe(7)
+    expect(service.options.latestVersion).toBe(7)
   })
 
-  it('appends a MacCMS source when the legacy custom source was configured', async () => {
+  it('appends a maccms manifest source when the legacy custom source was configured', async () => {
     await upgradeLegacyProfile({
       enabled: true,
       baseUrl: 'https://vod.example/danmaku',
@@ -125,12 +125,12 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
 
     expect((await readStoredProviders()).data.at(-1)).toEqual({
       id: 'legacy:maccms',
-      manifestId: 'legacy:maccms',
+      manifestId: 'maccms',
       name: 'VOD',
-      enabled: true,
+      enabled: false,
       configValues: {
-        danmakuBaseUrl: 'https://vod.example/danmaku',
-        danmuicuBaseUrl: 'https://api.danmu.example',
+        baseUrl: 'https://vod.example',
+        danmakuApiUrl: 'https://api.danmu.example',
         stripColor: false,
       },
     })
@@ -186,7 +186,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
       .upgrade()
 
     expect(providersAtLatestExtensionOptions).toEqual({
-      version: 6,
+      version: 7,
       data: derivedBuiltins,
     })
   })

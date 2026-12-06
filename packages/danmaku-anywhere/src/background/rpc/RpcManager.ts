@@ -1,8 +1,4 @@
 import {
-  getDanmuicuConfig,
-  getMaccmsConfig,
-} from '@danmaku-anywhere/danmaku-provider/config'
-import {
   removeRequestHeaderRule,
   setRequestHeaderRule,
 } from '@danmaku-anywhere/web-scraper'
@@ -14,6 +10,7 @@ import {
   EXTERNAL_RPC_ALLOWLIST,
   gateExternalHandlers,
 } from '@/background/rpc/externalRpc'
+import { relayPassThrough } from '@/background/rpc/relayPassThrough'
 import { BackupService } from '@/background/services/backup/BackupService'
 import { DataManagementService } from '@/background/services/DataManagementService'
 import { GenAIService } from '@/background/services/GenAIService'
@@ -26,7 +23,6 @@ import { BookmarkService } from '@/background/services/persistence/BookmarkServi
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
 import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
-import { MacCmsProviderService } from '@/background/services/providers/MacCmsProviderService'
 import { ManifestRegistry } from '@/background/services/providers/ManifestRegistry'
 import { ManifestSandbox } from '@/background/services/providers/ManifestSandbox'
 import { SourceCapabilityService } from '@/background/services/providers/SourceCapabilityService'
@@ -38,11 +34,9 @@ import { ExtensionOptionsService } from '@/common/options/extensionOptions/servi
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
-import type { TabRPCClientMethod } from '@/common/rpc/client'
-import type { RPCServerHandlers, RRPServerHandler } from '@/common/rpc/server'
+import type { RPCServerHandlers } from '@/common/rpc/server'
 import { createRpcServer } from '@/common/rpc/server'
 import { buildDetachedPopupUrl, findTargetTab } from '@/common/rpc/targetTab'
-import type { AnyRPCDef } from '@/common/rpc/types'
 import { RpcException } from '@/common/rpc/types'
 import type {
   BackgroundMethods,
@@ -346,18 +340,6 @@ export class RpcManager {
       kazumiGetChapters: async ({ url, policy }) => {
         return this.kazumiService.getChapters(url, policy)
       },
-      genericVodSearch: async ({ baseUrl, keyword }) => {
-        return MacCmsProviderService.search(baseUrl, keyword, this.logger)
-      },
-      genericFetchDanmakuForUrl: async ({ title, url, providerConfigId }) => {
-        return MacCmsProviderService.fetchDanmakuForUrl(
-          title,
-          url,
-          providerConfigId,
-          this.danmakuService,
-          this.providerConfigService
-        )
-      },
       setHeaders: async (rule, sender) => {
         if (sender.tab?.id === undefined) {
           throw new RpcException('No tab id found')
@@ -382,20 +364,6 @@ export class RpcManager {
         void chrome.tabs.create({
           url: buildDetachedPopupUrl(path, tabId),
         })
-      },
-      getConfigMacCms: async (input) => {
-        const res = await getMaccmsConfig(input?.force)
-        if (!res.success) {
-          throw res.error
-        }
-        return res.data
-      },
-      getConfigDanmuIcu: async (input) => {
-        const res = await getDanmuicuConfig(input?.force)
-        if (!res.success) {
-          throw res.error
-        }
-        return res.data
       },
       providerConfigDelete: async (id, sender) => {
         await this.bookmarkService.deleteByProviderConfig(id)
@@ -482,87 +450,74 @@ export class RpcManager {
       { logger: this.logger }
     )
 
-    const passThrough = <TRPCDef extends AnyRPCDef>(
-      clientMethod: TabRPCClientMethod<TRPCDef>
-    ): RRPServerHandler<TRPCDef> => {
-      return async (data, sender, setContext, options) => {
-        // Apparently tab.index can be -1 in some cases, this will cause an error so we need to handle it
-        const tabIndex =
-          sender.tab?.index === -1 ? undefined : sender.tab?.index
-
-        const res = await clientMethod(data, options, {
-          tabInfo: { windowId: sender.tab?.windowId, index: tabIndex },
-          getTab: (tabs) => {
-            const tab = tabs.find((tab) => tab.id === sender.tab?.id)
-            if (!tab) {
-              throw new RpcException('Tab not found')
-            }
-            return tab
-          },
-        })
-        setContext(res.context)
-        return res.data
-      }
-    }
-
     const rpcRelay = createRpcServer<PlayerRelayCommands & PlayerRelayEvents>(
       {
-        'relay:command:apply': passThrough(
+        'relay:command:apply': relayPassThrough(
           relayFrameClient['relay:command:apply']
         ),
-        'relay:command:start': passThrough(
+        'relay:command:start': relayPassThrough(
           relayFrameClient['relay:command:start']
         ),
-        'relay:command:seek': passThrough(
+        'relay:command:seek': relayPassThrough(
           relayFrameClient['relay:command:seek']
         ),
-        'relay:command:enterPip': passThrough(
+        'relay:command:enterPip': relayPassThrough(
           relayFrameClient['relay:command:enterPip']
         ),
-        'relay:command:controllerReady': passThrough(
+        'relay:command:controllerReady': relayPassThrough(
           relayFrameClient['relay:command:controllerReady']
         ),
-        'relay:command:debugSkipButton': passThrough(
+        'relay:command:debugSkipButton': relayPassThrough(
           relayFrameClient['relay:command:debugSkipButton']
         ),
-        'relay:command:getSegmentationStats': passThrough(
+        'relay:command:getSegmentationStats': relayPassThrough(
           relayFrameClient['relay:command:getSegmentationStats']
         ),
-        'relay:command:setOcclusionDebugOverlay': passThrough(
+        'relay:command:setOcclusionDebugOverlay': relayPassThrough(
           relayFrameClient['relay:command:setOcclusionDebugOverlay']
         ),
-        'relay:command:syncPanelState': passThrough(
+        'relay:command:syncPanelState': relayPassThrough(
           relayFrameClient['relay:command:syncPanelState']
         ),
-        'relay:event:playerReady': passThrough(
-          relayFrameClient['relay:event:playerReady']
+        'relay:event:playerReady': relayPassThrough(
+          relayFrameClient['relay:event:playerReady'],
+          { fireAndForget: true }
         ),
-        'relay:event:playerUnload': passThrough(
-          relayFrameClient['relay:event:playerUnload']
+        'relay:event:playerUnload': relayPassThrough(
+          relayFrameClient['relay:event:playerUnload'],
+          { fireAndForget: true }
         ),
-        'relay:event:videoChange': passThrough(
-          relayFrameClient['relay:event:videoChange']
+        'relay:event:videoChange': relayPassThrough(
+          relayFrameClient['relay:event:videoChange'],
+          { fireAndForget: true }
         ),
-        'relay:event:videoRemoved': passThrough(
-          relayFrameClient['relay:event:videoRemoved']
+        'relay:event:videoRemoved': relayPassThrough(
+          relayFrameClient['relay:event:videoRemoved'],
+          { fireAndForget: true }
         ),
-        'relay:event:videoStateChange': passThrough(
-          relayFrameClient['relay:event:videoStateChange']
+        'relay:event:videoStateChange': relayPassThrough(
+          relayFrameClient['relay:event:videoStateChange'],
+          { fireAndForget: true }
         ),
-        'relay:event:preloadNextEpisode': passThrough(
-          relayFrameClient['relay:event:preloadNextEpisode']
+        'relay:event:preloadNextEpisode': relayPassThrough(
+          relayFrameClient['relay:event:preloadNextEpisode'],
+          { fireAndForget: true }
         ),
-        'relay:event:showPopover': passThrough(
-          relayFrameClient['relay:event:showPopover']
+        'relay:event:showPopover': relayPassThrough(
+          relayFrameClient['relay:event:showPopover'],
+          { fireAndForget: true }
         ),
-        'relay:event:userInteraction': passThrough(
-          relayFrameClient['relay:event:userInteraction']
+        'relay:event:userInteraction': relayPassThrough(
+          relayFrameClient['relay:event:userInteraction'],
+          { fireAndForget: true }
         ),
-        'relay:event:occlusionStatus': passThrough(
-          relayFrameClient['relay:event:occlusionStatus']
+        'relay:event:occlusionStatus': relayPassThrough(
+          relayFrameClient['relay:event:occlusionStatus'],
+          { fireAndForget: true }
         ),
-        'relay:event:requestPanelState': passThrough(
-          relayFrameClient['relay:event:requestPanelState']
+        'relay:event:requestPanelState': relayPassThrough(
+          relayFrameClient['relay:event:requestPanelState'],
+          { fireAndForget: true }
         ),
       },
       {

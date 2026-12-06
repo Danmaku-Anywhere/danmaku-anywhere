@@ -1,6 +1,5 @@
 import type {
   CommentEntity,
-  CustomSeason,
   EpisodeMeta,
   Season,
   SeasonInsert,
@@ -20,20 +19,8 @@ export interface ParseUrlResult {
   seasonInsert: SeasonInsert
 }
 
-interface ProviderBase {
+export interface SourceProvider {
   getStatus(): Promise<SourceStatus>
-
-  search(params: SeasonSearchParams): Promise<SeasonInsert[] | CustomSeason[]>
-}
-
-export interface SearchOnlyProvider extends ProviderBase {
-  readonly kind: 'searchOnly'
-
-  search(params: SeasonSearchParams): Promise<CustomSeason[]>
-}
-
-export interface SourceProvider extends ProviderBase {
-  readonly kind: 'source'
 
   search(params: SeasonSearchParams): Promise<SeasonInsert[]>
 
@@ -57,4 +44,4 @@ export interface SourceProvider extends ProviderBase {
   parseUrl(url: string): Promise<ParseUrlResult | null>
 }
 
-export type IDanmakuProvider = SearchOnlyProvider | SourceProvider
+export type IDanmakuProvider = SourceProvider

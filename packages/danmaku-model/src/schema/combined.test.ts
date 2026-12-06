@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { zCombinedDanmaku } from './index.js'
 
 describe('zCombinedDanmaku', () => {
-  it('parses a top-level CommentEntity array (e.g. decoded Bilibili protobuf)', () => {
+  it('parses a top-level CommentEntity array', () => {
     const input = [
       { p: '12.5,1,16777215', m: 'hello' },
       { p: '30,5,255', m: 'world' },

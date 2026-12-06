@@ -139,7 +139,7 @@ Point a text matcher at the element that holds the text, not at an ancestor. Pla
 
 ## Migration specs
 
-Live under `e2e/specs/migration/`. They are slower than baseline specs (first run downloads the prior release) and only run when a change might affect persisted shape: chrome.storage option schemas, Dexie schema versions, provider config reshapes.
+Live under `e2e/specs/migration/`. They are slower than baseline specs (they need the prior release built once with `pnpm e2e:prior-release`) and only run when a change might affect persisted shape: chrome.storage option schemas, Dexie schema versions, provider config reshapes.
 
 ### The swap mechanism
 
@@ -153,7 +153,7 @@ Chrome's IDB / LevelDB silently breaks on Windows paths over `MAX_PATH` (260 cha
 
 ### Sourcing the prior release
 
-`ensurePriorRelease(tag)` uses `DA_PRIOR_EXTENSIONS_DIR` (a folder of unpacked extensions named by version, e.g. `1.5.0/`) when set, then the `.e2e-cache/prior-releases/<tag>/` cache, then a public download of the release asset. The baseline tag, repo and asset template live in `e2e/migration.config.json`; bumping the baseline is a JSON edit.
+`ensurePriorRelease(tag)` uses `DA_PRIOR_EXTENSIONS_DIR` (a folder of unpacked extensions named by version, e.g. `1.5.0/`) when set, then the `.e2e-cache/prior-releases/<tag>/` cache, then the build `pnpm e2e:prior-release` makes from the git tag into `.e2e-cache/prior-builds/<version>/`. The release has no downloadable zip, and that build must never be uploaded anywhere: it exists only on the machine or in the CI cache. The baseline tag and repo live in `e2e/migration.config.json`; bumping the baseline is a JSON edit plus a rebuild.
 
 ### Seed data
 

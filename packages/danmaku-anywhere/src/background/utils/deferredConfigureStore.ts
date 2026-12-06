@@ -1,4 +1,4 @@
-import { configureApiStore } from '@danmaku-anywhere/danmaku-provider'
+import { configureApiStore } from '@danmaku-anywhere/backend-sdk'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { container } from '../ioc'
 

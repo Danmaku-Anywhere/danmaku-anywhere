@@ -1,5 +1,4 @@
 import type {
-  CustomSeason,
   Episode,
   Season,
   SeasonInsert,
@@ -38,7 +37,7 @@ import { SourceFilterChips } from './SourceFilterChips'
 import { NoUrlParserNotice, UrlParseSection } from './UrlParseSection'
 import { useSignInPrompt } from './useSignInPrompt'
 
-type SeasonOrInsert = Season | SeasonInsert | CustomSeason
+type SeasonOrInsert = Season | SeasonInsert
 
 // A source that failed or came back empty is worth asking again when the user
 // presses Search on the same keyword; a source with results is not.

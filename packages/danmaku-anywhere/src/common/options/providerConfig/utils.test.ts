@@ -1,4 +1,3 @@
-import { LEGACY_MACCMS_ID } from '@danmaku-anywhere/danmaku-model'
 import { describe, expect, it } from 'vitest'
 import type { ProviderConfig } from './schema'
 import { findSourceName } from './utils'
@@ -25,14 +24,13 @@ function config(
 
 describe('findSourceName', () => {
   const configs = [
-    config('maccms', 'MacCMS', { manifestId: LEGACY_MACCMS_ID }),
     config('off', 'Disabled', { enabled: false }),
     config('dandanplay', 'DanDanPlay'),
-    config('bilibili', 'Bilibili'),
+    config('other', 'Other Source'),
   ]
 
   it('names the config the episode came from', () => {
-    expect(findSourceName(configs, 'bilibili')).toBe('Bilibili')
+    expect(findSourceName(configs, 'other')).toBe('Other Source')
   })
 
   it('names the first enabled automatic source when no config is given', () => {

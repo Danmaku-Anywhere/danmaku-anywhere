@@ -14,19 +14,12 @@ import { Navigate } from 'react-router'
 import { BookmarkToggleButton } from '@/common/bookmark/components/BookmarkToggleButton'
 import { BaseEpisodeListItem } from '@/common/components/EpisodeList/BaseEpisodeListItem'
 import { EpisodeSearchList } from '@/common/components/EpisodeList/EpisodeSearchList'
-import { MacCmsEpisodeListItem } from '@/common/components/EpisodeList/MacCmsEpisodeListItem'
-import type {
-  RenderCustomEpisodeData,
-  RenderEpisodeData,
-} from '@/common/components/EpisodeList/types'
+import type { RenderEpisodeData } from '@/common/components/EpisodeList/types'
 import { ErrorMessage } from '@/common/components/ErrorMessage'
 import { ScrollBox } from '@/common/components/layout/ScrollBox'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { TabToolbar } from '@/common/components/layout/TabToolbar'
 import { useFetchDanmakuWithToast } from '@/common/danmaku/queries/useFetchDanmaku'
-import { useFetchGenericDanmaku } from '@/common/danmaku/queries/useFetchGenericDanmaku'
-import type { ProviderConfig } from '@/common/options/providerConfig/schema'
-import { assertMacCmsConfig } from '@/common/options/providerConfig/utils'
 import { describeSourceError } from '@/common/providers/describeSourceError'
 import { useGoBack } from '@/popup/hooks/useGoBack'
 import { useStore } from '@/popup/store'
@@ -48,33 +41,6 @@ function SourceEpisodeItem({ data }: { data: RenderEpisodeData }) {
       episode={data.danmaku ?? data.episode}
       index={data.index}
       onClick={(meta) => handleFetchDanmaku(meta)}
-    />
-  )
-}
-
-function MacCmsEpisodeItem({
-  data,
-  provider,
-}: {
-  data: RenderCustomEpisodeData
-  provider: ProviderConfig
-}) {
-  const mutation = useFetchGenericDanmaku()
-
-  assertMacCmsConfig(provider)
-
-  return (
-    <MacCmsEpisodeListItem
-      onClick={() =>
-        mutation.mutate({
-          ...data.episode,
-          providerConfigId: provider.id,
-        })
-      }
-      isLoading={mutation.isPending}
-      episode={data.episode}
-      index={data.index}
-      danmaku={mutation.data}
     />
   )
 }
@@ -147,9 +113,6 @@ export const SeasonDetailsPage = () => {
               season={season}
               filter={filter}
               renderEpisode={(data) => <SourceEpisodeItem data={data} />}
-              renderCustomEpisode={(data) => (
-                <MacCmsEpisodeItem data={data} provider={provider} />
-              )}
             />
           </Suspense>
         </ErrorBoundary>

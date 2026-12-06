@@ -1,3 +1,4 @@
+import type { ExtractTitleResponse } from '@danmaku-anywhere/backend-sdk/genAi'
 import type {
   ConfigSchema,
   ManifestIncompatibility,
@@ -7,7 +8,6 @@ import type {
   CommentEntity,
   CustomEpisode,
   CustomEpisodeLite,
-  CustomSeason,
   DanmakuSourceType,
   Episode,
   EpisodeLite,
@@ -16,7 +16,6 @@ import type {
   SeasonInsert,
   WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
-import type { ExtractTitleResponse } from '@danmaku-anywhere/danmaku-provider/genAi'
 import type {
   KazumiChapterPayload,
   KazumiChapterResult,
@@ -25,7 +24,6 @@ import type {
   SetHeaderRule,
 } from '@danmaku-anywhere/extension-protocol'
 import type {
-  GenericVodSearchData,
   MatchEpisodeInput,
   MatchEpisodeResult,
   SeasonGetAllRequest,
@@ -50,7 +48,6 @@ import type {
   BookmarkDeleteInput,
   BookmarkRefreshInput,
 } from '@/common/bookmark/dto'
-import type { BaseUrlConfig } from '@/common/configs/types'
 import type {
   CustomEpisodeQueryFilter,
   DanmakuFetchDto,
@@ -59,7 +56,6 @@ import type {
   DanmakuImportResult,
   EpisodeFetchBySeasonParams,
   EpisodeQueryFilter,
-  MacCMSFetchData,
 } from '@/common/danmaku/dto'
 import type { LogEntry } from '@/common/Logger'
 import type { ModelManagementState } from '@/common/models/dto'
@@ -210,10 +206,7 @@ export type BackgroundMethods = {
   authDeleteAccount: RPCDef<void, AuthSignOutResult>
   mediaParseUrl: RPCDef<{ url: string }, WithSeason<EpisodeMeta>>
   mediaFindUrlSource: RPCDef<{ url: string }, UrlSourceAnswer>
-  seasonSearch: RPCDef<
-    SeasonSearchRequest,
-    (Season | SeasonInsert | CustomSeason)[]
-  >
+  seasonSearch: RPCDef<SeasonSearchRequest, (Season | SeasonInsert)[]>
   seasonUpsert: RPCDef<SeasonInsert, Season>
   seasonFilter: RPCDef<SeasonQueryFilter, Season[]>
   seasonGetAll: RPCDef<SeasonGetAllRequest, Season[]>
@@ -292,8 +285,6 @@ export type BackgroundMethods = {
   mountConfigGetAll: RPCDef<void, MountConfig[]>
   kazumiSearchContent: RPCDef<KazumiSearchPayload, KazumiSearchResult[]>
   kazumiGetChapters: RPCDef<KazumiChapterPayload, KazumiChapterResult[][]>
-  genericVodSearch: RPCDef<GenericVodSearchData, CustomSeason[]>
-  genericFetchDanmakuForUrl: RPCDef<MacCMSFetchData, CustomEpisode>
   setHeaders: RPCDef<SetHeaderRule, number>
   removeHeaders: RPCDef<{ ruleId: number }, void>
   extractTitle: RPCDef<
@@ -308,8 +299,6 @@ export type BackgroundMethods = {
     void
   >
   openPopupInNewTab: RPCDef<{ path: string; tabId?: number }, void>
-  getConfigMacCms: RPCDef<{ force?: boolean } | void, BaseUrlConfig>
-  getConfigDanmuIcu: RPCDef<{ force?: boolean } | void, BaseUrlConfig>
   providerConfigDelete: RPCDef<string, void>
   testAiProvider: RPCDef<AiProviderConfigInput, TestAiProviderResponse>
   backupExport: RPCDef<void, BackupData>

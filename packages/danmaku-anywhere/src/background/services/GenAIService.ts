@@ -1,6 +1,6 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
-import type { ExtractTitleResponse } from '@danmaku-anywhere/danmaku-provider/genAi'
-import { extractTitle } from '@danmaku-anywhere/danmaku-provider/genAi'
+import type { ExtractTitleResponse } from '@danmaku-anywhere/backend-sdk/genAi'
+import { extractTitle } from '@danmaku-anywhere/backend-sdk/genAi'
 import { generateText, NoObjectGeneratedError, Output } from 'ai'
 import { inject, injectable } from 'inversify'
 import { z } from 'zod'

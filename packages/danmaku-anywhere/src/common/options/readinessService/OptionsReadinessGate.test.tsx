@@ -83,5 +83,5 @@ it('shows pending, then the failure, then the upgraded configs after a retry', a
     expect(element.textContent).toBe('stored config')
   })
   const stored = await fakeBrowser.storage.sync.get('providerConfig')
-  expect(stored.providerConfig).toMatchObject({ version: 6 })
+  expect(stored.providerConfig).toMatchObject({ version: 7 })
 })

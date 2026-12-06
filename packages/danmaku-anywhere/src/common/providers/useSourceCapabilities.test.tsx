@@ -106,8 +106,8 @@ function UrlProbe({ text }: { text: string }) {
 
 describe('useCanRefetchDanmaku', () => {
   it('offers refresh for a source that can fetch danmaku', async () => {
-    answerCapabilities({ bilibili: canFetchDanmaku })
-    render(<RefreshProbe episode={sourceEpisode('bilibili')} />)
+    answerCapabilities({ example: canFetchDanmaku })
+    render(<RefreshProbe episode={sourceEpisode('example')} />)
 
     await vi.waitFor(() => {
       expect(element.textContent).toBe('refresh')
@@ -151,7 +151,7 @@ function AnswersProbe({ ids }: { ids: string[] }) {
 describe('useSourceAnswers', () => {
   it('settles at once when the background fails to answer', async () => {
     rpc.providerGetCapabilities.mockRejectedValue(new Error('registry failed'))
-    render(<AnswersProbe ids={['bilibili']} />)
+    render(<AnswersProbe ids={['example']} />)
 
     await vi.waitFor(
       () => {
@@ -165,14 +165,14 @@ describe('useSourceAnswers', () => {
 
 describe('useUrlParseAnswer', () => {
   it('names the installed source the background says parses the link', async () => {
-    answerUrlSource({ kind: 'parseable', sourceName: 'Bilibili' })
-    render(<UrlProbe text="https://www.bilibili.com/bangumi/play/ss1" />)
+    answerUrlSource({ kind: 'parseable', sourceName: 'Example Video' })
+    render(<UrlProbe text="https://www.example.com/watch/ss1" />)
 
     await vi.waitFor(() => {
-      expect(element.textContent).toBe('Bilibili')
+      expect(element.textContent).toBe('Example Video')
     })
     expect(rpc.mediaFindUrlSource).toHaveBeenCalledWith({
-      url: 'https://www.bilibili.com/bangumi/play/ss1',
+      url: 'https://www.example.com/watch/ss1',
     })
   })
 
@@ -197,11 +197,11 @@ describe('useUrlParseAnswer', () => {
   })
 
   it('names a scheme-less link a source reads', async () => {
-    answerUrlSource({ kind: 'parseable', sourceName: 'Tencent' })
-    render(<UrlProbe text="v.qq.com/x/cover/abc.html" />)
+    answerUrlSource({ kind: 'parseable', sourceName: 'Other Video' })
+    render(<UrlProbe text="v.example.org/x/cover/abc.html" />)
 
     await vi.waitFor(() => {
-      expect(element.textContent).toBe('Tencent')
+      expect(element.textContent).toBe('Other Video')
     })
   })
 

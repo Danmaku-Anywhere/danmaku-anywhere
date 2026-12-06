@@ -17,7 +17,7 @@ test('re-importing the same files skips them and says how many', async ({
   da,
 }) => {
   await applyProfile(context, da, {})
-  const xml = Buffer.from(loadTextFixture('bilibili-xml.xml'))
+  const xml = Buffer.from(loadTextFixture('sample-danmaku.xml'))
   const files = [
     { name: '01.xml', mimeType: 'text/xml', buffer: xml },
     { name: '02.xml', mimeType: 'text/xml', buffer: xml },

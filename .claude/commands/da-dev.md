@@ -19,7 +19,7 @@ Explore for an existing match: `clickup_search` with nouns from the request, sco
 
 ### 2. Branch & worktree
 
-Pick a `hint` — 2-4 kebab-case words describing the task (e.g. `dev-workflow`, `bilibili-cookie-fix`, `theme-redesign`). For features/fixes, run:
+Pick a `hint` — 2-4 kebab-case words describing the task (e.g. `dev-workflow`, `cookie-fix`, `theme-redesign`). For features/fixes, run:
 
 ```bash
 node scripts/da-bootstrap.mjs --task DA-XXX --hint <hint> --type <extension|app|proxy|chore|docs>

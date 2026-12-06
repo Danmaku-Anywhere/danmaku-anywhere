@@ -28,9 +28,6 @@ interface DanDanPlayMeta extends BaseDanmakuMeta {
  */
 interface BiliBiliMeta extends BaseDanmakuMeta {
   provider: DanmakuSourceType.Bilibili
-  /**
-   * All properties come from Bilibili API
-   */
   // cid
   cid: number
 

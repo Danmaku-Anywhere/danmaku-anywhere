@@ -47,9 +47,6 @@ export const zRgb888 = z.coerce
 
 export const zTime = z.coerce.number<string>().min(0)
 
-/**
- * Copied from danmaku-provider
- */
 export enum BilibiliMediaType {
   Bangumi = 1,
   Movie = 2,
@@ -59,9 +56,6 @@ export enum BilibiliMediaType {
   Variety = 7, // 综艺
 }
 
-/**
- * Copied from danmaku-provider
- */
 export enum DanDanChConvert {
   None = 0,
   Simplified = 1,

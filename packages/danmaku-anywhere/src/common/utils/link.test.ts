@@ -3,8 +3,8 @@ import { isExplicitLink, isLink, withUrlScheme } from './link'
 
 describe('withUrlScheme', () => {
   it('adds https to a link pasted without a scheme', () => {
-    expect(withUrlScheme(' www.bilibili.com/x ')).toBe(
-      'https://www.bilibili.com/x'
+    expect(withUrlScheme(' www.example.com/x ')).toBe(
+      'https://www.example.com/x'
     )
   })
 
@@ -17,10 +17,10 @@ describe('withUrlScheme', () => {
 
 describe('isLink', () => {
   it.each([
-    'https://v.qq.com/x/cover/abc.html',
+    'https://v.example.org/x/cover/abc.html',
     'http://localhost:8080/play/1',
-    'www.bilibili.com/bangumi/media/md1',
-    'v.qq.com/x/cover/abc.html',
+    'www.example.com/series/md1',
+    'v.example.org/x/cover/abc.html',
   ])('accepts %s', (text) => {
     expect(isLink(text)).toBe(true)
   })
@@ -39,17 +39,19 @@ describe('isLink', () => {
 
 describe('isExplicitLink', () => {
   it.each([
-    'https://v.qq.com/x/cover/abc.html',
+    'https://v.example.org/x/cover/abc.html',
     'http://localhost:8080/play/1',
-    'www.bilibili.com/bangumi/media/md1',
+    'www.example.com/series/md1',
   ])('accepts %s', (text) => {
     expect(isExplicitLink(text)).toBe(true)
   })
 
-  it.each(['v.qq.com/x/cover/abc.html', 'Re.Zero/2', 'Fate/Zero', 'frieren'])(
-    'leaves %s to the sources',
-    (text) => {
-      expect(isExplicitLink(text)).toBe(false)
-    }
-  )
+  it.each([
+    'v.example.org/x/cover/abc.html',
+    'Re.Zero/2',
+    'Fate/Zero',
+    'frieren',
+  ])('leaves %s to the sources', (text) => {
+    expect(isExplicitLink(text)).toBe(false)
+  })
 })

@@ -1,16 +1,13 @@
 import { ManifestRunner, zManifest } from '@danmaku-anywhere/dango'
-import { LEGACY_MACCMS_ID } from '@danmaku-anywhere/danmaku-model'
 import { describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { LoggerSymbol } from '@/common/Logger'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
-import {
-  LEGACY_MACCMS_CAPABILITIES,
-  MANIFEST_MISSING,
-} from '@/common/providers/sourceCapabilities'
+import { MANIFEST_MISSING } from '@/common/providers/sourceCapabilities'
 import { createTestContainer } from '@/tests/createTestContainer'
 import { silentLogger } from '@/tests/silentLogger'
+import { ManifestProviderService } from './ManifestProviderService'
 import { ManifestRegistry } from './ManifestRegistry'
 import { SourceCapabilityService } from './SourceCapabilityService'
 
@@ -97,8 +94,8 @@ function build(configs: ProviderConfig[], runners: ManifestRunner[]) {
   ).get(SourceCapabilityService)
 }
 
-const BANGUMI = { host: 'www.bilibili.com', path: '^/bangumi/play/ss\\d+' }
-const BANGUMI_URL = 'https://www.bilibili.com/bangumi/play/ss1'
+const WATCH_PAGE = { host: 'www.example.com', path: '^/watch/ss\\d+' }
+const WATCH_URL = 'https://www.example.com/watch/ss1'
 
 describe('SourceCapabilityService search matching', () => {
   it('never picks a search-only manifest', async () => {
@@ -131,16 +128,11 @@ describe('SourceCapabilityService search matching', () => {
     expect(await service.getFirstSearchMatchProvider()).toBeUndefined()
   })
 
-  it('skips disabled configs and legacy MacCMS, keeping config order', async () => {
+  it('skips disabled configs, keeping config order', async () => {
     const first = makeConfig('b')
     const second = makeConfig('a')
     const service = build(
-      [
-        makeConfig(LEGACY_MACCMS_ID),
-        makeConfig('off', { enabled: false }),
-        first,
-        second,
-      ],
+      [makeConfig('off', { enabled: false }), first, second],
       [makeRunner('off', FULL), makeRunner('a', FULL), makeRunner('b', FULL)]
     )
 
@@ -173,10 +165,10 @@ describe('SourceCapabilityService mapping resolution', () => {
 describe('SourceCapabilityService with a config whose manifest is missing', () => {
   const broken = makeConfig('gone', { name: 'Gone' })
   const full = makeConfig('full')
-  const bili = makeConfig('bili')
+  const example = makeConfig('example')
   const runners = () => [
     makeRunner('full', FULL),
-    makeRunner('bili', ['parseUrl'], [BANGUMI]),
+    makeRunner('example', ['parseUrl'], [WATCH_PAGE]),
   ]
 
   it('answers unavailable with the reason instead of rejecting', async () => {
@@ -196,11 +188,11 @@ describe('SourceCapabilityService with a config whose manifest is missing', () =
   })
 
   it('still finds the source that parses a link', async () => {
-    const service = build([broken, bili], runners())
+    const service = build([broken, example], runners())
 
-    expect(await service.findUrlSource(BANGUMI_URL)).toEqual({
+    expect(await service.findUrlSource(WATCH_URL)).toEqual({
       kind: 'parseable',
-      sourceName: bili.name,
+      sourceName: example.name,
     })
   })
 
@@ -220,11 +212,11 @@ describe('SourceCapabilityService with a config whose manifest is missing', () =
 describe('SourceCapabilityService.forProviderConfig', () => {
   it('answers from the installed manifest', async () => {
     const service = build(
-      [makeConfig('bili')],
-      [makeRunner('bili', [...FULL, 'season'])]
+      [makeConfig('example')],
+      [makeRunner('example', [...FULL, 'season'])]
     )
 
-    expect(await service.forProviderConfig('bili-config')).toEqual({
+    expect(await service.forProviderConfig('example-config')).toEqual({
       status: 'available',
       capabilities: {
         search: true,
@@ -234,14 +226,6 @@ describe('SourceCapabilityService.forProviderConfig', () => {
         parseUrl: false,
       },
     })
-  })
-
-  it('gives legacy MacCMS its fixed set', async () => {
-    const service = build([makeConfig(LEGACY_MACCMS_ID)], [])
-
-    expect(
-      await service.forProviderConfig(`${LEGACY_MACCMS_ID}-config`)
-    ).toEqual({ status: 'available', capabilities: LEGACY_MACCMS_CAPABILITIES })
   })
 
   it('reports a deleted config as removed', async () => {
@@ -274,17 +258,6 @@ describe('SourceCapabilityService gates', () => {
     }
   )
 
-  it('refuses source operations on legacy MacCMS', async () => {
-    const config = makeConfig(LEGACY_MACCMS_ID)
-    const service = build([config], [])
-
-    await expect(
-      service.sourceProvider(config, 'episodes')
-    ).rejects.toMatchObject({
-      problem: 'episodesUnsupported',
-    })
-  })
-
   it('refuses search for a manifest without a search pipeline', async () => {
     const config = makeConfig('lookup-only')
     const service = build(
@@ -304,91 +277,94 @@ describe('SourceCapabilityService gates', () => {
 
     const provider = await service.sourceProvider(config, 'danmaku')
 
-    expect(provider.kind).toBe('source')
+    expect(provider).toBeInstanceOf(ManifestProviderService)
   })
 })
 
 describe('SourceCapabilityService.findUrlSource', () => {
   it('names the installed source whose manifest parses the link', async () => {
     const service = build(
-      [makeConfig('other'), makeConfig('bili', { name: 'Bilibili' })],
+      [makeConfig('other'), makeConfig('example', { name: 'Example Video' })],
       [
         makeRunner('other', FULL),
-        makeRunner('bili', [...FULL, 'parseUrl'], [BANGUMI]),
+        makeRunner('example', [...FULL, 'parseUrl'], [WATCH_PAGE]),
       ]
     )
 
-    expect(await service.findUrlSource(BANGUMI_URL)).toEqual({
+    expect(await service.findUrlSource(WATCH_URL)).toEqual({
       kind: 'parseable',
-      sourceName: 'Bilibili',
+      sourceName: 'Example Video',
     })
   })
 
   it('reads a link pasted without a scheme', async () => {
     const service = build(
-      [makeConfig('bili')],
-      [makeRunner('bili', ['parseUrl'], [BANGUMI])]
+      [makeConfig('example')],
+      [makeRunner('example', ['parseUrl'], [WATCH_PAGE])]
     )
 
     expect(
-      await service.findUrlSource('www.bilibili.com/bangumi/play/ss1')
+      await service.findUrlSource('www.example.com/watch/ss1')
     ).toMatchObject({ kind: 'parseable' })
   })
 
   it('ignores a manifest that matches the link but has no parseUrl pipeline', async () => {
     const service = build(
-      [makeConfig('bili')],
-      [makeRunner('bili', FULL, [BANGUMI])]
+      [makeConfig('example')],
+      [makeRunner('example', FULL, [WATCH_PAGE])]
     )
 
-    expect(await service.findUrlSource(BANGUMI_URL)).toEqual({
+    expect(await service.findUrlSource(WATCH_URL)).toEqual({
       kind: 'unclaimed',
     })
   })
 
   it('leaves a link unclaimed once the parsing source is uninstalled', async () => {
-    const service = build([], [makeRunner('bili', ['parseUrl'], [BANGUMI])])
+    const service = build(
+      [],
+      [makeRunner('example', ['parseUrl'], [WATCH_PAGE])]
+    )
 
-    expect(await service.findUrlSource(BANGUMI_URL)).toEqual({
+    expect(await service.findUrlSource(WATCH_URL)).toEqual({
       kind: 'unclaimed',
     })
   })
 
   it('leaves a link on a path no manifest claims unclaimed', async () => {
     const service = build(
-      [makeConfig('bili')],
-      [makeRunner('bili', ['parseUrl'], [BANGUMI])]
+      [makeConfig('example')],
+      [makeRunner('example', ['parseUrl'], [WATCH_PAGE])]
     )
 
     expect(
-      await service.findUrlSource('https://www.bilibili.com/bangumi/media/md1')
+      await service.findUrlSource('https://www.example.com/series/md1')
     ).toEqual({ kind: 'unclaimed' })
   })
 
   it('leaves an unclaimed link pasted without a scheme unclaimed', async () => {
     const service = build(
-      [makeConfig('bili')],
-      [makeRunner('bili', ['parseUrl'], [BANGUMI])]
+      [makeConfig('example')],
+      [makeRunner('example', ['parseUrl'], [WATCH_PAGE])]
     )
 
-    expect(
-      await service.findUrlSource('www.bilibili.com/bangumi/media/md1')
-    ).toEqual({ kind: 'unclaimed' })
+    expect(await service.findUrlSource('www.example.com/series/md1')).toEqual({
+      kind: 'unclaimed',
+    })
   })
 
   it('skips a source whose URL check throws and still finds the next', async () => {
-    const flaky = makeRunner('flaky', ['parseUrl'], [BANGUMI])
+    const flaky = makeRunner('flaky', ['parseUrl'], [WATCH_PAGE])
     vi.spyOn(flaky, 'canParse').mockImplementation(() => {
       throw new Error('runner went away')
     })
     const service = build(
-      [makeConfig('flaky'), makeConfig('bili', { name: 'Bilibili' })],
-      [flaky, makeRunner('bili', ['parseUrl'], [BANGUMI])]
+      [makeConfig('flaky'), makeConfig('example', { name: 'Example Video' })],
+      [flaky, makeRunner('example', ['parseUrl'], [WATCH_PAGE])]
     )
 
-    expect(await service.findUrlSource(BANGUMI_URL)).toEqual({
+    expect(await service.findUrlSource(WATCH_URL)).toEqual({
       kind: 'parseable',
-      sourceName: 'Bilibili',
+      sourceName: 'Example Video',
     })
   })
 })

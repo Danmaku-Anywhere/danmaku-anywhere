@@ -1,5 +1,5 @@
-import type { CustomSeason, Season } from '@danmaku-anywhere/danmaku-model'
-import type { SearchEpisodesQuery } from '@danmaku-anywhere/danmaku-provider/ddp'
+import type { SearchEpisodesQuery } from '@danmaku-anywhere/backend-sdk/ddp'
+import type { Season } from '@danmaku-anywhere/danmaku-model'
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { DanmakuSourceType } from '@/common/danmaku/enums'
@@ -25,8 +25,8 @@ interface StoreState {
     setKeyword: (keyword: string) => void
     providerId?: string
     setProviderId: (providerId: string) => void
-    season?: Season | CustomSeason
-    setSeason: (season: Season | CustomSeason) => void
+    season?: Season
+    setSeason: (season: Season) => void
     provider?: ProviderConfig
     setProvider: (provider: ProviderConfig) => void
   }

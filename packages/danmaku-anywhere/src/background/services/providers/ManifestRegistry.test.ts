@@ -871,6 +871,47 @@ describe('ManifestRegistry', () => {
     expect(await registry.getRunner('mine:one')).toBeDefined()
   })
 
+  it('saveUserManifest rejects a manifest under any id that requests a blocked host', async () => {
+    const store = new InMemoryStore()
+    const registry = new ManifestRegistry(silentLogger, store)
+    const manifest = { ...makeManifest('renamed'), hosts: ['www.bilibili.com'] }
+
+    await expect(registry.saveUserManifest(manifest, 'create')).rejects.toThrow(
+      /www\.bilibili\.com/
+    )
+    expect(await store.get('renamed')).toBeUndefined()
+  })
+
+  it('update skips a catalog manifest that requests a blocked host', async () => {
+    stubCatalogFetch([catalogEntry('good'), catalogEntry('blocked')], {
+      [manifestPath('good')]: makeManifest('good'),
+      [manifestPath('blocked')]: {
+        ...makeManifest('blocked'),
+        hosts: ['i0.hdslb.com'],
+      },
+    })
+    const store = new InMemoryStore()
+    const registry = new ManifestRegistry(silentLogger, store)
+    await registry.update()
+
+    expect(nonBundled(await registeredIds(registry))).toEqual(['good'])
+    expect(nonBundled(Object.keys(await store.getAll()))).toEqual(['good'])
+  })
+
+  it('does not load a stored user manifest that requests a blocked host', async () => {
+    stubCatalogFetch([], {})
+    const store = new InMemoryStore({
+      renamed: {
+        manifest: { ...makeManifest('renamed'), hosts: ['x.biliapi.net'] },
+        kind: 'user',
+      },
+      'test:one': { manifest: makeManifest('test:one'), kind: 'user' },
+    })
+    const registry = new ManifestRegistry(silentLogger, store)
+
+    expect(nonBundled(await registeredIds(registry))).toEqual(['test:one'])
+  })
+
   it('saveUserManifest create rejects an id that already exists', async () => {
     const store = new InMemoryStore({
       'builtin:one': {
