@@ -45,8 +45,8 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.96",
-    "@danmaku-anywhere/dango": "^0.12.0",
-    "@danmaku-anywhere/dango-manifests": "^0.12.0",
+    "@danmaku-anywhere/dango": "^0.13.0",
+    "@danmaku-anywhere/dango-manifests": "^0.13.0",
     "@danmaku-anywhere/danmaku-engine": "workspace:*",
     "@danmaku-anywhere/danmaku-model": "workspace:*",
     "@danmaku-anywhere/danmaku-provider": "workspace:*",
