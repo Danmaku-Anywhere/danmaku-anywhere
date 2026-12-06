@@ -1,6 +1,5 @@
 {
   "$schema": "./migration.config.schema.json",
   "repo": "Danmaku-Anywhere/danmaku-anywhere",
-  "baselinePriorTag": "v1.5.0",
-  "assetNameTemplate": "danmaku-anywhere-{version}-chrome.zip"
+  "baselinePriorTag": "v1.5.0"
 }

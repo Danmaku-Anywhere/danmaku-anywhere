@@ -81,17 +81,19 @@ jobs:
         working-directory: packages/danmaku-anywhere
         run: pnpm exec playwright install --with-deps chromium
 
-      # Migration specs download prior releases over public HTTPS from
-      # github.com/{repo}/releases/download/... — no auth required. Cache
-      # them between runs; key is hashed over migration.config.json so
-      # bumping baselinePriorTag invalidates the cache automatically.
-      - name: Cache prior-release downloads
+      # Migration specs swap from the baseline release, built from its git
+      # tag. The build lives only in this cache; never upload it as an
+      # artifact. The key follows migration.config.json, so bumping
+      # baselinePriorTag rebuilds.
+      - name: Cache prior-release build
         uses: actions/cache@v4
         with:
-          path: packages/danmaku-anywhere/.e2e-cache/prior-releases
-          key: prior-releases-${{ runner.os }}-${{ hashFiles('packages/danmaku-anywhere/e2e/migration.config.json') }}
-          restore-keys: |
-            prior-releases-${{ runner.os }}-
+          path: packages/danmaku-anywhere/.e2e-cache/prior-builds
+          key: prior-builds-${{ runner.os }}-${{ hashFiles('packages/danmaku-anywhere/e2e/migration.config.json') }}
+
+      - name: Build prior release from its tag
+        working-directory: packages/danmaku-anywhere
+        run: pnpm e2e:prior-release
 
       - name: Build extension (e2e — dev API on, open shadow root)
         working-directory: packages/danmaku-anywhere
