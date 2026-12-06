@@ -59,5 +59,5 @@ Fix failing CI checks on your PR without waiting to be asked.
 
 ## Pitfalls
 
-- Danmaku Builds (the release manager) lives in `Danmaku-Anywhere/release-manager`. Never delete the `release-manager-latest` release or its tag here: copies older than 0.5.0 still update through it.
+- Danmaku Builds (the release manager) lives in `Danmaku-Anywhere/release-manager`.
 - The documentation site lives in `Danmaku-Anywhere/docs`. Its changelog page is regenerated daily from this repo's published releases, so fix changelog text in the release notes.
