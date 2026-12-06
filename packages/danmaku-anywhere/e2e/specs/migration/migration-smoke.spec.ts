@@ -64,7 +64,7 @@ const SELF_HOSTED_DDP_CONFIG_ID = 'd9d068cc-d7a5-4277-990b-73b28f7637f8'
 const SELF_HOSTED_SEASON_INDEXED_ID = '90001'
 // The danmaku zip carries one episode exported from the self-hosted server.
 // v1.5.0's import files it under the built-in; a current import keeps its uuid.
-const SELF_HOSTED_ZIP_SEASON_INDEXED_ID = '17998'
+const SELF_HOSTED_ZIP_SEASON_INDEXED_ID = '9002'
 const BUILTIN_MANIFEST_IDS = ['dandanplay', 'bilibili', 'tencent']
 const PUBLIC_COMPAT_DDP_BASE_URL = 'https://danmu.selfhosted.example'
 const MACCMS_CONFIG_ID = '21999133-1b22-4e15-a48b-a8c6677cd902'
