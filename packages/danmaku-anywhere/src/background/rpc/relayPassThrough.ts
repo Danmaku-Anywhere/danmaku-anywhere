@@ -1,6 +1,6 @@
 import type { TabRPCClientMethod } from '@/common/rpc/client'
 import type { RRPServerHandler } from '@/common/rpc/server'
-import type { AnyRPCDef, RpcOptions } from '@/common/rpc/types'
+import type { AnyRPCDef } from '@/common/rpc/types'
 import { RpcException } from '@/common/rpc/types'
 
 interface RelayPassThroughOptions {
@@ -13,11 +13,6 @@ interface RelayPassThroughOptions {
   fireAndForget?: boolean
 }
 
-function eventRelayOptions(options?: RpcOptions): RpcOptions {
-  const { optional: _optional, ...rest } = options ?? {}
-  return { ...rest, allowNoReply: true }
-}
-
 export function relayPassThrough<TRPCDef extends AnyRPCDef>(
   clientMethod: TabRPCClientMethod<TRPCDef>,
   { fireAndForget = false }: RelayPassThroughOptions = {}
@@ -28,7 +23,7 @@ export function relayPassThrough<TRPCDef extends AnyRPCDef>(
 
     let relayOptions = options
     if (fireAndForget) {
-      relayOptions = eventRelayOptions(options)
+      relayOptions = { ...options, allowNoReply: true }
     }
 
     const res = await clientMethod(data, relayOptions, {

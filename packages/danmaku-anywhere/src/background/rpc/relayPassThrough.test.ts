@@ -13,8 +13,9 @@ vi.mock('@/common/rpc/sender', () => ({
 /**
  * Relays a player frame's message to the controller frame. An event nobody
  * answers, as after the page navigates out of the site config, resolves; an
- * errored reply or a failed send still rejects. A command rejects on all three.
- * Caller options other than optional reach the payload sent to the tab.
+ * errored reply or a failed send still rejects unless the caller asked for
+ * best effort. A command rejects when nobody answers. Caller options reach the
+ * payload sent to the tab.
  */
 
 type RelayMethods = {
@@ -66,20 +67,30 @@ describe('relayPassThrough', () => {
       error: 'controller handler failed',
     })
 
-    await expect(
-      eventHandler()(input, sender, setContext, { optional: true })
-    ).rejects.toThrow('controller handler failed')
+    await expect(eventHandler()(input, sender, setContext)).rejects.toThrow(
+      'controller handler failed'
+    )
   })
 
   it('rejects an event whose send failed', async () => {
     vi.mocked(tabSender).mockRejectedValue(new RpcException('Tab not found'))
 
-    await expect(
-      eventHandler()(input, sender, setContext, { optional: true })
-    ).rejects.toThrow('Tab not found')
+    await expect(eventHandler()(input, sender, setContext)).rejects.toThrow(
+      'Tab not found'
+    )
   })
 
-  it('forwards caller options other than optional to the tab', async () => {
+  it('resolves an optional event whose send failed', async () => {
+    vi.mocked(tabSender).mockRejectedValue(
+      new RpcException('Receiving end does not exist.')
+    )
+
+    await expect(
+      eventHandler()(input, sender, setContext, { optional: true })
+    ).resolves.toBeUndefined()
+  })
+
+  it('forwards caller options to the tab', async () => {
     vi.mocked(tabSender).mockResolvedValue({
       state: 'success',
       output: undefined,
@@ -92,6 +103,10 @@ describe('relayPassThrough', () => {
     })
 
     const [payload] = vi.mocked(tabSender).mock.calls[0]
-    expect(payload.options).toEqual({ silent: true, allowNoReply: true })
+    expect(payload.options).toEqual({
+      silent: true,
+      optional: true,
+      allowNoReply: true,
+    })
   })
 })
