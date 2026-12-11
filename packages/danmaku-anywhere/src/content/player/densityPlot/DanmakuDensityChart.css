@@ -300,6 +300,91 @@
   font-size: 11px;
 }
 
+.da-alignment-strip {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  z-index: 3;
+  padding: 6px 0 4px;
+  border: 1px solid var(--da-divider);
+  border-radius: var(--da-radius-control);
+  background: color-mix(in srgb, var(--da-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--da-text-muted);
+  font-family: var(--da-font);
+  font-size: var(--da-fs-meta);
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.da-alignment-strip-dragging {
+  cursor: grabbing;
+}
+
+.da-alignment-strip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 4px 10px;
+}
+
+.da-alignment-strip-head b {
+  margin-right: auto;
+  color: var(--da-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.da-alignment-strip-done {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--da-primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.da-alignment-strip-plot {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+
+.da-alignment-strip-curve {
+  fill: color-mix(in srgb, var(--da-primary) 60%, transparent);
+}
+
+.da-alignment-strip-ghost {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.da-alignment-strip-links {
+  stroke: rgba(255, 255, 255, 0.8);
+  stroke-width: 1;
+}
+
+.da-alignment-strip-ruler {
+  stroke: rgba(255, 255, 255, 0.35);
+}
+
+.da-alignment-strip-time {
+  fill: var(--da-text-muted);
+  font-size: 10px;
+}
+
+.da-alignment-strip-playhead {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
 @media (pointer: coarse) {
   .da-offset-chip {
     height: 36px;

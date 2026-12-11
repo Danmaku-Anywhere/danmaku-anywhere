@@ -293,7 +293,9 @@
     "menuHide": "隐藏此控件",
     "menuHideDetail": "可在播放器设置中重新开启",
     "menuReset": "重置时间偏移",
-    "playhead": "播放位置"
+    "playhead": "播放位置",
+    "stripDone": "完成",
+    "stripTitle": "拖动时间轴，让弹幕和画面对上"
   },
   "error": {
     "unknown": "出错啦！"

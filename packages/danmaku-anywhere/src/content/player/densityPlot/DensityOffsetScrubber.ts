@@ -19,6 +19,8 @@ export interface DensityOffsetScrubberHost {
   dropChip: (clientX: number, clientY: number) => void
   /** A right-click, or a long press that has not moved. */
   openMenu: (clientX: number, clientY: number) => void
+  /** A press on the value that let go without moving. */
+  tap: (pointerType: string) => void
 }
 
 export type DragMode = 'sync' | 'move'
@@ -36,7 +38,7 @@ type Drag = {
  * Turns input on the offset chip into offset changes, chip moves and its
  * menu. A drag from the move handle moves the chip; a drag from anywhere
  * else on it shifts the danmaku, previewed at once and saved on release. A
- * double-click resets the offset. A right-click, or holding a press still,
+ * tap on it is passed to the host. A double-click resets the offset. A right-click, or holding a press still,
  * opens the menu, so touch screens get it too.
  */
 export class DensityOffsetScrubber {
@@ -162,6 +164,9 @@ export class DensityOffsetScrubber {
       this.host.node.releasePointerCapture(event.pointerId)
     }
     if (!drag.started) {
+      if (drag.mode === 'sync') {
+        this.host.tap(event.pointerType)
+      }
       return
     }
     this.host.setDragging(null)
