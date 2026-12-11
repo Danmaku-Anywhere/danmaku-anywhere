@@ -26,6 +26,8 @@ import type { PopupRouteHandle } from './resolveRestoreTarget'
 
 export const POPUP_ROUTE_STORAGE_KEY = 'popup:lastRoute'
 export const POPUP_DEFAULT_ROUTE = '/mount'
+export const POPUP_RESTORE_MAX_IDLE_MS = 2 * 60 * 1000
+export const POPUP_LAST_SEEN_INTERVAL_MS = 15 * 1000
 
 // Read before the router exists: the index redirect rewrites an empty hash to
 // the default route as soon as the router initializes.

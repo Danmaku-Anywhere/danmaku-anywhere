@@ -3,10 +3,16 @@ import { RouterProvider } from 'react-router/dom'
 import { getStorageArea } from '@/common/storage/getStorageArea'
 import { isDetachedWindow } from '@/popup/utils/isDetachedWindow'
 import { getAncestorPaths } from './getAncestorPaths'
-import { hasExplicitRoute, resolveRestoreTarget } from './resolveRestoreTarget'
+import {
+  hasExplicitRoute,
+  type PersistedPopupRoute,
+  resolveRestoreTarget,
+} from './resolveRestoreTarget'
 import {
   INITIAL_HASH,
   POPUP_DEFAULT_ROUTE,
+  POPUP_LAST_SEEN_INTERVAL_MS,
+  POPUP_RESTORE_MAX_IDLE_MS,
   POPUP_ROUTE_STORAGE_KEY,
   router,
   routes,
@@ -15,7 +21,8 @@ import {
 // PUSH each ancestor of the persisted route on top of /mount so back walks
 // through them instead of dead-ending. openGate fires before the final
 // navigate (so its settled state persists) and again in finally (so
-// early-return paths still resume persistence).
+// early-return paths still resume persistence). An aborted run leaves the
+// gate to the run that replaced it.
 async function restoreRoute(
   signal: AbortSignal,
   openGate: () => void
@@ -26,11 +33,12 @@ async function restoreRoute(
     if (signal.aborted) {
       return
     }
-    const target = resolveRestoreTarget(
-      data?.[POPUP_ROUTE_STORAGE_KEY],
+    const target = resolveRestoreTarget(data?.[POPUP_ROUTE_STORAGE_KEY], {
       routes,
-      POPUP_DEFAULT_ROUTE
-    )
+      defaultRoute: POPUP_DEFAULT_ROUTE,
+      now: Date.now(),
+      maxIdleMs: POPUP_RESTORE_MAX_IDLE_MS,
+    })
     if (target.kind === 'invalid') {
       void storage.remove(POPUP_ROUTE_STORAGE_KEY).catch(() => undefined)
       return
@@ -51,8 +59,22 @@ async function restoreRoute(
     openGate()
     await router.navigate(target.path)
   } finally {
-    openGate()
+    if (!signal.aborted) {
+      openGate()
+    }
   }
+}
+
+function persistCurrentRoute(): void {
+  const { pathname, search, hash } = router.state.location
+  const path = `${pathname}${search}${hash}`
+  if (path === '/') {
+    return
+  }
+  const value: PersistedPopupRoute = { path, lastSeenAt: Date.now() }
+  void getStorageArea('session')
+    .set({ [POPUP_ROUTE_STORAGE_KEY]: value })
+    .catch(() => undefined)
 }
 
 export const RootRouter = () => {
@@ -64,36 +86,45 @@ export const RootRouter = () => {
     if (isDetachedWindow()) {
       return
     }
-    return router.subscribe((state) => {
+    const unsubscribe = router.subscribe((state) => {
       if (!restored.current) {
         return
       }
       if (state.navigation.state !== 'idle') {
         return
       }
-      const { pathname, search, hash } = state.location
-      const path = `${pathname}${search}${hash}`
-      if (path === '/') {
-        return
-      }
-      void getStorageArea('session').set({
-        [POPUP_ROUTE_STORAGE_KEY]: path,
-      })
+      persistCurrentRoute()
     })
+    // The popup is torn down without a reliable unload event, so a periodic
+    // write is what tells the next open how long the popup has been closed.
+    const interval = setInterval(() => {
+      if (restored.current) {
+        persistCurrentRoute()
+      }
+    }, POPUP_LAST_SEEN_INTERVAL_MS)
+    return () => {
+      unsubscribe()
+      clearInterval(interval)
+    }
   }, [])
 
   useEffect(() => {
     if (isDetachedWindow()) {
       return
     }
-    if (hasExplicitRoute(INITIAL_HASH)) {
+    function openGate() {
+      if (restored.current) {
+        return
+      }
       restored.current = true
+      persistCurrentRoute()
+    }
+    if (hasExplicitRoute(INITIAL_HASH)) {
+      openGate()
       return
     }
     const ac = new AbortController()
-    void restoreRoute(ac.signal, () => {
-      restored.current = true
-    })
+    void restoreRoute(ac.signal, openGate)
     return () => {
       ac.abort()
     }
