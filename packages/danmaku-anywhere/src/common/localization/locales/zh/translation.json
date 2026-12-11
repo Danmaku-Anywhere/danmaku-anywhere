@@ -801,6 +801,8 @@
       "recent": "最近"
     },
     "moreSources": "更多弹幕源",
+    "noEpisodes": "该来源没有这部作品的剧集，可能已被网站下架。",
+    "noMatchingEpisodes": "没有匹配的剧集",
     "parse": {
       "alert": {
         "importSuccess": "导入成功"

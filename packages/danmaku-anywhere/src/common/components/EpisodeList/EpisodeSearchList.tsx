@@ -7,8 +7,10 @@ import { Box, Skeleton, Stack } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { Fragment, Suspense, useMemo } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
+import { useTranslation } from 'react-i18next'
 import type { RenderEpisode } from '@/common/components/EpisodeList/types'
 import { ErrorMessage } from '@/common/components/ErrorMessage'
+import { NothingHere } from '@/common/components/NothingHere'
 import { useSearchEpisode } from '@/common/danmaku/queries/useSearchEpisode'
 import { episodeQueryKeys } from '@/common/queries/queryKeys'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
@@ -53,6 +55,7 @@ function EpisodeListInner({
   renderEpisode,
   filter,
 }: NormalSeasonListItemProps) {
+  const { t } = useTranslation()
   const { data: episodes } = useSearchEpisode(season.id)
 
   const danmakuQuery = useQuery({
@@ -75,6 +78,31 @@ function EpisodeListInner({
     }
     return map
   }, [danmakuQuery.data])
+
+  if (episodes.length === 0) {
+    return (
+      <Box data-testid="episode-list-empty">
+        <NothingHere
+          message={t(
+            'searchPage.noEpisodes',
+            'This source has no episodes for this title. The site may have removed it.'
+          )}
+          size={120}
+        />
+      </Box>
+    )
+  }
+
+  if (!episodes.some((episode) => matchesFilter(episode.title, filter))) {
+    return (
+      <Box data-testid="episode-list-empty">
+        <NothingHere
+          message={t('searchPage.noMatchingEpisodes', 'No episodes match')}
+          size={120}
+        />
+      </Box>
+    )
+  }
 
   return (
     <Stack spacing={0.25}>

@@ -831,6 +831,8 @@
       "recent": "Recent"
     },
     "moreSources": "More sources",
+    "noEpisodes": "This source has no episodes for this title. The site may have removed it.",
+    "noMatchingEpisodes": "No episodes match",
     "parse": {
       "alert": {
         "importSuccess": "Import successful"
