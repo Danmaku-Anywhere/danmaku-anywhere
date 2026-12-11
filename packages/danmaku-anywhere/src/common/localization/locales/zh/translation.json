@@ -284,7 +284,11 @@
     }
   },
   "densityPlot": {
-    "offsetLabel": "{{offset}} · 拖动对齐 · 双击重置 · Esc 完成"
+    "chipAdjustTip": "← → 微调 · S 将弹幕高峰对齐到播放位置 · Esc 完成",
+    "chipAria": "弹幕时间偏移 {{offset}}",
+    "chipHint": "拖动这里，让弹幕和视频对上",
+    "chipSync": "对齐",
+    "chipTip": "左右拖动对齐弹幕 · 上下拖动移动位置 · 双击重置"
   },
   "error": {
     "unknown": "出错啦！"

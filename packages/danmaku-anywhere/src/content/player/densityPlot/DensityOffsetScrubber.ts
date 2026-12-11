@@ -5,33 +5,46 @@ import {
 } from '@/content/player/densityPlot/scrubOffset'
 
 const COMMIT_DELAY_MS = 400
+const AXIS_LOCK_PX = 4
 
 export interface DensityOffsetScrubberHost {
-  node: SVGSVGElement
+  node: HTMLElement
   width: () => number
   duration: () => number
   getOffset: () => number
+  /** Pulls a dragged offset onto a nearby burst unless `free`. */
+  snap: (offsetMs: number, free: boolean) => number
+  /** The offset that starts the burst nearest the playhead there, if any. */
+  nearestBurst: () => number | null
   preview: (offsetMs: number) => void
   commit: (offsetMs: number) => void
   setDragging: (dragging: boolean) => void
+  moveChip: (clientX: number, clientY: number) => void
+  dropChip: (clientX: number, clientY: number) => void
   exit: () => void
 }
 
+type Drag = {
+  pointerId: number
+  startX: number
+  startY: number
+  startOffset: number
+  axis: 'x' | 'y' | null
+}
+
 /**
- * Turns pointer, wheel and keyboard input on the density bar into offset
- * changes. Every change is previewed at once; drags commit on release, wheel
- * and key presses once they settle.
+ * Turns input on the offset chip into offset changes and chip moves. A drag
+ * that starts sideways shifts the danmaku; one that starts up or down moves
+ * the chip. Offset changes are previewed at once; drags commit on release,
+ * wheel and key presses once they settle. Keys only work while pinned.
  */
 export class DensityOffsetScrubber {
-  private drag: {
-    pointerId: number
-    startX: number
-    startOffset: number
-  } | null = null
+  private drag: Drag | null = null
   private commitTimer: ReturnType<typeof setTimeout> | undefined
   private pendingOffset: number | null = null
   private dragFrame: number | undefined
   private dragOffset: number | null = null
+  private keyboard = false
 
   constructor(private readonly host: DensityOffsetScrubberHost) {
     host.node.addEventListener('pointerdown', this.handlePointerDown)
@@ -40,17 +53,34 @@ export class DensityOffsetScrubber {
     host.node.addEventListener('pointercancel', this.handlePointerUp)
     host.node.addEventListener('dblclick', this.handleDoubleClick)
     host.node.addEventListener('wheel', this.handleWheel, { passive: false })
-    window.addEventListener('keydown', this.handleKeyDown, { capture: true })
+  }
+
+  setKeyboard(enabled: boolean) {
+    if (this.keyboard === enabled) {
+      return
+    }
+    this.keyboard = enabled
+    if (enabled) {
+      window.addEventListener('keydown', this.handleKeyDown, { capture: true })
+    } else {
+      window.removeEventListener('keydown', this.handleKeyDown, {
+        capture: true,
+      })
+    }
   }
 
   detach() {
     this.flushDrag()
-    if (this.drag && this.host.getOffset() !== this.drag.startOffset) {
+    if (
+      this.drag?.axis === 'x' &&
+      this.host.getOffset() !== this.drag.startOffset
+    ) {
       this.host.commit(this.host.getOffset())
     }
     this.flushCommit()
     this.drag = null
     this.host.setDragging(false)
+    this.setKeyboard(false)
     const { node } = this.host
     node.removeEventListener('pointerdown', this.handlePointerDown)
     node.removeEventListener('pointermove', this.handlePointerMove)
@@ -58,7 +88,6 @@ export class DensityOffsetScrubber {
     node.removeEventListener('pointercancel', this.handlePointerUp)
     node.removeEventListener('dblclick', this.handleDoubleClick)
     node.removeEventListener('wheel', this.handleWheel)
-    window.removeEventListener('keydown', this.handleKeyDown, { capture: true })
   }
 
   private handlePointerDown = (event: PointerEvent) => {
@@ -72,22 +101,37 @@ export class DensityOffsetScrubber {
     this.drag = {
       pointerId: event.pointerId,
       startX: event.clientX,
+      startY: event.clientY,
       startOffset: this.host.getOffset(),
+      axis: null,
     }
-    this.host.setDragging(true)
   }
 
   private handlePointerMove = (event: PointerEvent) => {
-    if (!this.drag || event.pointerId !== this.drag.pointerId) {
+    const drag = this.drag
+    if (!drag || event.pointerId !== drag.pointerId) {
       return
     }
-    const next = scrubOffset(
-      this.drag.startOffset,
-      event.clientX - this.drag.startX,
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    if (drag.axis === null) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_PX) {
+        return
+      }
+      drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'
+      this.host.setDragging(true)
+    }
+    if (drag.axis === 'y') {
+      this.host.moveChip(event.clientX, event.clientY)
+      return
+    }
+    const raw = scrubOffset(
+      drag.startOffset,
+      dx,
       this.host.width(),
       this.host.duration()
     )
-    this.dragOffset = next
+    this.dragOffset = this.host.snap(raw, event.altKey)
     this.dragFrame ??= requestAnimationFrame(() => this.flushDrag())
   }
 
@@ -104,18 +148,22 @@ export class DensityOffsetScrubber {
   }
 
   private handlePointerUp = (event: PointerEvent) => {
-    if (!this.drag || event.pointerId !== this.drag.pointerId) {
+    const drag = this.drag
+    if (!drag || event.pointerId !== drag.pointerId) {
       return
     }
-    const { startOffset } = this.drag
     this.flushDrag()
     this.drag = null
     this.host.setDragging(false)
     if (this.host.node.hasPointerCapture(event.pointerId)) {
       this.host.node.releasePointerCapture(event.pointerId)
     }
+    if (drag.axis === 'y') {
+      this.host.dropChip(event.clientX, event.clientY)
+      return
+    }
     const offset = this.host.getOffset()
-    if (offset !== startOffset) {
+    if (offset !== drag.startOffset) {
       this.host.commit(offset)
     }
   }
@@ -151,6 +199,15 @@ export class DensityOffsetScrubber {
       case 'ArrowRight':
         this.nudgeBy(offsetStep(event))
         break
+      case 's':
+      case 'S': {
+        const next = this.host.nearestBurst()
+        if (next === null) {
+          return
+        }
+        this.nudgeTo(next)
+        break
+      }
       default:
         return
     }

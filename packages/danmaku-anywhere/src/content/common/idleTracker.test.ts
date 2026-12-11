@@ -41,6 +41,18 @@ describe('IdleTracker', () => {
     tracker.destroy()
   })
 
+  it('counts pointer moves, which still arrive during a drag that suppresses mousemove', () => {
+    const target = document.createElement('div')
+    const tracker = new IdleTracker(target, { idleMs: 1000, armOnStart: true })
+
+    vi.advanceTimersByTime(800)
+    target.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+    vi.advanceTimersByTime(800)
+    expect(tracker.getActive()).toBe(true)
+
+    tracker.destroy()
+  })
+
   it('goes idle without any activity when armed on start', () => {
     const target = document.createElement('div')
     const tracker = new IdleTracker(target, { idleMs: 1000, armOnStart: true })

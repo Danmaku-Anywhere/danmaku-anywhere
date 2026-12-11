@@ -3,55 +3,153 @@
   left: 0;
   bottom: 0;
   opacity: 0;
-  transition: opacity 0.3s ease-in-out;
+  overflow: visible;
+  transition:
+    opacity 0.3s ease-in-out,
+    transform 0.18s ease,
+    filter 0.18s ease;
 }
 
 .da-density-chart-visible {
   opacity: 1;
 }
 
-.da-density-playhead {
+.da-density-ghost {
   display: none;
-  stroke: var(--da-primary);
-  stroke-width: 2;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
 }
 
-.da-density-chart-adjusting {
-  opacity: 1;
-  z-index: 10001;
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: none;
-  background: color-mix(in srgb, var(--da-surface) 55%, transparent);
-  border-top: 1px solid var(--da-divider);
+.da-density-chart-shifted .da-density-ghost {
+  display: block;
+}
+
+.da-density-playhead {
+  display: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.da-density-chart-raised {
+  transform: translateY(-3px);
+  filter: brightness(1.5);
 
   .da-density-playhead {
     display: block;
   }
 }
 
-.da-density-chart-dragging {
-  cursor: grabbing;
+.da-density-chart-snapped .da-density-playhead {
+  display: block;
+  stroke: var(--da-primary);
+  stroke-width: 3;
 }
 
-.da-density-offset-label {
+.da-density-chart-wiggle {
+  animation: da-density-wiggle 0.9s ease-in-out;
+}
+
+@keyframes da-density-wiggle {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(14px);
+  }
+  45% {
+    transform: translateX(-10px);
+  }
+  70% {
+    transform: translateX(5px);
+  }
+}
+
+.da-offset-chip {
   position: absolute;
-  z-index: 10001;
-  display: none;
-  transform: translateX(-50%);
-  max-width: calc(100% - 16px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--da-surface) 82%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--da-text-muted);
+  font-family: var(--da-font);
+  font-size: var(--da-fs-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s ease-in-out,
+    visibility 0.3s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.da-offset-chip-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.da-offset-chip svg {
+  flex: none;
+  opacity: 0.7;
+}
+
+.da-offset-chip:hover,
+.da-offset-chip-pinned {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.da-offset-chip-shifted {
+  background: var(--da-primary);
+  color: #fff;
+}
+
+.da-offset-chip-dragging {
+  cursor: grabbing;
+  box-shadow: 0 0 0 2px #fff;
+  transition: none;
+}
+
+.da-offset-chip-moving {
+  cursor: move;
+  opacity: 0.85;
+}
+
+.da-offset-chip-bubble {
+  position: absolute;
+  bottom: calc(100% + 8px);
   padding: 6px 10px;
   border: 1px solid var(--da-divider);
   border-radius: var(--da-radius-control);
-  background: color-mix(in srgb, var(--da-surface) 88%, transparent);
-  backdrop-filter: blur(20px) saturate(140%);
+  background: color-mix(in srgb, var(--da-surface) 92%, transparent);
   color: var(--da-text);
-  font-family: var(--da-font);
-  font-size: var(--da-fs-meta);
+  font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
-.da-density-offset-label-visible {
-  display: block;
+.da-offset-chip-side-left .da-offset-chip-bubble {
+  left: 0;
+}
+
+.da-offset-chip-side-right .da-offset-chip-bubble {
+  right: 0;
+}
+
+.da-offset-chip-bubble-visible {
+  opacity: 1;
 }

@@ -1,5 +1,4 @@
 import type { BrowserContext } from '@playwright/test'
-import { formatOffset } from '../../../src/common/options/danmakuOptions/formatOffset'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { expect, test } from '../../setup/fixtures'
 import { uiText } from '../../setup/i18n'
@@ -11,10 +10,11 @@ import { routeMedia } from '../../setup/mediaRoute'
 import { applyProfile } from '../../setup/profile'
 
 /**
- * The timing adjust mode on the danmaku timeline. Shift+O opens it even with
- * the timeline turned off; arrow keys and dragging the bar change the offset,
- * which the label shows and the danmaku options keep; Esc closes it and the
- * timeline goes away again. Asserts the bar, its label and the stored offset.
+ * The offset chip above the danmaku timeline. Shift+O pins it even with the
+ * timeline turned off; arrow keys and a sideways drag change the offset, which
+ * the chip shows and the danmaku options keep; an upward drag to the right
+ * moves the chip to the right side for this site; Esc unpins it and the
+ * timeline goes away again. Asserts the chip, its text and stored values.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -29,22 +29,35 @@ const COMMENTS = [
   { p: '3,1,16777215,e2e-3', m: 'third' },
 ]
 
-function offsetLabel(offset: string) {
-  return uiText('densityPlot.offsetLabel', { offset })
+async function stored<T>(
+  context: BrowserContext,
+  read: () => Promise<T>
+): Promise<T> {
+  const [sw] = context.serviceWorkers()
+  return sw.evaluate(read)
 }
 
-async function storedOffset(context: BrowserContext): Promise<number> {
-  const [sw] = context.serviceWorkers()
-  return sw.evaluate(async () => {
-    const stored = await chrome.storage.sync.get('danmakuOptions')
-    const options = stored.danmakuOptions as
+function storedOffset(context: BrowserContext) {
+  return stored(context, async () => {
+    const value = await chrome.storage.sync.get('danmakuOptions')
+    const options = value.danmakuOptions as
       | { data: { offset: number } }
       | undefined
     return options?.data.offset ?? 0
   })
 }
 
-test('adjusts the danmaku offset from the timeline', async ({
+function storedChipSide(context: BrowserContext) {
+  return stored(context, async () => {
+    const value = await chrome.storage.local.get('offsetChip')
+    const state = value.offsetChip as
+      | { positions?: Record<string, { side: string }> }
+      | undefined
+    return state?.positions?.['da-test.invalid']?.side ?? null
+  })
+}
+
+test('adjusts the danmaku offset with the chip', async ({
   context,
   page,
   da,
@@ -77,36 +90,53 @@ test('adjusts the danmaku offset from the timeline', async ({
   await routeMedia(page, VIDEO_URL, 'media/sample-motion.webm')
   await integrationPage.open(NATIVE_URL, 'native-video-file.html')
   await da.mount.waitForMount(undefined, 15_000)
-  await expect(integrationPage.densityChart()).toHaveCount(0)
+  const chip = integrationPage.offsetChip()
+  await expect(chip).toHaveCount(0)
 
   await page.keyboard.press('Shift+O')
-  const bar = integrationPage.offsetAdjustBar()
-  await expect(bar).toBeVisible({ timeout: 5_000 })
-  await expect(integrationPage.offsetLabel()).toHaveText(offsetLabel('0ms'))
+  const value = integrationPage.offsetChipValue()
+  await expect(chip).toBeVisible({ timeout: 5_000 })
+  await expect(value).toHaveText(uiText('densityPlot.chipSync'))
 
   await page.keyboard.press('Shift+ArrowRight')
   await page.keyboard.press('Shift+ArrowRight')
   await page.keyboard.press('ArrowLeft')
-  await expect(integrationPage.offsetLabel()).toHaveText(offsetLabel('+190ms'))
+  await expect(value).toHaveText('+190ms')
   await expect.poll(() => storedOffset(context)).toBe(190)
 
-  const box = await bar.boundingBox()
-  if (!box) {
-    throw new Error('the adjust bar is not laid out')
+  const chart = await integrationPage.densityChart().boundingBox()
+  const start = await chip.boundingBox()
+  if (!chart || !start) {
+    throw new Error('the timeline or the chip is not laid out')
   }
-  const y = box.y + box.height / 2
-  await page.mouse.move(box.x + box.width / 2, y)
+  const x = start.x + start.width / 2
+  const y = start.y + start.height / 2
+  await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width / 2 - box.width / 5, y, { steps: 5 })
+  await page.mouse.move(x + chart.width / 5, y, { steps: 8 })
   await page.mouse.up()
-  // A fifth of a 5 s video moves the danmaku about one second earlier.
-  await expect.poll(() => storedOffset(context)).toBeLessThan(-700)
+  // A fifth of a 5 s video moves the danmaku about one second later.
+  await expect.poll(() => storedOffset(context)).toBeGreaterThan(1050)
   const dragged = await storedOffset(context)
-  expect(dragged).toBeGreaterThan(-900)
-  await expect(integrationPage.offsetLabel()).toHaveText(
-    offsetLabel(formatOffset(dragged))
-  )
+  expect(dragged).toBeLessThan(1350)
+  await expect(value).toHaveText(`+${dragged / 1000}s`)
+
+  const before = await chip.boundingBox()
+  if (!before) {
+    throw new Error('the chip is not laid out')
+  }
+  const cx = before.x + before.width / 2
+  const cy = before.y + before.height / 2
+  await page.mouse.move(cx, cy)
+  await page.mouse.down()
+  await page.mouse.move(cx, cy - 40, { steps: 4 })
+  await page.mouse.move(chart.x + chart.width - 40, cy - 80, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(() => storedChipSide(context)).toBe('right')
+  const moved = await chip.boundingBox()
+  expect(moved?.x ?? 0).toBeGreaterThan(chart.x + chart.width / 2)
+  expect(await storedOffset(context)).toBe(dragged)
 
   await page.keyboard.press('Escape')
-  await expect(integrationPage.densityChart()).toHaveCount(0)
+  await expect(chip).toHaveCount(0)
 })

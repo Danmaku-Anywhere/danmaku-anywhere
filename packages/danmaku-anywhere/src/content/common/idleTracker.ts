@@ -35,8 +35,11 @@ export class IdleTracker {
     this.shouldCount = options.shouldCount
     this.onActivity = (event) => this.handleActivity(event)
     // Capture, because players often stop mousemove from bubbling out of
-    // their controls.
+    // their controls. pointermove too, because a pointerdown that calls
+    // preventDefault (any drag handle, ours included) suppresses mousemove
+    // until the pointer is released.
     target.addEventListener('mousemove', this.onActivity, { capture: true })
+    target.addEventListener('pointermove', this.onActivity, { capture: true })
     target.addEventListener('touchmove', this.onActivity, {
       capture: true,
       passive: true,
@@ -60,6 +63,9 @@ export class IdleTracker {
   destroy(): void {
     clearTimeout(this.timeoutId)
     this.target.removeEventListener('mousemove', this.onActivity, {
+      capture: true,
+    })
+    this.target.removeEventListener('pointermove', this.onActivity, {
       capture: true,
     })
     this.target.removeEventListener('touchmove', this.onActivity, {

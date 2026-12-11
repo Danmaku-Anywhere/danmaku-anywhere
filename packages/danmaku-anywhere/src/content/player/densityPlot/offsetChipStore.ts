@@ -1,0 +1,51 @@
+import { ExtStorageService } from '@/common/storage/ExtStorageService'
+import {
+  type ChipPosition,
+  DEFAULT_CHIP_POSITION,
+} from '@/content/player/densityPlot/chipPosition'
+
+interface OffsetChipState {
+  hintSeen?: boolean
+  positions?: Record<string, ChipPosition>
+}
+
+/**
+ * Where the offset chip sits on each site, and whether the drag hint has
+ * been shown. Read lazily: the player script runs in every frame, so this
+ * stays out of its start-up reads.
+ */
+export class OffsetChipStore {
+  private readonly storage = new ExtStorageService<OffsetChipState>(
+    'offsetChip',
+    { storageType: 'local' }
+  )
+  private state: Promise<OffsetChipState> | null = null
+
+  constructor(private readonly site: string) {}
+
+  async position(): Promise<ChipPosition> {
+    const state = await this.load()
+    return state.positions?.[this.site] ?? DEFAULT_CHIP_POSITION
+  }
+
+  async savePosition(position: ChipPosition) {
+    const state = await this.load()
+    state.positions = { ...state.positions, [this.site]: position }
+    await this.storage.set(state)
+  }
+
+  async hintSeen(): Promise<boolean> {
+    return (await this.load()).hintSeen ?? false
+  }
+
+  async markHintSeen() {
+    const state = await this.load()
+    state.hintSeen = true
+    await this.storage.set(state)
+  }
+
+  private load(): Promise<OffsetChipState> {
+    this.state ??= this.storage.read().then((value) => ({ ...value }))
+    return this.state
+  }
+}

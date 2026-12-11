@@ -292,7 +292,11 @@
     }
   },
   "densityPlot": {
-    "offsetLabel": "{{offset}} · Drag to sync · Double-click to reset · Esc to finish"
+    "chipAdjustTip": "← → nudge · S snaps a burst to the playhead · Esc to finish",
+    "chipAria": "Danmaku offset {{offset}}",
+    "chipHint": "Drag this to line the danmaku up with the video",
+    "chipSync": "Sync",
+    "chipTip": "Drag sideways to sync danmaku · drag up or down to move · double-click to reset"
   },
   "error": {
     "unknown": "Something went wrong."
