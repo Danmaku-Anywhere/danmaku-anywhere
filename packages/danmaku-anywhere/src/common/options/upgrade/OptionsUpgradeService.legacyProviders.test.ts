@@ -145,7 +145,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
     await upgradeLegacyProfile(unconfiguredCustom)
 
     const stored = await readStoredStore('extensionOptions')
-    expect(stored?.version).toBe(27)
+    expect(stored?.version).toBe(28)
     expect(stored?.data).not.toHaveProperty('danmakuSources')
     expect(stored?.data).toMatchObject({ lang: 'zh' })
   })
@@ -263,7 +263,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
         .upgrade()
 
       expect((await readStoredProviders()).data).toEqual(derivedBuiltins)
-      expect((await readStoredStore('extensionOptions'))?.version).toBe(27)
+      expect((await readStoredStore('extensionOptions'))?.version).toBe(28)
     })
   })
 })

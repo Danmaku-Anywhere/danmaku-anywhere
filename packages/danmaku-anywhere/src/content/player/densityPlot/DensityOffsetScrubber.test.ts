@@ -23,6 +23,7 @@ function setup(initialOffset = 0) {
     pulls: [] as number[],
     modes: [] as (string | null)[],
     drops: [] as [number, number][],
+    menus: [] as [number, number][],
   }
   const scrubber = new DensityOffsetScrubber({
     node,
@@ -48,6 +49,9 @@ function setup(initialOffset = 0) {
     },
     dropChip: (x, y) => {
       state.drops.push([x, y])
+    },
+    openMenu: (x, y) => {
+      state.menus.push([x, y])
     },
   })
   attached.push(scrubber)
@@ -155,5 +159,65 @@ describe('DensityOffsetScrubber', () => {
     )
     expect(state.offset).toBe(0)
     expect(state.commits).toEqual([0])
+  })
+
+  it('opens the menu on right-click', () => {
+    const { node, state } = setup()
+    node.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 40,
+        clientY: 60,
+      })
+    )
+    expect(state.menus).toEqual([[40, 60]])
+  })
+
+  it('opens the menu on a long press that stays put, once, and does not drag after it', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500, 300)
+    pointer(node, 'pointermove', 502, 301)
+    vi.advanceTimersByTime(500)
+    expect(state.menus).toEqual([[500, 300]])
+
+    node.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    )
+    pointer(node, 'pointermove', 560, 300)
+    pointer(node, 'pointerup', 560, 300)
+    vi.advanceTimersByTime(16)
+    expect(state.menus).toHaveLength(1)
+    expect(state.previews).toEqual([])
+    expect(state.commits).toEqual([])
+  })
+
+  it('drags instead of opening the menu once the press moves', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500)
+    pointer(node, 'pointermove', 520)
+    vi.advanceTimersByTime(600)
+    pointer(node, 'pointerup', 520)
+    expect(state.menus).toEqual([])
+    expect(state.commits).toEqual([2000])
+  })
+
+  it('opens the menu on a right-click after a long press', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500)
+    vi.advanceTimersByTime(500)
+    pointer(node, 'pointerup', 500)
+
+    node.dispatchEvent(
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+      })
+    )
+    node.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    )
+    expect(state.menus).toHaveLength(2)
   })
 })

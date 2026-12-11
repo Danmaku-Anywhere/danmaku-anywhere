@@ -290,6 +290,9 @@
     "chipSync": "对齐",
     "chipSyncAria": "弹幕时间偏移",
     "chipSyncTip": "左右拖动调整时间偏移 · 双击重置",
+    "menuHide": "隐藏此控件",
+    "menuHideDetail": "可在播放器设置中重新开启",
+    "menuReset": "重置时间偏移",
     "playhead": "播放位置"
   },
   "error": {
@@ -624,6 +627,8 @@
       "inPlayerControls": "播放器内控制",
       "showDanmakuTimeline": "显示弹幕密度",
       "showDanmakuTimelineDesc": "沿视频底部绘制弹幕密度图。",
+      "showOffsetChip": "显示时间偏移控件",
+      "showOffsetChipDesc": "在弹幕密度图上方显示一个手柄，拖动它即可让弹幕和视频对上。",
       "showSkipButton": "显示跳过按钮（OP/ED）",
       "showSkipButtonDesc": "在片头和片尾显示一键跳过按钮。"
     },

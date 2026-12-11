@@ -176,6 +176,13 @@ export class PlayerCommandHandler {
       commit: (offset) => {
         void this.danmakuOptions.update({ offset })
       },
+      hideChip: () => {
+        void this.extensionOptions.get().then((options) =>
+          this.extensionOptions.update({
+            playerOptions: { ...options.playerOptions, showOffsetChip: false },
+          })
+        )
+      },
     })
 
     this.extensionOptions.get().then((options) => {
@@ -200,6 +207,7 @@ export class PlayerCommandHandler {
     } else {
       this.density.disable()
     }
+    this.density.setChipEnabled(options.playerOptions.showOffsetChip)
     this.enableFullscreenInteraction =
       options.playerOptions.enableFullscreenInteraction
   }

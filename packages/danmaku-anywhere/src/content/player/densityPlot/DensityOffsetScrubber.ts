@@ -1,6 +1,7 @@
 import { scrubOffset } from '@/content/player/densityPlot/scrubOffset'
 
 const DRAG_START_PX = 4
+const LONG_PRESS_MS = 500
 
 export interface DensityOffsetScrubberHost {
   node: HTMLElement
@@ -16,6 +17,8 @@ export interface DensityOffsetScrubberHost {
   pull: (dx: number) => void
   moveChip: (clientX: number, clientY: number) => void
   dropChip: (clientX: number, clientY: number) => void
+  /** A right-click, or a long press that has not moved. */
+  openMenu: (clientX: number, clientY: number) => void
 }
 
 export type DragMode = 'sync' | 'move'
@@ -30,15 +33,18 @@ type Drag = {
 }
 
 /**
- * Turns drags on the offset chip into offset changes and chip moves. A drag
- * from the move handle moves the chip; a drag from anywhere else on it
- * shifts the danmaku, previewed at once and saved on release. A double-click
- * resets the offset.
+ * Turns input on the offset chip into offset changes, chip moves and its
+ * menu. A drag from the move handle moves the chip; a drag from anywhere
+ * else on it shifts the danmaku, previewed at once and saved on release. A
+ * double-click resets the offset. A right-click, or holding a press still,
+ * opens the menu, so touch screens get it too.
  */
 export class DensityOffsetScrubber {
   private drag: Drag | null = null
   private dragFrame: number | undefined
   private dragOffset: number | null = null
+  private longPressTimer: ReturnType<typeof setTimeout> | undefined
+  private menuOpenedByPress = false
 
   constructor(private readonly host: DensityOffsetScrubberHost) {
     host.node.addEventListener('pointerdown', this.handlePointerDown)
@@ -46,6 +52,7 @@ export class DensityOffsetScrubber {
     host.node.addEventListener('pointerup', this.handlePointerUp)
     host.node.addEventListener('pointercancel', this.handlePointerUp)
     host.node.addEventListener('dblclick', this.handleDoubleClick)
+    host.node.addEventListener('contextmenu', this.handleContextMenu)
   }
 
   detach() {
@@ -57,6 +64,7 @@ export class DensityOffsetScrubber {
       this.host.commit(this.host.getOffset())
     }
     this.drag = null
+    this.cancelLongPress()
     this.host.setDragging(null)
     const { node } = this.host
     node.removeEventListener('pointerdown', this.handlePointerDown)
@@ -64,9 +72,11 @@ export class DensityOffsetScrubber {
     node.removeEventListener('pointerup', this.handlePointerUp)
     node.removeEventListener('pointercancel', this.handlePointerUp)
     node.removeEventListener('dblclick', this.handleDoubleClick)
+    node.removeEventListener('contextmenu', this.handleContextMenu)
   }
 
   private handlePointerDown = (event: PointerEvent) => {
+    this.menuOpenedByPress = false
     if (event.button !== 0) {
       return
     }
@@ -81,6 +91,22 @@ export class DensityOffsetScrubber {
       mode: this.host.isMoveHandle(event.target) ? 'move' : 'sync',
       started: false,
     }
+    this.cancelLongPress()
+    const { clientX, clientY, pointerId } = event
+    this.longPressTimer = setTimeout(() => {
+      this.longPressTimer = undefined
+      if (this.drag?.pointerId !== pointerId || this.drag.started) {
+        return
+      }
+      this.drag = null
+      this.menuOpenedByPress = true
+      this.host.openMenu(clientX, clientY)
+    }, LONG_PRESS_MS)
+  }
+
+  private cancelLongPress() {
+    clearTimeout(this.longPressTimer)
+    this.longPressTimer = undefined
   }
 
   private handlePointerMove = (event: PointerEvent) => {
@@ -95,6 +121,7 @@ export class DensityOffsetScrubber {
         return
       }
       drag.started = true
+      this.cancelLongPress()
       this.host.setDragging(drag.mode)
     }
     if (drag.mode === 'move') {
@@ -124,6 +151,7 @@ export class DensityOffsetScrubber {
   }
 
   private handlePointerUp = (event: PointerEvent) => {
+    this.cancelLongPress()
     const drag = this.drag
     if (!drag || event.pointerId !== drag.pointerId) {
       return
@@ -145,6 +173,18 @@ export class DensityOffsetScrubber {
     if (offset !== drag.startOffset) {
       this.host.commit(offset)
     }
+  }
+
+  private handleContextMenu = (event: MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    // Touch browsers fire contextmenu for the same long press.
+    if (this.menuOpenedByPress) {
+      return
+    }
+    this.cancelLongPress()
+    this.drag = null
+    this.host.openMenu(event.clientX, event.clientY)
   }
 
   private handleDoubleClick = (event: MouseEvent) => {

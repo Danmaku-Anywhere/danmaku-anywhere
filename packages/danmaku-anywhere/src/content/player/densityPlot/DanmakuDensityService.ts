@@ -21,6 +21,10 @@ import {
   type DragMode,
 } from '@/content/player/densityPlot/DensityOffsetScrubber'
 import { OffsetChip } from '@/content/player/densityPlot/OffsetChip'
+import {
+  OffsetChipMenu,
+  type OffsetChipMenuItem,
+} from '@/content/player/densityPlot/OffsetChipMenu'
 import { OffsetChipStore } from '@/content/player/densityPlot/offsetChipStore'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
 import { PlayerIdleService } from '@/content/player/idle/PlayerIdleService'
@@ -31,6 +35,7 @@ const HINT_MS = 4500
 export interface DensityOffsetHandlers {
   preview: (offsetMs: number) => void
   commit: (offsetMs: number) => void
+  hideChip: () => void
 }
 
 @injectable('Singleton')
@@ -44,6 +49,9 @@ export class DanmakuDensityService {
   private active = false
   private scrubber: DensityOffsetScrubber | null = null
   private readonly chip: OffsetChip
+  private readonly menu: OffsetChipMenu
+  private chipEnabled = true
+  private menuOpen = false
   private readonly chipStore = new OffsetChipStore(location.hostname)
   private chipPosition: ChipPosition = DEFAULT_CHIP_POSITION
   private hovering = false
@@ -84,10 +92,14 @@ export class DanmakuDensityService {
       },
     })
     this.chip = new OffsetChip(this.layoutService.uiLayer)
+    this.menu = new OffsetChipMenu(this.layoutService.uiLayer, () => {
+      this.menuOpen = false
+      this.syncVisibility()
+    })
     this.chip.syncHandle.addEventListener('pointerenter', () => {
       this.hovering = true
       this.syncRaised()
-      if (!this.dragging) {
+      if (!this.dragging && !this.menuOpen) {
         this.chip.flash(
           i18n.t(
             'densityPlot.chipSyncTip',
@@ -102,7 +114,7 @@ export class DanmakuDensityService {
       this.syncRaised()
     })
     this.chip.moveHandle.addEventListener('pointerenter', () => {
-      if (!this.dragging) {
+      if (!this.dragging && !this.menuOpen) {
         this.chip.flash(
           i18n.t('densityPlot.chipMoveTip', 'Drag to move the control'),
           2500
@@ -119,6 +131,22 @@ export class DanmakuDensityService {
   disable() {
     this.enabled = false
     this.syncActive()
+  }
+
+  setChipEnabled(enabled: boolean) {
+    if (this.chipEnabled === enabled) {
+      return
+    }
+    this.chipEnabled = enabled
+    if (!this.active) {
+      return
+    }
+    if (enabled) {
+      this.mountChip()
+      this.syncVisibility()
+    } else {
+      this.unmountChip()
+    }
   }
 
   setOffsetHandlers(handlers: DensityOffsetHandlers) {
@@ -156,7 +184,9 @@ export class DanmakuDensityService {
       this.logger.debug('Showing density plot')
       this.chart.setup()
       this.chart.setOffset(this.offsetMs / 1000)
-      this.mountChip()
+      if (this.chipEnabled) {
+        this.mountChip()
+      }
       this.currentVideo ??= this.videoEventService.getVideoElement()
       this.tryComputeAndRender()
       this.setupEventListeners()
@@ -169,7 +199,8 @@ export class DanmakuDensityService {
   }
 
   private syncVisibility() {
-    const visible = this.dragging !== null || this.playerIdle.getActive()
+    const visible =
+      this.dragging !== null || this.menuOpen || this.playerIdle.getActive()
     if (visible) {
       this.chart.show()
     } else {
@@ -230,6 +261,7 @@ export class DanmakuDensityService {
         this.chip.dropAt(this.chipPosition)
         void this.chipStore.savePosition(this.chipPosition)
       },
+      openMenu: (clientX, clientY) => this.openMenu(clientX, clientY),
     })
     void this.chipStore.position().then((position) => {
       this.chipPosition = position
@@ -251,7 +283,37 @@ export class DanmakuDensityService {
     return { x, y, position }
   }
 
+  private openMenu(clientX: number, clientY: number) {
+    const rect = this.layoutService.uiLayer.getBoundingClientRect()
+    const items: OffsetChipMenuItem[] = [
+      {
+        label: i18n.t('densityPlot.menuHide', 'Hide this control'),
+        detail: i18n.t(
+          'densityPlot.menuHideDetail',
+          'Turn it back on in Player Settings'
+        ),
+        onSelect: () => this.offsetHandlers?.hideChip(),
+      },
+    ]
+    if (this.offsetMs !== 0) {
+      items.unshift({
+        label: i18n.t('densityPlot.menuReset', 'Reset time offset'),
+        detail: formatOffset(this.offsetMs),
+        onSelect: () => {
+          this.setOffset(0)
+          this.offsetHandlers?.preview(0)
+          this.offsetHandlers?.commit(0)
+        },
+      })
+    }
+    this.menuOpen = true
+    this.chip.hideBubble()
+    this.syncVisibility()
+    this.menu.open(clientX - rect.left, clientY - rect.top, items)
+  }
+
   private unmountChip() {
+    this.menu.close()
     this.scrubber?.detach()
     this.scrubber = null
     this.chip.unmount()

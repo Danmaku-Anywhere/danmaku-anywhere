@@ -197,6 +197,11 @@ export class OffsetChip {
     this.spring('scale', 1, DOCK_SPRING)
   }
 
+  hideBubble() {
+    clearTimeout(this.bubbleTimer)
+    this.setBubble(null)
+  }
+
   /** Shows `text` above the chip for `ms`. */
   flash(text: string, ms: number) {
     this.setBubble(text)

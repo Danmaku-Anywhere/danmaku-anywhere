@@ -260,6 +260,25 @@ const playerSettings: ToggleSettingConfig<ExtensionOptions>[] = [
     }),
   },
   {
+    id: 'toggle.player.showOffsetChip',
+    label: () =>
+      i18n.t('optionsPage.player.showOffsetChip', 'Show time offset control'),
+    description: () =>
+      i18n.t(
+        'optionsPage.player.showOffsetChipDesc',
+        'Show a handle above the danmaku density graph that you drag to line the danmaku up with the video.'
+      ),
+    category: 'player',
+    type: 'toggle',
+    getValue: (options) => options.playerOptions.showOffsetChip,
+    createUpdate: (options, newValue) => ({
+      playerOptions: {
+        ...options.playerOptions,
+        showOffsetChip: newValue,
+      },
+    }),
+  },
+  {
     id: 'toggle.infoPanel.enabled',
     label: () => i18n.t('optionsPage.infoPanel.enabled', 'Show info panel'),
     description: () =>

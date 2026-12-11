@@ -31,7 +31,7 @@ describe('extensionOptions upgrade from the v1.5.0 fixture', () => {
     expect(await service.options.getVersion()).toBe(
       service.options.latestVersion
     )
-    expect(service.options.latestVersion).toBe(27)
+    expect(service.options.latestVersion).toBe(28)
   })
 
   it('keeps the language, theme and search preference', () => {
@@ -58,11 +58,12 @@ describe('extensionOptions upgrade from the v1.5.0 fixture', () => {
     })
   })
 
-  it('keeps showSkipButton false while adding enableFullscreenInteraction', () => {
+  it('keeps showSkipButton false while adding the new player fields', () => {
     expect(upgraded.playerOptions).toEqual({
       showSkipButton: false,
       showDanmakuTimeline: true,
       enableFullscreenInteraction: true,
+      showOffsetChip: true,
     })
   })
 
@@ -100,6 +101,7 @@ describe('extensionOptions upgrade from the v1.5.0 fixture', () => {
       playerOptions: {
         ...fixture.data.playerOptions,
         enableFullscreenInteraction: true,
+        showOffsetChip: true,
       },
       hotkeys: {
         ...fixture.data.hotkeys,

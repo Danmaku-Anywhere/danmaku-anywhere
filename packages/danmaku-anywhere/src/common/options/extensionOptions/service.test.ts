@@ -16,7 +16,7 @@ import { ExtensionOptionsService } from './service'
 /**
  * Drives the real extensionOptions upgrade chain (defined inline in
  * ExtensionOptionsService) from the shape a v1.5.0 user has stored, through
- * versions 22 to 27, and asserts the resulting fields. Also covers the
+ * versions 22 to 28, and asserts the resulting fields. Also covers the
  * defensive guards added for stale/partial stored shapes.
  */
 
@@ -79,11 +79,11 @@ function createV21Options(overrides: Record<string, unknown> = {}) {
   }
 }
 
-describe('extensionOptions upgrade chain (v22 to v27)', () => {
-  it('reaches v27 with all new fields defaulted', () => {
+describe('extensionOptions upgrade chain (v22 to v28)', () => {
+  it('reaches v28 with all new fields defaulted', () => {
     const result = upgrade(createV21Options(), 21)
 
-    expect(result.version).toBe(27)
+    expect(result.version).toBe(28)
     expect(result.data.restrictInitiatorDomain).toBe(true)
     expect(result.data.showFloatingButton).toBe(true)
     expect(result.data.autoBookmark).toBe(false)
@@ -112,6 +112,39 @@ describe('extensionOptions upgrade chain (v22 to v27)', () => {
       showSkipButton: true,
       showDanmakuTimeline: false,
       enableFullscreenInteraction: true,
+      showOffsetChip: true,
+    })
+  })
+
+  describe('v28 offset chip option', () => {
+    function createV27Options(playerOptions: Record<string, unknown> = {}) {
+      const options = createV21Options()
+      return {
+        ...options,
+        infoPanel: {},
+        playerOptions: {
+          ...options.playerOptions,
+          enableFullscreenInteraction: true,
+          ...playerOptions,
+        },
+      }
+    }
+
+    it('shows the chip and keeps the other player options', () => {
+      const result = upgrade(createV27Options(), 27)
+
+      expect(result.data.playerOptions).toEqual({
+        showSkipButton: true,
+        showDanmakuTimeline: false,
+        enableFullscreenInteraction: true,
+        showOffsetChip: true,
+      })
+    })
+
+    it('keeps a value that is already there', () => {
+      const result = upgrade(createV27Options({ showOffsetChip: false }), 27)
+
+      expect(result.data.playerOptions.showOffsetChip).toBe(false)
     })
   })
 
@@ -160,6 +193,7 @@ describe('extensionOptions upgrade chain (v22 to v27)', () => {
         showSkipButton: true,
         showDanmakuTimeline: true,
         enableFullscreenInteraction: true,
+        showOffsetChip: true,
       })
       // The rest of the store survives; it is not reset to full defaults.
       expect(result.data.id).toBe('user-123')
@@ -176,6 +210,7 @@ describe('extensionOptions upgrade chain (v22 to v27)', () => {
         showSkipButton: true,
         showDanmakuTimeline: true,
         enableFullscreenInteraction: true,
+        showOffsetChip: true,
       })
     })
   })

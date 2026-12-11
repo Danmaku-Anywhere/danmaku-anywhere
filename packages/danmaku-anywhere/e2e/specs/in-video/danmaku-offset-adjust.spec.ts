@@ -13,7 +13,9 @@ import { applyProfile } from '../../setup/profile'
  * The offset chip above the danmaku timeline. Dragging its value sideways
  * changes the offset, which the chip shows and the danmaku options keep;
  * dragging its move handle to the right docks it on the right for this site
- * without touching the offset; a double-click resets the offset. Asserts the
+ * without touching the offset; a double-click resets the offset. A long press
+ * opens the chip's menu and Esc closes it; a right-click opens it again and
+ * "Hide this control" removes the chip and turns its setting off. Asserts the
  * chip, its text and stored values.
  */
 
@@ -47,6 +49,16 @@ function storedOffset(context: BrowserContext) {
   })
 }
 
+function storedShowOffsetChip(context: BrowserContext) {
+  return stored(context, async () => {
+    const value = await chrome.storage.sync.get('extensionOptions')
+    const options = value.extensionOptions as
+      | { data: { playerOptions: { showOffsetChip?: boolean } } }
+      | undefined
+    return options?.data.playerOptions.showOffsetChip
+  })
+}
+
 function storedChipSide(context: BrowserContext) {
   return stored(context, async () => {
     const value = await chrome.storage.local.get('offsetChip')
@@ -68,6 +80,7 @@ test('adjusts the danmaku offset with the chip', async ({
       playerOptions: {
         showSkipButton: true,
         showDanmakuTimeline: true,
+        showOffsetChip: true,
         enableFullscreenInteraction: true,
       },
     },
@@ -138,4 +151,20 @@ test('adjusts the danmaku offset with the chip', async ({
   await value.dblclick()
   await expect(value).toHaveText(uiText('densityPlot.chipSync'))
   await expect.poll(() => storedOffset(context)).toBe(0)
+
+  const hide = integrationPage.offsetChipMenuItem(
+    uiText('densityPlot.menuHide')
+  )
+  await value.hover()
+  await page.mouse.down()
+  await expect(hide).toBeVisible()
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  await expect(hide).toHaveCount(0)
+  expect(await storedOffset(context)).toBe(0)
+
+  await value.click({ button: 'right' })
+  await hide.click()
+  await expect.poll(() => storedShowOffsetChip(context)).toBe(false)
+  await expect(chip).toHaveCount(0)
 })

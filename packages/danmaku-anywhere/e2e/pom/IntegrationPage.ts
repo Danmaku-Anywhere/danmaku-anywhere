@@ -370,6 +370,12 @@ export class IntegrationPage {
     return this.inPlayer('[data-testid="danmaku-offset-chip-move"]')
   }
 
+  offsetChipMenuItem(name: string | RegExp): Locator {
+    return this.inPlayer(
+      '[data-testid="danmaku-offset-chip-menu"] [role="menuitem"] > span:first-child'
+    ).filter({ hasText: name })
+  }
+
   offsetChipValue(): Locator {
     return this.inPlayer(
       '[data-testid="danmaku-offset-chip"] .da-offset-chip-value'

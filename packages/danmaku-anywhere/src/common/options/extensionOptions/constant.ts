@@ -17,6 +17,7 @@ export const defaultExtensionOptions: ExtensionOptions = {
   playerOptions: {
     showSkipButton: true,
     showDanmakuTimeline: true,
+    showOffsetChip: true,
     enableFullscreenInteraction: true,
   },
   theme: {

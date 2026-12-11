@@ -298,6 +298,9 @@
     "chipSync": "Sync",
     "chipSyncAria": "Danmaku time offset",
     "chipSyncTip": "Drag sideways to adjust the time offset · Double-click to reset",
+    "menuHide": "Hide this control",
+    "menuHideDetail": "Turn it back on in Player Settings",
+    "menuReset": "Reset time offset",
     "playhead": "Video position"
   },
   "error": {
@@ -646,6 +649,8 @@
       "inPlayerControls": "In-player controls",
       "showDanmakuTimeline": "Show danmaku density",
       "showDanmakuTimelineDesc": "Draw a comment-density graph along the bottom edge of the video.",
+      "showOffsetChip": "Show time offset control",
+      "showOffsetChipDesc": "Show a handle above the danmaku density graph that you drag to line the danmaku up with the video.",
       "showSkipButton": "Show skip button (OP/ED)",
       "showSkipButtonDesc": "Surface a one-tap skip during intro and outro segments."
     },
