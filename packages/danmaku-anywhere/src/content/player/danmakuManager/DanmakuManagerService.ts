@@ -386,16 +386,6 @@ export class DanmakuManagerService {
     this.handleRectChange(this.rect, false)
   }
 
-  stop() {
-    this.logger.debug('Stopping')
-
-    this.occlusionService.reset()
-    this.teardownObs()
-    this.videoNodeObs.stop()
-    this.debugOverlayService.unmount()
-    this.unmount()
-  }
-
   private cleanupInjectedCss() {
     this.injectedCss.forEach((style) => style.remove())
     this.injectedCss = []
