@@ -10,21 +10,19 @@ export const SearchPage = () => {
   const search = useStore.use.search()
   const upsertSeason = useUpsertSeason()
 
-  const layoutRef = useStoreScrollPosition<HTMLDivElement>('searchPage')
+  const resultsRef = useStoreScrollPosition<HTMLDivElement>('searchPage')
 
   return (
     <SearchPageCore
-      ref={layoutRef}
+      resultsRef={resultsRef}
       searchTerm={search.keyword}
       onSearchTermChange={search.setKeyword}
       providerId={search.providerId}
       onProviderIdChange={search.setProviderId}
-      onSeasonClick={(season, provider) => {
+      onSeasonClick={(season) => {
         upsertSeason.mutate(season, {
           onSuccess: (persisted) => {
-            search.setSeason(persisted)
-            search.setProvider(provider)
-            navigate('season')
+            navigate(`season?id=${persisted.id}`)
           },
         })
       }}

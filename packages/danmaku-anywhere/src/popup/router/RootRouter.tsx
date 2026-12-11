@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { RouterProvider } from 'react-router/dom'
+import {
+  getScrollPositions,
+  setScrollPositions,
+} from '@/common/hooks/useStoreScrollPosition'
 import { getStorageArea } from '@/common/storage/getStorageArea'
 import { useStore } from '@/popup/store'
 import { isDetachedWindow } from '@/popup/utils/isDetachedWindow'
@@ -35,7 +39,7 @@ async function restoreRoute(
     if (snapshot === null) {
       return
     }
-    restoreSearch(snapshot)
+    restoreState(snapshot)
     const target = resolveRestoreTarget(
       snapshot.path,
       routes,
@@ -63,8 +67,11 @@ async function restoreRoute(
 }
 
 // Runs before the restore navigates, because the search page reads the
-// keyword only when it mounts.
-function restoreSearch({ search }: PopupSnapshot): void {
+// keyword and its scroll offset only when it mounts.
+function restoreState({ search, scroll }: PopupSnapshot): void {
+  if (scroll) {
+    setScrollPositions(scroll)
+  }
   if (!search) {
     return
   }
@@ -86,6 +93,7 @@ function persistSnapshot(): void {
     path,
     lastSeenAt: Date.now(),
     search: { keyword, providerId },
+    scroll: getScrollPositions(),
   }
   void getStorageArea('session')
     .set({ [POPUP_ROUTE_STORAGE_KEY]: value })

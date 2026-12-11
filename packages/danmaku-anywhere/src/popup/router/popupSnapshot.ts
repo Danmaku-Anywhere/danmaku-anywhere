@@ -11,6 +11,7 @@ const popupSnapshotSchema = z.object({
       providerId: z.string().optional(),
     })
     .optional(),
+  scroll: z.record(z.string(), z.number()).optional(),
 })
 
 export type PopupSnapshot = z.infer<typeof popupSnapshotSchema>

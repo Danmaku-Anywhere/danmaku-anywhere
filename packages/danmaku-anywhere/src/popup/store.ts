@@ -1,12 +1,10 @@
 import type { SearchEpisodesQuery } from '@danmaku-anywhere/backend-sdk/ddp'
-import type { Season } from '@danmaku-anywhere/danmaku-model'
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { DanmakuSourceType } from '@/common/danmaku/enums'
 import { danmakuSourceTypeList } from '@/common/danmaku/enums'
 import { createMountConfig } from '@/common/options/mountConfig/constant'
 import type { MountConfigInput } from '@/common/options/mountConfig/schema'
-import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { createSelectors } from '@/common/utils/createSelectors'
 
 interface StoreState {
@@ -25,10 +23,6 @@ interface StoreState {
     setKeyword: (keyword: string) => void
     providerId?: string
     setProviderId: (providerId: string) => void
-    season?: Season
-    setSeason: (season: Season) => void
-    provider?: ProviderConfig
-    setProvider: (provider: ProviderConfig) => void
   }
   danmaku: {
     animeFilter: string
@@ -91,16 +85,6 @@ const useStoreBase = create<StoreState>()(
           state.search.providerId = providerId
         })
       },
-      season: undefined,
-      setSeason: (season) =>
-        set((state) => {
-          state.search.season = season
-        }),
-      provider: undefined,
-      setProvider: (provider) =>
-        set((state) => {
-          state.search.provider = provider
-        }),
     },
     danmaku: {
       animeFilter: '',

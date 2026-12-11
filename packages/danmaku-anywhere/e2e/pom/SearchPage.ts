@@ -61,6 +61,14 @@ export class SearchPage {
     return this.page.getByRole('option', { name: text })
   }
 
+  seasonCards(provider: string): Locator {
+    return this.page.locator(SELECTORS.seasonCardForProvider(provider))
+  }
+
+  async openResult(card: Locator): Promise<void> {
+    await card.locator(SELECTORS.seasonCardAction).click()
+  }
+
   seasonCard(provider: string): Locator {
     return this.page.locator(SELECTORS.seasonCardForProvider(provider)).first()
   }

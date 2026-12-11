@@ -8,9 +8,10 @@ function seenAgo(idleMs: number, extra: object = {}) {
 }
 
 describe('readPopupSnapshot', () => {
-  it('reads a snapshot with its search state', () => {
+  it('reads a snapshot with its search state and scroll offsets', () => {
     const value = seenAgo(1_000, {
       search: { keyword: 'frieren', providerId: 'example' },
+      scroll: { searchPage: 640 },
     })
     expect(readPopupSnapshot(value, NOW)).toEqual(value)
   })
@@ -34,6 +35,7 @@ describe('readPopupSnapshot', () => {
     '/styles',
     { path: '/styles' },
     seenAgo(1_000, { search: { providerId: 'example' } }),
+    seenAgo(1_000, { scroll: { searchPage: 'top' } }),
   ])('drops the malformed value %j', (value) => {
     expect(readPopupSnapshot(value, NOW)).toBeNull()
   })

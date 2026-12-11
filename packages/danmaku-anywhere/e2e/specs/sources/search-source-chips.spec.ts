@@ -50,7 +50,7 @@ test('source chips: selection persists across season details navigation', async 
     'true'
   )
   await popup.search.openFirstResult('example')
-  await expect(page).toHaveURL(/#\/search\/season$/)
+  await expect(page).toHaveURL(/#\/search\/season\?id=\d+$/)
 
   await page.goBack()
   await expect(page).toHaveURL(/#\/search$/)
