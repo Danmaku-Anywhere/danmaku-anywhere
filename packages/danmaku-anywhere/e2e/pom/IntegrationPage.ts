@@ -138,6 +138,16 @@ export class IntegrationPage {
     )
   }
 
+  async enterPlayerFullscreen(): Promise<void> {
+    await this.page.getByTestId('da-player-fullscreen').click()
+    await this.page.waitForFunction(() => document.fullscreenElement !== null)
+  }
+
+  async exitFullscreen(): Promise<void> {
+    await this.page.evaluate(() => document.exitFullscreen())
+    await this.page.waitForFunction(() => document.fullscreenElement === null)
+  }
+
   // native-video-shadow.html defines its player element on demand, so the
   // shadow root holding the video is attached to a host already in the page.
   // Locators cannot reach into a closed root, so after a closed upgrade the

@@ -1,0 +1,41 @@
+<!--
+  A player that keeps its <video> at a fixed size and, after it enters
+  fullscreen, scales the video up with a CSS transform instead of resizing it.
+  The transform lands a moment after the fullscreen switch, the way a player
+  applies its own layout from a fullscreenchange handler.
+-->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Integration test page</title>
+    <style>
+      body { margin: 0; }
+      .player { position: relative; width: 640px; height: 360px; margin: 120px 0 0 200px; background: #000; }
+      video { width: 640px; height: 360px; display: block; transform-origin: 0 0; }
+    </style>
+  </head>
+  <body>
+    <h1 data-testid="da-title">DA Integration Test</h1>
+    <span data-testid="da-episode">Episode 1</span>
+    <div class="player" id="player">
+      <video data-testid="da-video" playsinline></video>
+    </div>
+    <button type="button" data-testid="da-player-fullscreen" style="position: fixed; top: 8px; right: 8px; z-index: 1">fullscreen player</button>
+    <script>
+      const player = document.getElementById('player')
+      const video = player.querySelector('video')
+      document.querySelector('[data-testid="da-player-fullscreen"]').addEventListener('click', () => {
+        void player.requestFullscreen()
+      })
+      document.addEventListener('fullscreenchange', () => {
+        const fullscreen = document.fullscreenElement === player
+        setTimeout(() => {
+          video.style.transform = fullscreen
+            ? `scale(${window.innerWidth / 640}, ${window.innerHeight / 360})`
+            : ''
+        }, 1500)
+      })
+    </script>
+  </body>
+</html>

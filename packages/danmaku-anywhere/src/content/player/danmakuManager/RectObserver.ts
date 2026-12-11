@@ -19,10 +19,15 @@ const getRect = (node: HTMLElement) => {
   )
 }
 
+// Players move or scale the video in ways no event reports: a CSS transform
+// leaves the layout box alone, so ResizeObserver stays silent, and a player
+// often applies it a while after the fullscreen switch.
+const CHECK_INTERVAL_MS = 500
+
 export class RectObserver {
   private readonly node: HTMLElement
   private currentRect: DOMRectReadOnly
-  private interval: NodeJS.Timeout | undefined
+  private interval: ReturnType<typeof setInterval>
   private rectChangeListeners: Set<(rect: DOMRectReadOnly) => void>
   private resizeObserver: ResizeObserver
 
@@ -33,51 +38,30 @@ export class RectObserver {
     this.resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         if (entry.target === this.node) {
-          this.handleResize()
+          this.check()
         }
       }
     })
 
-    window.addEventListener('resize', this.handleResize)
-    window.addEventListener('scroll', this.handleResize)
+    window.addEventListener('resize', this.check)
+    window.addEventListener('scroll', this.check)
+    document.addEventListener('fullscreenchange', this.check)
 
     this.resizeObserver.observe(node)
-    this.handleResize()
+    this.interval = setInterval(this.check, CHECK_INTERVAL_MS)
   }
 
   get rect() {
     return this.currentRect
   }
 
-  private handleResize = () => {
-    const newRect = getRect(this.node)
-
-    if (this.interval) {
-      clearInterval(this.interval)
-    }
-
-    this.interval = setInterval(() => {
-      const newRect = getRect(this.node)
-
-      if (!this.currentRect) {
-        return clearInterval(this.interval!)
-      }
-
-      if (areRectsEqual(this.currentRect, newRect)) {
-        clearInterval(this.interval!)
-      } else {
-        this.setCurrentRect(newRect)
-      }
-    }, 1000)
-
-    this.setCurrentRect(newRect)
-  }
-
-  private setCurrentRect(rect: DOMRectReadOnly) {
-    if (!areRectsEqual(this.currentRect, rect)) {
-      this.rectChangeListeners.forEach((listener) => listener(rect))
+  private check = () => {
+    const rect = getRect(this.node)
+    if (areRectsEqual(this.currentRect, rect)) {
+      return
     }
     this.currentRect = rect
+    this.rectChangeListeners.forEach((listener) => listener(rect))
   }
 
   public onRectChange(callback: (rect: DOMRectReadOnly) => void) {
@@ -87,11 +71,10 @@ export class RectObserver {
 
   public cleanup() {
     this.resizeObserver.disconnect()
-    window.removeEventListener('resize', this.handleResize)
-    window.removeEventListener('scroll', this.handleResize)
+    window.removeEventListener('resize', this.check)
+    window.removeEventListener('scroll', this.check)
+    document.removeEventListener('fullscreenchange', this.check)
     this.rectChangeListeners.clear()
-    if (this.interval) {
-      clearInterval(this.interval)
-    }
+    clearInterval(this.interval)
   }
 }
