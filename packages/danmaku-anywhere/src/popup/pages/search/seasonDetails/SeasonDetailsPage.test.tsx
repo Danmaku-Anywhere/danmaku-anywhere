@@ -17,6 +17,7 @@ const episodes = vi.hoisted(() => ({ current: [] as unknown[] }))
 
 vi.mock('@/common/danmaku/queries/useSearchEpisode', () => ({
   useSearchEpisode: () => ({ data: episodes.current }),
+  useSeasonHasNoEpisodes: () => episodes.current.length === 0,
 }))
 
 vi.mock('@/common/bookmark/components/BookmarkToggleButton', () => ({

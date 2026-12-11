@@ -56,6 +56,7 @@ function NoEpisodes() {
         justifyContent: 'center',
         textAlign: 'center',
         px: 3,
+        pb: 8,
       }}
     >
       <ErrorBoundary fallback={null}>

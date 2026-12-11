@@ -14,10 +14,12 @@ export class SeasonDetailsPage {
     return this.page.getByTestId('episode-list-empty')
   }
 
+  filterInput(): Locator {
+    return this.page.getByPlaceholder(uiText('searchPage.filterEpisodes'))
+  }
+
   async filter(text: string): Promise<void> {
-    await this.page
-      .getByPlaceholder(uiText('searchPage.filterEpisodes'))
-      .fill(text)
+    await this.filterInput().fill(text)
   }
 
   episode(provider: string): Locator {
