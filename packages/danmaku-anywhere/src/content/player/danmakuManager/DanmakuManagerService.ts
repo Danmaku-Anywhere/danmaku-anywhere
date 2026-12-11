@@ -259,6 +259,10 @@ export class DanmakuManagerService {
     this.updateOcclusion()
   }
 
+  previewOffset(offset: number) {
+    this.renderer.updateConfig({ offset })
+  }
+
   seek(time: number) {
     if (this.video) {
       this.video.currentTime = time

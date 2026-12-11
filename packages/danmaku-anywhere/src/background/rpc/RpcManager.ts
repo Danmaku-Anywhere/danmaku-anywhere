@@ -464,6 +464,9 @@ export class RpcManager {
         'relay:command:enterPip': relayPassThrough(
           relayFrameClient['relay:command:enterPip']
         ),
+        'relay:command:toggleOffsetAdjust': relayPassThrough(
+          relayFrameClient['relay:command:toggleOffsetAdjust']
+        ),
         'relay:command:controllerReady': relayPassThrough(
           relayFrameClient['relay:command:controllerReady']
         ),

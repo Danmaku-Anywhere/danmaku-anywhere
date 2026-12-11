@@ -163,9 +163,19 @@ export class PlayerCommandHandler {
   private wireStorageEvents() {
     this.danmakuOptions.onChange((options) => {
       this.manager.updateConfig(options)
+      this.density.setOffset(options.offset)
     })
     this.danmakuOptions.get().then((options) => {
       this.manager.updateConfig(options)
+      this.density.setOffset(options.offset)
+    })
+    this.density.setOffsetHandlers({
+      preview: (offset) => {
+        this.manager.previewOffset(offset)
+      },
+      commit: (offset) => {
+        void this.danmakuOptions.update({ offset })
+      },
     })
 
     this.extensionOptions.get().then((options) => {
@@ -296,6 +306,9 @@ export class PlayerCommandHandler {
         },
         'relay:command:enterPip': async () => {
           await this.enterPip()
+        },
+        'relay:command:toggleOffsetAdjust': async () => {
+          this.density.setAdjusting(!this.density.isAdjusting())
         },
         'relay:command:debugSkipButton': async () => {
           this.videoSkip.debugShowSkipButton()

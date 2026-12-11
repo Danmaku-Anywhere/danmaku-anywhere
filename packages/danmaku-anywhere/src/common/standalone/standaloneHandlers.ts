@@ -165,6 +165,7 @@ export const standalonePlayerCommandHandlers: StandaloneRpcHandlers<PlayerRelayC
     'relay:command:start': () => undefined,
     'relay:command:seek': () => undefined,
     'relay:command:enterPip': () => undefined,
+    'relay:command:toggleOffsetAdjust': () => undefined,
     'relay:command:controllerReady': () => undefined,
     'relay:command:debugSkipButton': () => undefined,
     'relay:command:getSegmentationStats': () => ({

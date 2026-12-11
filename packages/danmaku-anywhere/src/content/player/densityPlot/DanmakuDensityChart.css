@@ -9,3 +9,49 @@
 .da-density-chart-visible {
   opacity: 1;
 }
+
+.da-density-playhead {
+  display: none;
+  stroke: var(--da-primary);
+  stroke-width: 2;
+}
+
+.da-density-chart-adjusting {
+  opacity: 1;
+  z-index: 10001;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  background: color-mix(in srgb, var(--da-surface) 55%, transparent);
+  border-top: 1px solid var(--da-divider);
+
+  .da-density-playhead {
+    display: block;
+  }
+}
+
+.da-density-chart-dragging {
+  cursor: grabbing;
+}
+
+.da-density-offset-label {
+  position: absolute;
+  z-index: 10001;
+  display: none;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  padding: 6px 10px;
+  border: 1px solid var(--da-divider);
+  border-radius: var(--da-radius-control);
+  background: color-mix(in srgb, var(--da-surface) 88%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  color: var(--da-text);
+  font-family: var(--da-font);
+  font-size: var(--da-fs-meta);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.da-density-offset-label-visible {
+  display: block;
+}

@@ -1,6 +1,9 @@
 import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
 import { describe, expect, it } from 'vitest'
-import { computeDensityBins } from '@/content/player/densityPlot/computeDensityBins'
+import {
+  computeDensityBins,
+  densityBinSize,
+} from '@/content/player/densityPlot/computeDensityBins'
 
 function c(time: number, text = 'x'): CommentEntity {
   return {
@@ -25,5 +28,19 @@ describe('computeDensityBins', () => {
     // first bin has 3 comments -> should be the max
     expect(bins[0].time).toBeGreaterThan(0)
     expect(bins[0].value).toBeCloseTo(1)
+  })
+
+  it('keeps comments past the end of the video so an offset can bring them into view', () => {
+    const bins = computeDensityBins([c(5), c(125)], 100, 10)
+    expect(bins).toHaveLength(13)
+    expect(bins[12]).toEqual({ time: 125, value: 1 })
+  })
+})
+
+describe('densityBinSize', () => {
+  it('keeps bins short enough to line a peak up with the video', () => {
+    expect(densityBinSize(60)).toBe(1)
+    expect(densityBinSize(24 * 60)).toBeCloseTo(2.4)
+    expect(densityBinSize(3 * 60 * 60)).toBe(10)
   })
 })

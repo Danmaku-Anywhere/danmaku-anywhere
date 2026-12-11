@@ -14,10 +14,11 @@ export function buildDensityAreaPath(
   const x = d3.scaleLinear().domain([0, duration]).range([0, width])
   const y = d3.scaleLinear().domain([0, 1]).range([height, 0])
 
+  const end = Math.max(duration, data[data.length - 1].time)
   const padded: DensityPoint[] = [
     { time: 0, value: 0 },
     ...data,
-    { time: duration, value: 0 },
+    { time: end, value: 0 },
   ]
 
   const area = d3

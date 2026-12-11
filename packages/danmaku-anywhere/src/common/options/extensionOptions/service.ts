@@ -285,10 +285,17 @@ export class ExtensionOptionsService implements IStoreService {
             draft.autoBookmark = false
           }),
       })
-      .version(LATEST_EXTENSION_OPTIONS_VERSION, {
+      .version(27, {
         upgrade: (data) =>
           produce<ExtensionOptions>(data, (draft) => {
             draft.infoPanel = {}
+          }),
+      })
+      .version(LATEST_EXTENSION_OPTIONS_VERSION, {
+        upgrade: (data) =>
+          produce<ExtensionOptions>(data, (draft) => {
+            draft.hotkeys.adjustDanmakuOffset ??=
+              defaultKeymap.adjustDanmakuOffset
           }),
       })
   }
