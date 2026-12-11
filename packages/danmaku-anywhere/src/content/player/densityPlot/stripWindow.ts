@@ -3,10 +3,6 @@ export interface StripWindow {
   end: number
 }
 
-/**
- * The stretch of video the alignment strip shows: `span` seconds centred on
- * `currentTime`, slid back inside the video near either end.
- */
 export function stripWindow(
   currentTime: number,
   duration: number,

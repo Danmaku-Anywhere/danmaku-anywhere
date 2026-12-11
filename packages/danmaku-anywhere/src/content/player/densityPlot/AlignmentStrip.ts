@@ -44,11 +44,6 @@ function formatTime(seconds: number) {
 
 type Drag = { pointerId: number; startX: number; startOffset: number }
 
-/**
- * The touch screen's way to sync: a strip above the chip showing a minute of
- * video around the playhead. The danmaku curve sits over a ruler of video
- * time, and dragging anywhere on it slides the danmaku along that ruler.
- */
 export class AlignmentStrip {
   private readonly node: HTMLDivElement
   private readonly value: HTMLElement
@@ -125,12 +120,17 @@ export class AlignmentStrip {
   }
 
   /** Opens with its bottom edge `bottom` px above the bottom of the player. */
-  open(bottom: number) {
+  open(
+    bottom: number,
+    data: DensityPoint[],
+    duration: number,
+    currentTime: number
+  ) {
     this.parent.appendChild(this.node)
     const max = this.parent.clientHeight - this.node.offsetHeight - EDGE_GAP
     this.node.style.bottom = `${Math.max(EDGE_GAP, Math.min(bottom, max))}px`
-    this.drawnWidth = 0
-    this.render()
+    this.currentTime = currentTime
+    this.updateData(data, duration)
     window.addEventListener('pointerdown', this.handleOutside, true)
     window.addEventListener('keydown', this.handleKey, true)
   }
@@ -191,7 +191,6 @@ export class AlignmentStrip {
     this.drawTicks(start, end, pxPerSec)
   }
 
-  /** Draws the whole video's curve once, at the strip's scale. */
   private drawCurve(pxPerSec: number) {
     const fullWidth = this.duration * pxPerSec
     const d = buildDensityAreaPath(
@@ -238,10 +237,10 @@ export class AlignmentStrip {
 
   private handlePointerDown = (event: PointerEvent) => {
     event.stopPropagation()
-    if (
-      event.button !== 0 ||
-      (event.target instanceof Element && event.target.closest('button'))
-    ) {
+    if (event.button !== 0 || this.drag) {
+      return
+    }
+    if (event.target instanceof Element && event.target.closest('button')) {
       return
     }
     event.preventDefault()

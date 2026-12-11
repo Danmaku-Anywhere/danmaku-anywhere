@@ -52,7 +52,6 @@ export class DanmakuDensityService {
   private readonly chip: OffsetChip
   private readonly menu: OffsetChipMenu
   private readonly strip: AlignmentStrip
-  private stripOpen = false
   private chipEnabled = true
   private menuOpen = false
   private readonly chipStore = new OffsetChipStore(location.hostname)
@@ -62,7 +61,6 @@ export class DanmakuDensityService {
   private hintChecked = false
 
   private data: DensityPoint[] = []
-  private fineData: DensityPoint[] | null = null
   private chartHeight = 28
 
   private offsetMs = 0
@@ -107,7 +105,6 @@ export class DanmakuDensityService {
         preview: (offsetMs) => this.previewOffset(offsetMs),
         commit: (offsetMs) => this.offsetHandlers?.commit(offsetMs),
         close: () => {
-          this.stripOpen = false
           this.syncVisibility()
         },
       },
@@ -200,7 +197,6 @@ export class DanmakuDensityService {
   clear() {
     this.comments = []
     this.data = []
-    this.fineData = null
     this.strip.close()
     this.chart.updateData([], 0)
     this.chip.setVisible(false)
@@ -234,14 +230,16 @@ export class DanmakuDensityService {
     const visible =
       this.dragging !== null ||
       this.menuOpen ||
-      this.stripOpen ||
+      this.strip.isOpen() ||
       this.playerIdle.getActive()
     if (visible) {
       this.chart.show()
     } else {
       this.chart.hide()
     }
-    this.chip.setVisible(visible && !this.stripOpen && this.data.length > 0)
+    this.chip.setVisible(
+      visible && !this.strip.isOpen() && this.data.length > 0
+    )
     if (visible && this.data.length > 0) {
       void this.maybeShowHint()
     }
@@ -350,16 +348,21 @@ export class DanmakuDensityService {
 
   private openStrip() {
     const video = this.currentVideo
-    if (!video || this.data.length === 0) {
+    if (!video || this.data.length === 0 || !Number.isFinite(video.duration)) {
       return
     }
-    this.fineData ??= computeDensityBins(this.comments, video.duration, 1)
-    this.stripOpen = true
     this.chip.hideBubble()
+    this.strip.open(
+      this.chipPosition.bottom,
+      this.stripData(video.duration),
+      video.duration,
+      video.currentTime
+    )
     this.syncVisibility()
-    this.strip.open(this.chipPosition.bottom)
-    this.strip.updateData(this.fineData, video.duration)
-    this.strip.updateProgress(video.currentTime)
+  }
+
+  private stripData(duration: number) {
+    return computeDensityBins(this.comments, duration, 1)
   }
 
   private unmountChip() {
@@ -465,7 +468,9 @@ export class DanmakuDensityService {
   private computeBins(duration: number) {
     const binSize = densityBinSize(duration)
     this.data = computeDensityBins(this.comments, duration, binSize)
-    this.fineData = null
+    if (this.strip.isOpen()) {
+      this.strip.updateData(this.stripData(duration), duration)
+    }
   }
 
   private tryComputeAndRender() {

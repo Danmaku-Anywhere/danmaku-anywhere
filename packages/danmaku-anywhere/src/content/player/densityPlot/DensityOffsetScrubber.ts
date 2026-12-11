@@ -39,7 +39,7 @@ type Drag = {
  * Turns input on the offset chip into offset changes, chip moves and its
  * menu. A drag from the move handle moves the chip; a drag from anywhere
  * else on it shifts the danmaku, previewed at once and saved on release. A
- * tap on it is passed to the host. A double-click resets the offset. A right-click, or holding a press still,
+ * double-click resets the offset. A right-click, or holding a press still,
  * opens the menu, so touch screens get it too.
  */
 export class DensityOffsetScrubber {
