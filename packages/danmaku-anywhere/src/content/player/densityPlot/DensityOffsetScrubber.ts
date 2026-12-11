@@ -1,10 +1,5 @@
-import { clampOffset } from '@/common/options/danmakuOptions/formatOffset'
-import {
-  offsetStep,
-  scrubOffset,
-} from '@/content/player/densityPlot/scrubOffset'
+import { scrubOffset } from '@/content/player/densityPlot/scrubOffset'
 
-const COMMIT_DELAY_MS = 400
 const DRAG_START_PX = 4
 
 export interface DensityOffsetScrubberHost {
@@ -12,10 +7,6 @@ export interface DensityOffsetScrubberHost {
   width: () => number
   duration: () => number
   getOffset: () => number
-  /** Pulls a dragged offset onto a nearby burst unless `free`. */
-  snap: (offsetMs: number, free: boolean) => number
-  /** The offset that starts the burst nearest the playhead there, if any. */
-  nearestBurst: () => number | null
   preview: (offsetMs: number) => void
   commit: (offsetMs: number) => void
   /** Whether a press on `target` grabs the chip to move it, not to sync. */
@@ -25,7 +16,6 @@ export interface DensityOffsetScrubberHost {
   pull: (dx: number) => void
   moveChip: (clientX: number, clientY: number) => void
   dropChip: (clientX: number, clientY: number) => void
-  exit: () => void
 }
 
 export type DragMode = 'sync' | 'move'
@@ -40,19 +30,15 @@ type Drag = {
 }
 
 /**
- * Turns input on the offset chip into offset changes and chip moves. A drag
+ * Turns drags on the offset chip into offset changes and chip moves. A drag
  * from the move handle moves the chip; a drag from anywhere else on it
- * shifts the danmaku. Offset changes are previewed at once; drags commit on
- * release, wheel and key presses once they settle. Keys only work while
- * pinned.
+ * shifts the danmaku, previewed at once and saved on release. A double-click
+ * resets the offset.
  */
 export class DensityOffsetScrubber {
   private drag: Drag | null = null
-  private commitTimer: ReturnType<typeof setTimeout> | undefined
-  private pendingOffset: number | null = null
   private dragFrame: number | undefined
   private dragOffset: number | null = null
-  private keyboard = false
 
   constructor(private readonly host: DensityOffsetScrubberHost) {
     host.node.addEventListener('pointerdown', this.handlePointerDown)
@@ -60,21 +46,6 @@ export class DensityOffsetScrubber {
     host.node.addEventListener('pointerup', this.handlePointerUp)
     host.node.addEventListener('pointercancel', this.handlePointerUp)
     host.node.addEventListener('dblclick', this.handleDoubleClick)
-    host.node.addEventListener('wheel', this.handleWheel, { passive: false })
-  }
-
-  setKeyboard(enabled: boolean) {
-    if (this.keyboard === enabled) {
-      return
-    }
-    this.keyboard = enabled
-    if (enabled) {
-      window.addEventListener('keydown', this.handleKeyDown, { capture: true })
-    } else {
-      window.removeEventListener('keydown', this.handleKeyDown, {
-        capture: true,
-      })
-    }
   }
 
   detach() {
@@ -85,17 +56,14 @@ export class DensityOffsetScrubber {
     ) {
       this.host.commit(this.host.getOffset())
     }
-    this.flushCommit()
     this.drag = null
     this.host.setDragging(null)
-    this.setKeyboard(false)
     const { node } = this.host
     node.removeEventListener('pointerdown', this.handlePointerDown)
     node.removeEventListener('pointermove', this.handlePointerMove)
     node.removeEventListener('pointerup', this.handlePointerUp)
     node.removeEventListener('pointercancel', this.handlePointerUp)
     node.removeEventListener('dblclick', this.handleDoubleClick)
-    node.removeEventListener('wheel', this.handleWheel)
   }
 
   private handlePointerDown = (event: PointerEvent) => {
@@ -104,7 +72,6 @@ export class DensityOffsetScrubber {
     }
     event.preventDefault()
     event.stopPropagation()
-    this.flushCommit()
     this.host.node.setPointerCapture(event.pointerId)
     this.drag = {
       pointerId: event.pointerId,
@@ -135,13 +102,12 @@ export class DensityOffsetScrubber {
       return
     }
     this.host.pull(dx)
-    const raw = scrubOffset(
+    this.dragOffset = scrubOffset(
       drag.startOffset,
       dx,
       this.host.width(),
       this.host.duration()
     )
-    this.dragOffset = this.host.snap(raw, event.altKey)
     this.dragFrame ??= requestAnimationFrame(() => this.flushDrag())
   }
 
@@ -184,76 +150,10 @@ export class DensityOffsetScrubber {
   private handleDoubleClick = (event: MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
-    this.nudgeTo(0)
-    this.flushCommit()
-  }
-
-  private handleWheel = (event: WheelEvent) => {
-    event.preventDefault()
-    event.stopPropagation()
-    const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY)
-    const delta = horizontal ? event.deltaX : -event.deltaY
-    if (delta === 0) {
+    if (this.host.getOffset() === 0) {
       return
     }
-    this.nudgeBy(Math.sign(delta) * offsetStep(event))
-  }
-
-  private handleKeyDown = (event: KeyboardEvent) => {
-    switch (event.key) {
-      case 'Escape':
-      case 'Enter':
-        this.flushCommit()
-        this.host.exit()
-        break
-      case 'ArrowLeft':
-        this.nudgeBy(-offsetStep(event))
-        break
-      case 'ArrowRight':
-        this.nudgeBy(offsetStep(event))
-        break
-      case 's':
-      case 'S': {
-        const next = this.host.nearestBurst()
-        if (next === null) {
-          return
-        }
-        this.nudgeTo(next)
-        break
-      }
-      default:
-        return
-    }
-    event.preventDefault()
-    event.stopImmediatePropagation()
-  }
-
-  private nudgeBy(deltaMs: number) {
-    if (this.drag) {
-      return
-    }
-    this.nudgeTo(this.host.getOffset() + deltaMs)
-  }
-
-  private nudgeTo(offsetMs: number) {
-    const next = clampOffset(offsetMs)
-    if (next === this.host.getOffset()) {
-      return
-    }
-    this.host.preview(next)
-    this.pendingOffset = next
-    clearTimeout(this.commitTimer)
-    this.commitTimer = setTimeout(() => this.flushCommit(), COMMIT_DELAY_MS)
-  }
-
-  private flushCommit() {
-    clearTimeout(this.commitTimer)
-    this.commitTimer = undefined
-    if (this.pendingOffset === null) {
-      return
-    }
-    const offset = this.pendingOffset
-    this.pendingOffset = null
-    this.host.commit(offset)
+    this.host.preview(0)
+    this.host.commit(0)
   }
 }

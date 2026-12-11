@@ -41,12 +41,6 @@
   }
 }
 
-.da-density-chart-snapped .da-density-playhead {
-  display: block;
-  stroke: var(--da-primary);
-  stroke-width: 3;
-}
-
 .da-density-chart-wiggle {
   animation: da-density-wiggle 0.9s ease-in-out;
 }
@@ -147,8 +141,7 @@
   transform: translateX(2px);
 }
 
-.da-offset-chip:hover,
-.da-offset-chip-pinned {
+.da-offset-chip:hover {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
@@ -261,13 +254,4 @@
 
 .da-density-playhead-label-visible {
   opacity: 1;
-}
-
-.da-density-playhead-label-snapped {
-  background: var(--da-primary);
-  color: #fff;
-}
-
-.da-density-playhead-label-snapped::after {
-  border-top-color: var(--da-primary);
 }

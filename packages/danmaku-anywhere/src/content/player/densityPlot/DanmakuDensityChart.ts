@@ -1,5 +1,4 @@
 import * as d3 from 'd3'
-import { animate, type AnimationPlaybackControls } from 'motion'
 import { buildDensityAreaPath } from '@/content/player/densityPlot/buildDensityAreaPath'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
 
@@ -36,7 +35,6 @@ export class DanmakuDensityChart {
   private pathGhost: Selection<SVGPathElement> | null = null
   private playhead: Selection<SVGLineElement> | null = null
   private playheadLabel: HTMLDivElement | null = null
-  private offsetSpring: AnimationPlaybackControls | null = null
 
   private data: DensityPoint[] = []
   private duration = 0
@@ -122,8 +120,6 @@ export class DanmakuDensityChart {
 
   teardown() {
     window.removeEventListener('resize', this.boundResize)
-    this.offsetSpring?.stop()
-    this.offsetSpring = null
     this.svg?.remove()
     this.playheadLabel?.remove()
     this.playheadLabel = null
@@ -157,31 +153,13 @@ export class DanmakuDensityChart {
     }
   }
 
-  /**
-   * `spring` eases the curve into place, for jumps the pointer did not make
-   * itself, such as a burst snapping onto the playhead.
-   */
-  setOffset(offsetSec: number, spring = false) {
-    this.offsetSpring?.stop()
-    this.offsetSpring = null
-    if (!spring || !this.svg) {
-      this.offsetSec = offsetSec
-      this.applyOffset()
-      return
-    }
-    this.offsetSpring = animate(this.offsetSec, offsetSec, {
-      type: 'spring',
-      stiffness: 700,
-      damping: 32,
-      onUpdate: (value) => {
-        this.offsetSec = value
-        this.applyOffset()
-      },
-    })
+  setOffset(offsetSec: number) {
+    this.offsetSec = offsetSec
+    this.applyOffset()
   }
 
   /** Names the playhead; null hides the name. */
-  setPlayheadLabel(text: string | null, snapped: boolean) {
+  setPlayheadLabel(text: string | null) {
     const label = this.playheadLabel
     if (!label) {
       return
@@ -190,20 +168,15 @@ export class DanmakuDensityChart {
       label.textContent = text
     }
     label.classList.toggle('da-density-playhead-label-visible', !!text)
-    label.classList.toggle('da-density-playhead-label-snapped', snapped)
     this.updateProgress(this.lastCurrentTime)
   }
 
   /**
-   * Raised: the chip is hovered, dragged or pinned, so the curve brightens
+   * Raised: the chip is hovered or dragged, so the curve brightens
    * and shows the playhead to make the link between the two visible.
    */
   setRaised(raised: boolean) {
     this.svg?.classed('da-density-chart-raised', raised)
-  }
-
-  setSnapped(snapped: boolean) {
-    this.svg?.classed('da-density-chart-snapped', snapped)
   }
 
   wiggle() {

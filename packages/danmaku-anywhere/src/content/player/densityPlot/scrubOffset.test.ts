@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  offsetStep,
-  scrubOffset,
-} from '@/content/player/densityPlot/scrubOffset'
+import { scrubOffset } from '@/content/player/densityPlot/scrubOffset'
 
 describe('scrubOffset', () => {
   it('maps a drag to the video time it covers', () => {
@@ -23,13 +20,5 @@ describe('scrubOffset', () => {
   it('keeps the offset when the bar has no size or the video no duration', () => {
     expect(scrubOffset(500, 100, 0, 600)).toBe(500)
     expect(scrubOffset(500, 100, 1000, Number.NaN)).toBe(500)
-  })
-})
-
-describe('offsetStep', () => {
-  it('matches the settings scrubber steps', () => {
-    expect(offsetStep({ shiftKey: false, altKey: false })).toBe(10)
-    expect(offsetStep({ shiftKey: true, altKey: false })).toBe(100)
-    expect(offsetStep({ shiftKey: false, altKey: true })).toBe(1)
   })
 })

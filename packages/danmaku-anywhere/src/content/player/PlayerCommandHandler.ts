@@ -307,9 +307,6 @@ export class PlayerCommandHandler {
         'relay:command:enterPip': async () => {
           await this.enterPip()
         },
-        'relay:command:toggleOffsetAdjust': async () => {
-          this.density.setAdjusting(!this.density.isAdjusting())
-        },
         'relay:command:debugSkipButton': async () => {
           this.videoSkip.debugShowSkipButton()
         },

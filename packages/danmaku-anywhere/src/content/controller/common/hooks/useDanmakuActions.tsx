@@ -1,7 +1,6 @@
 import {
   Eject,
   PictureInPicture,
-  SwapHoriz,
   Sync,
   Visibility,
   VisibilityOff,
@@ -32,26 +31,10 @@ function usePip() {
   }
 }
 
-function useOffsetAdjust() {
-  const { activeFrame } = useStore.use.frame()
-
-  const toggleOffsetAdjust = () => {
-    if (activeFrame === undefined) {
-      return
-    }
-    playerRpcClient.player['relay:command:toggleOffsetAdjust']({
-      frameId: activeFrame.frameId,
-    })
-  }
-
-  return { toggleOffsetAdjust }
-}
-
 export function useDanmakuActions(): ContextMenuItemProps[] {
   const { t } = useTranslation()
   const { isMounted, isVisible } = useStore.use.danmaku()
   const { enterPip } = usePip()
-  const { toggleOffsetAdjust } = useOffsetAdjust()
   const hasVideo = useStore((state) => state.hasVideo)
   const unmountMutation = useUnmountDanmaku()
   const showDanmakuMutation = useShowDanmaku()
@@ -89,13 +72,6 @@ export function useDanmakuActions(): ContextMenuItemProps[] {
           ? t('danmaku.disable', 'Hide Danmaku')
           : t('danmaku.enable', 'Show Danmaku'),
       hotkey: getKeyCombo('toggleEnableDanmaku'),
-    },
-    {
-      action: () => toggleOffsetAdjust(),
-      disabled: () => !isMounted || !hasVideo(),
-      icon: () => <SwapHoriz fontSize="small" />,
-      label: () => t('danmaku.adjustOffset', 'Adjust Time Offset'),
-      hotkey: getKeyCombo('adjustDanmakuOffset'),
     },
     {
       action: () => enterPip(),

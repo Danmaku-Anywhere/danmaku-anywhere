@@ -66,7 +66,6 @@ export class OffsetChip {
   private readonly bubble: HTMLDivElement
   private readonly docks: Record<ChipSide, HTMLDivElement>
   private bubbleTimer: ReturnType<typeof setTimeout> | undefined
-  private pinnedTip: string | null = null
 
   private x = 0
   private y = 0
@@ -138,12 +137,6 @@ export class OffsetChip {
     this.node.classList.toggle('da-offset-chip-visible', visible)
   }
 
-  setPinned(pinned: boolean, tip: string | null) {
-    this.node.classList.toggle('da-offset-chip-pinned', pinned)
-    this.pinnedTip = pinned ? tip : null
-    this.setBubble(this.pinnedTip)
-  }
-
   setDragging(mode: 'sync' | 'move' | null) {
     this.node.classList.toggle('da-offset-chip-syncing', mode === 'sync')
     this.node.classList.toggle('da-offset-chip-moving', mode === 'move')
@@ -163,18 +156,6 @@ export class OffsetChip {
     const pulled =
       Math.sign(dx) * Math.min(PULL_MAX_PX, Math.abs(dx) * PULL_RESISTANCE)
     this.set('x', pulled)
-  }
-
-  /** A short pulse when a burst snaps onto the playhead. */
-  bump() {
-    this.springs.scale?.stop()
-    this.springs.scale = animate(1.12, 1, {
-      ...RELEASE_SPRING,
-      onUpdate: (value) => {
-        this.scale = value
-        this.render()
-      },
-    })
   }
 
   setPosition({ side, bottom }: ChipPosition) {
@@ -216,11 +197,11 @@ export class OffsetChip {
     this.spring('scale', 1, DOCK_SPRING)
   }
 
-  /** Shows `text` above the chip for `ms`, then falls back to the pinned tip. */
+  /** Shows `text` above the chip for `ms`. */
   flash(text: string, ms: number) {
     this.setBubble(text)
     clearTimeout(this.bubbleTimer)
-    this.bubbleTimer = setTimeout(() => this.setBubble(this.pinnedTip), ms)
+    this.bubbleTimer = setTimeout(() => this.setBubble(null), ms)
   }
 
   private set(key: 'x' | 'y', value: number) {

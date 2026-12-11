@@ -10,11 +10,11 @@ import { routeMedia } from '../../setup/mediaRoute'
 import { applyProfile } from '../../setup/profile'
 
 /**
- * The offset chip above the danmaku timeline. Shift+O pins it even with the
- * timeline turned off; arrow keys and dragging its value change the offset,
- * which the chip shows and the danmaku options keep; dragging its move handle
- * to the right docks it on the right for this site without touching the
- * offset; Esc unpins it. Asserts the chip, its text and stored values.
+ * The offset chip above the danmaku timeline. Dragging its value sideways
+ * changes the offset, which the chip shows and the danmaku options keep;
+ * dragging its move handle to the right docks it on the right for this site
+ * without touching the offset; a double-click resets the offset. Asserts the
+ * chip, its text and stored values.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -67,7 +67,7 @@ test('adjusts the danmaku offset with the chip', async ({
       matchLocalDanmaku: true,
       playerOptions: {
         showSkipButton: true,
-        showDanmakuTimeline: false,
+        showDanmakuTimeline: true,
         enableFullscreenInteraction: true,
       },
     },
@@ -91,18 +91,14 @@ test('adjusts the danmaku offset with the chip', async ({
   await integrationPage.open(NATIVE_URL, 'native-video-file.html')
   await da.mount.waitForMount(undefined, 15_000)
   const chip = integrationPage.offsetChip()
-  await expect(chip).toHaveCount(0)
-
-  await page.keyboard.press('Shift+O')
   const value = integrationPage.offsetChipValue()
+  const video = await page.locator('video').boundingBox()
+  if (!video) {
+    throw new Error('the video is not laid out')
+  }
+  await page.mouse.move(video.x + video.width / 2, video.y + video.height / 2)
   await expect(chip).toBeVisible({ timeout: 5_000 })
   await expect(value).toHaveText(uiText('densityPlot.chipSync'))
-
-  await page.keyboard.press('Shift+ArrowRight')
-  await page.keyboard.press('Shift+ArrowRight')
-  await page.keyboard.press('ArrowLeft')
-  await expect(value).toHaveText('+190ms')
-  await expect.poll(() => storedOffset(context)).toBe(190)
 
   const chart = await integrationPage.densityChart().boundingBox()
   const start = await value.boundingBox()
@@ -116,9 +112,9 @@ test('adjusts the danmaku offset with the chip', async ({
   await page.mouse.move(x + chart.width / 5, y, { steps: 8 })
   await page.mouse.up()
   // A fifth of a 5 s video moves the danmaku about one second later.
-  await expect.poll(() => storedOffset(context)).toBeGreaterThan(1050)
+  await expect.poll(() => storedOffset(context)).toBeGreaterThan(850)
   const dragged = await storedOffset(context)
-  expect(dragged).toBeLessThan(1350)
+  expect(dragged).toBeLessThan(1150)
   await expect(value).toHaveText(`+${dragged / 1000}s`)
 
   const before = await integrationPage.offsetChipMoveHandle().boundingBox()
@@ -137,6 +133,7 @@ test('adjusts the danmaku offset with the chip', async ({
     .toBeGreaterThan(chart.x + chart.width / 2)
   expect(await storedOffset(context)).toBe(dragged)
 
-  await page.keyboard.press('Escape')
-  await expect(chip).toHaveCount(0)
+  await value.dblclick()
+  await expect(value).toHaveText(uiText('densityPlot.chipSync'))
+  await expect.poll(() => storedOffset(context)).toBe(0)
 })
