@@ -18,6 +18,10 @@ import { IS_CHROME, IS_OCCLUSION_SUPPORTED } from '@/common/constants'
 import { usePlatformInfo } from '@/common/hooks/usePlatformInfo'
 import { useResetForm } from '@/common/hooks/useResetForm'
 import type { DanmakuOptions } from '@/common/options/danmakuOptions/constant'
+import {
+  formatOffset,
+  OFFSET_LIMIT_MS,
+} from '@/common/options/danmakuOptions/formatOffset'
 import { useDanmakuOptions } from '@/common/options/danmakuOptions/useDanmakuOptions'
 import { FontSelector } from './FontSelector'
 import { LabeledScrubber } from './LabeledScrubber'
@@ -163,15 +167,6 @@ const opacityValueLabelFormat = (value: number) => `${value * 100}%`
 const fontSizeValueLabelFormat = (value: number) => `${value}px`
 
 const safeZoneValueLabelFormat = (value: number) => `${value}%`
-
-const offsetValueLabelFormat = (value: number) => {
-  const absValue = Math.abs(value)
-  if (absValue >= 1000) {
-    const formatted = Number.parseFloat((value / 1000).toFixed(3)).toString()
-    return `${value > 0 ? '+' : ''}${formatted}s`
-  }
-  return `${value > 0 ? '+' : ''}${value}ms`
-}
 
 const convertActualSpeedToDisplay = (actualSpeed: number) => {
   switch (actualSpeed) {
@@ -420,9 +415,9 @@ export const DanmakuStylesForm = ({
                 step={10}
                 fastStep={100}
                 slowStep={1}
-                min={-100000}
-                max={100000}
-                formatValue={offsetValueLabelFormat}
+                min={-OFFSET_LIMIT_MS}
+                max={OFFSET_LIMIT_MS}
+                formatValue={formatOffset}
                 unit="ms"
               />
             )}

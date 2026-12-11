@@ -1,7 +1,7 @@
 import type { Manager } from '@mr-quin/danmu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Decision } from '../collapse/types'
-import { DEFAULT_DANMAKU_OPTIONS } from '../options'
+import { type DanmakuOptions, DEFAULT_DANMAKU_OPTIONS } from '../options'
 import type { ParsedComment } from '../parser'
 import { type BindContext, bindVideo } from './bindVideo'
 
@@ -39,7 +39,10 @@ function fakeManager() {
     stopPlaying: () => {
       state.playing = false
     },
-    clear: () => undefined,
+    clears: 0,
+    clear: () => {
+      state.clears++
+    },
     unshift: () => {
       if (state.accepts) {
         state.pushes++
@@ -92,6 +95,7 @@ const FRAME_MS = 16
 describe('bindVideo after a seek on a paused video', () => {
   let manager: ReturnType<typeof fakeManager>
   let video: ReturnType<typeof fakeVideo>
+  let config: DanmakuOptions
 
   function bind(comments: ParsedComment[], paused = true) {
     video = fakeVideo(paused)
@@ -99,7 +103,7 @@ describe('bindVideo after a seek on a paused video', () => {
     bindVideo(
       video as unknown as HTMLMediaElement,
       comments,
-      () => DEFAULT_DANMAKU_OPTIONS,
+      () => config,
       context(comments.length)
     )(manager as unknown as Manager<ParsedComment>)
   }
@@ -128,6 +132,7 @@ describe('bindVideo after a seek on a paused video', () => {
   }
 
   beforeEach(() => {
+    config = DEFAULT_DANMAKU_OPTIONS
     vi.useFakeTimers()
     vi.stubGlobal(
       'document',
@@ -341,6 +346,29 @@ describe('bindVideo after a seek on a paused video', () => {
     vi.advanceTimersByTime(FRAME_MS)
 
     expect(manager.freeze).not.toHaveBeenCalled()
+  })
+
+  it('shows the comments at the new offset when the offset changes on a paused video', () => {
+    bind([comment(20)])
+    seekTo(10)
+    vi.advanceTimersByTime(FRAME_MS)
+    expect(manager.pushes).toBe(0)
+
+    config = { ...DEFAULT_DANMAKU_OPTIONS, offset: -10000 }
+    emit('updateOptions')
+    expect(manager.pushes).toBe(1)
+    expect(manager.frozen).toBe(false)
+
+    renderTick(0)
+    vi.advanceTimersByTime(FRAME_MS)
+    expect(manager.frozen).toBe(true)
+  })
+
+  it('keeps the screen when other options change under a non-zero offset', () => {
+    config = { ...DEFAULT_DANMAKU_OPTIONS, offset: 5000 }
+    bind([comment(20)])
+    emit('updateOptions')
+    expect(manager.clears).toBe(0)
   })
 
   it('stops danmu playing as well when the video was paused during the settle', () => {

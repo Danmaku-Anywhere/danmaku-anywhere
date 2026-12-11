@@ -4,6 +4,7 @@ import type { DensityPoint } from '@/content/player/densityPlot/types'
 
 export interface DanmakuDensityChartOptions {
   height?: number
+  adjustHeight?: number
   colors?: {
     unplayed?: string
     played?: string
@@ -11,41 +12,36 @@ export interface DanmakuDensityChartOptions {
   opacity?: number
 }
 
+type Selection<T extends d3.BaseType> = d3.Selection<
+  T,
+  unknown,
+  null,
+  undefined
+>
+
 export class DanmakuDensityChart {
   private readonly wrapper: HTMLElement
   private readonly clipId = `danmaku-density-clip-${Math.random().toString(36).slice(2)}`
 
   private options: {
     height: number
+    adjustHeight: number
     colors: { unplayed: string; played: string }
     opacity: number
   }
 
-  private svg: d3.Selection<SVGSVGElement, unknown, null, undefined> | null =
-    null
-  private pathUnplayed: d3.Selection<
-    SVGPathElement,
-    unknown,
-    null,
-    undefined
-  > | null = null
-  private pathPlayed: d3.Selection<
-    SVGPathElement,
-    unknown,
-    null,
-    undefined
-  > | null = null
-  private clipRect: d3.Selection<
-    SVGRectElement,
-    unknown,
-    null,
-    undefined
-  > | null = null
+  private svg: Selection<SVGSVGElement> | null = null
+  private pathUnplayed: Selection<SVGPathElement> | null = null
+  private pathPlayed: Selection<SVGPathElement> | null = null
+  private clipRect: Selection<SVGRectElement> | null = null
+  private playhead: Selection<SVGLineElement> | null = null
+  private label: HTMLDivElement | null = null
 
   private data: DensityPoint[] = []
   private duration = 0
   private lastCurrentTime = 0
   private offsetSec = 0
+  private adjusting = false
 
   private readonly boundResize: () => void
 
@@ -53,6 +49,7 @@ export class DanmakuDensityChart {
     this.wrapper = wrapper
     this.options = {
       height: options.height ?? 28,
+      adjustHeight: options.adjustHeight ?? 48,
       colors: {
         unplayed: options.colors?.unplayed ?? 'rgba(255,255,255,0.25)',
         played: options.colors?.played ?? 'rgba(255,255,255,0.6)',
@@ -60,6 +57,10 @@ export class DanmakuDensityChart {
       opacity: options.opacity ?? 1,
     }
     this.boundResize = this.redraw.bind(this)
+  }
+
+  get node(): SVGSVGElement | null {
+    return this.svg?.node() ?? null
   }
 
   setup() {
@@ -72,17 +73,18 @@ export class DanmakuDensityChart {
       .append('svg')
       .classed('da-density-chart', true)
       .attr('width', '100%')
-      .attr('height', this.options.height)
+      .attr('height', this.currentHeight())
       .attr('opacity', this.options.opacity)
 
-    const defs = svg.append('defs')
-    const clip = defs.append('clipPath').attr('id', this.clipId)
-    const clipRect = clip
+    const clipRect = svg
+      .append('defs')
+      .append('clipPath')
+      .attr('id', this.clipId)
       .append('rect')
       .attr('x', 0)
       .attr('y', 0)
       .attr('width', 0)
-      .attr('height', this.options.height)
+      .attr('height', this.currentHeight())
 
     const pathUnplayed = svg
       .append('g')
@@ -97,56 +99,36 @@ export class DanmakuDensityChart {
       .append('path')
       .attr('fill', this.options.colors.played)
 
+    const playhead = svg
+      .append('line')
+      .classed('da-density-playhead', true)
+      .attr('y1', 0)
+
+    const label = document.createElement('div')
+    label.className = 'da-density-offset-label'
+    this.wrapper.appendChild(label)
+
     this.svg = svg
     this.pathUnplayed = pathUnplayed
     this.pathPlayed = pathPlayed
     this.clipRect = clipRect
+    this.playhead = playhead
+    this.label = label
 
+    this.applyAdjusting()
     window.addEventListener('resize', this.boundResize)
   }
 
   teardown() {
     window.removeEventListener('resize', this.boundResize)
     this.svg?.remove()
+    this.label?.remove()
     this.svg = null
     this.pathUnplayed = null
     this.pathPlayed = null
     this.clipRect = null
-  }
-
-  setOptions(options: DanmakuDensityChartOptions) {
-    const next = {
-      height: options.height ?? this.options.height,
-      colors: {
-        unplayed: options.colors?.unplayed ?? this.options.colors.unplayed,
-        played: options.colors?.played ?? this.options.colors.played,
-      },
-      opacity: options.opacity ?? this.options.opacity,
-    }
-    const heightChanged = next.height !== this.options.height
-    const colorsChanged =
-      next.colors.unplayed !== this.options.colors.unplayed ||
-      next.colors.played !== this.options.colors.played
-    const opacityChanged = next.opacity !== this.options.opacity
-
-    this.options = next
-
-    if (this.svg && heightChanged) {
-      this.svg.attr('height', this.options.height)
-      this.clipRect?.attr('height', this.options.height)
-      this.redraw()
-    }
-    if (colorsChanged) {
-      if (this.pathUnplayed) {
-        this.pathUnplayed.attr('fill', this.options.colors.unplayed)
-      }
-      if (this.pathPlayed) {
-        this.pathPlayed.attr('fill', this.options.colors.played)
-      }
-    }
-    if (this.svg && opacityChanged) {
-      this.svg.attr('opacity', this.options.opacity)
-    }
+    this.playhead = null
+    this.label = null
   }
 
   updateData(data: DensityPoint[], duration: number) {
@@ -157,23 +139,36 @@ export class DanmakuDensityChart {
 
   updateProgress(currentTime: number) {
     this.lastCurrentTime = currentTime
-    if (
-      !this.svg ||
-      !this.clipRect ||
-      !Number.isFinite(this.duration) ||
-      this.duration <= 0
-    ) {
+    if (!this.svg || !this.clipRect || !this.hasDuration()) {
       return
     }
-    const { width } = this.getSvgSize()
-    const playedRatio = Math.min(1, Math.max(0, currentTime / this.duration))
-    const clipWidth = Math.round(width * playedRatio)
-    this.clipRect.attr('width', clipWidth)
+    const x = this.timeToX(currentTime)
+    this.clipRect.attr('width', Math.round(x))
+    this.playhead?.attr('x1', x).attr('x2', x)
+    this.positionLabel(x)
   }
 
   setOffset(offsetSec: number) {
     this.offsetSec = offsetSec
     this.applyOffset()
+  }
+
+  setAdjusting(adjusting: boolean) {
+    this.adjusting = adjusting
+    this.applyAdjusting()
+    this.redraw()
+  }
+
+  setLabel(text: string) {
+    if (!this.label) {
+      return
+    }
+    this.label.textContent = text
+    this.updateProgress(this.lastCurrentTime)
+  }
+
+  setDragging(dragging: boolean) {
+    this.svg?.classed('da-density-chart-dragging', dragging)
   }
 
   show() {
@@ -184,49 +179,74 @@ export class DanmakuDensityChart {
     this.svg?.classed('da-density-chart-visible', false)
   }
 
-  private getSvgSize(): { width: number; height: number } {
-    const width =
-      (this.svg?.node() as SVGSVGElement | null)?.clientWidth ||
-      this.wrapper.clientWidth
-
-    return { width, height: this.options.height }
+  width(): number {
+    return this.node?.clientWidth || this.wrapper.clientWidth
   }
 
   redraw() {
     if (!this.svg) {
       return
     }
-
-    this.svg.attr('height', this.options.height)
-    this.clipRect?.attr('height', this.options.height)
+    const height = this.currentHeight()
+    this.svg.attr('height', height)
+    this.clipRect?.attr('height', height)
+    this.playhead?.attr('y2', height)
 
     if (!this.pathUnplayed || !this.pathPlayed) {
       return
     }
 
-    const { width } = this.getSvgSize()
-
     const d = buildDensityAreaPath(
       this.data,
-      width,
-      this.options.height,
+      this.width(),
+      height,
       this.duration
     )
-
     this.pathUnplayed.attr('d', d)
     this.pathPlayed.attr('d', d)
-    this.applyOffset()
 
+    this.applyOffset()
     this.updateProgress(this.lastCurrentTime)
   }
 
+  private currentHeight() {
+    return this.adjusting ? this.options.adjustHeight : this.options.height
+  }
+
+  private hasDuration() {
+    return Number.isFinite(this.duration) && this.duration > 0
+  }
+
+  private timeToX(time: number) {
+    const ratio = Math.min(1, Math.max(0, time / this.duration))
+    return this.width() * ratio
+  }
+
   private applyOffset() {
-    if (!Number.isFinite(this.duration) || this.duration <= 0) {
+    if (!this.hasDuration()) {
       return
     }
-    const { width } = this.getSvgSize()
-    const transform = `translate(${(this.offsetSec / this.duration) * width},0)`
+    const px = (this.offsetSec / this.duration) * this.width()
+    const transform = `translate(${px},0)`
     this.pathUnplayed?.attr('transform', transform)
     this.pathPlayed?.attr('transform', transform)
+  }
+
+  private applyAdjusting() {
+    this.svg?.classed('da-density-chart-adjusting', this.adjusting)
+    this.label?.classList.toggle(
+      'da-density-offset-label-visible',
+      this.adjusting
+    )
+  }
+
+  private positionLabel(x: number) {
+    if (!this.label) {
+      return
+    }
+    const half = this.label.offsetWidth / 2 + 8
+    const left = Math.min(Math.max(x, half), this.width() - half)
+    this.label.style.bottom = `${this.options.adjustHeight + 8}px`
+    this.label.style.left = `${left}px`
   }
 }
