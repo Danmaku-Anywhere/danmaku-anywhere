@@ -5,7 +5,7 @@ import {
 } from '@/content/player/densityPlot/scrubOffset'
 
 const COMMIT_DELAY_MS = 400
-const AXIS_LOCK_PX = 4
+const DRAG_START_PX = 4
 
 export interface DensityOffsetScrubberHost {
   node: HTMLElement
@@ -18,25 +18,33 @@ export interface DensityOffsetScrubberHost {
   nearestBurst: () => number | null
   preview: (offsetMs: number) => void
   commit: (offsetMs: number) => void
-  setDragging: (dragging: boolean) => void
+  /** Whether a press on `target` grabs the chip to move it, not to sync. */
+  isMoveHandle: (target: EventTarget | null) => boolean
+  setDragging: (mode: DragMode | null) => void
+  /** How far a sync drag has pulled the pointer from where it started. */
+  pull: (dx: number) => void
   moveChip: (clientX: number, clientY: number) => void
   dropChip: (clientX: number, clientY: number) => void
   exit: () => void
 }
+
+export type DragMode = 'sync' | 'move'
 
 type Drag = {
   pointerId: number
   startX: number
   startY: number
   startOffset: number
-  axis: 'x' | 'y' | null
+  mode: DragMode
+  started: boolean
 }
 
 /**
  * Turns input on the offset chip into offset changes and chip moves. A drag
- * that starts sideways shifts the danmaku; one that starts up or down moves
- * the chip. Offset changes are previewed at once; drags commit on release,
- * wheel and key presses once they settle. Keys only work while pinned.
+ * from the move handle moves the chip; a drag from anywhere else on it
+ * shifts the danmaku. Offset changes are previewed at once; drags commit on
+ * release, wheel and key presses once they settle. Keys only work while
+ * pinned.
  */
 export class DensityOffsetScrubber {
   private drag: Drag | null = null
@@ -72,14 +80,14 @@ export class DensityOffsetScrubber {
   detach() {
     this.flushDrag()
     if (
-      this.drag?.axis === 'x' &&
+      this.drag?.mode === 'sync' &&
       this.host.getOffset() !== this.drag.startOffset
     ) {
       this.host.commit(this.host.getOffset())
     }
     this.flushCommit()
     this.drag = null
-    this.host.setDragging(false)
+    this.host.setDragging(null)
     this.setKeyboard(false)
     const { node } = this.host
     node.removeEventListener('pointerdown', this.handlePointerDown)
@@ -103,7 +111,8 @@ export class DensityOffsetScrubber {
       startX: event.clientX,
       startY: event.clientY,
       startOffset: this.host.getOffset(),
-      axis: null,
+      mode: this.host.isMoveHandle(event.target) ? 'move' : 'sync',
+      started: false,
     }
   }
 
@@ -114,17 +123,18 @@ export class DensityOffsetScrubber {
     }
     const dx = event.clientX - drag.startX
     const dy = event.clientY - drag.startY
-    if (drag.axis === null) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_PX) {
+    if (!drag.started) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_START_PX) {
         return
       }
-      drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'
-      this.host.setDragging(true)
+      drag.started = true
+      this.host.setDragging(drag.mode)
     }
-    if (drag.axis === 'y') {
+    if (drag.mode === 'move') {
       this.host.moveChip(event.clientX, event.clientY)
       return
     }
+    this.host.pull(dx)
     const raw = scrubOffset(
       drag.startOffset,
       dx,
@@ -154,11 +164,14 @@ export class DensityOffsetScrubber {
     }
     this.flushDrag()
     this.drag = null
-    this.host.setDragging(false)
     if (this.host.node.hasPointerCapture(event.pointerId)) {
       this.host.node.releasePointerCapture(event.pointerId)
     }
-    if (drag.axis === 'y') {
+    if (!drag.started) {
+      return
+    }
+    this.host.setDragging(null)
+    if (drag.mode === 'move') {
       this.host.dropChip(event.clientX, event.clientY)
       return
     }

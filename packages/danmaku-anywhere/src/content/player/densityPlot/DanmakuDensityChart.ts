@@ -1,4 +1,5 @@
 import * as d3 from 'd3'
+import { animate, type AnimationPlaybackControls } from 'motion'
 import { buildDensityAreaPath } from '@/content/player/densityPlot/buildDensityAreaPath'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
 
@@ -34,6 +35,8 @@ export class DanmakuDensityChart {
   private clipRect: Selection<SVGRectElement> | null = null
   private pathGhost: Selection<SVGPathElement> | null = null
   private playhead: Selection<SVGLineElement> | null = null
+  private playheadLabel: HTMLDivElement | null = null
+  private offsetSpring: AnimationPlaybackControls | null = null
 
   private data: DensityPoint[] = []
   private duration = 0
@@ -102,7 +105,12 @@ export class DanmakuDensityChart {
       .classed('da-density-playhead', true)
       .attr('y1', 0)
 
+    const playheadLabel = document.createElement('div')
+    playheadLabel.className = 'da-density-playhead-label'
+    this.wrapper.appendChild(playheadLabel)
+
     this.svg = svg
+    this.playheadLabel = playheadLabel
     this.pathGhost = pathGhost
     this.pathUnplayed = pathUnplayed
     this.pathPlayed = pathPlayed
@@ -114,7 +122,11 @@ export class DanmakuDensityChart {
 
   teardown() {
     window.removeEventListener('resize', this.boundResize)
+    this.offsetSpring?.stop()
+    this.offsetSpring = null
     this.svg?.remove()
+    this.playheadLabel?.remove()
+    this.playheadLabel = null
     this.svg = null
     this.pathGhost = null
     this.pathUnplayed = null
@@ -137,11 +149,49 @@ export class DanmakuDensityChart {
     const x = this.timeToX(currentTime)
     this.clipRect.attr('width', Math.round(x))
     this.playhead?.attr('x1', x).attr('x2', x)
+    if (this.playheadLabel) {
+      const half = this.playheadLabel.offsetWidth / 2 + 4
+      const left = Math.min(Math.max(x, half), this.width() - half)
+      this.playheadLabel.style.left = `${left}px`
+      this.playheadLabel.style.bottom = `${this.options.height + 8}px`
+    }
   }
 
-  setOffset(offsetSec: number) {
-    this.offsetSec = offsetSec
-    this.applyOffset()
+  /**
+   * `spring` eases the curve into place, for jumps the pointer did not make
+   * itself, such as a burst snapping onto the playhead.
+   */
+  setOffset(offsetSec: number, spring = false) {
+    this.offsetSpring?.stop()
+    this.offsetSpring = null
+    if (!spring || !this.svg) {
+      this.offsetSec = offsetSec
+      this.applyOffset()
+      return
+    }
+    this.offsetSpring = animate(this.offsetSec, offsetSec, {
+      type: 'spring',
+      stiffness: 700,
+      damping: 32,
+      onUpdate: (value) => {
+        this.offsetSec = value
+        this.applyOffset()
+      },
+    })
+  }
+
+  /** Names the playhead; null hides the name. */
+  setPlayheadLabel(text: string | null, snapped: boolean) {
+    const label = this.playheadLabel
+    if (!label) {
+      return
+    }
+    if (text) {
+      label.textContent = text
+    }
+    label.classList.toggle('da-density-playhead-label-visible', !!text)
+    label.classList.toggle('da-density-playhead-label-snapped', snapped)
+    this.updateProgress(this.lastCurrentTime)
   }
 
   /**

@@ -366,6 +366,10 @@ export class IntegrationPage {
     return this.inPlayer('[data-testid="danmaku-offset-chip"]')
   }
 
+  offsetChipMoveHandle(): Locator {
+    return this.inPlayer('[data-testid="danmaku-offset-chip-move"]')
+  }
+
   offsetChipValue(): Locator {
     return this.inPlayer(
       '[data-testid="danmaku-offset-chip"] .da-offset-chip-value'

@@ -180,7 +180,7 @@
     }
   },
   "danmaku": {
-    "adjustOffset": "调整弹幕时间",
+    "adjustOffset": "调整时间偏移",
     "alert": {
       "deleted": "弹幕已删除",
       "deleteError": "弹幕删除失败：{{message}}",
@@ -284,11 +284,16 @@
     }
   },
   "densityPlot": {
-    "chipAdjustTip": "← → 微调 · S 将弹幕高峰对齐到播放位置 · Esc 完成",
+    "chipAdjustTip": "← → 微调 · S 对齐最近的弹幕高峰 · Esc 完成",
     "chipAria": "弹幕时间偏移 {{offset}}",
-    "chipHint": "拖动这里，让弹幕和视频对上",
+    "chipHint": "左右拖动，让弹幕和画面对上",
+    "chipMoveAria": "移动时间偏移控件",
+    "chipMoveTip": "拖动这里换个位置",
     "chipSync": "对齐",
-    "chipTip": "左右拖动对齐弹幕 · 上下拖动移动位置 · 双击重置"
+    "chipSyncAria": "弹幕时间偏移",
+    "chipSyncTip": "左右拖动调整时间偏移 · 双击重置",
+    "playhead": "播放位置",
+    "playheadSnapped": "已对齐播放位置"
   },
   "error": {
     "unknown": "出错啦！"
@@ -580,7 +585,7 @@
     },
     "hotkeys": {
       "addHotkey": "添加快捷键",
-      "adjustDanmakuOffset": "调整弹幕时间",
+      "adjustDanmakuOffset": "调整弹幕时间偏移",
       "banner": "点击某个快捷键，然后按下新的组合键。",
       "enterKey": "输入快捷键",
       "openSearchPanel": "打开搜索面板",

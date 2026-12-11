@@ -7,6 +7,8 @@ const attached: DensityOffsetScrubber[] = []
 
 function setup(initialOffset = 0, burst: number | null = null) {
   const node = document.createElement('div')
+  const moveHandle = document.createElement('span')
+  node.appendChild(moveHandle)
   Object.assign(node, {
     setPointerCapture: () => undefined,
     releasePointerCapture: () => undefined,
@@ -18,6 +20,8 @@ function setup(initialOffset = 0, burst: number | null = null) {
     previews: [] as number[],
     commits: [] as number[],
     moves: [] as [number, number][],
+    pulls: [] as number[],
+    modes: [] as (string | null)[],
     drops: [] as [number, number][],
     exits: 0,
   }
@@ -35,7 +39,13 @@ function setup(initialOffset = 0, burst: number | null = null) {
     commit: (offset) => {
       state.commits.push(offset)
     },
-    setDragging: () => undefined,
+    isMoveHandle: (target) => target === moveHandle,
+    setDragging: (mode) => {
+      state.modes.push(mode)
+    },
+    pull: (dx) => {
+      state.pulls.push(dx)
+    },
     moveChip: (x, y) => {
       state.moves.push([x, y])
     },
@@ -49,7 +59,7 @@ function setup(initialOffset = 0, burst: number | null = null) {
   })
   scrubber.setKeyboard(true)
   attached.push(scrubber)
-  return { node, state, scrubber }
+  return { node, moveHandle, state, scrubber }
 }
 
 function pointer(
@@ -111,23 +121,36 @@ describe('DensityOffsetScrubber', () => {
     expect(state.commits).toEqual([-6300])
   })
 
-  it('moves the chip on a drag that starts up or down, without touching the offset', () => {
-    const { node, state } = setup(2000)
-    pointer(node, 'pointerdown', 500, 300)
-    pointer(node, 'pointermove', 502, 280)
+  it('moves the chip when dragged by the move handle, in any direction, without touching the offset', () => {
+    const { node, moveHandle, state } = setup(2000)
+    pointer(moveHandle, 'pointerdown', 500, 300)
+    pointer(node, 'pointermove', 540, 298)
     pointer(node, 'pointermove', 560, 200)
     pointer(node, 'pointerup', 560, 200)
 
     expect(state.moves).toEqual([
-      [502, 280],
+      [540, 298],
       [560, 200],
     ])
     expect(state.drops).toEqual([[560, 200]])
+    expect(state.modes).toEqual(['move', null])
     expect(state.offset).toBe(2000)
     expect(state.commits).toEqual([])
   })
 
-  it('ignores a click that never moves past the axis lock', () => {
+  it('syncs when dragged by the body, even straight up, and reports the pull', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500, 300)
+    pointer(node, 'pointermove', 520, 200)
+    pointer(node, 'pointerup', 520, 200, true)
+
+    expect(state.modes).toEqual(['sync', null])
+    expect(state.pulls).toEqual([20])
+    expect(state.drops).toEqual([])
+    expect(state.commits).toEqual([2000])
+  })
+
+  it('ignores a click that never moves past the drag threshold', () => {
     const { node, state } = setup()
     pointer(node, 'pointerdown', 500)
     pointer(node, 'pointermove', 502, 101)

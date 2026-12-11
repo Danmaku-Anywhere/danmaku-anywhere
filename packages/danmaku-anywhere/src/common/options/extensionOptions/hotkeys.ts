@@ -33,7 +33,10 @@ export const HOTKEY_LABELS = createLocalizationMap<AllHotkeys>({
   openSearchPanel: () =>
     i18n.t('optionsPage.hotkeys.openSearchPanel', 'Open search panel'),
   adjustDanmakuOffset: () =>
-    i18n.t('optionsPage.hotkeys.adjustDanmakuOffset', 'Adjust danmaku timing'),
+    i18n.t(
+      'optionsPage.hotkeys.adjustDanmakuOffset',
+      'Adjust danmaku time offset'
+    ),
 })
 
 export type Keymap = Record<AllHotkeys, Hotkey>

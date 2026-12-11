@@ -11,10 +11,10 @@ import { applyProfile } from '../../setup/profile'
 
 /**
  * The offset chip above the danmaku timeline. Shift+O pins it even with the
- * timeline turned off; arrow keys and a sideways drag change the offset, which
- * the chip shows and the danmaku options keep; an upward drag to the right
- * moves the chip to the right side for this site; Esc unpins it and the
- * timeline goes away again. Asserts the chip, its text and stored values.
+ * timeline turned off; arrow keys and dragging its value change the offset,
+ * which the chip shows and the danmaku options keep; dragging its move handle
+ * to the right docks it on the right for this site without touching the
+ * offset; Esc unpins it. Asserts the chip, its text and stored values.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -105,7 +105,7 @@ test('adjusts the danmaku offset with the chip', async ({
   await expect.poll(() => storedOffset(context)).toBe(190)
 
   const chart = await integrationPage.densityChart().boundingBox()
-  const start = await chip.boundingBox()
+  const start = await value.boundingBox()
   if (!chart || !start) {
     throw new Error('the timeline or the chip is not laid out')
   }
@@ -121,20 +121,20 @@ test('adjusts the danmaku offset with the chip', async ({
   expect(dragged).toBeLessThan(1350)
   await expect(value).toHaveText(`+${dragged / 1000}s`)
 
-  const before = await chip.boundingBox()
+  const before = await integrationPage.offsetChipMoveHandle().boundingBox()
   if (!before) {
-    throw new Error('the chip is not laid out')
+    throw new Error('the move handle is not laid out')
   }
   const cx = before.x + before.width / 2
   const cy = before.y + before.height / 2
   await page.mouse.move(cx, cy)
   await page.mouse.down()
-  await page.mouse.move(cx, cy - 40, { steps: 4 })
-  await page.mouse.move(chart.x + chart.width - 40, cy - 80, { steps: 8 })
+  await page.mouse.move(chart.x + chart.width - 40, cy - 80, { steps: 12 })
   await page.mouse.up()
   await expect.poll(() => storedChipSide(context)).toBe('right')
-  const moved = await chip.boundingBox()
-  expect(moved?.x ?? 0).toBeGreaterThan(chart.x + chart.width / 2)
+  await expect
+    .poll(async () => (await chip.boundingBox())?.x ?? 0)
+    .toBeGreaterThan(chart.x + chart.width / 2)
   expect(await storedOffset(context)).toBe(dragged)
 
   await page.keyboard.press('Escape')

@@ -94,7 +94,7 @@ export function useDanmakuActions(): ContextMenuItemProps[] {
       action: () => toggleOffsetAdjust(),
       disabled: () => !isMounted || !hasVideo(),
       icon: () => <SwapHoriz fontSize="small" />,
-      label: () => t('danmaku.adjustOffset', 'Adjust Timing'),
+      label: () => t('danmaku.adjustOffset', 'Adjust Time Offset'),
       hotkey: getKeyCombo('adjustDanmakuOffset'),
     },
     {

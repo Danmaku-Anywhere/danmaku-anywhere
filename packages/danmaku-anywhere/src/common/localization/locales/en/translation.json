@@ -181,7 +181,7 @@
     }
   },
   "danmaku": {
-    "adjustOffset": "Adjust Timing",
+    "adjustOffset": "Adjust Time Offset",
     "alert": {
       "deleted": "Danmaku Deleted",
       "deleteError": "Failed to delete danmaku: {{message}}",
@@ -292,11 +292,16 @@
     }
   },
   "densityPlot": {
-    "chipAdjustTip": "← → nudge · S snaps a burst to the playhead · Esc to finish",
-    "chipAria": "Danmaku offset {{offset}}",
-    "chipHint": "Drag this to line the danmaku up with the video",
+    "chipAdjustTip": "← → nudge · S snaps the nearest burst · Esc to finish",
+    "chipAria": "Danmaku time offset {{offset}}",
+    "chipHint": "Drag sideways to line the danmaku up with the video",
+    "chipMoveAria": "Move the time offset control",
+    "chipMoveTip": "Drag to move the control",
     "chipSync": "Sync",
-    "chipTip": "Drag sideways to sync danmaku · drag up or down to move · double-click to reset"
+    "chipSyncAria": "Danmaku time offset",
+    "chipSyncTip": "Drag sideways to adjust the time offset · Double-click to reset",
+    "playhead": "Video position",
+    "playheadSnapped": "Lined up with the video"
   },
   "error": {
     "unknown": "Something went wrong."
@@ -600,7 +605,7 @@
     },
     "hotkeys": {
       "addHotkey": "Add Hotkey",
-      "adjustDanmakuOffset": "Adjust danmaku timing",
+      "adjustDanmakuOffset": "Adjust danmaku time offset",
       "banner": "Click a shortcut, then press the new key combination.",
       "enterKey": "Enter key",
       "openSearchPanel": "Open search panel",

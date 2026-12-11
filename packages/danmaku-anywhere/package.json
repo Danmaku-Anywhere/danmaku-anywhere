@@ -85,6 +85,7 @@
     "immer": "^11.2.13",
     "inversify": "^8.3.0",
     "jszip": "^3.10.2",
+    "motion": "^15.0.2",
     "onnxruntime-web": "^1.31.1",
     "opencc-js": "^1.4.2",
     "pinyin-pro": "^3.29.5",
