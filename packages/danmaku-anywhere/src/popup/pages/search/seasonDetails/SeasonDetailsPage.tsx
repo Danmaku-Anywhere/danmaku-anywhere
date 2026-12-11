@@ -12,6 +12,7 @@ import { ScrollBox } from '@/common/components/layout/ScrollBox'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { TabToolbar } from '@/common/components/layout/TabToolbar'
 import { useFetchDanmakuWithToast } from '@/common/danmaku/queries/useFetchDanmaku'
+import { useSeasonHasNoEpisodes } from '@/common/danmaku/queries/useSearchEpisode'
 import { describeSourceError } from '@/common/providers/describeSourceError'
 import { useGoBack } from '@/popup/hooks/useGoBack'
 import { useStore } from '@/popup/store'
@@ -41,6 +42,7 @@ export const SeasonDetailsPage = () => {
   const { season, provider } = useStore.use.search()
   const goBack = useGoBack()
   const [filter, setFilter] = useState('')
+  const noEpisodes = useSeasonHasNoEpisodes(season?.id)
 
   if (!season || !provider) {
     return <Navigate to="/search" replace />
@@ -49,7 +51,7 @@ export const SeasonDetailsPage = () => {
   return (
     <TabLayout>
       <TabToolbar title={season.title} showBackButton onGoBack={goBack}>
-        <BookmarkToggleButton season={season} />
+        {noEpisodes ? null : <BookmarkToggleButton season={season} />}
       </TabToolbar>
       <EpisodeFilterHeader
         season={season}

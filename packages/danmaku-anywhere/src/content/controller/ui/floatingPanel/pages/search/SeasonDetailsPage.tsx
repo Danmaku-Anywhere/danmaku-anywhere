@@ -14,6 +14,7 @@ import { ErrorMessage } from '@/common/components/ErrorMessage'
 import { ScrollBox } from '@/common/components/layout/ScrollBox'
 import { TabLayout } from '@/common/components/layout/TabLayout'
 import { TabToolbar } from '@/common/components/layout/TabToolbar'
+import { useSeasonHasNoEpisodes } from '@/common/danmaku/queries/useSearchEpisode'
 import { describeSourceError } from '@/common/providers/describeSourceError'
 import { useLoadDanmaku } from '@/content/controller/common/hooks/useLoadDanmaku'
 
@@ -48,11 +49,12 @@ export const SeasonDetailsPage = ({
   onGoBack,
 }: SeasonDetailsPageProps) => {
   const [filter, setFilter] = useState('')
+  const noEpisodes = useSeasonHasNoEpisodes(season.id)
 
   return (
     <TabLayout>
       <TabToolbar showBackButton onGoBack={onGoBack} title={season.title}>
-        <BookmarkToggleButton season={season} />
+        {noEpisodes ? null : <BookmarkToggleButton season={season} />}
       </TabToolbar>
       <EpisodeFilterHeader
         season={season}

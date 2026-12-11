@@ -14,6 +14,10 @@ export class SeasonDetailsPage {
     return this.page.getByTestId('episode-list-empty')
   }
 
+  followButton(): Locator {
+    return this.page.getByRole('button', { name: uiText('bookmark.add') })
+  }
+
   filterInput(): Locator {
     return this.page.getByPlaceholder(uiText('searchPage.filterEpisodes'))
   }
