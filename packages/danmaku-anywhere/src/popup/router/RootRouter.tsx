@@ -1,13 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { RouterProvider } from 'react-router/dom'
 import { getStorageArea } from '@/common/storage/getStorageArea'
+import { useStore } from '@/popup/store'
 import { isDetachedWindow } from '@/popup/utils/isDetachedWindow'
 import { getAncestorPaths } from './getAncestorPaths'
-import {
-  hasExplicitRoute,
-  type PersistedPopupRoute,
-  resolveRestoreTarget,
-} from './resolveRestoreTarget'
+import { type PopupSnapshot, readPopupSnapshot } from './popupSnapshot'
+import { hasExplicitRoute, resolveRestoreTarget } from './resolveRestoreTarget'
 import {
   INITIAL_HASH,
   POPUP_DEFAULT_ROUTE,
@@ -30,11 +28,18 @@ async function restoreRoute(
     if (signal.aborted) {
       return
     }
-    const target = resolveRestoreTarget(
+    const snapshot = readPopupSnapshot(
       data?.[POPUP_ROUTE_STORAGE_KEY],
-      routes,
-      POPUP_DEFAULT_ROUTE,
       Date.now()
+    )
+    if (snapshot === null) {
+      return
+    }
+    restoreSearch(snapshot)
+    const target = resolveRestoreTarget(
+      snapshot.path,
+      routes,
+      POPUP_DEFAULT_ROUTE
     )
     if (target === null) {
       return
@@ -57,13 +62,31 @@ async function restoreRoute(
   }
 }
 
-function persistCurrentRoute(): void {
+// Runs before the restore navigates, because the search page reads the
+// keyword only when it mounts.
+function restoreSearch({ search }: PopupSnapshot): void {
+  if (!search) {
+    return
+  }
+  const { setKeyword, setProviderId } = useStore.getState().search
+  setKeyword(search.keyword)
+  if (search.providerId !== undefined) {
+    setProviderId(search.providerId)
+  }
+}
+
+function persistSnapshot(): void {
   const { pathname, search, hash } = router.state.location
   const path = `${pathname}${search}${hash}`
   if (path === '/') {
     return
   }
-  const value: PersistedPopupRoute = { path, lastSeenAt: Date.now() }
+  const { keyword, providerId } = useStore.getState().search
+  const value: PopupSnapshot = {
+    path,
+    lastSeenAt: Date.now(),
+    search: { keyword, providerId },
+  }
   void getStorageArea('session')
     .set({ [POPUP_ROUTE_STORAGE_KEY]: value })
     .catch(() => undefined)
@@ -85,13 +108,13 @@ export const RootRouter = () => {
       if (state.navigation.state !== 'idle') {
         return
       }
-      persistCurrentRoute()
+      persistSnapshot()
     })
     // A write started while the popup closes can be lost. The writes on
     // navigation are the fallback, so a lost one only resets the popup sooner.
     const onPageHide = () => {
       if (restored.current) {
-        persistCurrentRoute()
+        persistSnapshot()
       }
     }
     window.addEventListener('pagehide', onPageHide)
@@ -107,7 +130,7 @@ export const RootRouter = () => {
     }
     function openGate() {
       restored.current = true
-      persistCurrentRoute()
+      persistSnapshot()
     }
     if (hasExplicitRoute(INITIAL_HASH)) {
       openGate()
