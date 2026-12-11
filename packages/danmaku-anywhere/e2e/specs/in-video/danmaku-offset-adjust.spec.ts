@@ -117,15 +117,17 @@ test('adjusts the danmaku offset with the chip', async ({
   expect(dragged).toBeLessThan(1150)
   await expect(value).toHaveText(`+${dragged / 1000}s`)
 
-  const before = await integrationPage.offsetChipMoveHandle().boundingBox()
+  const moveHandle = integrationPage.offsetChipMoveHandle()
+  // hover() waits for the chip to finish springing back from the drag.
+  await moveHandle.hover()
+  const before = await moveHandle.boundingBox()
   if (!before) {
     throw new Error('the move handle is not laid out')
   }
-  const cx = before.x + before.width / 2
-  const cy = before.y + before.height / 2
-  await page.mouse.move(cx, cy)
   await page.mouse.down()
-  await page.mouse.move(chart.x + chart.width - 40, cy - 80, { steps: 12 })
+  await page.mouse.move(chart.x + chart.width - 40, before.y - 80, {
+    steps: 12,
+  })
   await page.mouse.up()
   await expect.poll(() => storedChipSide(context)).toBe('right')
   await expect
