@@ -11,10 +11,7 @@ export interface PersistedPopupRoute {
   lastSeenAt: number
 }
 
-export type RestoreTarget =
-  | { kind: 'none' }
-  | { kind: 'invalid' }
-  | { kind: 'restore'; path: string }
+export const RESTORE_MAX_IDLE_MS = 2 * 60 * 1000
 
 // A popup opened at a specific route (popup.html#/options, or a page reopened
 // in its own tab) shows that route, not the one from the last session.
@@ -30,41 +27,30 @@ function isPersistedPopupRoute(value: unknown): value is PersistedPopupRoute {
   return typeof path === 'string' && typeof lastSeenAt === 'number'
 }
 
-export interface RestoreOptions {
-  routes: RouteObject[]
-  defaultRoute: string
-  now: number
-  maxIdleMs: number
-}
-
+// Returns the path a reopened popup should go to, or null to stay on the
+// default route.
 export function resolveRestoreTarget(
   persisted: unknown,
-  { routes, defaultRoute, now, maxIdleMs }: RestoreOptions
-): RestoreTarget {
+  routes: RouteObject[],
+  defaultRoute: string,
+  now: number
+): string | null {
   if (!isPersistedPopupRoute(persisted)) {
-    return { kind: 'none' }
+    return null
   }
-  if (now - persisted.lastSeenAt > maxIdleMs) {
-    return { kind: 'none' }
+  if (now - persisted.lastSeenAt > RESTORE_MAX_IDLE_MS) {
+    return null
   }
-  const { path: persistedPath } = persisted
-  if (
-    persistedPath === '' ||
-    persistedPath === '/' ||
-    persistedPath === defaultRoute
-  ) {
-    return { kind: 'none' }
-  }
-  const matches = matchRoutes(routes, persistedPath)
+  const matches = matchRoutes(routes, persisted.path)
   if (!matches) {
-    return { kind: 'invalid' }
+    return null
   }
   const handle = matches[matches.length - 1].route.handle as
     | PopupRouteHandle
     | undefined
-  const path = handle?.restoreTo ?? persistedPath
-  if (path === defaultRoute) {
-    return { kind: 'none' }
+  const path = handle?.restoreTo ?? persisted.path
+  if (path === '' || path === '/' || path === defaultRoute) {
+    return null
   }
-  return { kind: 'restore', path }
+  return path
 }

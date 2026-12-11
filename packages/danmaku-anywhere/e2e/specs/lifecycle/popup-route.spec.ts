@@ -4,15 +4,11 @@ import { expect, test } from '../../setup/fixtures'
 import { uiText } from '../../setup/i18n'
 
 /**
- * Verifies popup route persistence: the active hash is written to
- * chrome.storage.session on navigation, restored on the next popup open
- * within the same session unless the popup was closed for longer than the
- * idle limit, and cleared when the stored path no longer matches a known
- * route (popup falls back to /mount and stores that instead). Restoration rebuilds
- * the URL hierarchy so back walks through ancestor routes. A page that needs
- * state the closed popup lost (season details, the config editor) reopens on
- * its parent, opening such a page without that state redirects to the parent,
- * and a popup opened at an explicit route stays there.
+ * Verifies popup route persistence in chrome.storage.session: a reopened
+ * popup returns to its last route unless it was closed for longer than the
+ * idle limit, counted from closing. Restoring rebuilds the back stack, pages
+ * that need lost in-memory state reopen on their parent, unknown routes fall
+ * back to /mount, and an explicit route in the URL always wins.
  */
 
 const ROUTE_KEY = 'popup:lastRoute'
@@ -48,6 +44,25 @@ test('reopened popup lands on the last-visited route within the session', async 
 
   await page.goBack()
   await expect(page).toHaveURL(/#\/mount$/)
+})
+
+test('a popup kept open past the idle limit is restored when reopened right after closing', async ({
+  page,
+  extensionId,
+  da,
+}) => {
+  await page.clock.install({ time: Date.now() - 3 * 60 * 1000 })
+  await openPopup(page, extensionId)
+  await page.evaluate(() => {
+    window.location.hash = '#/styles'
+  })
+  await expect
+    .poll(() => da.storage.get('session', ROUTE_KEY))
+    .toMatchObject({ path: '/styles' })
+
+  await page.clock.setSystemTime(Date.now())
+  await openPopup(page, extensionId)
+  await expect(page).toHaveURL(/#\/styles$/)
 })
 
 test('reopened popup starts over after being closed past the idle limit', async ({

@@ -11,42 +11,35 @@ import {
 import {
   INITIAL_HASH,
   POPUP_DEFAULT_ROUTE,
-  POPUP_LAST_SEEN_INTERVAL_MS,
-  POPUP_RESTORE_MAX_IDLE_MS,
   POPUP_ROUTE_STORAGE_KEY,
   router,
   routes,
 } from './router'
 
 // PUSH each ancestor of the persisted route on top of /mount so back walks
-// through them instead of dead-ending. openGate fires before the final
-// navigate (so its settled state persists) and again in finally (so
-// early-return paths still resume persistence). An aborted run leaves the
-// gate to the run that replaced it.
+// through them instead of dead-ending. An aborted run leaves the gate to the
+// run that replaced it.
 async function restoreRoute(
   signal: AbortSignal,
   openGate: () => void
 ): Promise<void> {
-  const storage = getStorageArea('session')
   try {
-    const data = await storage.get(POPUP_ROUTE_STORAGE_KEY).catch(() => null)
+    const data = await getStorageArea('session')
+      .get(POPUP_ROUTE_STORAGE_KEY)
+      .catch(() => null)
     if (signal.aborted) {
       return
     }
-    const target = resolveRestoreTarget(data?.[POPUP_ROUTE_STORAGE_KEY], {
+    const target = resolveRestoreTarget(
+      data?.[POPUP_ROUTE_STORAGE_KEY],
       routes,
-      defaultRoute: POPUP_DEFAULT_ROUTE,
-      now: Date.now(),
-      maxIdleMs: POPUP_RESTORE_MAX_IDLE_MS,
-    })
-    if (target.kind === 'invalid') {
-      void storage.remove(POPUP_ROUTE_STORAGE_KEY).catch(() => undefined)
+      POPUP_DEFAULT_ROUTE,
+      Date.now()
+    )
+    if (target === null) {
       return
     }
-    if (target.kind === 'none') {
-      return
-    }
-    const ancestors = getAncestorPaths(target.path, routes, POPUP_DEFAULT_ROUTE)
+    const ancestors = getAncestorPaths(target, routes, POPUP_DEFAULT_ROUTE)
     for (const ancestor of ancestors) {
       if (signal.aborted) {
         return
@@ -56,8 +49,7 @@ async function restoreRoute(
     if (signal.aborted) {
       return
     }
-    openGate()
-    await router.navigate(target.path)
+    await router.navigate(target)
   } finally {
     if (!signal.aborted) {
       openGate()
@@ -95,16 +87,17 @@ export const RootRouter = () => {
       }
       persistCurrentRoute()
     })
-    // The popup is torn down without a reliable unload event, so a periodic
-    // write is what tells the next open how long the popup has been closed.
-    const interval = setInterval(() => {
+    // A write started while the popup closes can be lost. The writes on
+    // navigation are the fallback, so a lost one only resets the popup sooner.
+    const onPageHide = () => {
       if (restored.current) {
         persistCurrentRoute()
       }
-    }, POPUP_LAST_SEEN_INTERVAL_MS)
+    }
+    window.addEventListener('pagehide', onPageHide)
     return () => {
       unsubscribe()
-      clearInterval(interval)
+      window.removeEventListener('pagehide', onPageHide)
     }
   }, [])
 
@@ -113,9 +106,6 @@ export const RootRouter = () => {
       return
     }
     function openGate() {
-      if (restored.current) {
-        return
-      }
       restored.current = true
       persistCurrentRoute()
     }
