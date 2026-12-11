@@ -352,18 +352,13 @@ export class IntegrationPage {
     return this.page.locator(full)
   }
 
-  // The danmaku timeline at the bottom of the player, the same bar in its
-  // timing adjust mode, and the offset label shown while adjusting.
+  // The danmaku timeline at the bottom of the player and its density curve.
   densityChart(): Locator {
     return this.inPlayer('.da-density-chart')
   }
 
-  offsetAdjustBar(): Locator {
-    return this.inPlayer('.da-density-chart-adjusting')
-  }
-
-  offsetLabel(): Locator {
-    return this.inPlayer('.da-density-offset-label')
+  densityCurve(): Locator {
+    return this.inPlayer('.da-density-chart path').first()
   }
 
   // The in-video info panel and its parts, inside the player shadow root.

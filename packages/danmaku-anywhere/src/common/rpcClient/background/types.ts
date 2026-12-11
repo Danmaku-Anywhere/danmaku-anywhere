@@ -404,11 +404,6 @@ export type PlayerRelayCommands = {
   >
   'relay:command:seek': RPCDef<InputWithFrameId<number>, void, FrameContext>
   'relay:command:enterPip': RPCDef<InputWithFrameId<void>, void, FrameContext>
-  'relay:command:toggleOffsetAdjust': RPCDef<
-    InputWithFrameId<void>,
-    void,
-    FrameContext
-  >
   'relay:command:controllerReady': RPCDef<
     InputWithFrameId<{ session: ControllerSession }>,
     void,

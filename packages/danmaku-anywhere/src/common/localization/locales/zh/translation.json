@@ -180,7 +180,6 @@
     }
   },
   "danmaku": {
-    "adjustOffset": "调整弹幕时间",
     "alert": {
       "deleted": "弹幕已删除",
       "deleteError": "弹幕删除失败：{{message}}",
@@ -282,9 +281,6 @@
       "running": "运行状态",
       "status": "状态"
     }
-  },
-  "densityPlot": {
-    "offsetLabel": "{{offset}} · 拖动对齐 · 双击重置 · Esc 完成"
   },
   "error": {
     "unknown": "出错啦！"
@@ -576,7 +572,6 @@
     },
     "hotkeys": {
       "addHotkey": "添加快捷键",
-      "adjustDanmakuOffset": "调整弹幕时间",
       "banner": "点击某个快捷键，然后按下新的组合键。",
       "enterKey": "输入快捷键",
       "openSearchPanel": "打开搜索面板",

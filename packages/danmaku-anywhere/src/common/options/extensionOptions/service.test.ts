@@ -16,7 +16,7 @@ import { ExtensionOptionsService } from './service'
 /**
  * Drives the real extensionOptions upgrade chain (defined inline in
  * ExtensionOptionsService) from the shape a v1.5.0 user has stored, through
- * versions 22 to 28, and asserts the resulting fields. Also covers the
+ * versions 22 to 27, and asserts the resulting fields. Also covers the
  * defensive guards added for stale/partial stored shapes.
  */
 
@@ -79,11 +79,11 @@ function createV21Options(overrides: Record<string, unknown> = {}) {
   }
 }
 
-describe('extensionOptions upgrade chain (v22 to v28)', () => {
-  it('reaches v28 with all new fields defaulted', () => {
+describe('extensionOptions upgrade chain (v22 to v27)', () => {
+  it('reaches v27 with all new fields defaulted', () => {
     const result = upgrade(createV21Options(), 21)
 
-    expect(result.version).toBe(28)
+    expect(result.version).toBe(27)
     expect(result.data.restrictInitiatorDomain).toBe(true)
     expect(result.data.showFloatingButton).toBe(true)
     expect(result.data.autoBookmark).toBe(false)
@@ -112,39 +112,6 @@ describe('extensionOptions upgrade chain (v22 to v28)', () => {
       showSkipButton: true,
       showDanmakuTimeline: false,
       enableFullscreenInteraction: true,
-    })
-  })
-
-  describe('v28 adjust timing hotkey', () => {
-    function createV27Options(hotkeys: Record<string, unknown> = {}) {
-      const options = createV21Options()
-      return {
-        ...options,
-        infoPanel: {},
-        hotkeys: { ...options.hotkeys, ...hotkeys },
-      }
-    }
-
-    it('adds the default binding and keeps the other bindings', () => {
-      const result = upgrade(createV27Options(), 27)
-
-      expect(result.data.hotkeys.adjustDanmakuOffset).toEqual(
-        defaultKeymap.adjustDanmakuOffset
-      )
-      expect(result.data.hotkeys.toggleEnableDanmaku).toEqual({
-        key: 'ctrl+shift+b',
-        enabled: true,
-      })
-    })
-
-    it('keeps a binding that is already there', () => {
-      const custom = { key: 'alt+o', enabled: false }
-      const result = upgrade(
-        createV27Options({ adjustDanmakuOffset: custom }),
-        27
-      )
-
-      expect(result.data.hotkeys.adjustDanmakuOffset).toEqual(custom)
     })
   })
 

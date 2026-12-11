@@ -181,7 +181,6 @@
     }
   },
   "danmaku": {
-    "adjustOffset": "Adjust Timing",
     "alert": {
       "deleted": "Danmaku Deleted",
       "deleteError": "Failed to delete danmaku: {{message}}",
@@ -290,9 +289,6 @@
       "running": "Running",
       "status": "Status"
     }
-  },
-  "densityPlot": {
-    "offsetLabel": "{{offset}} · Drag to sync · Double-click to reset · Esc to finish"
   },
   "error": {
     "unknown": "Something went wrong."
@@ -596,7 +592,6 @@
     },
     "hotkeys": {
       "addHotkey": "Add Hotkey",
-      "adjustDanmakuOffset": "Adjust danmaku timing",
       "banner": "Click a shortcut, then press the new key combination.",
       "enterKey": "Enter key",
       "openSearchPanel": "Open search panel",

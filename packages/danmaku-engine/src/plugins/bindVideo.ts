@@ -420,10 +420,10 @@ export const bindVideo =
         trackDone(danmaku)
       },
       updateOptions() {
-        const nextOffset = getConfig().offset / 1000
-        if (nextOffset !== offset) {
-          offset = nextOffset
-          handleSeek()
+        if (getConfig().offset !== offset) {
+          offset = getConfig().offset / 1000
+          updateCursor()
+          manager.clear()
         }
       },
     })

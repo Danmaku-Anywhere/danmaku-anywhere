@@ -16,7 +16,6 @@ export const ALL_HOTKEYS = [
   'refreshComments',
   'unmountComments',
   'openSearchPanel',
-  'adjustDanmakuOffset',
 ] as const
 
 export type AllHotkeys = (typeof ALL_HOTKEYS)[number]
@@ -32,8 +31,6 @@ export const HOTKEY_LABELS = createLocalizationMap<AllHotkeys>({
     i18n.t('optionsPage.hotkeys.unmountComments', 'Unmount comments'),
   openSearchPanel: () =>
     i18n.t('optionsPage.hotkeys.openSearchPanel', 'Open search panel'),
-  adjustDanmakuOffset: () =>
-    i18n.t('optionsPage.hotkeys.adjustDanmakuOffset', 'Adjust danmaku timing'),
 })
 
 export type Keymap = Record<AllHotkeys, Hotkey>
@@ -44,7 +41,6 @@ export const defaultKeymap: Keymap = {
   unmountComments: createHotkey('shift+u'),
   togglePip: createHotkey('shift+p'),
   openSearchPanel: createHotkey('alt+k'),
-  adjustDanmakuOffset: createHotkey('shift+o'),
 } as const
 
 const macModifierSymbols: Record<string, string> = {
