@@ -1,6 +1,7 @@
 import * as d3 from 'd3'
 import { buildDensityAreaPath } from '@/content/player/densityPlot/buildDensityAreaPath'
 import { densityPeaks } from '@/content/player/densityPlot/densityPeaks'
+import { FramedPreview } from '@/content/player/densityPlot/FramedPreview'
 import { scrubOffset } from '@/content/player/densityPlot/scrubOffset'
 import { stripWindow } from '@/content/player/densityPlot/stripWindow'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
@@ -64,14 +65,14 @@ export class AlignmentStrip {
   private currentTime = 0
   private drawnWidth = 0
   private drag: Drag | null = null
-  private dragFrame: number | undefined
-  private dragOffset: number | null = null
+  private readonly framed: FramedPreview
 
   constructor(
     private readonly parent: HTMLElement,
     private readonly host: AlignmentStripHost,
     private readonly text: AlignmentStripText
   ) {
+    this.framed = new FramedPreview(host.getOffset, host.preview)
     const node = document.createElement('div')
     node.className = 'da-alignment-strip'
     node.setAttribute('data-testid', 'danmaku-alignment-strip')
@@ -263,13 +264,14 @@ export class AlignmentStrip {
       this.duration,
       SPAN_SEC
     )
-    this.dragOffset = scrubOffset(
-      drag.startOffset,
-      event.clientX - drag.startX,
-      this.svg.clientWidth,
-      end - start
+    this.framed.set(
+      scrubOffset(
+        drag.startOffset,
+        event.clientX - drag.startX,
+        this.svg.clientWidth,
+        end - start
+      )
     )
-    this.dragFrame ??= requestAnimationFrame(() => this.flushDrag())
   }
 
   private handlePointerUp = (event: PointerEvent) => {
@@ -279,24 +281,12 @@ export class AlignmentStrip {
     this.endDrag()
   }
 
-  private flushDrag() {
-    if (this.dragFrame !== undefined) {
-      cancelAnimationFrame(this.dragFrame)
-      this.dragFrame = undefined
-    }
-    const next = this.dragOffset
-    this.dragOffset = null
-    if (next !== null && next !== this.host.getOffset()) {
-      this.host.preview(next)
-    }
-  }
-
   private endDrag() {
     const drag = this.drag
     if (!drag) {
       return
     }
-    this.flushDrag()
+    this.framed.flush()
     this.drag = null
     this.node.classList.remove('da-alignment-strip-dragging')
     if (this.node.hasPointerCapture(drag.pointerId)) {

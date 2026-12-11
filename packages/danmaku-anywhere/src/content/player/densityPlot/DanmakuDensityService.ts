@@ -104,10 +104,7 @@ export class DanmakuDensityService {
       this.layoutService.uiLayer,
       {
         getOffset: () => this.offsetMs,
-        preview: (offsetMs) => {
-          this.setOffset(offsetMs)
-          this.offsetHandlers?.preview(offsetMs)
-        },
+        preview: (offsetMs) => this.previewOffset(offsetMs),
         commit: (offsetMs) => this.offsetHandlers?.commit(offsetMs),
         close: () => {
           this.stripOpen = false
@@ -190,6 +187,11 @@ export class DanmakuDensityService {
     this.strip.render()
   }
 
+  private previewOffset(offsetMs: number) {
+    this.setOffset(offsetMs)
+    this.offsetHandlers?.preview(offsetMs)
+  }
+
   setComments(comments: CommentEntity[]) {
     this.comments = comments
     this.tryComputeAndRender()
@@ -266,10 +268,7 @@ export class DanmakuDensityService {
       width: () => this.chart.width(),
       duration: () => this.currentVideo?.duration ?? Number.NaN,
       getOffset: () => this.offsetMs,
-      preview: (offsetMs) => {
-        this.setOffset(offsetMs)
-        this.offsetHandlers?.preview(offsetMs)
-      },
+      preview: (offsetMs) => this.previewOffset(offsetMs),
       commit: (offsetMs) => {
         this.offsetHandlers?.commit(offsetMs)
       },
@@ -338,8 +337,7 @@ export class DanmakuDensityService {
         label: i18n.t('densityPlot.menuReset', 'Reset time offset'),
         detail: formatOffset(this.offsetMs),
         onSelect: () => {
-          this.setOffset(0)
-          this.offsetHandlers?.preview(0)
+          this.previewOffset(0)
           this.offsetHandlers?.commit(0)
         },
       })
