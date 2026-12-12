@@ -17,7 +17,8 @@ import { applyProfile } from '../../setup/profile'
  * headline reflects the mounted substate, and hovering expands it to show the
  * comment count and the localized provider chip. Further cases assert the panel
  * fades on its own without pointer activity, and that collapsing docks it to a
- * left-edge tab that fades with it and restores on tap. Asserts panel DOM.
+ * left-edge tab that fades with it and restores on tap, and that it hides on a
+ * player less than twice its size. Asserts panel DOM.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -30,6 +31,10 @@ const COMMENTS = [
   { p: '24,1,16777215,e2e-2', m: 'second' },
   { p: '36,1,16777215,e2e-3', m: 'third' },
 ]
+
+// The panel hides on a player less than twice its size, and the fixture's
+// video has no size of its own.
+const PLAYER_SIZE = 'video { width: 960px; height: 540px; }'
 
 async function mountPanel(context: BrowserContext, page: Page) {
   const da = await getDaClient(context)
@@ -54,6 +59,7 @@ async function mountPanel(context: BrowserContext, page: Page) {
   const integrationPage = new IntegrationPage(page)
   await page.bringToFront()
   await integrationPage.open(NATIVE_URL, 'native-video.html')
+  await page.addStyleTag({ content: PLAYER_SIZE })
 
   const mirror = await da.mount.waitForMount(undefined, 15_000)
   expect(mirror.isMounted).toBe(true)
@@ -132,6 +138,24 @@ test('the panel fades on its own after appearing, and returns on pointer activit
   await expect(panel).toHaveClass(/da-ip--visible/, { timeout: 5_000 })
   await expect(panel).not.toHaveClass(/da-ip--visible/, { timeout: 6_000 })
 
+  await integrationPage.movePointerOverVideo()
+  await expect(panel).toHaveClass(/da-ip--visible/)
+})
+
+test('the panel stays hidden on a player too small for it', async ({
+  context,
+  page,
+}) => {
+  const integrationPage = await mountPanel(context, page)
+
+  const panel = integrationPage.infoPanel()
+  await expect(panel).toHaveClass(/da-ip--visible/, { timeout: 5_000 })
+
+  await page.addStyleTag({ content: 'video { width: 400px; height: 225px; }' })
+  await integrationPage.movePointerOverVideo()
+  await expect(panel).not.toHaveClass(/da-ip--visible/)
+
+  await page.addStyleTag({ content: PLAYER_SIZE })
   await integrationPage.movePointerOverVideo()
   await expect(panel).toHaveClass(/da-ip--visible/)
 })
