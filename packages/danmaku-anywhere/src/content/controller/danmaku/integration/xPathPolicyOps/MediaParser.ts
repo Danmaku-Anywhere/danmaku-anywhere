@@ -1,5 +1,6 @@
 import { chineseToNumber } from '@/common/utils/chineseToNumber'
 import { mediaRegexMatcher } from './mediaRegexMatcher'
+import { parseReleaseName } from './parseReleaseName'
 import type { ExtractorMatch, MediaInfoParseResult } from './types'
 
 interface ParserInputField {
@@ -112,6 +113,18 @@ export class MediaParser {
 
     if (input.episodeTitle) {
       context.result.episodeTitle = input.episodeTitle.value
+    }
+
+    const release = parseReleaseName(input.title.value)
+    if (release) {
+      context.searchTitle = release.title
+      if (context.result.season === undefined && release.season !== undefined) {
+        context.result.season = `S${release.season}`
+      }
+      if (context.result.episode === undefined) {
+        context.result.episode = release.episode
+      }
+      return this.finalize(context)
     }
 
     this.scanTitleForMissingInfo(context, input)

@@ -233,11 +233,11 @@ describe('MediaParser', () => {
   })
 
   describe('Normalization & Edge Cases', () => {
-    it('should ignore brackets/tags at start of file if episode is elsewhere', () => {
+    it('should drop the group and tags of a fansub file name', () => {
       const input = createInput('[FansubGroup] Narouto S1E05 [1080p]')
 
       expect(parser.parse(input)).toMatchObject({
-        searchTitle: '[FansubGroup] Narouto',
+        searchTitle: 'Narouto',
         season: 'S1',
         episode: 5,
       })
@@ -271,6 +271,78 @@ describe('MediaParser', () => {
       expect(parser.parse(input)).toMatchObject({
         searchTitle: 'GS2 Show',
         season: 'S2',
+      })
+    })
+  })
+
+  describe('Strategy: Release names', () => {
+    it('should read a movie file name', () => {
+      const input = createInput(
+        'Die.Hard.2.1990.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1.mkv'
+      )
+
+      expect(parser.parse(input)).toEqual({
+        searchTitle: 'Die Hard 2',
+        originalTitle:
+          'Die.Hard.2.1990.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1.mkv',
+        season: undefined,
+        episode: undefined,
+        episodeTitle: undefined,
+      })
+    })
+
+    it('should read a series file name', () => {
+      const input = createInput(
+        'Slow.Horses.S05E02.Incommunicado.1080p.ATVP.WEB-DL.DDP5.1.H.264-NTb.mkv'
+      )
+
+      expect(parser.parse(input)).toMatchObject({
+        searchTitle: 'Slow Horses',
+        season: 'S5',
+        episode: 2,
+      })
+    })
+
+    it('should read a fansub file name', () => {
+      const input = createInput('[Group] Title - 05 [1080p][CHS].mp4')
+
+      expect(parser.parse(input)).toMatchObject({
+        searchTitle: 'Title',
+        season: undefined,
+        episode: 5,
+      })
+    })
+
+    it('should prefer explicit fields over the file name', () => {
+      const input = createInput('Slow.Horses.S05E02.1080p.WEB-DL.mkv', [], {
+        season: { value: '第五季', regex: [] },
+        episode: { value: '3', regex: [] },
+      })
+
+      expect(parser.parse(input)).toMatchObject({
+        searchTitle: 'Slow Horses',
+        season: '第五季',
+        episode: 3,
+      })
+    })
+
+    it('should keep a Chinese page title with a 【】 tag as before', () => {
+      const input = createInput('【独家】进击的巨人 第二季 第十二集')
+
+      expect(parser.parse(input)).toMatchObject({
+        searchTitle: '【独家】进击的巨人',
+        season: '第二季',
+        episode: 12,
+      })
+    })
+
+    it('should let a user title regex win over the file name', () => {
+      const input = createInput('Slow.Horses.S05E02.1080p.WEB-DL.mkv', [
+        '^(?<title>[^.]+)\\.',
+      ])
+
+      expect(parser.parse(input)).toMatchObject({
+        searchTitle: 'Slow',
       })
     })
   })

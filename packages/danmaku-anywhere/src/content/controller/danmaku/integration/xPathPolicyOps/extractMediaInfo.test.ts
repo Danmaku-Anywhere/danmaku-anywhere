@@ -103,4 +103,18 @@ describe('extractMediaInfo', () => {
     expect(mediaInfo.episode).toBe(12)
     expect(mediaInfo.getKey()).toBe('Show')
   })
+
+  it('reads the title, season and episode out of a release file name', () => {
+    const mediaInfo = extract(
+      createMediaElements({
+        title:
+          'Slow.Horses.S05E02.Incommunicado.1080p.ATVP.WEB-DL.DDP5.1.H.264-NTb.mkv',
+      })
+    )
+
+    expect(mediaInfo.title).toBe('Slow Horses')
+    expect(mediaInfo.seasonDecorator).toBe('S5')
+    expect(mediaInfo.episode).toBe(2)
+    expect(mediaInfo.getKey()).toBe('Slow Horses S5')
+  })
 })
