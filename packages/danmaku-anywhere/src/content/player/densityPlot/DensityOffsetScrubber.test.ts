@@ -24,6 +24,7 @@ function setup(initialOffset = 0) {
     modes: [] as (string | null)[],
     drops: [] as [number, number][],
     menus: [] as [number, number][],
+    taps: [] as string[],
   }
   const scrubber = new DensityOffsetScrubber({
     node,
@@ -53,21 +54,30 @@ function setup(initialOffset = 0) {
     openMenu: (x, y) => {
       state.menus.push([x, y])
     },
+    tap: (pointerType) => {
+      state.taps.push(pointerType)
+    },
   })
   attached.push(scrubber)
   return { node, moveHandle, state, scrubber }
 }
 
-function pointer(node: Element, type: string, clientX: number, clientY = 100) {
-  node.dispatchEvent(
-    new MouseEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      clientX,
-      clientY,
-      button: 0,
-    })
-  )
+function pointer(
+  node: Element,
+  type: string,
+  clientX: number,
+  clientY = 100,
+  pointerType = 'mouse'
+) {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX,
+    clientY,
+    button: 0,
+  })
+  Object.defineProperty(event, 'pointerType', { value: pointerType })
+  node.dispatchEvent(event)
 }
 
 describe('DensityOffsetScrubber', () => {
@@ -102,6 +112,21 @@ describe('DensityOffsetScrubber', () => {
     pointer(node, 'pointerup', 437)
     expect(state.previews).toEqual([-5000, -6300])
     expect(state.commits).toEqual([-6300])
+  })
+
+  it('reports a press on the value that does not move as a tap', () => {
+    const { node, moveHandle, state } = setup()
+    pointer(node, 'pointerdown', 500, 100, 'touch')
+    pointer(node, 'pointermove', 502, 101, 'touch')
+    pointer(node, 'pointerup', 502, 101, 'touch')
+    expect(state.taps).toEqual(['touch'])
+
+    pointer(node, 'pointerdown', 500)
+    pointer(node, 'pointermove', 540)
+    pointer(node, 'pointerup', 540)
+    pointer(moveHandle, 'pointerdown', 500)
+    pointer(node, 'pointerup', 500)
+    expect(state.taps).toEqual(['touch'])
   })
 
   it('moves the chip when dragged by the move handle, in any direction, without touching the offset', () => {

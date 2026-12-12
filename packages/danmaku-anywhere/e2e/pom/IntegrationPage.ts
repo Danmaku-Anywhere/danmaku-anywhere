@@ -392,6 +392,56 @@ export class IntegrationPage {
     )
   }
 
+  alignmentStrip(): Locator {
+    return this.inPlayer('[data-testid="danmaku-alignment-strip"]')
+  }
+
+  alignmentStripValue(): Locator {
+    return this.inPlayer('[data-testid="danmaku-alignment-strip-value"]')
+  }
+
+  alignmentStripDone(): Locator {
+    return this.inPlayer('[data-testid="danmaku-alignment-strip-done"]')
+  }
+
+  // page.touchscreen only taps, so a finger drag goes through CDP. Chromium
+  // turns these touches into pointer events with pointerType "touch".
+  async touchDrag(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    steps = 8
+  ): Promise<void> {
+    const cdp = await this.page.context().newCDPSession(this.page)
+    const touch = (x: number, y: number) => [{ x, y, id: 1 }]
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: touch(from.x, from.y),
+    })
+    for (let i = 1; i <= steps; i++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: touch(
+          from.x + ((to.x - from.x) * i) / steps,
+          from.y + ((to.y - from.y) * i) / steps
+        ),
+      })
+    }
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    })
+    await cdp.detach()
+  }
+
+  async touchTap(locator: Locator): Promise<void> {
+    const box = await locator.boundingBox()
+    if (!box) {
+      throw new Error('IntegrationPage.touchTap: target not laid out')
+    }
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    await this.touchDrag(point, point, 0)
+  }
+
   // The in-video info panel and its parts, inside the player shadow root.
   infoPanel(): Locator {
     return this.inPlayer('.da-ip')

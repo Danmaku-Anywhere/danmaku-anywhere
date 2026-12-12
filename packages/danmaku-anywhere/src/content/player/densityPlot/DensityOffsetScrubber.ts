@@ -1,3 +1,4 @@
+import { FramedPreview } from '@/content/player/densityPlot/FramedPreview'
 import { scrubOffset } from '@/content/player/densityPlot/scrubOffset'
 
 const DRAG_START_PX = 4
@@ -19,6 +20,8 @@ export interface DensityOffsetScrubberHost {
   dropChip: (clientX: number, clientY: number) => void
   /** A right-click, or a long press that has not moved. */
   openMenu: (clientX: number, clientY: number) => void
+  /** A press on the value that let go without moving. */
+  tap: (pointerType: string) => void
 }
 
 export type DragMode = 'sync' | 'move'
@@ -41,12 +44,12 @@ type Drag = {
  */
 export class DensityOffsetScrubber {
   private drag: Drag | null = null
-  private dragFrame: number | undefined
-  private dragOffset: number | null = null
+  private readonly framed: FramedPreview
   private longPressTimer: ReturnType<typeof setTimeout> | undefined
   private menuOpenedByPress = false
 
   constructor(private readonly host: DensityOffsetScrubberHost) {
+    this.framed = new FramedPreview(host.getOffset, host.preview)
     host.node.addEventListener('pointerdown', this.handlePointerDown)
     host.node.addEventListener('pointermove', this.handlePointerMove)
     host.node.addEventListener('pointerup', this.handlePointerUp)
@@ -56,7 +59,7 @@ export class DensityOffsetScrubber {
   }
 
   detach() {
-    this.flushDrag()
+    this.framed.flush()
     if (
       this.drag?.mode === 'sync' &&
       this.host.getOffset() !== this.drag.startOffset
@@ -129,25 +132,9 @@ export class DensityOffsetScrubber {
       return
     }
     this.host.pull(dx)
-    this.dragOffset = scrubOffset(
-      drag.startOffset,
-      dx,
-      this.host.width(),
-      this.host.duration()
+    this.framed.set(
+      scrubOffset(drag.startOffset, dx, this.host.width(), this.host.duration())
     )
-    this.dragFrame ??= requestAnimationFrame(() => this.flushDrag())
-  }
-
-  private flushDrag() {
-    if (this.dragFrame !== undefined) {
-      cancelAnimationFrame(this.dragFrame)
-      this.dragFrame = undefined
-    }
-    const next = this.dragOffset
-    this.dragOffset = null
-    if (next !== null && next !== this.host.getOffset()) {
-      this.host.preview(next)
-    }
   }
 
   private handlePointerUp = (event: PointerEvent) => {
@@ -156,12 +143,15 @@ export class DensityOffsetScrubber {
     if (!drag || event.pointerId !== drag.pointerId) {
       return
     }
-    this.flushDrag()
+    this.framed.flush()
     this.drag = null
     if (this.host.node.hasPointerCapture(event.pointerId)) {
       this.host.node.releasePointerCapture(event.pointerId)
     }
     if (!drag.started) {
+      if (drag.mode === 'sync') {
+        this.host.tap(event.pointerType)
+      }
       return
     }
     this.host.setDragging(null)

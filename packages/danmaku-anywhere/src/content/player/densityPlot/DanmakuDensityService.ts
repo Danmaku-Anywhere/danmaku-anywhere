@@ -5,6 +5,7 @@ import { i18n } from '@/common/localization/i18n'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { formatOffset } from '@/common/options/danmakuOptions/formatOffset'
 import { DanmakuLayoutService } from '@/content/player/danmakuLayout/DanmakuLayoutService'
+import { AlignmentStrip } from '@/content/player/densityPlot/AlignmentStrip'
 import {
   type ChipPosition,
   clampChipBottom,
@@ -50,6 +51,7 @@ export class DanmakuDensityService {
   private scrubber: DensityOffsetScrubber | null = null
   private readonly chip: OffsetChip
   private readonly menu: OffsetChipMenu
+  private readonly strip: AlignmentStrip
   private chipEnabled = true
   private menuOpen = false
   private readonly chipStore = new OffsetChipStore(location.hostname)
@@ -96,6 +98,25 @@ export class DanmakuDensityService {
       this.menuOpen = false
       this.syncVisibility()
     })
+    this.strip = new AlignmentStrip(
+      this.layoutService.uiLayer,
+      {
+        getOffset: () => this.offsetMs,
+        preview: (offsetMs) => this.previewOffset(offsetMs),
+        commit: (offsetMs) => this.offsetHandlers?.commit(offsetMs),
+        close: () => {
+          this.syncVisibility()
+        },
+      },
+      {
+        title: i18n.t(
+          'densityPlot.stripTitle',
+          'Drag the timeline to line up the danmaku'
+        ),
+        done: i18n.t('densityPlot.stripDone', 'Done'),
+        formatOffset: (offsetMs) => this.chipText(offsetMs),
+      }
+    )
     this.chip.syncHandle.addEventListener('pointerenter', () => {
       this.hovering = true
       this.syncRaised()
@@ -160,6 +181,12 @@ export class DanmakuDensityService {
     this.offsetMs = offsetMs
     this.chart.setOffset(offsetMs / 1000)
     this.updateChipLabel()
+    this.strip.render()
+  }
+
+  private previewOffset(offsetMs: number) {
+    this.setOffset(offsetMs)
+    this.offsetHandlers?.preview(offsetMs)
   }
 
   setComments(comments: CommentEntity[]) {
@@ -170,6 +197,7 @@ export class DanmakuDensityService {
   clear() {
     this.comments = []
     this.data = []
+    this.strip.close()
     this.chart.updateData([], 0)
     this.chip.setVisible(false)
   }
@@ -200,13 +228,18 @@ export class DanmakuDensityService {
 
   private syncVisibility() {
     const visible =
-      this.dragging !== null || this.menuOpen || this.playerIdle.getActive()
+      this.dragging !== null ||
+      this.menuOpen ||
+      this.strip.isOpen() ||
+      this.playerIdle.getActive()
     if (visible) {
       this.chart.show()
     } else {
       this.chart.hide()
     }
-    this.chip.setVisible(visible && this.data.length > 0)
+    this.chip.setVisible(
+      visible && !this.strip.isOpen() && this.data.length > 0
+    )
     if (visible && this.data.length > 0) {
       void this.maybeShowHint()
     }
@@ -233,10 +266,7 @@ export class DanmakuDensityService {
       width: () => this.chart.width(),
       duration: () => this.currentVideo?.duration ?? Number.NaN,
       getOffset: () => this.offsetMs,
-      preview: (offsetMs) => {
-        this.setOffset(offsetMs)
-        this.offsetHandlers?.preview(offsetMs)
-      },
+      preview: (offsetMs) => this.previewOffset(offsetMs),
       commit: (offsetMs) => {
         this.offsetHandlers?.commit(offsetMs)
       },
@@ -262,6 +292,11 @@ export class DanmakuDensityService {
         void this.chipStore.savePosition(this.chipPosition)
       },
       openMenu: (clientX, clientY) => this.openMenu(clientX, clientY),
+      tap: (pointerType) => {
+        if (pointerType === 'touch') {
+          this.openStrip()
+        }
+      },
     })
     void this.chipStore.position().then((position) => {
       this.chipPosition = position
@@ -300,8 +335,7 @@ export class DanmakuDensityService {
         label: i18n.t('densityPlot.menuReset', 'Reset time offset'),
         detail: formatOffset(this.offsetMs),
         onSelect: () => {
-          this.setOffset(0)
-          this.offsetHandlers?.preview(0)
+          this.previewOffset(0)
           this.offsetHandlers?.commit(0)
         },
       })
@@ -312,7 +346,27 @@ export class DanmakuDensityService {
     this.menu.open(clientX - rect.left, clientY - rect.top, items)
   }
 
+  private openStrip() {
+    const video = this.currentVideo
+    if (!video || this.data.length === 0 || !Number.isFinite(video.duration)) {
+      return
+    }
+    this.chip.hideBubble()
+    this.strip.open(
+      this.chipPosition.bottom,
+      this.stripData(video.duration),
+      video.duration,
+      video.currentTime
+    )
+    this.syncVisibility()
+  }
+
+  private stripData(duration: number) {
+    return computeDensityBins(this.comments, duration, 1)
+  }
+
   private unmountChip() {
+    this.strip.close()
     this.menu.close()
     this.scrubber?.detach()
     this.scrubber = null
@@ -332,14 +386,17 @@ export class DanmakuDensityService {
     })
   }
 
+  private chipText(offsetMs: number) {
+    if (offsetMs === 0) {
+      return i18n.t('densityPlot.chipSync', 'Sync')
+    }
+    return formatOffset(offsetMs)
+  }
+
   private updateChipLabel() {
-    const shifted = this.offsetMs !== 0
-    const text = shifted
-      ? formatOffset(this.offsetMs)
-      : i18n.t('densityPlot.chipSync', 'Sync')
     this.chip.setLabel(
-      text,
-      shifted,
+      this.chipText(this.offsetMs),
+      this.offsetMs !== 0,
       i18n.t('densityPlot.chipAria', 'Danmaku time offset {{offset}}', {
         offset: formatOffset(this.offsetMs),
       })
@@ -411,6 +468,9 @@ export class DanmakuDensityService {
   private computeBins(duration: number) {
     const binSize = densityBinSize(duration)
     this.data = computeDensityBins(this.comments, duration, binSize)
+    if (this.strip.isOpen()) {
+      this.strip.updateData(this.stripData(duration), duration)
+    }
   }
 
   private tryComputeAndRender() {
@@ -431,6 +491,7 @@ export class DanmakuDensityService {
       return
     }
     this.chart.updateProgress(this.currentVideo.currentTime)
+    this.strip.updateProgress(this.currentVideo.currentTime)
   }
 
   private handleTimeUpdate(event: Event) {
@@ -443,6 +504,7 @@ export class DanmakuDensityService {
       this.tryComputeAndRender()
     } else {
       this.chart.updateProgress(this.currentVideo.currentTime)
+      this.strip.updateProgress(this.currentVideo.currentTime)
     }
   }
 
@@ -462,6 +524,7 @@ export class DanmakuDensityService {
 
   private handleResize() {
     this.chart.redraw()
+    this.strip.render()
     this.applyChipPosition()
   }
 }

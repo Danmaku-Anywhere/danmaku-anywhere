@@ -301,7 +301,9 @@
     "menuHide": "Hide this control",
     "menuHideDetail": "Turn it back on in Player Settings",
     "menuReset": "Reset time offset",
-    "playhead": "Video position"
+    "playhead": "Video position",
+    "stripDone": "Done",
+    "stripTitle": "Drag the timeline to line up the danmaku"
   },
   "error": {
     "unknown": "Something went wrong."
