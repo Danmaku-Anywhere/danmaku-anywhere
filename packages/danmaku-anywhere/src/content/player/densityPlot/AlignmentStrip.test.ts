@@ -14,6 +14,7 @@ function setup() {
     offset: 0,
     previews: [] as number[],
     commits: [] as number[],
+    drags: [] as string[],
     closes: 0,
   }
   const strip = new AlignmentStrip(
@@ -26,6 +27,12 @@ function setup() {
       },
       commit: (offset) => {
         state.commits.push(offset)
+      },
+      beginDrag: () => {
+        state.drags.push('begin')
+      },
+      endDrag: (offset) => {
+        state.drags.push(`end ${offset}`)
       },
       close: () => {
         state.closes += 1
@@ -85,6 +92,7 @@ describe('AlignmentStrip', () => {
     pointer(node, 'pointerup', 160)
     expect(state.previews).toEqual([6000])
     expect(state.commits).toEqual([6000])
+    expect(state.drags).toEqual(['begin', 'end 6000'])
   })
 
   it('ignores a second finger while one is dragging', () => {

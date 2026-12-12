@@ -25,6 +25,7 @@ function setup(initialOffset = 0) {
     drops: [] as [number, number][],
     menus: [] as [number, number][],
     taps: [] as string[],
+    fines: [] as boolean[],
   }
   const scrubber = new DensityOffsetScrubber({
     node,
@@ -57,6 +58,9 @@ function setup(initialOffset = 0) {
     tap: (pointerType) => {
       state.taps.push(pointerType)
     },
+    setFine: (fine) => {
+      state.fines.push(fine)
+    },
   })
   attached.push(scrubber)
   return { node, moveHandle, state, scrubber }
@@ -67,7 +71,8 @@ function pointer(
   type: string,
   clientX: number,
   clientY = 100,
-  pointerType = 'mouse'
+  pointerType = 'mouse',
+  altKey = false
 ) {
   const event = new MouseEvent(type, {
     bubbles: true,
@@ -75,6 +80,7 @@ function pointer(
     clientX,
     clientY,
     button: 0,
+    altKey,
   })
   Object.defineProperty(event, 'pointerType', { value: pointerType })
   node.dispatchEvent(event)
@@ -112,6 +118,17 @@ describe('DensityOffsetScrubber', () => {
     pointer(node, 'pointerup', 437)
     expect(state.previews).toEqual([-5000, -6300])
     expect(state.commits).toEqual([-6300])
+  })
+
+  it('slows to the style page rate while Alt is held, from where the drag is', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500)
+    pointer(node, 'pointermove', 520)
+    pointer(node, 'pointermove', 540, 100, 'mouse', true)
+    pointer(node, 'pointerup', 540, 100, 'mouse', true)
+    expect(state.commits).toEqual([2100])
+    expect(state.fines).toEqual([true])
+    expect(state.pulls.at(-1)).toBe(0)
   })
 
   it('reports a press on the value that does not move as a tap', () => {

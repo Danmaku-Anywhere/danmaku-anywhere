@@ -12,3 +12,6 @@ export function formatOffset(value: number): string {
   }
   return `${sign}${value}ms`
 }
+
+/** The style page's offset scrubber steps, shared with the in-video controls. */
+export const OFFSET_STEPS = { step: 10, fastStep: 100, slowStep: 1 }

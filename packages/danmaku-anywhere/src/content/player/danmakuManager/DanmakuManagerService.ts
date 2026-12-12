@@ -259,8 +259,16 @@ export class DanmakuManagerService {
     this.updateOcclusion()
   }
 
-  previewOffset(offset: number) {
-    this.renderer.updateConfig({ offset })
+  beginOffsetScrub() {
+    this.renderer.beginOffsetScrub()
+  }
+
+  scrubOffset(offset: number) {
+    this.renderer.scrubOffset(offset)
+  }
+
+  endOffsetScrub(offset: number) {
+    this.renderer.endOffsetScrub(offset)
   }
 
   seek(time: number) {
