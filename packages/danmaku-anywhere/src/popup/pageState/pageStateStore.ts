@@ -44,7 +44,7 @@ export function subscribePageState(listener: () => void): () => void {
   }
 }
 
-export function parseOr<T>(raw: unknown, schema: z.ZodType<T>, initial: T): T {
+function parseOr<T>(raw: unknown, schema: z.ZodType<T>, initial: T): T {
   if (raw === undefined) {
     return initial
   }
