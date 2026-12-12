@@ -202,6 +202,11 @@ export class OffsetChip {
     this.setBubble(null)
   }
 
+  showBubble(text: string) {
+    clearTimeout(this.bubbleTimer)
+    this.setBubble(text)
+  }
+
   /** Shows `text` above the chip for `ms`. */
   flash(text: string, ms: number) {
     this.setBubble(text)

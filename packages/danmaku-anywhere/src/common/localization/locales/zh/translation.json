@@ -284,15 +284,18 @@
   },
   "densityPlot": {
     "chipAria": "弹幕时间偏移 {{offset}}",
-    "chipHint": "左右拖动，让弹幕和画面对上",
+    "chipFine": "精细调整",
+    "chipFineHint": "按住 {{key}} 精细调整",
+    "chipHint": "左右拖动对齐弹幕 · 右键可隐藏",
+    "chipHintTouch": "轻点对齐弹幕 · 长按可隐藏",
     "chipMoveAria": "移动时间偏移控件",
-    "chipMoveTip": "拖动这里换个位置",
+    "chipMoveTip": "拖动换位置 · 右键可重置或隐藏",
     "chipSync": "对齐",
     "chipSyncAria": "弹幕时间偏移",
     "chipSyncTip": "左右拖动调整时间偏移 · 双击重置",
     "menuHide": "隐藏此控件",
     "menuHideDetail": "可在播放器设置中重新开启",
-    "menuReset": "重置时间偏移",
+    "menuReset": "重置偏移",
     "playhead": "播放位置",
     "stripDone": "完成",
     "stripTitle": "拖动时间轴，让弹幕和画面对上"
@@ -632,7 +635,8 @@
       "showOffsetChip": "显示时间偏移控件",
       "showOffsetChipDesc": "在弹幕密度图上方显示一个手柄，拖动它即可让弹幕和视频对上。",
       "showSkipButton": "显示跳过按钮（OP/ED）",
-      "showSkipButtonDesc": "在片头和片尾显示一键跳过按钮。"
+      "showSkipButtonDesc": "在片头和片尾显示一键跳过按钮。",
+      "timelineGroup": "弹幕时间轴"
     },
     "restrictInitiatorDomain": "仅修改本扩展发出的请求",
     "restrictInitiatorDomainDesc": "将网络规则范围限制在本扩展。",

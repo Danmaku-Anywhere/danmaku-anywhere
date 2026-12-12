@@ -24,6 +24,11 @@ import { panelView } from './panelView'
 // Fixed display order, one row per source; a new source slots in here.
 const SOURCE_ORDER: readonly PanelSource[] = ['pipeline', 'occlusion']
 
+/** The panel stays hidden on a player less than twice its size. */
+function panelFits(parent: Size, panel: Size) {
+  return panel.width * 2 <= parent.width && panel.height * 2 <= parent.height
+}
+
 const DEFAULT_FRACTION: DragOffset = { x: 0.1, y: 0.06 }
 
 // First paint before the panel is measured; the fraction takes over on mount.
@@ -184,6 +189,7 @@ export function PlayerInfoPanel() {
   const [dragging, setDragging] = useState(false)
   const [dismissed, setDismissed] = useState(false)
   const [placed, setPlaced] = useState(false)
+  const [fits, setFits] = useState(true)
 
   const panelRef = useRef<HTMLDivElement>(null)
   const { initialOffset: initialFraction, persistOffset: persistFraction } =
@@ -222,6 +228,7 @@ export function PlayerInfoPanel() {
         return
       }
       applyOffset(fractionToOffset(fraction, m.parent, m.panel))
+      setFits(panelFits(m.parent, m.panel))
       setPlaced(true)
     },
     [measure, applyOffset]
@@ -308,7 +315,7 @@ export function PlayerInfoPanel() {
   // Not gated on `dismissed`: the panel keeps its current form while it slides
   // off, so the rows do not swap content mid-transition and flash.
   const expanded = hovered || dragging
-  const visible = placed && !dismissed && (active || expanded)
+  const visible = placed && fits && !dismissed && (active || expanded)
   const className = [
     'da-ip',
     dismissed ? 'da-ip--docked' : '',

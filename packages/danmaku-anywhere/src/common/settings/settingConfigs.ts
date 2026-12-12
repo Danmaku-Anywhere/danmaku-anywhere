@@ -7,18 +7,21 @@ import { copyToClipboard } from '../utils/copyToClipboard'
 import { tryCatch } from '../utils/tryCatch'
 
 // Category for UI grouping
-export type SettingCategory = 'advanced' | 'player' | 'general'
+type SettingCategory = 'advanced' | 'player' | 'general'
 
 // Sub-group within the Advanced page
 export type AdvancedGroup = 'behavior' | 'privacy' | 'diagnostics'
+
+// Sub-group within the Player page
+export type PlayerGroup = 'controls' | 'timeline'
 
 type CommonSettingConfig = {
   // Unique command ID for this setting
   id: string
   // Category for UI grouping
   category: SettingCategory
-  // Sub-group within a page (currently only the Advanced page uses this)
-  group?: AdvancedGroup
+  // Sub-group within a page
+  group?: AdvancedGroup | PlayerGroup
   // Label or translation key for the setting
   label: () => string
   // Optional one-line description shown under the label
@@ -36,7 +39,7 @@ export type ButtonSettingConfig = CommonSettingConfig & {
   handler: () => void | Promise<void>
 }
 
-export type SettingConfig<S> = ToggleSettingConfig<S> | ButtonSettingConfig
+type SettingConfig<S> = ToggleSettingConfig<S> | ButtonSettingConfig
 
 // Every Advanced-page config must declare a group so it lands in a section.
 type AdvancedSettingConfig = SettingConfig<ExtensionOptions> & {
@@ -231,6 +234,7 @@ const playerSettings: ToggleSettingConfig<ExtensionOptions>[] = [
         'Surface a one-tap skip during intro and outro segments.'
       ),
     category: 'player',
+    group: 'controls',
     type: 'toggle',
     getValue: (options) => options.playerOptions.showSkipButton,
     createUpdate: (options, newValue) => ({
@@ -250,6 +254,7 @@ const playerSettings: ToggleSettingConfig<ExtensionOptions>[] = [
         'Draw a comment-density graph along the bottom edge of the video.'
       ),
     category: 'player',
+    group: 'timeline',
     type: 'toggle',
     getValue: (options) => options.playerOptions.showDanmakuTimeline,
     createUpdate: (options, newValue) => ({
@@ -269,6 +274,7 @@ const playerSettings: ToggleSettingConfig<ExtensionOptions>[] = [
         'Show a handle above the danmaku density graph that you drag to line the danmaku up with the video.'
       ),
     category: 'player',
+    group: 'timeline',
     type: 'toggle',
     getValue: (options) => options.playerOptions.showOffsetChip,
     createUpdate: (options, newValue) => ({
@@ -287,6 +293,7 @@ const playerSettings: ToggleSettingConfig<ExtensionOptions>[] = [
         'Overlay a card on the video with the mounted episode and comment count.'
       ),
     category: 'player',
+    group: 'controls',
     type: 'toggle',
     getValue: (options) => isInfoPanelEnabled(options.infoPanel),
     createUpdate: (options, newValue) => ({

@@ -292,15 +292,18 @@
   },
   "densityPlot": {
     "chipAria": "Danmaku time offset {{offset}}",
-    "chipHint": "Drag sideways to line the danmaku up with the video",
+    "chipFine": "Fine adjustment",
+    "chipFineHint": "Hold {{key}} for fine adjustment",
+    "chipHint": "Drag sideways to line up the danmaku · Right-click to hide",
+    "chipHintTouch": "Tap to line up the danmaku · Press and hold to hide",
     "chipMoveAria": "Move the time offset control",
-    "chipMoveTip": "Drag to move the control",
+    "chipMoveTip": "Drag to move · Right-click to reset or hide",
     "chipSync": "Sync",
     "chipSyncAria": "Danmaku time offset",
     "chipSyncTip": "Drag sideways to adjust the time offset · Double-click to reset",
     "menuHide": "Hide this control",
     "menuHideDetail": "Turn it back on in Player Settings",
-    "menuReset": "Reset time offset",
+    "menuReset": "Reset offset",
     "playhead": "Video position",
     "stripDone": "Done",
     "stripTitle": "Drag the timeline to line up the danmaku"
@@ -654,7 +657,8 @@
       "showOffsetChip": "Show time offset control",
       "showOffsetChipDesc": "Show a handle above the danmaku density graph that you drag to line the danmaku up with the video.",
       "showSkipButton": "Show skip button (OP/ED)",
-      "showSkipButtonDesc": "Surface a one-tap skip during intro and outro segments."
+      "showSkipButtonDesc": "Surface a one-tap skip during intro and outro segments.",
+      "timelineGroup": "Danmaku timeline"
     },
     "restrictInitiatorDomain": "Only modify requests made by this extension",
     "restrictInitiatorDomainDesc": "Restrict network-rule scope to this extension.",

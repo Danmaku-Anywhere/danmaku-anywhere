@@ -1,6 +1,7 @@
 export interface OffsetChipMenuItem {
   label: string
   detail?: string
+  title?: string
   onSelect: () => void
 }
 
@@ -48,6 +49,9 @@ export class OffsetChipMenu {
     button.type = 'button'
     button.className = 'da-offset-chip-menu-item'
     button.setAttribute('role', 'menuitem')
+    if (item.title) {
+      button.title = item.title
+    }
     const label = document.createElement('span')
     label.textContent = item.label
     button.appendChild(label)
