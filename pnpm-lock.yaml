@@ -39,11 +39,11 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       '@danmaku-anywhere/dango':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@danmaku-anywhere/dango-manifests':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@danmaku-anywhere/danmaku-engine':
         specifier: workspace:*
         version: link:../danmaku-engine
@@ -634,11 +634,11 @@ packages:
   '@danmaku-anywhere/backend-sdk@0.1.0':
     resolution: {integrity: sha512-vdwXPXEp9faXAY2xTy9uguqDLAq2uo9kNceaOnzcoCjMiUzFDSuVj6RZdTYAEWTGFHgzitPJ8baJyG1BfO6f9Q==}
 
-  '@danmaku-anywhere/dango-manifests@0.13.0':
-    resolution: {integrity: sha512-YhliBuy2pPDxdxMUxw/jEtaGMG0eaBkQFdksKvqiif/sl0jO/h3NntUciIRD7sBBJ1YYHkjqEUum1yn3F2cGVg==}
+  '@danmaku-anywhere/dango-manifests@0.14.0':
+    resolution: {integrity: sha512-ZJTr3rUflfZECXKIsu4yMmI9vSTvwAjy0cKJ3sY2101/W/dYXx6LCF5eoT4vBFT9X2tGjdDxpsZHatwRhloAVQ==}
 
-  '@danmaku-anywhere/dango@0.13.0':
-    resolution: {integrity: sha512-bu+ZlYGvsJZkTrr1Z5haPvddpZcq9Qhpq0bsrqxLTGARZJY1yXsakCG7iYGBhKBeNLdopzJ70WsHCZCjg3+u1g==}
+  '@danmaku-anywhere/dango@0.14.0':
+    resolution: {integrity: sha512-4lbY33tn/kOC7XWR+fiHWbmhCkJE5Q9FfAQXy3yZByWly52wF7in0yDpoqYSYouyIhvqOYn7QALowSjdGkSFtQ==}
     engines: {node: '>=20'}
 
   '@danmaku-anywhere/danmaku-model@0.2.1':
@@ -5936,9 +5936,9 @@ snapshots:
       '@danmaku-anywhere/danmaku-model': 0.2.1(zod@4.6.7)
       zod: 4.6.7
 
-  '@danmaku-anywhere/dango-manifests@0.13.0': {}
+  '@danmaku-anywhere/dango-manifests@0.14.0': {}
 
-  '@danmaku-anywhere/dango@0.13.0':
+  '@danmaku-anywhere/dango@0.14.0':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
       '@nodable/entities': 3.1.0
