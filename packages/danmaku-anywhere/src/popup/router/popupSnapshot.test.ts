@@ -8,15 +8,14 @@ function seenAgo(idleMs: number, extra: object = {}) {
 }
 
 describe('readPopupSnapshot', () => {
-  it('reads a snapshot with its search state and scroll offsets', () => {
+  it('reads a snapshot with its page state', () => {
     const value = seenAgo(1_000, {
-      search: { keyword: 'frieren', providerId: 'example' },
-      scroll: { searchPage: 640 },
+      state: { 'search.keyword': 'frieren', 'scroll.searchPage': 640 },
     })
     expect(readPopupSnapshot(value, NOW)).toEqual(value)
   })
 
-  it('reads a snapshot without search state', () => {
+  it('reads a snapshot without page state', () => {
     expect(readPopupSnapshot(seenAgo(1_000), NOW)).toEqual(seenAgo(1_000))
   })
 
@@ -34,8 +33,7 @@ describe('readPopupSnapshot', () => {
     42,
     '/styles',
     { path: '/styles' },
-    seenAgo(1_000, { search: { providerId: 'example' } }),
-    seenAgo(1_000, { scroll: { searchPage: 'top' } }),
+    seenAgo(1_000, { state: 'frieren' }),
   ])('drops the malformed value %j', (value) => {
     expect(readPopupSnapshot(value, NOW)).toBeNull()
   })

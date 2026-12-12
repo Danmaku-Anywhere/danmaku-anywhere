@@ -9,8 +9,6 @@ import { createSelectors } from '@/common/utils/createSelectors'
 
 interface StoreState {
   mount: {
-    filter: string
-    setFilter: (filter: string) => void
     isMounted: boolean
     setIsMounted: (isMounted: boolean) => void
     multiselect: boolean
@@ -19,10 +17,6 @@ interface StoreState {
   search: {
     searchParams?: SearchEpisodesQuery
     setSearchParams: (params?: SearchEpisodesQuery) => void
-    keyword: string
-    setKeyword: (keyword: string) => void
-    providerId?: string
-    setProviderId: (providerId: string) => void
   }
   danmaku: {
     animeFilter: string
@@ -47,12 +41,6 @@ interface StoreState {
 const useStoreBase = create<StoreState>()(
   immer((set) => ({
     mount: {
-      filter: '',
-      setFilter: (filter: string) => {
-        set((state) => {
-          state.mount.filter = filter
-        })
-      },
       isMounted: false,
       setIsMounted: (isMounted: boolean) => {
         set((state) => {
@@ -71,18 +59,6 @@ const useStoreBase = create<StoreState>()(
       setSearchParams: (params) => {
         set((state) => {
           state.search.searchParams = params
-        })
-      },
-      keyword: '',
-      setKeyword: (keyword: string) => {
-        set((state) => {
-          state.search.keyword = keyword
-        })
-      },
-      providerId: undefined,
-      setProviderId: (providerId: string) => {
-        set((state) => {
-          state.search.providerId = providerId
         })
       },
     },

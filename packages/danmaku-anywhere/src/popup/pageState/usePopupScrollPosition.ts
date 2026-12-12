@@ -1,20 +1,12 @@
 import { useEffect, useRef } from 'react'
-
-const scrollPositions: Map<string, number> = new Map()
-
-export function getScrollPositions(): Record<string, number> {
-  return Object.fromEntries(scrollPositions)
-}
-
-export function setScrollPositions(positions: Record<string, number>): void {
-  for (const [key, top] of Object.entries(positions)) {
-    scrollPositions.set(key, top)
-  }
-}
+import { z } from 'zod'
+import { readPageValue, writePageValue } from './pageStateStore'
 
 const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown']
 
-export const useStoreScrollPosition = <T extends HTMLElement>(key: string) => {
+const offsetSchema = z.number().nonnegative()
+
+export function usePopupScrollPosition<T extends HTMLElement>(key: string) {
   const ref = useRef<T>(null)
 
   useEffect(() => {
@@ -22,11 +14,12 @@ export const useStoreScrollPosition = <T extends HTMLElement>(key: string) => {
     if (!element) {
       return
     }
+    const stateKey = `scroll.${key}`
 
     // The content usually renders after mount (search results load async), so
     // keep reapplying the saved offset as the content changes until it is
     // reached or the user scrolls on their own.
-    const target = scrollPositions.get(key) ?? 0
+    const target = readPageValue(stateKey, offsetSchema, 0)
     let restoring = target > 0
     const observer = new MutationObserver(() => {
       tryRestore()
@@ -48,7 +41,7 @@ export const useStoreScrollPosition = <T extends HTMLElement>(key: string) => {
 
     const onScroll = () => {
       if (!restoring) {
-        scrollPositions.set(key, element.scrollTop)
+        writePageValue(stateKey, element.scrollTop)
       }
     }
     element.addEventListener('scroll', onScroll)
