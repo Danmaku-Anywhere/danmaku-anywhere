@@ -119,7 +119,7 @@ test('lines up the danmaku with the alignment strip on a touch screen', async ({
       }
       return `${t.tagName}.${t.className}`
     }
-    for (const type of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'pointercancel', 'click', 'gotpointercapture', 'lostpointercapture']) {
+    for (const type of ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'click', 'mousedown', 'mouseup', 'dblclick', 'contextmenu', 'gotpointercapture', 'lostpointercapture']) {
       window.addEventListener(type, (e) => {
         const p = e instanceof PointerEvent ? ` id=${e.pointerId} ${e.pointerType} ${Math.round(e.clientX)},${Math.round(e.clientY)}` : ''
         console.debug(`[tapdbg] ${type} ${describe(e)}${p} prevented=${e.defaultPrevented} t=${Math.round(performance.now())}`)
@@ -131,6 +131,12 @@ test('lines up the danmaku with the alignment strip on a touch screen', async ({
   await integrationPage.touchTap(integrationPage.alignmentStripDone())
   await page.waitForTimeout(1000)
   console.log('[tapdbg] strip open', await strip.isVisible())
+  await integrationPage.touchTap(integrationPage.alignmentStripDone())
+  await page.waitForTimeout(1000)
+  console.log('[tapdbg] strip open after second tap', await strip.isVisible())
+  await integrationPage.alignmentStripDone().click()
+  await page.waitForTimeout(500)
+  console.log('[tapdbg] strip open after mouse click', await strip.isVisible())
   await expect(strip).toBeHidden()
   await expect(chip).toBeVisible()
   await expect(value).toHaveText(`+${dragged / 1000}s`)
