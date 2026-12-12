@@ -3,6 +3,7 @@ import type { BumpEvent, CollapseAnnotation, Decision } from '../collapse/types'
 import type { DanmakuOptions } from '../options'
 import type { ParsedComment } from '../parser'
 import { useFixedDanmaku } from './fixedDanmaku'
+import { OffsetScrub } from './offsetScrub'
 
 const binarySearch = (comments: ParsedComment[], time: number): number => {
   let low = 0
@@ -51,6 +52,10 @@ export interface BindContext {
   onSetCount: (headIndex: number, count: number) => void
   /** Set by bindVideo; call after mutating `bumpEvents` to re-sync the cursor. */
   resyncBumps?: () => void
+  /** Set by bindVideo. Danmaku on screen follow the offset until `endOffsetScrub`. */
+  beginOffsetScrub?: () => void
+  scrubOffset?: (offsetMs: number) => void
+  endOffsetScrub?: (offsetMs: number) => void
 }
 
 function latestCountAt(headBumps: BumpEvent[], t: number): number {
@@ -287,6 +292,9 @@ export const bindVideo =
     }
 
     const handleTimeupdate = () => {
+      if (scrubbing) {
+        return
+      }
       const offsetTime = video.currentTime - offset
 
       // Emit before bumps so same-timestamp absorbs find their head registered.
@@ -333,19 +341,14 @@ export const bindVideo =
       }
     }
 
-    const handleSeek = () => {
-      stopSettling()
-      manager.clear()
+    const startSettling = (beforeEmit?: () => void) => {
       if (manager.isFreeze()) {
         manager.unfreeze()
       } else if (!manager.isPlaying()) {
         manager.startPlaying()
       }
       settlingSeek = true
-      updateCursor()
-      if (documentVisible) {
-        reviveOverdueHeads(video.currentTime - offset)
-      }
+      beforeEmit?.()
       handleTimeupdate()
 
       settleCap = setTimeout(() => {
@@ -357,10 +360,100 @@ export const bindVideo =
       settleWhenDone()
     }
 
+    const scrub = new OffsetScrub(manager)
+    let scrubbing = false
+    let scrubOffsetSec = offset
+    let scrubFrame: ReturnType<typeof requestAnimationFrame> | undefined
+
+    const stopScrubFrames = () => {
+      scrubbing = false
+      if (scrubFrame !== undefined) {
+        cancelAnimationFrame(scrubFrame)
+        scrubFrame = undefined
+      }
+    }
+
+    const tickScrub = () => {
+      scrub.update(video.currentTime, scrubOffsetSec)
+      scrubFrame = requestAnimationFrame(tickScrub)
+    }
+
+    ctx.beginOffsetScrub = () => {
+      if (scrubbing) {
+        return
+      }
+      stopSettling()
+      pauseDuringSettle = false
+      scrubbing = true
+      scrubOffsetSec = offset
+      scrub.begin(video.currentTime, offset)
+      tickScrub()
+    }
+
+    ctx.scrubOffset = (offsetMs) => {
+      scrubOffsetSec = offsetMs / 1000
+    }
+
+    ctx.endOffsetScrub = (offsetMs) => {
+      if (!scrubbing) {
+        return
+      }
+      stopScrubFrames()
+      const previous = offset
+      offset = offsetMs / 1000
+      const kept = scrub.finish(video.currentTime, offset)
+
+      const offsetTime = video.currentTime - offset
+      if (offset > previous) {
+        // Comments the new offset pushes into the future were destroyed by
+        // finish() and must be emitted again when their time comes.
+        cursor = Math.min(cursor, binarySearch(comments, offsetTime))
+      } else {
+        cursor = Math.max(
+          cursor,
+          binarySearch(comments, offsetTime - DURATION_S)
+        )
+      }
+      bumpCursor = binarySearchBumps(ctx.bumpEvents, offsetTime)
+
+      if (!video.paused) {
+        manager.unfreeze()
+        handleTimeupdate()
+        return
+      }
+      const nextComment = comments[cursor]
+      if (nextComment && nextComment.time <= offsetTime && documentVisible) {
+        // Settling unfreezes danmu to show the newly due comments; the ones
+        // already placed must not drift meanwhile.
+        startSettling()
+        for (const danmaku of kept) {
+          danmaku.pause()
+        }
+      }
+    }
+
+    const handleSeek = () => {
+      if (scrubbing) {
+        stopScrubFrames()
+        scrub.clear()
+      }
+      stopSettling()
+      manager.clear()
+      startSettling(() => {
+        updateCursor()
+        if (documentVisible) {
+          reviveOverdueHeads(video.currentTime - offset)
+        }
+      })
+    }
+
     // A transient `waiting` while a seek settles would freeze danmu before
     // the seek's danmaku render; the settle pauses danmu itself if the video
     // is paused by then.
     const handlePause = () => {
+      if (scrubbing) {
+        return
+      }
       if (settlingSeek) {
         pauseDuringSettle = true
         return
@@ -369,6 +462,9 @@ export const bindVideo =
     }
 
     const handlePlay = () => {
+      if (scrubbing) {
+        return
+      }
       pauseDuringSettle = false
       if (manager.isFreeze()) {
         manager.unfreeze()
@@ -400,6 +496,8 @@ export const bindVideo =
         video.removeEventListener('waiting', handlePause)
         document.removeEventListener('visibilitychange', handleVisibilityChange)
         stopSettling()
+        stopScrubFrames()
+        scrub.clear()
       },
       render(type) {
         if (type === 'facile' && settlingSeek && awaitingRender) {
@@ -421,7 +519,7 @@ export const bindVideo =
       },
       updateOptions() {
         const nextOffset = getConfig().offset / 1000
-        if (nextOffset !== offset) {
+        if (!scrubbing && nextOffset !== offset) {
           offset = nextOffset
           handleSeek()
         }

@@ -191,6 +191,29 @@ export class DanmakuRenderer {
     this.updateOptions()
   }
 
+  /** Danmaku on screen follow `scrubOffset` until `endOffsetScrub`. */
+  beginOffsetScrub(): void {
+    const begin = this.bindCtx?.beginOffsetScrub
+    if (begin) {
+      begin()
+    }
+  }
+
+  scrubOffset(offsetMs: number): void {
+    const scrub = this.bindCtx?.scrubOffset
+    if (scrub) {
+      scrub(offsetMs)
+    }
+  }
+
+  endOffsetScrub(offsetMs: number): void {
+    const end = this.bindCtx?.endOffsetScrub
+    if (end) {
+      end(offsetMs)
+    }
+    this.updateConfig({ offset: offsetMs })
+  }
+
   private bindCtx?: BindContext
 
   private runCompile(): void {
@@ -322,11 +345,6 @@ export class DanmakuRenderer {
     } else {
       void this.manager?.hide()
     }
-  }
-
-  clear(): void {
-    this.manager?.clear()
-    this.headStores.clear()
   }
 
   resize(): void {
