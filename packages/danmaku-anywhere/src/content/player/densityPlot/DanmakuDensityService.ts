@@ -8,9 +8,8 @@ import { DanmakuLayoutService } from '@/content/player/danmakuLayout/DanmakuLayo
 import { AlignmentStrip } from '@/content/player/densityPlot/AlignmentStrip'
 import {
   type ChipPosition,
-  clampChipBottom,
-  DEFAULT_CHIP_POSITION,
   dropChip,
+  resolveChipPosition,
 } from '@/content/player/densityPlot/chipPosition'
 import {
   computeDensityBins,
@@ -65,7 +64,7 @@ export class DanmakuDensityService {
   private chipEnabled = true
   private menuOpen = false
   private readonly chipStore = new OffsetChipStore(location.hostname)
-  private chipPosition: ChipPosition = DEFAULT_CHIP_POSITION
+  private savedChipPosition: ChipPosition | null = null
   private hovering = false
   private dragging: DragMode | null = null
   private hintChecked = false
@@ -260,6 +259,9 @@ export class DanmakuDensityService {
     const chipVisible =
       visible && fits && !this.strip.isOpen() && this.data.length > 0
     this.chip.setVisible(chipVisible)
+    if (chipVisible && !this.dragging) {
+      this.applyChipPosition()
+    }
     if (chipVisible) {
       void this.maybeShowHint()
     }
@@ -280,7 +282,7 @@ export class DanmakuDensityService {
 
   private mountChip() {
     this.chip.mount()
-    this.chip.setPosition(this.chipPosition)
+    this.applyChipPosition()
     this.updateChipLabel()
     this.chip.setTitles(
       i18n.t('densityPlot.chipMoveAria', 'Move the time offset control'),
@@ -305,9 +307,10 @@ export class DanmakuDensityService {
         this.chip.moveTo(x, y, position)
       },
       dropChip: (clientX, clientY) => {
-        this.chipPosition = this.pointerToChip(clientX, clientY).position
-        this.chip.dropAt(this.chipPosition)
-        void this.chipStore.savePosition(this.chipPosition)
+        const position = this.pointerToChip(clientX, clientY).position
+        this.savedChipPosition = position
+        this.chip.dropAt(position)
+        void this.chipStore.savePosition(position)
       },
       openMenu: (clientX, clientY) => this.openMenu(clientX, clientY),
       tap: (pointerType) => {
@@ -317,7 +320,7 @@ export class DanmakuDensityService {
       },
     })
     void this.chipStore.position().then((position) => {
-      this.chipPosition = position
+      this.savedChipPosition = position
       this.applyChipPosition()
     })
   }
@@ -404,7 +407,7 @@ export class DanmakuDensityService {
     }
     this.chip.hideBubble()
     this.strip.open(
-      this.chipPosition.bottom,
+      this.chipPosition().bottom,
       this.stripData(video.duration),
       video.duration,
       video.currentTime
@@ -424,17 +427,16 @@ export class DanmakuDensityService {
     this.chip.unmount()
   }
 
+  private chipPosition() {
+    return resolveChipPosition(
+      this.savedChipPosition,
+      this.layoutService.uiLayer.clientHeight,
+      this.chip.node.offsetHeight
+    )
+  }
+
   private applyChipPosition() {
-    const height = this.layoutService.uiLayer.clientHeight
-    const chipHeight = this.chip.node.offsetHeight
-    if (height <= 0 || chipHeight <= 0) {
-      this.chip.setPosition(this.chipPosition)
-      return
-    }
-    this.chip.setPosition({
-      ...this.chipPosition,
-      bottom: clampChipBottom(this.chipPosition.bottom, height, chipHeight),
-    })
+    this.chip.setPosition(this.chipPosition())
   }
 
   private chipText(offsetMs: number) {
