@@ -1,8 +1,5 @@
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
-import {
-  type ChipPosition,
-  DEFAULT_CHIP_POSITION,
-} from '@/content/player/densityPlot/chipPosition'
+import type { ChipPosition } from '@/content/player/densityPlot/chipPosition'
 
 interface OffsetChipState {
   hintSeen?: boolean
@@ -23,9 +20,10 @@ export class OffsetChipStore {
 
   constructor(private readonly site: string) {}
 
-  async position(): Promise<ChipPosition> {
+  /** Where the chip was last dropped on this site, if it ever was. */
+  async position(): Promise<ChipPosition | null> {
     const state = await this.load()
-    return state.positions?.[this.site] ?? DEFAULT_CHIP_POSITION
+    return state.positions?.[this.site] ?? null
   }
 
   async savePosition(position: ChipPosition) {

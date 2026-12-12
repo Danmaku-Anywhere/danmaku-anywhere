@@ -13,8 +13,8 @@ import { applyProfile } from '../../setup/profile'
  * Dragging the offset chip moves the danmaku already on screen: on a paused
  * video, the same danmaku node slides left while the pointer is still down
  * and stays where the drag left it after release, while the comment the new
- * offset makes due appears. The chip also stays hidden
- * while the player is too small for it. Asserts danmaku node positions and
+ * offset makes due appears. The chip starts halfway up the player and stays
+ * hidden while the player is too small for it. Asserts danmaku node positions and
  * the chip's visibility.
  */
 
@@ -130,7 +130,7 @@ test('moves the danmaku on screen while the chip is dragged', async ({
   ).toBeVisible()
 })
 
-test('hides the chip while the player is too small for it', async ({
+test('starts halfway up the player and hides while the player is too small', async ({
   context,
   page,
   da,
@@ -139,6 +139,14 @@ test('hides the chip while the player is too small for it', async ({
   const chip = integrationPage.offsetChip()
   await hoverVideo(page)
   await expect(chip).toBeVisible({ timeout: 5_000 })
+  const video = await page.locator('video').boundingBox()
+  const box = await chip.boundingBox()
+  if (!video || !box) {
+    throw new Error('the video or the chip is not laid out')
+  }
+  expect(
+    Math.abs(box.y + box.height / 2 - (video.y + video.height / 2))
+  ).toBeLessThan(box.height)
 
   await page.setViewportSize({ width: 320, height: 480 })
   await hoverVideo(page)

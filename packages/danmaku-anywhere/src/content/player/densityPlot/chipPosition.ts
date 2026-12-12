@@ -6,9 +6,29 @@ export interface ChipPosition {
   bottom: number
 }
 
-export const DEFAULT_CHIP_POSITION: ChipPosition = { side: 'left', bottom: 64 }
-
 const EDGE_GAP = 4
+const UNMEASURED: ChipPosition = { side: 'left', bottom: 64 }
+
+/**
+ * Where the chip sits in a player `height` px tall: where it was dropped, or
+ * halfway up the left edge until it is moved.
+ */
+export function resolveChipPosition(
+  saved: ChipPosition | null,
+  height: number,
+  chipHeight: number
+): ChipPosition {
+  if (height <= 0 || chipHeight <= 0) {
+    return saved ?? UNMEASURED
+  }
+  if (!saved) {
+    return {
+      side: 'left',
+      bottom: clampChipBottom((height - chipHeight) / 2, height, chipHeight),
+    }
+  }
+  return { ...saved, bottom: clampChipBottom(saved.bottom, height, chipHeight) }
+}
 
 /**
  * Where a chip dropped at (x, y) in a player `width` by `height` px lands: on

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   clampChipBottom,
   dropChip,
+  resolveChipPosition,
 } from '@/content/player/densityPlot/chipPosition'
 
 describe('dropChip', () => {
@@ -28,5 +29,27 @@ describe('dropChip', () => {
 describe('clampChipBottom', () => {
   it('pulls a saved position back into a smaller player', () => {
     expect(clampChipBottom(500, 300, 24)).toBe(272)
+  })
+})
+
+describe('resolveChipPosition', () => {
+  it('sits halfway up the left edge until the chip is moved', () => {
+    expect(resolveChipPosition(null, 540, 26)).toEqual({
+      side: 'left',
+      bottom: 257,
+    })
+  })
+
+  it('keeps a dropped position inside the player', () => {
+    expect(
+      resolveChipPosition({ side: 'right', bottom: 600 }, 540, 26)
+    ).toEqual({ side: 'right', bottom: 510 })
+  })
+
+  it('waits for the player to be measured', () => {
+    expect(resolveChipPosition({ side: 'right', bottom: 90 }, 0, 26)).toEqual({
+      side: 'right',
+      bottom: 90,
+    })
   })
 })
