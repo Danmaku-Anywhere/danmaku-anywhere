@@ -21,6 +21,7 @@ import type { DanmakuOptions } from '@/common/options/danmakuOptions/constant'
 import {
   formatOffset,
   OFFSET_LIMIT_MS,
+  OFFSET_STEPS,
 } from '@/common/options/danmakuOptions/formatOffset'
 import { useDanmakuOptions } from '@/common/options/danmakuOptions/useDanmakuOptions'
 import { FontSelector } from './FontSelector'
@@ -412,9 +413,9 @@ export const DanmakuStylesForm = ({
                 value={field.value}
                 onChange={(newValue) => field.onChange(newValue)}
                 onReset={() => field.onChange(0)}
-                step={10}
-                fastStep={100}
-                slowStep={1}
+                step={OFFSET_STEPS.step}
+                fastStep={OFFSET_STEPS.fastStep}
+                slowStep={OFFSET_STEPS.slowStep}
                 min={-OFFSET_LIMIT_MS}
                 max={OFFSET_LIMIT_MS}
                 formatValue={formatOffset}

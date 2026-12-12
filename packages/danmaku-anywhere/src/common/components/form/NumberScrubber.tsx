@@ -17,6 +17,12 @@ import {
 import { styled } from '@mui/material/styles'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {
+  PIXELS_PER_STEP,
+  ScrubDrag,
+  scrubSpeed,
+  stepRate,
+} from '@/common/scrub/ScrubDrag'
 
 export interface NumberScrubberProps {
   value: number
@@ -96,11 +102,7 @@ export const NumberScrubber = ({
   const [isDragging, setIsDragging] = useState(false)
   const [inputValue, setInputValue] = useState(value.toString())
 
-  const PIXELS_PER_STEP = 2
-
-  const isDraggingRef = useRef(false)
-  const startXRef = useRef(0)
-  const startValueRef = useRef(value)
+  const dragRef = useRef<ScrubDrag | null>(null)
   const boxRef = useRef<HTMLDivElement>(null)
 
   const valueRef = useRef(value)
@@ -248,51 +250,40 @@ export const NumberScrubber = ({
     if (isEditing) {
       return
     }
-    isDraggingRef.current = true
+    dragRef.current = new ScrubDrag(
+      e.clientX,
+      value,
+      (speed) => stepRate({ step, fastStep, slowStep }, speed),
+      (next) => Math.max(min, Math.min(max, next))
+    )
     setIsDragging(true)
-    startXRef.current = e.clientX
-    startValueRef.current = value
     e.currentTarget.setPointerCapture(e.pointerId)
     e.preventDefault() // Prevent text selection
   }
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDraggingRef.current) {
+    const drag = dragRef.current
+    if (!drag) {
       return
     }
-
-    const deltaX = e.clientX - startXRef.current
-    let multiplier = step
-    if (e.shiftKey) {
-      multiplier = fastStep
-    }
-    if (e.altKey) {
-      multiplier = slowStep
-    }
-
-    // Sensitivity
-    const steps = Math.round(deltaX / PIXELS_PER_STEP)
-
-    let newValue = startValueRef.current + steps * multiplier
-    newValue = Math.max(min, Math.min(max, newValue))
-
+    const newValue = drag.move(e.clientX, scrubSpeed(e))
     if (newValue !== value) {
       onChange(newValue)
     }
   }
 
   const handlePointerUp = (e: React.PointerEvent) => {
-    if (!isDraggingRef.current) {
+    if (!dragRef.current) {
       return
     }
-    isDraggingRef.current = false
+    dragRef.current = null
     setIsDragging(false)
     e.currentTarget.releasePointerCapture(e.pointerId)
   }
 
   const handleDoubleClick = () => {
-    if (isDraggingRef.current) {
-      isDraggingRef.current = false
+    if (dragRef.current) {
+      dragRef.current = null
       setIsDragging(false)
     }
     setIsEditing(true)

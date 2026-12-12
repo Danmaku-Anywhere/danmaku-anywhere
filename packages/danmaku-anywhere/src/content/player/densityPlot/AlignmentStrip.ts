@@ -1,8 +1,9 @@
 import * as d3 from 'd3'
+import { type ScrubDrag, scrubSpeed } from '@/common/scrub/ScrubDrag'
 import { buildDensityAreaPath } from '@/content/player/densityPlot/buildDensityAreaPath'
 import { densityPeaks } from '@/content/player/densityPlot/densityPeaks'
 import { FramedPreview } from '@/content/player/densityPlot/FramedPreview'
-import { scrubOffset } from '@/content/player/densityPlot/scrubOffset'
+import { startOffsetScrub } from '@/content/player/densityPlot/scrubOffset'
 import { stripWindow } from '@/content/player/densityPlot/stripWindow'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
 
@@ -19,6 +20,9 @@ export interface AlignmentStripHost {
   getOffset: () => number
   preview: (offsetMs: number) => void
   commit: (offsetMs: number) => void
+  /** The danmaku on screen follow the previews from here until `endDrag`. */
+  beginDrag: () => void
+  endDrag: (offsetMs: number) => void
   close: () => void
 }
 
@@ -42,7 +46,7 @@ function formatTime(seconds: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-type Drag = { pointerId: number; startX: number; startOffset: number }
+type Drag = { pointerId: number; startOffset: number; scrub: ScrubDrag }
 
 export class AlignmentStrip {
   private readonly node: HTMLDivElement
@@ -245,10 +249,18 @@ export class AlignmentStrip {
     }
     event.preventDefault()
     this.node.setPointerCapture(event.pointerId)
+    this.host.beginDrag()
     this.drag = {
       pointerId: event.pointerId,
-      startX: event.clientX,
       startOffset: this.host.getOffset(),
+      scrub: startOffsetScrub(event.clientX, this.host.getOffset(), () => {
+        const { start, end } = stripWindow(
+          this.currentTime,
+          this.duration,
+          SPAN_SEC
+        )
+        return { width: this.svg.clientWidth, duration: end - start }
+      }),
     }
     this.node.classList.add('da-alignment-strip-dragging')
   }
@@ -258,19 +270,7 @@ export class AlignmentStrip {
     if (!drag || event.pointerId !== drag.pointerId) {
       return
     }
-    const { start, end } = stripWindow(
-      this.currentTime,
-      this.duration,
-      SPAN_SEC
-    )
-    this.framed.set(
-      scrubOffset(
-        drag.startOffset,
-        event.clientX - drag.startX,
-        this.svg.clientWidth,
-        end - start
-      )
-    )
+    this.framed.set(drag.scrub.move(event.clientX, scrubSpeed(event)))
   }
 
   private handlePointerUp = (event: PointerEvent) => {
@@ -292,6 +292,7 @@ export class AlignmentStrip {
       this.node.releasePointerCapture(drag.pointerId)
     }
     const offset = this.host.getOffset()
+    this.host.endDrag(offset)
     if (offset !== drag.startOffset) {
       this.host.commit(offset)
     }

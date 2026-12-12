@@ -170,8 +170,14 @@ export class PlayerCommandHandler {
       this.density.setOffset(options.offset)
     })
     this.density.setOffsetHandlers({
+      beginScrub: () => {
+        this.manager.beginOffsetScrub()
+      },
       preview: (offset) => {
-        this.manager.previewOffset(offset)
+        this.manager.scrubOffset(offset)
+      },
+      endScrub: (offset) => {
+        this.manager.endOffsetScrub(offset)
       },
       commit: (offset) => {
         void this.danmakuOptions.update({ offset })

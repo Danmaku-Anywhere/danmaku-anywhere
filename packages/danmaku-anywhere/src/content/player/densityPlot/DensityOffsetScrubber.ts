@@ -1,5 +1,7 @@
+import type { ScrubDrag } from '@/common/scrub/ScrubDrag'
+import { scrubSpeed } from '@/common/scrub/ScrubDrag'
 import { FramedPreview } from '@/content/player/densityPlot/FramedPreview'
-import { scrubOffset } from '@/content/player/densityPlot/scrubOffset'
+import { startOffsetScrub } from '@/content/player/densityPlot/scrubOffset'
 
 const DRAG_START_PX = 4
 const LONG_PRESS_MS = 500
@@ -13,7 +15,9 @@ export interface DensityOffsetScrubberHost {
   commit: (offsetMs: number) => void
   /** Whether a press on `target` grabs the chip to move it, not to sync. */
   isMoveHandle: (target: EventTarget | null) => boolean
-  setDragging: (mode: DragMode | null) => void
+  setDragging: (mode: DragMode | null, pointerType: string) => void
+  /** Whether a sync drag is in its fine mode. */
+  setFine: (fine: boolean) => void
   /** How far a sync drag has pulled the pointer from where it started. */
   pull: (dx: number) => void
   moveChip: (clientX: number, clientY: number) => void
@@ -33,6 +37,8 @@ type Drag = {
   startOffset: number
   mode: DragMode
   started: boolean
+  scrub: ScrubDrag
+  fine: boolean
 }
 
 /**
@@ -68,7 +74,7 @@ export class DensityOffsetScrubber {
     }
     this.drag = null
     this.cancelLongPress()
-    this.host.setDragging(null)
+    this.host.setDragging(null, '')
     const { node } = this.host
     node.removeEventListener('pointerdown', this.handlePointerDown)
     node.removeEventListener('pointermove', this.handlePointerMove)
@@ -93,6 +99,11 @@ export class DensityOffsetScrubber {
       startOffset: this.host.getOffset(),
       mode: this.host.isMoveHandle(event.target) ? 'move' : 'sync',
       started: false,
+      scrub: startOffsetScrub(event.clientX, this.host.getOffset(), () => ({
+        width: this.host.width(),
+        duration: this.host.duration(),
+      })),
+      fine: false,
     }
     this.cancelLongPress()
     const { clientX, clientY, pointerId } = event
@@ -125,16 +136,20 @@ export class DensityOffsetScrubber {
       }
       drag.started = true
       this.cancelLongPress()
-      this.host.setDragging(drag.mode)
+      this.host.setDragging(drag.mode, event.pointerType)
     }
     if (drag.mode === 'move') {
       this.host.moveChip(event.clientX, event.clientY)
       return
     }
-    this.host.pull(dx)
-    this.framed.set(
-      scrubOffset(drag.startOffset, dx, this.host.width(), this.host.duration())
-    )
+    const speed = scrubSpeed(event)
+    const fine = speed === 'fine'
+    if (fine !== drag.fine) {
+      drag.fine = fine
+      this.host.setFine(fine)
+    }
+    this.host.pull(fine ? 0 : dx)
+    this.framed.set(drag.scrub.move(event.clientX, speed))
   }
 
   private handlePointerUp = (event: PointerEvent) => {
@@ -154,7 +169,7 @@ export class DensityOffsetScrubber {
       }
       return
     }
-    this.host.setDragging(null)
+    this.host.setDragging(null, event.pointerType)
     if (drag.mode === 'move') {
       this.host.dropChip(event.clientX, event.clientY)
       return
