@@ -10,7 +10,10 @@ function seenAgo(idleMs: number, extra: object = {}) {
 describe('readPopupSnapshot', () => {
   it('reads a snapshot with its page state', () => {
     const value = seenAgo(1_000, {
-      state: { 'search.keyword': 'frieren', 'scroll.searchPage': 640 },
+      state: {
+        search: { keyword: 'frieren' },
+        'scroll.searchPage': 640,
+      },
     })
     expect(readPopupSnapshot(value, NOW)).toEqual(value)
   })

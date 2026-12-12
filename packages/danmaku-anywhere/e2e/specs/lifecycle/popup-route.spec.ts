@@ -161,7 +161,7 @@ test('reopened popup past the idle limit starts with an empty search', async ({
 }) => {
   await da.storage.setRaw('session', ROUTE_KEY, {
     ...lastRoute('/search', 3 * 60 * 1000),
-    state: { 'search.keyword': 'harbor' },
+    state: { search: { keyword: 'harbor' } },
   })
 
   await openPopup(page, extensionId)
@@ -207,7 +207,7 @@ test('the library filter is cleared when the popup reopens past the idle limit',
   await da.episode.add(makeExampleEpisode(season.id))
   await da.storage.setRaw('session', ROUTE_KEY, {
     ...lastRoute('/mount', 3 * 60 * 1000),
-    state: { 'mount.filter': 'zzzz' },
+    state: { mount: { filter: 'zzzz' } },
   })
 
   await openPopup(page, extensionId)
