@@ -16,3 +16,4 @@ minimumReleaseAgeExclude:
   - '@danmaku-anywhere/backend-sdk'
   - '@danmaku-anywhere/dango'
   - '@danmaku-anywhere/dango-manifests'
+  - '@mr-quin/danmu@0.20.0-rc.5'

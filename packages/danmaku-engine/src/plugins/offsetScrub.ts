@@ -1,25 +1,36 @@
-import type { Danmaku, Manager } from '@mr-quin/danmu'
+import type { Danmaku } from '@mr-quin/danmu'
 import type { ParsedComment } from '../parser'
 
+export type ScrubDanmaku = Pick<
+  Danmaku<ParsedComment>,
+  | 'moving'
+  | 'getProgress'
+  | 'setProgress'
+  | 'actualDuration'
+  | 'pause'
+  | 'destroy'
+>
+
+export interface ScrubManager {
+  freeze(): void
+  each(fn: (danmaku: ScrubDanmaku) => void): void
+}
+
 interface Placed {
-  danmaku: Danmaku<ParsedComment>
-  startPercent: number
+  danmaku: ScrubDanmaku
+  startProgress: number
 }
 
 /**
  * Moves the danmaku already on screen while the time offset is dragged, so
  * they slide with the pointer instead of being cleared and pushed again.
- *
- * danmu has no API to set a danmaku's progress, so this pauses each one and
- * rewrites the start time its progress is computed from. That keeps
- * `resume()` continuing from the new spot once the drag ends.
  */
 export class OffsetScrub {
   private placed: Placed[] = []
   private startVideoTime = 0
   private startOffsetSec = 0
 
-  constructor(private readonly manager: Manager<ParsedComment>) {}
+  constructor(private readonly manager: ScrubManager) {}
 
   begin(videoTime: number, offsetSec: number) {
     this.manager.freeze()
@@ -30,75 +41,48 @@ export class OffsetScrub {
       if (!danmaku.moving) {
         return
       }
-      this.placed.push({ danmaku, startPercent: danmaku._getMovePercent() })
+      this.placed.push({ danmaku, startProgress: danmaku.getProgress() })
     })
   }
 
   /** Puts every danmaku where it would be at `videoTime` with `offsetSec`. */
   update(videoTime: number, offsetSec: number) {
     for (const entry of this.placed) {
-      const percent = this.percentAt(entry, videoTime, offsetSec)
-      place(entry.danmaku, percent)
-      setHidden(entry.danmaku, percent < 0 || percent >= 1)
+      entry.danmaku.setProgress(this.progressAt(entry, videoTime, offsetSec))
     }
   }
 
   /**
-   * Drops the danmaku that the final offset puts off screen and returns the
-   * ones it keeps.
+   * Drops the danmaku that the final offset puts outside their run and
+   * returns the ones it keeps.
    */
-  finish(videoTime: number, offsetSec: number): Danmaku<ParsedComment>[] {
-    const kept: Danmaku<ParsedComment>[] = []
+  finish(videoTime: number, offsetSec: number): ScrubDanmaku[] {
+    const kept: ScrubDanmaku[] = []
     for (const entry of this.placed) {
-      const percent = this.percentAt(entry, videoTime, offsetSec)
-      setHidden(entry.danmaku, false)
-      if (percent < 0 || percent >= 1) {
+      const progress = this.progressAt(entry, videoTime, offsetSec)
+      if (progress < 0 || progress >= 1) {
         void entry.danmaku.destroy()
         continue
       }
-      place(entry.danmaku, percent)
+      entry.danmaku.setProgress(progress)
       kept.push(entry.danmaku)
     }
     this.placed = []
     return kept
   }
 
+  /** Puts every danmaku back where the drag found it. */
   clear() {
     for (const entry of this.placed) {
-      setHidden(entry.danmaku, false)
+      entry.danmaku.setProgress(entry.startProgress)
     }
     this.placed = []
   }
 
-  private percentAt(entry: Placed, videoTime: number, offsetSec: number) {
+  private progressAt(entry: Placed, videoTime: number, offsetSec: number) {
     const shiftMs =
       (videoTime - this.startVideoTime - (offsetSec - this.startOffsetSec)) *
       1000
-    return entry.startPercent + shiftMs / entry.danmaku.actualDuration()
+    return entry.startProgress + shiftMs / entry.danmaku.actualDuration()
   }
-}
-
-function place(danmaku: Danmaku<ParsedComment>, percent: number) {
-  danmaku.pause()
-  if (!danmaku.paused) {
-    return
-  }
-  const progress = danmaku.type === 'facile' ? danmaku._options.progress : 0
-  const base = progress && progress > 0 ? progress : 0
-  const { recorder } = danmaku
-  recorder.startTime =
-    recorder.prevPauseTime -
-    recorder.pauseTime -
-    (percent - base) * danmaku.actualDuration()
-
-  if (danmaku.type !== 'facile' || danmaku.direction === 'none') {
-    return
-  }
-  const sign = danmaku.direction === 'left' ? 1 : -1
-  const distance = Math.min(Math.max(percent, 0), 1) * danmaku._summaryWidth()
-  danmaku.setStyle('transform', `translateX(${sign * distance}px)`)
-}
-
-function setHidden(danmaku: Danmaku<ParsedComment>, hidden: boolean) {
-  danmaku.setStyle('display', hidden ? 'none' : '')
 }

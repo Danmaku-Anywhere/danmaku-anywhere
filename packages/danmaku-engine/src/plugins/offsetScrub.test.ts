@@ -1,61 +1,41 @@
-import type { Danmaku, Manager } from '@mr-quin/danmu'
 import { describe, expect, it } from 'vitest'
-import type { ParsedComment } from '../parser'
-import { OffsetScrub } from './offsetScrub'
+import {
+  OffsetScrub,
+  type ScrubDanmaku,
+  type ScrubManager,
+} from './offsetScrub'
 
 /**
- * Dragging the time offset moves the danmaku already on screen to where the
- * new offset puts them, hides the ones it pushes off screen, and on release
- * leaves each one paused at a progress that danmu resumes from.
+ * Dragging the time offset moves each danmaku on screen to the progress the
+ * new offset gives it, drops on release the ones it puts outside their run,
+ * and puts everything back if the drag is abandoned.
  */
 
 const DURATION_MS = 5000
-const WIDTH = 1000
 
-let clock = 0
-
-// Mirrors how danmu derives a scrolling danmaku's progress from its recorder.
-class FakeDanmaku {
-  type = 'facile' as const
-  direction = 'right' as const
+class FakeDanmaku implements ScrubDanmaku {
   moving = true
-  paused = false
   destroyed = false
-  styles: Record<string, string> = {}
-  recorder = { startTime: 0, pauseTime: 0, prevPauseTime: 0 }
-  _options: { progress?: number }
+  paused = false
+  placed: number[] = []
 
-  constructor(percent: number, progress = 0) {
-    this._options = { progress }
-    this.recorder.startTime = clock - (percent - progress) * DURATION_MS
+  constructor(private progress: number) {}
+
+  getProgress() {
+    return this.progress
+  }
+
+  setProgress(progress: number) {
+    this.progress = progress
+    this.placed.push(progress)
   }
 
   actualDuration() {
     return DURATION_MS
   }
 
-  _summaryWidth() {
-    return WIDTH
-  }
-
-  _getMovePercent() {
-    const { pauseTime, startTime, prevPauseTime } = this.recorder
-    const current = this.paused ? prevPauseTime : clock
-    const percent = (current - startTime - pauseTime) / DURATION_MS
-    const progress = this._options.progress ?? 0
-    return progress > 0 ? percent + progress : percent
-  }
-
   pause() {
-    if (!this.moving || this.paused) {
-      return
-    }
     this.paused = true
-    this.recorder.prevPauseTime = clock
-  }
-
-  setStyle(key: string, value: string) {
-    this.styles[key] = value
   }
 
   async destroy() {
@@ -64,27 +44,22 @@ class FakeDanmaku {
 }
 
 function setup(danmaku: FakeDanmaku[]) {
-  const manager = {
+  const manager: ScrubManager & { frozen: boolean } = {
     frozen: false,
     freeze() {
       manager.frozen = true
-      for (const each of danmaku) {
-        each.pause()
-      }
     },
-    each(fn: (danmaku: Danmaku<ParsedComment>) => void) {
+    each(fn) {
       for (const each of danmaku) {
-        fn(each as unknown as Danmaku<ParsedComment>)
+        fn(each)
       }
     },
   }
-  const scrub = new OffsetScrub(manager as unknown as Manager<ParsedComment>)
-  return { manager, scrub }
+  return { manager, scrub: new OffsetScrub(manager) }
 }
 
 describe('OffsetScrub', () => {
-  it('moves danmaku back across the screen as the offset grows', () => {
-    clock = 10_000
+  it('moves danmaku back through their run as the offset grows', () => {
     const danmaku = new FakeDanmaku(0.5)
     const { manager, scrub } = setup([danmaku])
 
@@ -92,66 +67,57 @@ describe('OffsetScrub', () => {
     expect(manager.frozen).toBe(true)
 
     scrub.update(60, 1)
-    expect(danmaku._getMovePercent()).toBeCloseTo(0.3)
-    expect(danmaku.styles.transform).toBe('translateX(-300px)')
-    expect(danmaku.styles.display).toBe('')
+    expect(danmaku.getProgress()).toBeCloseTo(0.3)
   })
 
   it('keeps danmaku moving with the video while the offset holds still', () => {
-    clock = 10_000
     const danmaku = new FakeDanmaku(0.2)
     const { scrub } = setup([danmaku])
 
     scrub.begin(60, 0)
     scrub.update(61, 0)
-    expect(danmaku._getMovePercent()).toBeCloseTo(0.4)
+    expect(danmaku.getProgress()).toBeCloseTo(0.4)
   })
 
-  it('hides danmaku the offset pushes off screen and shows them again', () => {
-    clock = 10_000
+  it('places danmaku outside their run while the drag lasts', () => {
     const danmaku = new FakeDanmaku(0.1)
     const { scrub } = setup([danmaku])
 
     scrub.begin(60, 0)
     scrub.update(60, 1)
-    expect(danmaku.styles.display).toBe('none')
-
-    scrub.update(60, 0.2)
-    expect(danmaku.styles.display).toBe('')
+    expect(danmaku.getProgress()).toBeCloseTo(-0.1)
+    expect(danmaku.destroyed).toBe(false)
   })
 
-  it('accounts for the progress a danmaku was pushed with', () => {
-    clock = 10_000
-    const danmaku = new FakeDanmaku(0.6, 0.4)
-    const { scrub } = setup([danmaku])
-
-    scrub.begin(60, 0)
-    scrub.update(60, -1)
-    expect(danmaku._getMovePercent()).toBeCloseTo(0.8)
-  })
-
-  it('destroys on release the danmaku the final offset puts off screen', () => {
-    clock = 10_000
+  it('destroys on release the danmaku the final offset puts outside their run', () => {
     const kept = new FakeDanmaku(0.5)
     const dropped = new FakeDanmaku(0.9)
     const { scrub } = setup([kept, dropped])
 
     scrub.begin(60, 0)
-    scrub.finish(60, -1)
-    expect(kept.destroyed).toBe(false)
-    expect(kept._getMovePercent()).toBeCloseTo(0.7)
+    const result = scrub.finish(60, -1)
+    expect(result).toEqual([kept])
+    expect(kept.getProgress()).toBeCloseTo(0.7)
     expect(dropped.destroyed).toBe(true)
-    expect(dropped.styles.display).toBe('')
+  })
+
+  it('puts danmaku back where the drag found them when it is abandoned', () => {
+    const danmaku = new FakeDanmaku(0.4)
+    const { scrub } = setup([danmaku])
+
+    scrub.begin(60, 0)
+    scrub.update(60, 2)
+    scrub.clear()
+    expect(danmaku.getProgress()).toBeCloseTo(0.4)
   })
 
   it('leaves danmaku that are not moving yet alone', () => {
-    clock = 10_000
     const waiting = new FakeDanmaku(0)
     waiting.moving = false
     const { scrub } = setup([waiting])
 
     scrub.begin(60, 0)
     scrub.update(60, 1)
-    expect(waiting.styles).toEqual({})
+    expect(waiting.placed).toEqual([])
   })
 })
