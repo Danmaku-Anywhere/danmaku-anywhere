@@ -113,8 +113,8 @@ describe('extractMediaInfo', () => {
     )
 
     expect(mediaInfo.title).toBe('Slow Horses')
-    expect(mediaInfo.seasonDecorator).toBe('S5')
+    expect(mediaInfo.seasonDecorator).toBe('S05')
     expect(mediaInfo.episode).toBe(2)
-    expect(mediaInfo.getKey()).toBe('Slow Horses S5')
+    expect(mediaInfo.getKey()).toBe('Slow Horses S05')
   })
 })

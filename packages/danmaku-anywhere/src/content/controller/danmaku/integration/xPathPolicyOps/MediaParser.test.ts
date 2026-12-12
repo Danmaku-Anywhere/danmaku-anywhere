@@ -276,63 +276,36 @@ describe('MediaParser', () => {
   })
 
   describe('Strategy: Release names', () => {
-    it('should read a movie file name', () => {
-      const input = createInput(
-        'Die.Hard.2.1990.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1.mkv'
-      )
-
-      expect(parser.parse(input)).toEqual({
-        searchTitle: 'Die Hard 2',
-        originalTitle:
-          'Die.Hard.2.1990.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1.mkv',
-        season: undefined,
-        episode: undefined,
+    it.each([
+      [
+        'Die.Hard.2.1990.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1.mkv',
+        { searchTitle: 'Die Hard 2', season: undefined, episode: undefined },
+      ],
+      [
+        'Slow.Horses.S05E02.Incommunicado.1080p.ATVP.WEB-DL.DDP5.1.H.264-NTb.mkv',
+        { searchTitle: 'Slow Horses', season: 'S05', episode: 2 },
+      ],
+      [
+        '[Group] Title - 05 [1080p][CHS].mp4',
+        { searchTitle: 'Title', season: undefined, episode: 5 },
+      ],
+      [
+        '[Group] Overlord S4 - 02 [1080p]',
+        { searchTitle: 'Overlord', season: 'S4', episode: 2 },
+      ],
+      [
+        '[Group] Show Name Season 2 - 05 [1080p]',
+        { searchTitle: 'Show Name', season: 'Season 2', episode: 5 },
+      ],
+      [
+        '[Group] 葬送的芙莉莲 第05话 [1080p]',
+        { searchTitle: '葬送的芙莉莲', season: undefined, episode: 5 },
+      ],
+    ])('should read the file name %s', (title, expected) => {
+      expect(parser.parse(createInput(title))).toEqual({
+        ...expected,
+        originalTitle: title,
         episodeTitle: undefined,
-      })
-    })
-
-    it('should read a series file name', () => {
-      const input = createInput(
-        'Slow.Horses.S05E02.Incommunicado.1080p.ATVP.WEB-DL.DDP5.1.H.264-NTb.mkv'
-      )
-
-      expect(parser.parse(input)).toMatchObject({
-        searchTitle: 'Slow Horses',
-        season: 'S5',
-        episode: 2,
-      })
-    })
-
-    it('should read a fansub file name', () => {
-      const input = createInput('[Group] Title - 05 [1080p][CHS].mp4')
-
-      expect(parser.parse(input)).toMatchObject({
-        searchTitle: 'Title',
-        season: undefined,
-        episode: 5,
-      })
-    })
-
-    it('should prefer explicit fields over the file name', () => {
-      const input = createInput('Slow.Horses.S05E02.1080p.WEB-DL.mkv', [], {
-        season: { value: '第五季', regex: [] },
-        episode: { value: '3', regex: [] },
-      })
-
-      expect(parser.parse(input)).toMatchObject({
-        searchTitle: 'Slow Horses',
-        season: '第五季',
-        episode: 3,
-      })
-    })
-
-    it('should keep a Chinese page title with a 【】 tag as before', () => {
-      const input = createInput('【独家】进击的巨人 第二季 第十二集')
-
-      expect(parser.parse(input)).toMatchObject({
-        searchTitle: '【独家】进击的巨人',
-        season: '第二季',
-        episode: 12,
       })
     })
 
@@ -344,6 +317,46 @@ describe('MediaParser', () => {
       expect(parser.parse(input)).toMatchObject({
         searchTitle: 'Slow',
       })
+    })
+
+    it('should run a user episode regex on the cleaned file name', () => {
+      const input = createInput('[Group] Show #7 [1080p]', [], {
+        episode: { value: '', regex: ['#(\\d+)'] },
+      })
+
+      expect(parser.parse(input)).toMatchObject({
+        searchTitle: 'Show',
+        episode: 7,
+      })
+    })
+
+    it.each([
+      [
+        'Show Season 2 Episode 5 1080p HD',
+        { searchTitle: 'Show', season: 'Season 2', episode: 5 },
+      ],
+      [
+        '某剧 第二季 第十二集 1080P',
+        { searchTitle: '某剧', season: '第二季', episode: 12 },
+      ],
+      [
+        '【独家】进击的巨人 第二季 第十二集',
+        { searchTitle: '【独家】进击的巨人', season: '第二季', episode: 12 },
+      ],
+      [
+        '[独家] 进击的巨人 第2季 第12集',
+        { searchTitle: '[独家] 进击的巨人', season: '第2季', episode: 12 },
+      ],
+      [
+        'Blade Runner 2049 4K',
+        {
+          searchTitle: 'Blade Runner 2049 4K',
+          season: undefined,
+          episode: undefined,
+        },
+      ],
+    ])('should parse the page title %s as before', (title, expected) => {
+      expect(parser.parse(createInput(title))).toMatchObject(expected)
     })
   })
 

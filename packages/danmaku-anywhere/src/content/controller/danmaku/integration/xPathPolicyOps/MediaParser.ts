@@ -1,6 +1,6 @@
 import { chineseToNumber } from '@/common/utils/chineseToNumber'
 import { mediaRegexMatcher } from './mediaRegexMatcher'
-import { parseReleaseName } from './parseReleaseName'
+import { normalizeReleaseName } from './normalizeReleaseName'
 import type { ExtractorMatch, MediaInfoParseResult } from './types'
 
 interface ParserInputField {
@@ -18,6 +18,9 @@ export interface MediaParserInput {
 class ParsingContext {
   searchTitle: string
   originalTitle: string
+  // The title the season and episode heuristics read, which is a cleaned up
+  // copy of the original when it is a release file name
+  scanTitle: string
 
   result: {
     season?: string
@@ -29,7 +32,8 @@ class ParsingContext {
 
   constructor(originalTitle: string) {
     this.originalTitle = originalTitle
-    this.searchTitle = this.originalTitle
+    this.searchTitle = originalTitle
+    this.scanTitle = originalTitle
   }
 }
 
@@ -115,16 +119,10 @@ export class MediaParser {
       context.result.episodeTitle = input.episodeTitle.value
     }
 
-    const release = parseReleaseName(input.title.value)
-    if (release) {
-      context.searchTitle = release.title
-      if (context.result.season === undefined && release.season !== undefined) {
-        context.result.season = `S${release.season}`
-      }
-      if (context.result.episode === undefined) {
-        context.result.episode = release.episode
-      }
-      return this.finalize(context)
+    const releaseTitle = normalizeReleaseName(input.title.value)
+    if (releaseTitle !== null) {
+      context.scanTitle = releaseTitle
+      context.searchTitle = releaseTitle
     }
 
     this.scanTitleForMissingInfo(context, input)
@@ -173,7 +171,7 @@ export class MediaParser {
     // Look for episode
     if (ctx.result.episode === undefined) {
       const match = this.extractField(
-        ctx.originalTitle,
+        ctx.scanTitle,
         input.episode?.regex ?? [],
         'episode'
       )
@@ -194,7 +192,7 @@ export class MediaParser {
     // Look for season if missing
     if (ctx.result.season === undefined) {
       const match = this.extractField(
-        ctx.originalTitle,
+        ctx.scanTitle,
         input.season?.regex ?? [],
         'season'
       )
@@ -203,7 +201,7 @@ export class MediaParser {
       } else if (ctx.episodeMatchIndex !== null) {
         // "S2E05" and "S4第02集" glue the season onto the episode, where the
         // common season patterns do not reach
-        const gluedSeason = ctx.originalTitle
+        const gluedSeason = ctx.scanTitle
           .substring(0, ctx.episodeMatchIndex)
           .match(/(?:^|\s)(S\d+)$/i)
         if (gluedSeason) {
@@ -216,7 +214,7 @@ export class MediaParser {
   private rebuildSearchTitle(ctx: ParsingContext) {
     // Truncate the title at the episode match index
     if (ctx.episodeMatchIndex !== null && ctx.episodeMatchIndex >= 0) {
-      ctx.searchTitle = ctx.originalTitle.substring(0, ctx.episodeMatchIndex)
+      ctx.searchTitle = ctx.scanTitle.substring(0, ctx.episodeMatchIndex)
     }
 
     if (ctx.result.season) {
