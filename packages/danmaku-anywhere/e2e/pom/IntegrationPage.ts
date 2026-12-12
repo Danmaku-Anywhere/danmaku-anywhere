@@ -3,6 +3,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ElementHandle, Frame, Locator, Page } from '@playwright/test'
 
+const FRAME_S = 0.016
+const REST_S = 0.2
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const SITES_ROOT = path.join(__dirname, '..', 'fixtures', 'sites')
 
@@ -404,8 +407,12 @@ export class IntegrationPage {
     return this.inPlayer('[data-testid="danmaku-alignment-strip-done"]')
   }
 
-  // page.touchscreen only taps, so a finger drag goes through CDP. Chromium
-  // turns these touches into pointer events with pointerType "touch".
+  /**
+   * A one-finger drag through CDP, since page.touchscreen only taps. The
+   * finger comes to rest before it lifts: lifting while still moving counts
+   * as a fling, and Chrome spends the next tap stopping it instead of
+   * clicking.
+   */
   async touchDrag(
     from: { x: number; y: number },
     to: { x: number; y: number },
@@ -413,22 +420,35 @@ export class IntegrationPage {
   ): Promise<void> {
     const cdp = await this.page.context().newCDPSession(this.page)
     const touch = (x: number, y: number) => [{ x, y, id: 1 }]
+    let timestamp = Date.now() / 1000
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
       touchPoints: touch(from.x, from.y),
+      timestamp,
     })
     for (let i = 1; i <= steps; i++) {
+      timestamp += FRAME_S
       await cdp.send('Input.dispatchTouchEvent', {
         type: 'touchMove',
         touchPoints: touch(
           from.x + ((to.x - from.x) * i) / steps,
           from.y + ((to.y - from.y) * i) / steps
         ),
+        timestamp,
+      })
+    }
+    if (steps > 0) {
+      timestamp += REST_S
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: touch(to.x, to.y),
+        timestamp,
       })
     }
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchEnd',
       touchPoints: [],
+      timestamp: timestamp + FRAME_S,
     })
     await cdp.detach()
   }
