@@ -1,16 +1,25 @@
-export const OFFSET_LIMIT_MS = 100000
-
-export function clampOffset(value: number): number {
-  return Math.max(-OFFSET_LIMIT_MS, Math.min(OFFSET_LIMIT_MS, value))
+function formatSeconds(seconds: number): string {
+  return Number.parseFloat(seconds.toFixed(3)).toString()
 }
 
 export function formatOffset(value: number): string {
-  const sign = value > 0 ? '+' : ''
-  if (Math.abs(value) >= 1000) {
-    const seconds = Number.parseFloat((value / 1000).toFixed(3)).toString()
-    return `${sign}${seconds}s`
+  const abs = Math.abs(value)
+  let sign = ''
+  if (value > 0) {
+    sign = '+'
+  } else if (value < 0) {
+    sign = '-'
   }
-  return `${sign}${value}ms`
+  if (abs < 1000) {
+    return `${sign}${abs}ms`
+  }
+  if (abs < 60000) {
+    return `${sign}${formatSeconds(abs / 1000)}s`
+  }
+  const minutes = Math.floor(abs / 60000)
+  const seconds = formatSeconds((abs - minutes * 60000) / 1000)
+  const padded = Number.parseFloat(seconds) < 10 ? `0${seconds}` : seconds
+  return `${sign}${minutes}:${padded}`
 }
 
 /** The style page's offset scrubber steps, shared with the in-video controls. */

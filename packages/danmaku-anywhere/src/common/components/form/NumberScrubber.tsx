@@ -36,6 +36,7 @@ export interface NumberScrubberProps {
   unit?: string
   onReset?: () => void
   sx?: SxProps<Theme>
+  'aria-labelledby'?: string
 }
 
 const StyledOutlinedInput = styled(OutlinedInput, {
@@ -96,6 +97,7 @@ export const NumberScrubber = ({
   unit,
   onReset,
   sx,
+  'aria-labelledby': labelledBy,
 }: NumberScrubberProps) => {
   const { t } = useTranslation()
   const [isEditing, setIsEditing] = useState(false)
@@ -421,6 +423,7 @@ export const NumberScrubber = ({
             ...(Array.isArray(sx) ? sx : [sx]),
           ]}
           inputProps={{
+            'aria-labelledby': labelledBy,
             style: {
               textAlign: 'center',
               paddingRight: '14px',
@@ -479,6 +482,7 @@ export const NumberScrubber = ({
         isDragging={isDragging}
         bgPosition={`${(value / (step || 1)) * PIXELS_PER_STEP}px bottom, ${(value / (step || 1)) * PIXELS_PER_STEP}px bottom`}
         sx={sx}
+        inputProps={{ 'aria-labelledby': labelledBy }}
       />
       <IconButton {...getSideBtnProps(1)}>
         <AddIcon fontSize="small" />

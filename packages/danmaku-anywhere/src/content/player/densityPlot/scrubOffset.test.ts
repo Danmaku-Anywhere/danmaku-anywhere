@@ -27,9 +27,9 @@ describe('startOffsetScrub', () => {
     expect(drag(0, 10, 1000, 1.234)).toBe(10)
   })
 
-  it('stays within the limit the settings page allows', () => {
-    expect(drag(0, 1000, 1000, 1000)).toBe(100000)
-    expect(drag(0, -1000, 1000, 1000)).toBe(-100000)
+  it('reaches offsets of several minutes', () => {
+    expect(drag(0, 1000, 1000, 1000)).toBe(1000000)
+    expect(drag(0, -1000, 1000, 1000)).toBe(-1000000)
   })
 
   it('keeps the offset when the bar has no size or the video no duration', () => {

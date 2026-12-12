@@ -20,7 +20,6 @@ import { useResetForm } from '@/common/hooks/useResetForm'
 import type { DanmakuOptions } from '@/common/options/danmakuOptions/constant'
 import {
   formatOffset,
-  OFFSET_LIMIT_MS,
   OFFSET_STEPS,
 } from '@/common/options/danmakuOptions/formatOffset'
 import { useDanmakuOptions } from '@/common/options/danmakuOptions/useDanmakuOptions'
@@ -416,8 +415,6 @@ export const DanmakuStylesForm = ({
                 step={OFFSET_STEPS.step}
                 fastStep={OFFSET_STEPS.fastStep}
                 slowStep={OFFSET_STEPS.slowStep}
-                min={-OFFSET_LIMIT_MS}
-                max={OFFSET_LIMIT_MS}
                 formatValue={formatOffset}
                 unit="ms"
               />

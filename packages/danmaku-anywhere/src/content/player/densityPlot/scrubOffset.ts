@@ -1,7 +1,4 @@
-import {
-  clampOffset,
-  OFFSET_STEPS,
-} from '@/common/options/danmakuOptions/formatOffset'
+import { OFFSET_STEPS } from '@/common/options/danmakuOptions/formatOffset'
 import {
   ScrubDrag,
   type ScrubRate,
@@ -33,13 +30,8 @@ export function startOffsetScrub(
   startOffsetMs: number,
   timeline: () => { width: number; duration: number }
 ) {
-  return new ScrubDrag(
-    startX,
-    startOffsetMs,
-    (speed) => {
-      const { width, duration } = timeline()
-      return offsetScrubRate(width, duration, speed)
-    },
-    clampOffset
-  )
+  return new ScrubDrag(startX, startOffsetMs, (speed) => {
+    const { width, duration } = timeline()
+    return offsetScrubRate(width, duration, speed)
+  })
 }
