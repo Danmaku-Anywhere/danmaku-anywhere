@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { RouterProvider } from 'react-router/dom'
 import { getStorageArea } from '@/common/storage/getStorageArea'
-import { useStore } from '@/popup/store'
+import {
+  getPageState,
+  replacePageState,
+} from '@/popup/pageState/pageStateStore'
 import { isDetachedWindow } from '@/popup/utils/isDetachedWindow'
 import { getAncestorPaths } from './getAncestorPaths'
 import { type PopupSnapshot, readPopupSnapshot } from './popupSnapshot'
@@ -35,7 +38,9 @@ async function restoreRoute(
     if (snapshot === null) {
       return
     }
-    restoreSearch(snapshot)
+    // Pages read their state when they mount, so it goes back before the
+    // restore navigates to them.
+    replacePageState(snapshot.state ?? {})
     const target = resolveRestoreTarget(
       snapshot.path,
       routes,
@@ -62,30 +67,16 @@ async function restoreRoute(
   }
 }
 
-// Runs before the restore navigates, because the search page reads the
-// keyword only when it mounts.
-function restoreSearch({ search }: PopupSnapshot): void {
-  if (!search) {
-    return
-  }
-  const { setKeyword, setProviderId } = useStore.getState().search
-  setKeyword(search.keyword)
-  if (search.providerId !== undefined) {
-    setProviderId(search.providerId)
-  }
-}
-
 function persistSnapshot(): void {
   const { pathname, search, hash } = router.state.location
   const path = `${pathname}${search}${hash}`
   if (path === '/') {
     return
   }
-  const { keyword, providerId } = useStore.getState().search
   const value: PopupSnapshot = {
     path,
     lastSeenAt: Date.now(),
-    search: { keyword, providerId },
+    state: getPageState(),
   }
   void getStorageArea('session')
     .set({ [POPUP_ROUTE_STORAGE_KEY]: value })

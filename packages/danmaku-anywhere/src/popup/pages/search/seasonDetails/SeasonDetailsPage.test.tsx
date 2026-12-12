@@ -3,7 +3,6 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from '@/popup/store'
 import { SeasonDetailsPage } from './SeasonDetailsPage'
 
 /**
@@ -18,6 +17,10 @@ const episodes = vi.hoisted(() => ({ current: [] as unknown[] }))
 vi.mock('@/common/danmaku/queries/useSearchEpisode', () => ({
   useSearchEpisode: () => ({ data: episodes.current }),
   useSeasonHasNoEpisodes: () => episodes.current.length === 0,
+}))
+
+vi.mock('@/common/anime/queries/useSeasons', () => ({
+  useGetSeasonSuspense: () => ({ data: [season] }),
 }))
 
 vi.mock('@/common/bookmark/components/BookmarkToggleButton', () => ({
@@ -40,12 +43,12 @@ function episode(title: string) {
   }
 }
 
-const season = {
+const season = vi.hoisted(() => ({
   id: 1,
   title: 'Show',
   providerConfigId: 'dandanplay',
   manifestId: 'dandanplay',
-}
+}))
 
 let root: Root | undefined
 let container: HTMLElement
@@ -54,7 +57,7 @@ function render() {
   act(() => {
     root?.render(
       <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={['/search/season?id=1']}>
           <SeasonDetailsPage />
         </MemoryRouter>
       </QueryClientProvider>
@@ -70,8 +73,6 @@ function rowTitles() {
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  useStore.getState().search.setSeason(season as never)
-  useStore.getState().search.setProvider({ id: 'dandanplay' } as never)
   container = document.createElement('div')
   root = createRoot(container)
 })

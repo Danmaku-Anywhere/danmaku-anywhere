@@ -3,25 +3,26 @@ import type { ReactElement } from 'react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import { z } from 'zod'
 import { MountPageContent } from '@/common/components/DanmakuSelector/MountPageContent'
 import { useToast } from '@/common/components/Toast/toastStore'
 import { tabQueryKeys } from '@/common/queries/queryKeys'
 import { controllerRpcClient } from '@/common/rpcClient/controller/client'
 import { useMountAvailability } from '@/popup/hooks/useMountAvailability'
 import { useMountDanmakuPopup } from '@/popup/pages/mount/useMountDanmakuPopup'
+import { definePopupState } from '@/popup/pageState/definePopupState'
 import { useStore } from '@/popup/store'
+
+const useMountState = definePopupState('mount', {
+  filter: z.string().catch(''),
+})
 
 export const MountPage = (): ReactElement => {
   const { t } = useTranslation()
   const toast = useToast.use.toast()
-  const {
-    setFilter,
-    filter,
-    setIsMounted,
-    isMounted,
-    toggleMultiselect,
-    multiselect,
-  } = useStore.use.mount()
+  const [{ filter }, setMountState] = useMountState()
+  const { setIsMounted, isMounted, toggleMultiselect, multiselect } =
+    useStore.use.mount()
   const { selectedTypes, setSelectedType } = useStore.use.danmaku()
 
   const availability = useMountAvailability()
@@ -49,7 +50,7 @@ export const MountPage = (): ReactElement => {
     },
     onSuccess: () => {
       setIsMounted(false)
-      setFilter('')
+      setMountState({ filter: '' })
       toast.success(t('danmaku.alert.unmounted', 'Danmaku Unmounted'))
     },
     onError: (e) => {
@@ -66,7 +67,7 @@ export const MountPage = (): ReactElement => {
   return (
     <MountPageContent
       filter={filter}
-      onFilterChange={setFilter}
+      onFilterChange={(value) => setMountState({ filter: value })}
       selectedTypes={selectedTypes}
       onSelectedTypesChange={setSelectedType}
       multiselect={multiselect}

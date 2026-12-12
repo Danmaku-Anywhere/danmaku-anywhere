@@ -56,7 +56,6 @@ export const routes: RouteObject[] = [
           {
             path: 'season',
             Component: SeasonDetailsPage,
-            handle: restoreTo('/search'),
           },
         ],
       },

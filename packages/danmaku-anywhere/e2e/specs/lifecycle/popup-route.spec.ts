@@ -1,17 +1,20 @@
-import { mockExampleSource } from '../../network/exampleSource'
+import {
+  exampleSourceFixtures,
+  mockExampleSource,
+} from '../../network/exampleSource'
+import { MountPage } from '../../pom/MountPage'
 import { Popup } from '../../pom/Popup'
 import { SearchPage } from '../../pom/SearchPage'
+import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
 import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
- * Verifies popup route persistence in chrome.storage.session: a reopened
- * popup returns to its last route unless it was closed for longer than the
- * idle limit, counted from closing. Restoring rebuilds the back stack, pages
- * that need lost in-memory state reopen on their parent, unknown routes fall
- * back to /mount, and an explicit route in the URL always wins. The search
- * keyword and its results come back with the route and expire with it.
+ * A popup reopened within the idle limit of closing returns to its last route
+ * with its back stack, search keyword and results, scroll offset, open season
+ * page and library filter. Past the limit it starts over on /mount. Unknown
+ * routes fall back to /mount and an explicit route in the URL always wins.
  */
 
 const ROUTE_KEY = 'popup:lastRoute'
@@ -86,7 +89,7 @@ test('reopened popup starts over after being closed past the idle limit', async 
     .toMatchObject({ path: '/mount' })
 })
 
-test('reopened popup on a season page comes back to the same search', async ({
+test('reopened popup on a season page comes back to that season and its search', async ({
   context,
   page,
   extensionId,
@@ -103,9 +106,52 @@ test('reopened popup on a season page comes back to the same search', async ({
   await expect(popup.seasonDetails.episode('example')).toBeVisible()
 
   await openPopup(page, extensionId)
+  await expect(page).toHaveURL(/#\/search\/season\?id=\d+$/)
+  await expect(popup.seasonDetails.episode('example')).toBeVisible()
+
+  await page.goBack()
   await expect(page).toHaveURL(/#\/search$/)
   await expect(popup.search.input).toHaveValue('harbor')
   await expect(popup.search.seasonCard('example')).toBeVisible()
+})
+
+test('the search results keep their scroll offset across a season page and a reopen', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  const shows = Array.from({ length: 30 }, (_, i) => ({
+    id: `show-${i + 1}`,
+    title: `Harbor ${i + 1} Story`,
+    type: 'Animation',
+    imageUrl: 'https://images.example.invalid/show.jpg',
+    episodeCount: 12,
+    year: 2023,
+  }))
+  await applyProfile(context, da, {
+    providers: { example: { enabled: true } },
+    network: [mockExampleSource(exampleSourceFixtures({ search: { shows } }))],
+  })
+  await page.setViewportSize({ width: 500, height: 600 })
+
+  const popup = await Popup.open(page, extensionId)
+  await popup.search.submit('harbor')
+  const card = (title: string) =>
+    popup.search.seasonCards('example').filter({ hasText: `${title} Story` })
+  await card('Harbor 20').scrollIntoViewIfNeeded()
+  await expect(card('Harbor 1')).not.toBeInViewport()
+
+  await popup.search.openResult(card('Harbor 20'))
+  await expect(popup.seasonDetails.episode('example')).toBeVisible()
+  await page.goBack()
+  await expect(card('Harbor 20')).toBeInViewport()
+  await expect(card('Harbor 1')).not.toBeInViewport()
+
+  await openPopup(page, extensionId)
+  await expect(page).toHaveURL(/#\/search$/)
+  await expect(card('Harbor 20')).toBeInViewport()
+  await expect(card('Harbor 1')).not.toBeInViewport()
 })
 
 test('reopened popup past the idle limit starts with an empty search', async ({
@@ -115,7 +161,7 @@ test('reopened popup past the idle limit starts with an empty search', async ({
 }) => {
   await da.storage.setRaw('session', ROUTE_KEY, {
     ...lastRoute('/search', 3 * 60 * 1000),
-    search: { keyword: 'harbor' },
+    state: { search: { keyword: 'harbor' } },
   })
 
   await openPopup(page, extensionId)
@@ -123,6 +169,52 @@ test('reopened popup past the idle limit starts with an empty search', async ({
 
   const popup = await Popup.open(page, extensionId, '/search')
   await expect(popup.search.input).toHaveValue('')
+})
+
+test('the library filter comes back when the popup reopens', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    providers: { example: { enabled: true } },
+  })
+  const season = await da.season.add(makeExampleSeason())
+  await da.episode.add(makeExampleEpisode(season.id))
+
+  const popup = await Popup.open(page, extensionId, '/mount')
+  await popup.mount.waitForSeason(season.id)
+  await popup.mount.filter('zzzz')
+  await expect(popup.mount.noMatches()).toContainText('zzzz')
+
+  await openPopup(page, extensionId)
+  await expect(page).toHaveURL(/#\/mount$/)
+  await expect(popup.mount.noMatches()).toContainText('zzzz')
+  await expect(popup.mount.seasonItem(season.id)).toBeHidden()
+})
+
+test('the library filter is cleared when the popup reopens past the idle limit', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    providers: { example: { enabled: true } },
+  })
+  const season = await da.season.add(makeExampleSeason())
+  await da.episode.add(makeExampleEpisode(season.id))
+  await da.storage.setRaw('session', ROUTE_KEY, {
+    ...lastRoute('/mount', 3 * 60 * 1000),
+    state: { mount: { filter: 'zzzz' } },
+  })
+
+  await openPopup(page, extensionId)
+  const mount = new MountPage(page)
+  await expect(page).toHaveURL(/#\/mount$/)
+  await mount.waitForSeason(season.id)
+  await expect(mount.noMatches()).toBeHidden()
 })
 
 test('reopened popup at a nested route rebuilds back stack to ancestors', async ({
@@ -147,17 +239,18 @@ test('reopened popup at a nested route rebuilds back stack to ancestors', async 
   await expect(page).toHaveURL(/#\/mount$/)
 })
 
-test('reopened popup on a season page lands on search', async ({
+test('a stored season that no longer exists reopens on search', async ({
   page,
   extensionId,
   da,
 }) => {
-  await da.storage.setRaw('session', ROUTE_KEY, lastRoute('/search/season'))
+  await da.storage.setRaw(
+    'session',
+    ROUTE_KEY,
+    lastRoute('/search/season?id=99999')
+  )
 
   await openPopup(page, extensionId)
-  await expect
-    .poll(() => da.storage.get('session', ROUTE_KEY))
-    .toMatchObject({ path: '/search' })
   await expect(page).toHaveURL(/#\/search$/)
   await expect(new SearchPage(page).input).toBeVisible()
 })

@@ -26,7 +26,7 @@ export interface SearchPageCoreProps {
   providerId?: string
   onProviderIdChange: (id: string) => void
   dragOverlayPortal?: HTMLElement | null
-  ref?: RefObject<HTMLDivElement | null>
+  resultsRef?: RefObject<HTMLDivElement | null>
   focusToken?: number
 }
 
@@ -38,7 +38,7 @@ export function SearchPageCore({
   providerId,
   onProviderIdChange,
   dragOverlayPortal,
-  ref,
+  resultsRef,
   focusToken,
 }: SearchPageCoreProps) {
   const { t } = useTranslation()
@@ -56,7 +56,7 @@ export function SearchPageCore({
   }
 
   return (
-    <TabLayout ref={ref}>
+    <TabLayout>
       <TabToolbar title={t('searchPage.title', 'Search')}>
         <IconButton
           aria-label={t('searchPage.settings.title', 'Settings')}
@@ -74,6 +74,7 @@ export function SearchPageCore({
         onSeasonClick={onSeasonClick}
         onImportSuccess={onImportSuccess}
         focusToken={focusToken}
+        resultsRef={resultsRef}
       />
     </TabLayout>
   )

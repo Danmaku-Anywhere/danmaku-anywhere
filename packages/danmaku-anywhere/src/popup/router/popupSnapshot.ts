@@ -5,12 +5,7 @@ export const RESTORE_MAX_IDLE_MS = 2 * 60 * 1000
 const popupSnapshotSchema = z.object({
   path: z.string(),
   lastSeenAt: z.number(),
-  search: z
-    .object({
-      keyword: z.string(),
-      providerId: z.string().optional(),
-    })
-    .optional(),
+  state: z.record(z.string(), z.unknown()).optional(),
 })
 
 export type PopupSnapshot = z.infer<typeof popupSnapshotSchema>

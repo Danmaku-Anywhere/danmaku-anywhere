@@ -14,12 +14,14 @@ function resolve(path: string) {
 }
 
 describe('resolveRestoreTarget', () => {
-  it('restores a plain route as stored', () => {
-    expect(resolve('/options/advanced')).toBe('/options/advanced')
-  })
+  it.each(['/options/advanced', '/search/season?id=5'])(
+    'restores %s as stored',
+    (path) => {
+      expect(resolve(path)).toBe(path)
+    }
+  )
 
   it.each([
-    ['/search/season', '/search'],
     ['/config/edit', '/config'],
     ['/config/add', '/config'],
     ['/config/integration-policy/edit', '/config/integration-policy'],

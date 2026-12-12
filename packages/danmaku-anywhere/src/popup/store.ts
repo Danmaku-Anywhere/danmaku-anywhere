@@ -1,18 +1,14 @@
 import type { SearchEpisodesQuery } from '@danmaku-anywhere/backend-sdk/ddp'
-import type { Season } from '@danmaku-anywhere/danmaku-model'
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { DanmakuSourceType } from '@/common/danmaku/enums'
 import { danmakuSourceTypeList } from '@/common/danmaku/enums'
 import { createMountConfig } from '@/common/options/mountConfig/constant'
 import type { MountConfigInput } from '@/common/options/mountConfig/schema'
-import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { createSelectors } from '@/common/utils/createSelectors'
 
 interface StoreState {
   mount: {
-    filter: string
-    setFilter: (filter: string) => void
     isMounted: boolean
     setIsMounted: (isMounted: boolean) => void
     multiselect: boolean
@@ -21,14 +17,6 @@ interface StoreState {
   search: {
     searchParams?: SearchEpisodesQuery
     setSearchParams: (params?: SearchEpisodesQuery) => void
-    keyword: string
-    setKeyword: (keyword: string) => void
-    providerId?: string
-    setProviderId: (providerId: string) => void
-    season?: Season
-    setSeason: (season: Season) => void
-    provider?: ProviderConfig
-    setProvider: (provider: ProviderConfig) => void
   }
   danmaku: {
     animeFilter: string
@@ -53,12 +41,6 @@ interface StoreState {
 const useStoreBase = create<StoreState>()(
   immer((set) => ({
     mount: {
-      filter: '',
-      setFilter: (filter: string) => {
-        set((state) => {
-          state.mount.filter = filter
-        })
-      },
       isMounted: false,
       setIsMounted: (isMounted: boolean) => {
         set((state) => {
@@ -79,28 +61,6 @@ const useStoreBase = create<StoreState>()(
           state.search.searchParams = params
         })
       },
-      keyword: '',
-      setKeyword: (keyword: string) => {
-        set((state) => {
-          state.search.keyword = keyword
-        })
-      },
-      providerId: undefined,
-      setProviderId: (providerId: string) => {
-        set((state) => {
-          state.search.providerId = providerId
-        })
-      },
-      season: undefined,
-      setSeason: (season) =>
-        set((state) => {
-          state.search.season = season
-        }),
-      provider: undefined,
-      setProvider: (provider) =>
-        set((state) => {
-          state.search.provider = provider
-        }),
     },
     danmaku: {
       animeFilter: '',

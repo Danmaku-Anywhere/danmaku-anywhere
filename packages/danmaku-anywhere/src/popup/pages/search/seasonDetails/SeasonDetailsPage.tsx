@@ -1,7 +1,8 @@
 import type { EpisodeMeta, WithSeason } from '@danmaku-anywhere/danmaku-model'
 import { Suspense, useState } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
-import { Navigate } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
+import { useGetSeasonSuspense } from '@/common/anime/queries/useSeasons'
 import { BookmarkToggleButton } from '@/common/bookmark/components/BookmarkToggleButton'
 import { BaseEpisodeListItem } from '@/common/components/EpisodeList/BaseEpisodeListItem'
 import { EpisodeFilterHeader } from '@/common/components/EpisodeList/EpisodeFilterHeader'
@@ -15,7 +16,6 @@ import { useFetchDanmakuWithToast } from '@/common/danmaku/queries/useFetchDanma
 import { useSeasonHasNoEpisodes } from '@/common/danmaku/queries/useSearchEpisode'
 import { describeSourceError } from '@/common/providers/describeSourceError'
 import { useGoBack } from '@/popup/hooks/useGoBack'
-import { useStore } from '@/popup/store'
 
 function SourceEpisodeItem({ data }: { data: RenderEpisodeData }) {
   const { mutate: load, isPending } = useFetchDanmakuWithToast()
@@ -39,12 +39,24 @@ function SourceEpisodeItem({ data }: { data: RenderEpisodeData }) {
 }
 
 export const SeasonDetailsPage = () => {
-  const { season, provider } = useStore.use.search()
+  const [params] = useSearchParams()
+  const seasonId = Number(params.get('id'))
+
+  if (!Number.isInteger(seasonId) || seasonId <= 0) {
+    return <Navigate to="/search" replace />
+  }
+
+  return <SeasonDetails seasonId={seasonId} />
+}
+
+function SeasonDetails({ seasonId }: { seasonId: number }) {
+  const { data: seasons } = useGetSeasonSuspense({ id: seasonId })
+  const season = seasons.at(0)
   const goBack = useGoBack()
   const [filter, setFilter] = useState('')
   const noEpisodes = useSeasonHasNoEpisodes(season?.id)
 
-  if (!season || !provider) {
+  if (!season) {
     return <Navigate to="/search" replace />
   }
 

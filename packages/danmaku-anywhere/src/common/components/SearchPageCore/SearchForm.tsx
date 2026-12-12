@@ -7,7 +7,7 @@ import type {
 import { Download, Search } from '@mui/icons-material'
 import { Box, Button, Skeleton, Stack, Typography } from '@mui/material'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, type RefObject, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   type ProviderSearchFailure,
@@ -57,6 +57,7 @@ interface SearchFormProps {
   onSeasonClick: (season: SeasonOrInsert, provider: ProviderConfig) => void
   onImportSuccess?: (episode: WithSeason<Episode>) => void
   focusToken?: number
+  resultsRef?: RefObject<HTMLDivElement | null>
 }
 
 export function SearchForm({
@@ -67,6 +68,7 @@ export function SearchForm({
   onSeasonClick,
   onImportSuccess,
   focusToken,
+  resultsRef,
 }: SearchFormProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -385,6 +387,7 @@ export function SearchForm({
         )}
       </Stack>
       <ScrollBox
+        ref={resultsRef}
         sx={{
           flex: 1,
           minHeight: 0,

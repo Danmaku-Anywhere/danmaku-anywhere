@@ -1,30 +1,34 @@
 import { useNavigate } from 'react-router'
+import { z } from 'zod'
 import { useUpsertSeason } from '@/common/anime/queries/useUpsertSeason'
 import { SearchPageCore } from '@/common/components/SearchPageCore/SearchPageCore'
-import { useStoreScrollPosition } from '@/common/hooks/useStoreScrollPosition'
-import { useStore } from '@/popup/store'
+import { definePopupState } from '@/popup/pageState/definePopupState'
+import { usePopupScrollPosition } from '@/popup/pageState/usePopupScrollPosition'
+
+const useSearchState = definePopupState('search', {
+  keyword: z.string().catch(''),
+  providerId: z.string().optional().catch(undefined),
+})
 
 export const SearchPage = () => {
   const navigate = useNavigate()
 
-  const search = useStore.use.search()
+  const [{ keyword, providerId }, setSearch] = useSearchState()
   const upsertSeason = useUpsertSeason()
 
-  const layoutRef = useStoreScrollPosition<HTMLDivElement>('searchPage')
+  const resultsRef = usePopupScrollPosition<HTMLDivElement>('searchPage')
 
   return (
     <SearchPageCore
-      ref={layoutRef}
-      searchTerm={search.keyword}
-      onSearchTermChange={search.setKeyword}
-      providerId={search.providerId}
-      onProviderIdChange={search.setProviderId}
-      onSeasonClick={(season, provider) => {
+      resultsRef={resultsRef}
+      searchTerm={keyword}
+      onSearchTermChange={(value) => setSearch({ keyword: value })}
+      providerId={providerId}
+      onProviderIdChange={(id) => setSearch({ providerId: id })}
+      onSeasonClick={(season) => {
         upsertSeason.mutate(season, {
           onSuccess: (persisted) => {
-            search.setSeason(persisted)
-            search.setProvider(provider)
-            navigate('season')
+            navigate(`season?id=${persisted.id}`)
           },
         })
       }}
