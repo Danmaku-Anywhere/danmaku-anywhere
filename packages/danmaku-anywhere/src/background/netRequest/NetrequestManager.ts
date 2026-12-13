@@ -4,7 +4,7 @@ import {
   type NetRequestApi,
   NetRequestApiSymbol,
 } from '@/common/platform/NetRequestApi'
-import { platform } from '@/common/platform/platform'
+import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
 import { getSelfDomain } from './getSelfDomain'
 
 // these enums are not defined in Firefox, so we need to define them ourselves
@@ -88,13 +88,14 @@ export class NetRequestManager {
 
   constructor(
     @inject(NetRequestApiSymbol) private netRequest: NetRequestApi,
-    @inject(LoggerSymbol) logger: ILogger
+    @inject(LoggerSymbol) logger: ILogger,
+    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi
   ) {
     this.logger = logger.sub('[NetRequestManager]')
   }
 
   setup() {
-    platform.runtime.onInstalled.addListener(async () => {
+    this.runtime.onInstalled.addListener(async () => {
       try {
         await this.netRequest.updateDynamicRules({
           removeRuleIds: [PROXY_RULE_ID],

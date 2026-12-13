@@ -3,7 +3,7 @@ import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
-import { platform } from '@/common/platform/platform'
+import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
 import { tryCatch } from '@/common/utils/tryCatch'
 
@@ -23,19 +23,20 @@ export class OptionsManager {
     @inject(OptionsUpgradeService)
     private upgradeService: OptionsUpgradeService,
     @inject(LoggerSymbol)
-    logger: ILogger
+    logger: ILogger,
+    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi
   ) {
     this.logger = logger.sub('[OptionsManager]')
   }
 
   setup() {
-    platform.runtime.onInstalled.addListener((details) => {
+    this.runtime.onInstalled.addListener((details) => {
       return this.onInstalled(details).catch((err) => {
         this.logger.error('Install handling failed', err)
       })
     })
 
-    platform.runtime.onStartup.addListener(() => {
+    this.runtime.onStartup.addListener(() => {
       this.ensureUpgraded()
     })
 
@@ -61,7 +62,7 @@ export class OptionsManager {
     if (details.reason === 'install') {
       // if mobile, update styles to be more mobile friendly
       void tryCatch(async () => {
-        const platformInfo = await platform.runtime.getPlatformInfo()
+        const platformInfo = await this.runtime.getPlatformInfo()
         if (platformInfo.os === 'android') {
           this.logger.info('Updating danmaku style for android')
           const existing = await this.danmakuOptionsService.get()

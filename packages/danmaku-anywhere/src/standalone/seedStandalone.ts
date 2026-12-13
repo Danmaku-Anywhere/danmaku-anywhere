@@ -8,6 +8,7 @@ import {
 } from '@/common/options/integrationPolicyStore/schema'
 import { LATEST_INTEGRATION_POLICY_VERSION } from '@/common/options/integrationPolicyStore/version'
 import { LATEST_MOUNT_CONFIG_VERSION } from '@/common/options/mountConfig/version'
+import { platform } from '@/common/platform/platform'
 import { createPreviewComments } from './previewComments'
 import {
   PREVIEW_EPISODE_TITLE,
@@ -41,23 +42,23 @@ function previewIntegration(): Integration {
 }
 
 export async function isSeeded(): Promise<boolean> {
-  const { [SEEDED_KEY]: seeded } = await chrome.storage.local.get(SEEDED_KEY)
+  const { [SEEDED_KEY]: seeded } = await platform.storage.local.get(SEEDED_KEY)
   return seeded === true
 }
 
 export async function markSeeded(): Promise<void> {
-  await chrome.storage.local.set({ [SEEDED_KEY]: true })
+  await platform.storage.local.set({ [SEEDED_KEY]: true })
 }
 
 export async function seedStandalone(tabUrl: string): Promise<void> {
   const origin = new URL(tabUrl).origin
-  await chrome.storage.local.set({
+  await platform.storage.local.set({
     xpathPolicy: {
       data: [previewIntegration()],
       version: LATEST_INTEGRATION_POLICY_VERSION,
     },
   })
-  await chrome.storage.sync.set({
+  await platform.storage.sync.set({
     mountConfig: {
       data: [
         {

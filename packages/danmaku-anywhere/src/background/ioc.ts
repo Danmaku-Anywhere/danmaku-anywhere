@@ -11,23 +11,13 @@ import {
   OPTION_STORES,
   OptionStoreDescriptors,
 } from '@/common/options/optionStores'
-import { type AlarmsApi, AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
-import { ChromeNetRequestApi } from '@/common/platform/ChromeNetRequestApi'
-import {
-  type NetRequestApi,
-  NetRequestApiSymbol,
-} from '@/common/platform/NetRequestApi'
-import { platform } from '@/common/platform/platform'
-import {
-  type ScriptingApi,
-  ScriptingApiSymbol,
-} from '@/common/platform/ScriptingApi'
-import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
+import { bindPlatformApis } from '@/common/platform/bindPlatformApis'
 import { Logger } from './backgroundLogger'
 
 export const backgroundContainerModule = new ContainerModule((options) => {
   const { bind } = options
   bindOptionStores(options)
+  bindPlatformApis(options)
   bind(OptionStoreDescriptors).toConstantValue(OPTION_STORES)
 
   bind<IOptionsServiceFactory>(OptionsServiceFactory).toFactory(
@@ -35,16 +25,6 @@ export const backgroundContainerModule = new ContainerModule((options) => {
   )
 
   bind<ILogger>(LoggerSymbol).toConstantValue(Logger)
-
-  bind<TabsApi>(TabsApiSymbol).toDynamicValue(() => platform.tabs)
-  bind<ScriptingApi>(ScriptingApiSymbol).toDynamicValue(
-    () => platform.scripting
-  )
-  bind<AlarmsApi>(AlarmsApiSymbol).toDynamicValue(() => platform.alarms)
-  // The standalone shim's declarativeNetRequest is a Proxy that answers any
-  // property, `then` included, so binding it directly makes Inversify treat it
-  // as a promise and refuse to resolve it synchronously.
-  bind<NetRequestApi>(NetRequestApiSymbol).to(ChromeNetRequestApi)
 })
 
 export function createBackgroundContainer(): Container {

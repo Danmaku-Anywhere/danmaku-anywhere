@@ -8,7 +8,12 @@ import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 
-import { platform } from '@/common/platform/platform'
+import {
+  type ContextMenusApi,
+  ContextMenusApiSymbol,
+} from '@/common/platform/ContextMenusApi'
+import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
+import { type WindowsApi, WindowsApiSymbol } from '@/common/platform/WindowsApi'
 import { tryCatch } from '@/common/utils/tryCatch'
 
 @injectable('Singleton')
@@ -19,7 +24,11 @@ export class ContextMenuManager {
     @inject(MountConfigService)
     private mountConfigService: MountConfigService,
     @inject(TabsApiSymbol) private tabs: TabsApi,
-    @inject(LoggerSymbol) logger: ILogger
+    @inject(LoggerSymbol) logger: ILogger,
+    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi,
+    @inject(WindowsApiSymbol) private readonly windows: WindowsApi,
+    @inject(ContextMenusApiSymbol)
+    private readonly contextMenus: ContextMenusApi
   ) {
     this.logger = logger.sub('[ContextMenuManager]')
   }
@@ -27,21 +36,25 @@ export class ContextMenuManager {
   setup() {
     const rebuild = () => {
       void tryCatch(() =>
-        rebuildDynamicMenus(this.mountConfigService, this.tabs)
+        rebuildDynamicMenus(
+          this.mountConfigService,
+          this.tabs,
+          this.contextMenus
+        )
       )
     }
 
-    platform.runtime.onInstalled.addListener(rebuild)
+    this.runtime.onInstalled.addListener(rebuild)
     this.mountConfigService.options.onChange(rebuild)
     this.tabs.onActivated.addListener(rebuild)
-    platform.windows.onFocusChanged.addListener(rebuild)
+    this.windows.onFocusChanged.addListener(rebuild)
     this.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
       if (tab.active && (changeInfo.url || changeInfo.status === 'complete')) {
         rebuild()
       }
     })
 
-    platform.contextMenus.onClicked.addListener(async (info, tab) => {
+    this.contextMenus.onClicked.addListener(async (info, tab) => {
       if (info.menuItemId !== ContextMenuId.TOGGLE_SITE) {
         return
       }

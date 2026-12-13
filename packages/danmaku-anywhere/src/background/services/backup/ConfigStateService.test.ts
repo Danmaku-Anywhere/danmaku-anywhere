@@ -5,6 +5,7 @@ import type { BackupData } from '@/common/backup/dto'
 import type { IStoreService } from '@/common/options/IStoreService'
 import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import type { ReadinessGate } from '@/common/options/readinessService/ReadinessService'
+import { createFakeRuntimeApi } from '@/tests/platform/createFakeRuntimeApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { ConfigStateService } from './ConfigStateService'
 
@@ -64,14 +65,9 @@ describe('ConfigStateService', () => {
         mockProviderConfigService,
         mockIntegrationPolicyService,
       ],
-      mockLogger
+      mockLogger,
+      createFakeRuntimeApi({ version: '1.0.0' })
     )
-
-    vi.spyOn(fakeBrowser.runtime, 'getManifest').mockReturnValue({
-      manifest_version: 3,
-      name: 'Test extension',
-      version: '1.0.0',
-    })
   })
 
   afterEach(() => {
@@ -536,7 +532,8 @@ describe('ConfigStateService', () => {
           mockIntegrationPolicyService,
           mockUserAuthService,
         ],
-        mockLogger
+        mockLogger,
+        createFakeRuntimeApi({ version: '1.0.0' })
       )
 
       const maliciousBackup: BackupData = {
@@ -586,7 +583,11 @@ describe('ConfigStateService over chrome.storage', () => {
       await createStore(readiness, 'alpha'),
       await createStore(readiness, 'beta'),
     ]
-    return new ConfigStateService(stores, silentLogger)
+    return new ConfigStateService(
+      stores,
+      silentLogger,
+      createFakeRuntimeApi({ version: '1.0.0' })
+    )
   }
 
   const backup: BackupData = {

@@ -1,19 +1,24 @@
 import type { ScraperBrowser } from '@danmaku-anywhere/web-scraper'
+import { platform } from './platform'
 
 export const scraperBrowser: ScraperBrowser = {
   get tabs() {
-    return chrome.tabs
+    return platform.tabs
   },
   get windows() {
-    return chrome.windows
+    return platform.windows
   },
   get webNavigation() {
-    return chrome.webNavigation
+    return platform.webNavigation
   },
   get webRequest() {
-    return chrome.webRequest
+    const webRequest = platform.webRequest
+    if (!webRequest) {
+      throw new Error('webRequest is not available in this browser')
+    }
+    return webRequest
   },
   get scripting() {
-    return chrome.scripting
+    return platform.scripting
   },
 }

@@ -7,8 +7,7 @@ import {
   migrateV1ToV2,
   migrateV2ToV3,
 } from '@danmaku-anywhere/integration-policy'
-import { fakeBrowser } from '@webext-core/fake-browser'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { backupDataSchema } from '@/common/backup/schema'
 import type { ILogger } from '@/common/Logger'
 import { AiProviderConfigService } from '@/common/options/aiProviderConfig/service'
@@ -23,6 +22,7 @@ import type { IOptionsServiceFactory } from '@/common/options/optionsService/Opt
 import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import type { OptionsSchema } from '@/common/options/optionsService/types'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
+import { createFakeRuntimeApi } from '@/tests/platform/createFakeRuntimeApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { ConfigStateService } from './ConfigStateService'
 
@@ -45,12 +45,6 @@ describe('backup round trip', () => {
   let danmakuOptionsService: DanmakuOptionsService
 
   beforeEach(async () => {
-    vi.spyOn(fakeBrowser.runtime, 'getManifest').mockReturnValue({
-      manifest_version: 3,
-      name: 'Test extension',
-      version: '1.5.0',
-    })
-
     const logger = silentLogger
     const readinessService = { waitUntilReady: () => Promise.resolve() }
 
@@ -93,7 +87,11 @@ describe('backup round trip', () => {
 
     await Promise.all(stores.map((store) => store.options.upgrade()))
 
-    configStateService = new ConfigStateService(stores, logger)
+    configStateService = new ConfigStateService(
+      stores,
+      logger,
+      createFakeRuntimeApi({ version: '1.5.0' })
+    )
   })
 
   function readLegacyBackup(): unknown {

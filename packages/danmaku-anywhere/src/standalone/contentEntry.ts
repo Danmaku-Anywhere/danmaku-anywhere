@@ -1,4 +1,4 @@
-import { installChromeShim } from './installChromeShim'
+import { installStandalonePlatform } from './installStandalonePlatform'
 import previewVideoUrl from './media/preview.webm?url'
 import {
   BACKGROUND_FAILED_EVENT,
@@ -10,7 +10,11 @@ const STARTUP_TIMEOUT_MS = 30_000
 
 const sessionId = crypto.randomUUID()
 const tabUrl = location.href
-const { bus } = installChromeShim({ role: 'content', sessionId, tabUrl })
+const { bus } = installStandalonePlatform({
+  role: 'content',
+  sessionId,
+  tabUrl,
+})
 
 const worker = new Worker(new URL('./backgroundEntry.ts', import.meta.url), {
   type: 'module',

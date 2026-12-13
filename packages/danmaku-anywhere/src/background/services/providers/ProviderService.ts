@@ -26,7 +26,7 @@ import { localizeLegacyBuiltinNames } from '@/common/options/providerConfig/loca
 import { REMOVED_MANIFEST_IDS } from '@/common/options/providerConfig/removedSources'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
-import { platform } from '@/common/platform/platform'
+import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
 import { resolveSeasonConfig } from '@/common/providers/resolveSeasonConfig'
 import { SourceError } from '@/common/providers/SourceError'
 import type {
@@ -76,7 +76,8 @@ export class ProviderService {
     @inject(ExtensionOptionsService)
     private extensionOptions: ExtensionOptionsService,
     @inject(SourceCapabilityService)
-    private sourceCapabilities: SourceCapabilityService
+    private sourceCapabilities: SourceCapabilityService,
+    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi
   ) {
     invariant(
       isServiceWorker(),
@@ -318,7 +319,7 @@ export class ProviderService {
   }
 
   setup(): void {
-    platform.runtime.onInstalled.addListener((details) => {
+    this.runtime.onInstalled.addListener((details) => {
       return this.onInstalled(details.reason).catch((e) => {
         this.logger.error('Install handling failed:', e)
       })

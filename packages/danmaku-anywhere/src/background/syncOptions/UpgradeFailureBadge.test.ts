@@ -4,6 +4,10 @@ import { IconService } from '@/background/services/IconService'
 import { EXTENSION_VERSION } from '@/common/constants'
 import { UPGRADE_RUN_KEY } from '@/common/options/upgrade/upgradeRun'
 import {
+  createFakeActionApi,
+  type FakeActionApi,
+} from '@/tests/platform/createFakeActionApi'
+import {
   createFakeTabsApi,
   type FakeTabsApi,
 } from '@/tests/platform/createFakeTabsApi'
@@ -39,24 +43,12 @@ const failedRun = {
   message: 'IO error',
 }
 
-function watchBadges() {
-  const texts = new Map<number | 'global', string>()
-  vi.spyOn(fakeBrowser.action, 'setBadgeText').mockImplementation(
-    async ({ text, tabId }) => {
-      texts.set(tabId ?? 'global', text ?? '')
-    }
-  )
-  vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(
-    undefined
-  )
-  vi.spyOn(fakeBrowser.action, 'setIcon').mockResolvedValue(undefined)
-  return texts
-}
-
 let tabs: FakeTabsApi
+let action: FakeActionApi
 
 beforeEach(() => {
   tabs = createFakeTabsApi()
+  action = createFakeActionApi()
 })
 
 async function openTab(): Promise<number> {
@@ -71,28 +63,35 @@ describe('UpgradeFailureBadge', () => {
   it('shows a badge for a failure recorded before the worker started', async () => {
     await fakeBrowser.storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
     const tabId = await openTab()
-    const texts = watchBadges()
 
-    new UpgradeFailureBadge(tabs).setup()
+    new UpgradeFailureBadge(tabs, action).setup()
 
     await vi.waitFor(() => {
-      expect([texts.get('global'), texts.get(tabId)]).toEqual(['!', '!'])
+      expect([
+        action.badgeText.get('global'),
+        action.badgeText.get(tabId),
+      ]).toEqual(['!', '!'])
     })
   })
 
   it('shows the badge when a run fails and clears it once an upgrade succeeds', async () => {
     const tabId = await openTab()
-    const texts = watchBadges()
-    new UpgradeFailureBadge(tabs).setup()
+    new UpgradeFailureBadge(tabs, action).setup()
 
     await fakeBrowser.storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
     await vi.waitFor(() => {
-      expect([texts.get('global'), texts.get(tabId)]).toEqual(['!', '!'])
+      expect([
+        action.badgeText.get('global'),
+        action.badgeText.get(tabId),
+      ]).toEqual(['!', '!'])
     })
 
     await fakeBrowser.storage.local.remove(UPGRADE_RUN_KEY)
     await vi.waitFor(() => {
-      expect([texts.get('global'), texts.get(tabId)]).toEqual(['', ''])
+      expect([
+        action.badgeText.get('global'),
+        action.badgeText.get(tabId),
+      ]).toEqual(['', ''])
     })
   })
 
@@ -100,8 +99,7 @@ describe('UpgradeFailureBadge', () => {
     await fakeBrowser.storage.local.set({
       [UPGRADE_RUN_KEY]: { ...failedRun, build: '0.0.1' },
     })
-    const badge = new UpgradeFailureBadge(tabs)
-    watchBadges()
+    const badge = new UpgradeFailureBadge(tabs, action)
 
     badge.setup()
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -119,30 +117,28 @@ describe('UpgradeFailureBadge', () => {
         startedAt: Date.now() - fiveMinutes + 100,
       },
     })
-    const texts = watchBadges()
-    const badge = new UpgradeFailureBadge(tabs)
+    const badge = new UpgradeFailureBadge(tabs, action)
 
     badge.setup()
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(badge.isShowing()).toBe(false)
 
     await vi.waitFor(() => {
-      expect(texts.get('global')).toBe('!')
+      expect(action.badgeText.get('global')).toBe('!')
     })
   })
 
   it('keeps a mounted tab from clearing it', async () => {
     await fakeBrowser.storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
     const tabId = await openTab()
-    const texts = watchBadges()
-    const badge = new UpgradeFailureBadge(tabs)
+    const badge = new UpgradeFailureBadge(tabs, action)
     badge.setup()
     await vi.waitFor(() => {
       expect(badge.isShowing()).toBe(true)
     })
 
-    await new IconService(badge).setActive(tabId)
+    await new IconService(badge, action).setActive(tabId)
 
-    expect(texts.get(tabId)).toBe('!')
+    expect(action.badgeText.get(tabId)).toBe('!')
   })
 })

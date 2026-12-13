@@ -1,3 +1,4 @@
+import { installPlatform } from '@/common/platform/platform'
 import type { ContextRole } from './bus'
 import { createChromeShim } from './createChromeShim'
 
@@ -7,7 +8,7 @@ interface InstallOptions {
   tabUrl: string
 }
 
-export function installChromeShim(options: InstallOptions) {
+export function installStandalonePlatform(options: InstallOptions) {
   const manifest: chrome.runtime.ManifestV3 = {
     manifest_version: 3,
     name: 'Danmaku Anywhere',
@@ -15,10 +16,6 @@ export function installChromeShim(options: InstallOptions) {
     description: 'Danmaku Anywhere standalone preview',
   }
   const shim = createChromeShim({ ...options, manifest })
-  Object.defineProperty(globalThis, 'chrome', {
-    value: shim.chrome,
-    configurable: true,
-    writable: true,
-  })
+  installPlatform(shim.chrome)
   return { bus: shim.bus, lifecycle: shim.lifecycle }
 }

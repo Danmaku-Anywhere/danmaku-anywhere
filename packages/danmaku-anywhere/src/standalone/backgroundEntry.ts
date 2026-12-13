@@ -1,4 +1,4 @@
-import { installChromeShim } from './installChromeShim'
+import { installStandalonePlatform } from './installStandalonePlatform'
 import { installMockNetwork } from './mockNetwork'
 import {
   BACKGROUND_FAILED_EVENT,
@@ -7,7 +7,7 @@ import {
 } from './session'
 
 const { sessionId, tabUrl } = parseWorkerName(self.name)
-const { bus, lifecycle } = installChromeShim({
+const { bus, lifecycle } = installStandalonePlatform({
   role: 'background',
   sessionId,
   tabUrl,
@@ -16,7 +16,7 @@ const { bus, lifecycle } = installChromeShim({
 installMockNetwork(import.meta.env.VITE_PROXY_URL)
 
 async function start() {
-  // The shim has to be on globalThis before any background module reads chrome.
+  // The shim has to be installed before any background module reads the platform.
   await import('@/background/index')
   const { isSeeded, markSeeded, seedStandalone } =
     await import('./seedStandalone')

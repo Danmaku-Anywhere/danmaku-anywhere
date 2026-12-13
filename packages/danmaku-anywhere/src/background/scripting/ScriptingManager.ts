@@ -2,7 +2,7 @@ import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import { platform } from '@/common/platform/platform'
+import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
 import {
   type ScriptingApi,
   ScriptingApiSymbol,
@@ -49,16 +49,17 @@ export class ScriptingManager {
     @inject(MountConfigService)
     private mountConfigService: MountConfigService,
     @inject(ScriptingApiSymbol) private scripting: ScriptingApi,
-    @inject(LoggerSymbol) logger: ILogger
+    @inject(LoggerSymbol) logger: ILogger,
+    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi
   ) {
     this.logger = logger.sub('[ScriptingManager]')
   }
 
   setup() {
-    platform.runtime.onStartup.addListener(() => this.syncFromStoredConfigs())
+    this.runtime.onStartup.addListener(() => this.syncFromStoredConfigs())
     // An update can add scripts to the managed set, and existing installs
     // would otherwise only pick them up on the next browser start.
-    platform.runtime.onInstalled.addListener(() => this.syncFromStoredConfigs())
+    this.runtime.onInstalled.addListener(() => this.syncFromStoredConfigs())
 
     this.mountConfigService.options.onChange(async (configs) => {
       if (!configs) {
