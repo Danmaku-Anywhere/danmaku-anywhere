@@ -4,10 +4,6 @@ import { expect } from '@playwright/test'
 
 const TOAST_TIMEOUT = 5_000
 
-/**
- * v1.6.0 popup, the flows the migration specs need to seed real user state
- * from outside the SW. Frozen against v1.6.0's UI.
- */
 export class MigrationLegacyPopup {
   private constructor(
     private readonly page: Page,
@@ -24,7 +20,6 @@ export class MigrationLegacyPopup {
     return new MigrationLegacyPopup(page, extensionId)
   }
 
-  // v1.6.0 asks to confirm before it overwrites the settings.
   async restoreBackup(jsonPath: string): Promise<void> {
     await this.navigateHash('/options/backup')
     await this.page

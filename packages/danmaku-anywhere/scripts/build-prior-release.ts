@@ -56,8 +56,10 @@ function releaseBuildEnv(): NodeJS.ProcessEnv {
 }
 
 function buildPriorRelease(tag: string): void {
-  if (!/^v?\d+(\.\d+)*$/.test(tag)) {
-    throw new Error(`Invalid prior-release tag: ${tag}`)
+  if (!config.baselines.includes(tag)) {
+    throw new Error(
+      `${tag} is not listed in e2e/migration.config.json baselines.`
+    )
   }
   const outDir = path.join(
     EXTENSION_ROOT,

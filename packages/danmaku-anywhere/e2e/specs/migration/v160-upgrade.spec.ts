@@ -73,8 +73,14 @@ test('upgrading from v1.6.0 keeps the options and moves VOD sources onto the mac
       )
       await legacyPopup.restoreBackup(backupPath)
       await legacyPopup.close()
-      const seeded = await readOptions(context)
+      const seededProbe = await openPopup(context)
+      const seeded = await readOptionsSnapshot(seededProbe)
+      await seededProbe.close()
       expect(seeded.providerConfig?.version, 'seeded at v1.6.0').toBe(6)
+      expect(
+        seeded.danmakuOptions?.data,
+        'seeded danmaku options'
+      ).toMatchObject({ offset: -2500, speed: 1.25 })
 
       await upgradeToCurrentBuild(context, currentExt)
 
@@ -161,13 +167,6 @@ async function assertSourcesPage(context: BrowserContext): Promise<void> {
   await expect(popup.providers.enabledSwitch('Home DanDanPlay')).toBeChecked()
   await expect(page.getByText('Old VOD', { exact: true })).toHaveCount(0)
   await page.close()
-}
-
-async function readOptions(context: BrowserContext): Promise<OptionsSnapshot> {
-  const page = await openPopup(context)
-  const snapshot = await readOptionsSnapshot(page)
-  await page.close()
-  return snapshot
 }
 
 async function openPopup(context: BrowserContext): Promise<Page> {

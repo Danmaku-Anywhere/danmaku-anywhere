@@ -18,10 +18,7 @@ const PRIOR_BUILDS_ROOT = path.join(
 // but tag missing) -> .e2e-cache -> the build `pnpm e2e:prior-release` makes
 // from the git tag. The release no longer carries a downloadable zip.
 export async function ensurePriorRelease(tag: string): Promise<string> {
-  // `tag` flows into fs paths and an `fs.rm -r`; guard against traversal.
-  if (!/^v?\d+(\.\d+)*$/.test(tag)) {
-    throw new Error(`Invalid prior-release tag: ${tag}`)
-  }
+  // `tag` flows into fs paths and an `fs.rm -r`, so only listed tags pass.
   if (!migrationConfig.baselines.includes(tag)) {
     throw new Error(
       `${tag} is not listed in e2e/migration.config.json baselines, so \`pnpm e2e:prior-release\` never builds it.`
