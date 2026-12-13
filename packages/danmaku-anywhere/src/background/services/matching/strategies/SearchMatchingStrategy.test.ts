@@ -10,6 +10,7 @@ import type { SeasonMap } from '@/common/seasonMap/SeasonMap'
 import { createTestContainer } from '@/tests/createTestContainer'
 import { makeProviderConfig, makeSeasonInsert } from '@/tests/factories'
 import { silentLogger } from '@/tests/silentLogger'
+import { ChineseTitleService } from '../../titleLookup/ChineseTitleService'
 import { EpisodeResolutionService } from '../EpisodeResolutionService'
 import { SearchMatchingStrategy } from './SearchMatchingStrategy'
 
@@ -21,7 +22,9 @@ import { SearchMatchingStrategy } from './SearchMatchingStrategy'
  * TV entry wins over movies and OVAs, and a result with fewer episodes than
  * the page's episode is ruled out. When nothing is on the season, the search
  * runs again with the season in the keyword. Without a season the
- * single-result auto-map behaves as before.
+ * single-result auto-map behaves as before. A Latin-script title that finds
+ * nothing is looked up as its Chinese title and searched again, and the hit is
+ * mapped under the original key.
  */
 
 const providerConfig = makeProviderConfig()
@@ -35,9 +38,16 @@ function insert(
 
 function build(
   results: SeasonInsert[],
-  seasonKeywordResults: SeasonInsert[] | Error = []
+  seasonKeywordResults: SeasonInsert[] | Error = [],
+  translated: { title: string; results: Record<string, SeasonInsert[]> } = {
+    title: '',
+    results: {},
+  }
 ) {
   const search = vi.fn(async ({ keyword }: { keyword: string }) => {
+    if (keyword in translated.results) {
+      return translated.results[keyword]
+    }
     if (keyword === 'Show') {
       return results
     }
@@ -66,6 +76,7 @@ function build(
       })),
   }
   const episodeResolver = { resolveEpisode }
+  const lookup = vi.fn(async (_title: string) => translated.title || null)
 
   const strategy = createTestContainer(
     [backgroundContainerModule],
@@ -74,10 +85,11 @@ function build(
       { identifier: SeasonService, value: seasonService },
       { identifier: TitleMappingService, value: { add } },
       { identifier: EpisodeResolutionService, value: episodeResolver },
+      { identifier: ChineseTitleService, value: { lookup } },
       { identifier: LoggerSymbol, value: silentLogger },
     ]
   ).get(SearchMatchingStrategy)
-  return { strategy, search, add, resolveEpisode }
+  return { strategy, search, add, resolveEpisode, lookup }
 }
 
 function input(overrides: Partial<MatchEpisodeInput> = {}): MatchEpisodeInput {
@@ -332,6 +344,71 @@ describe('SearchMatchingStrategy', () => {
 
     const result = await strategy.match(input())
 
+    expect(result).toMatchObject({ status: 'notFound' })
+  })
+
+  it('searches the Chinese title when a Latin title finds nothing', async () => {
+    const { strategy, search, add, resolveEpisode, lookup } = build([], [], {
+      title: '剧名',
+      results: { 剧名: [insert('剧名'), insert('剧名 第二季')] },
+    })
+
+    const result = await strategy.match(input())
+
+    expect(lookup).toHaveBeenCalledWith('Show')
+    expect(search).toHaveBeenCalledWith({ keyword: '剧名' })
+    expect(result?.status).toBe('success')
+    expect(add.mock.calls[0][0]).toMatchObject({ key: 'Show S2' })
+    expect(resolveEpisode).toHaveBeenCalledWith(
+      expect.objectContaining({ title: '剧名 第二季' }),
+      3
+    )
+  })
+
+  it('retries the season keyword with the Chinese title', async () => {
+    const { strategy, search, resolveEpisode } = build([], [], {
+      title: '剧名',
+      results: { 剧名: [insert('剧名')], '剧名 S2': [insert('剧名 外传')] },
+    })
+
+    const result = await strategy.match(input())
+
+    expect(search).toHaveBeenLastCalledWith({ keyword: '剧名 S2' })
+    expect(result?.status).toBe('success')
+    expect(resolveEpisode).toHaveBeenCalledWith(
+      expect.objectContaining({ title: '剧名 外传' }),
+      3
+    )
+  })
+
+  it('does not look up a title that is already not Latin', async () => {
+    const { strategy, lookup } = build([], [], {
+      title: '剧名',
+      results: { 剧名: [insert('剧名')] },
+    })
+
+    const result = await strategy.match(
+      input({ title: '进击的巨人', mapKey: '进击的巨人 S2' })
+    )
+
+    expect(lookup).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ status: 'notFound' })
+  })
+
+  it('does not look up a title the search already found', async () => {
+    const { strategy, lookup } = build([insert('Show 第二季')])
+
+    await strategy.match(input())
+
+    expect(lookup).not.toHaveBeenCalled()
+  })
+
+  it('reports notFound when the lookup has no Chinese title', async () => {
+    const { strategy, search } = build([])
+
+    const result = await strategy.match(input())
+
+    expect(search).toHaveBeenCalledTimes(1)
     expect(result).toMatchObject({ status: 'notFound' })
   })
 })
