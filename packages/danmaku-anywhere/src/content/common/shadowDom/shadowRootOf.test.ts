@@ -1,3 +1,4 @@
+import { fakeBrowser } from '@webext-core/fake-browser'
 import { describe, expect, it, vi } from 'vitest'
 import { shadowRootOf } from './shadowRootOf'
 
@@ -16,7 +17,7 @@ describe('shadowRootOf', () => {
     const host = document.createElement('div')
     const root = host.attachShadow({ mode: 'closed' })
     const open = vi
-      .spyOn(chrome.dom, 'openOrClosedShadowRoot')
+      .spyOn(fakeBrowser.dom, 'openOrClosedShadowRoot')
       .mockReturnValue(root)
 
     expect(shadowRootOf(host)).toBe(root)

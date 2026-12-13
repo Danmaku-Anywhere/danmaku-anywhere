@@ -6,6 +6,10 @@ import {
   ReadinessService,
 } from '@/common/options/readinessService/ReadinessService'
 import {
+  type StorageAreasApi,
+  StorageAreasApiSymbol,
+} from '@/common/platform/StorageAreasApi'
+import {
   createTestContainer,
   type TestContainerOverride,
 } from './createTestContainer'
@@ -13,16 +17,21 @@ import { silentLogger } from './silentLogger'
 
 interface UpgradeContainerOptions {
   ready?: boolean
+  storage?: StorageAreasApi
 }
 
 // With ready, store reads and writes go through without every other store
 // having been upgraded first, so a test can upgrade or seed one store alone.
 export function createUpgradeContainer({
   ready = true,
+  storage,
 }: UpgradeContainerOptions = {}): Container {
   const overrides: TestContainerOverride<unknown>[] = [
     { identifier: LoggerSymbol, value: silentLogger },
   ]
+  if (storage) {
+    overrides.push({ identifier: StorageAreasApiSymbol, value: storage })
+  }
   if (ready) {
     const alwaysReady: ReadinessGate = {
       waitUntilReady: () => Promise.resolve(),

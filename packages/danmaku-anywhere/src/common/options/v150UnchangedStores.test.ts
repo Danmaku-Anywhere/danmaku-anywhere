@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
+import {
   readStoredV150Store,
   readV150Store,
   seedV150Store,
@@ -16,6 +20,12 @@ import { MountConfigService } from './mountConfig/service'
  * each real upgrade. These stores were already at their latest version, so
  * the data must come back deeply equal at the same version.
  */
+
+let storage: FakeStorageAreasApi
+
+beforeEach(() => {
+  storage = createFakeStorageAreasApi()
+})
 
 const cases = [
   { name: 'mountConfig', version: 6, token: MountConfigService, entries: 2 },
@@ -38,8 +48,10 @@ describe.each(cases)('$name upgrade from the v1.5.0 fixture', (testCase) => {
   let service: IStoreService
 
   beforeEach(async () => {
-    await seedV150Store(testCase.name)
-    service = createUpgradeContainer().get<IStoreService>(testCase.token)
+    await seedV150Store(storage, testCase.name)
+    service = createUpgradeContainer({ storage }).get<IStoreService>(
+      testCase.token
+    )
   })
 
   it('is stored at the latest version of the store', () => {
@@ -51,7 +63,7 @@ describe.each(cases)('$name upgrade from the v1.5.0 fixture', (testCase) => {
   it('comes back from the upgrade deeply equal at the same version', async () => {
     await service.options.upgrade({})
 
-    expect(await readStoredV150Store(testCase.name)).toEqual(fixture)
+    expect(await readStoredV150Store(storage, testCase.name)).toEqual(fixture)
     expect(await service.options.get()).toEqual(fixture.data)
     expect(await service.options.getVersion()).toBe(fixture.version)
   })

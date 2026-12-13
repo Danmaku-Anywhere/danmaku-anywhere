@@ -1,6 +1,9 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
+import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
 import { readV150Store } from '@/tests/v150Backup'
 import { type DanmakuOptions, defaultDanmakuOptions } from './constant'
 import { danmakuOptionsSchema } from './schema'
@@ -13,14 +16,20 @@ import { DanmakuOptionsService } from './service'
  * short-lived dedup field is gone, and the new fields take their defaults.
  */
 
+let storage: FakeStorageAreasApi
+
+beforeEach(() => {
+  storage = createFakeStorageAreasApi()
+})
+
 describe('danmakuOptions upgrade from the v1.5.0 fixture', () => {
   const fixture = readV150Store<DanmakuOptions>('danmakuOptions')
   let service: DanmakuOptionsService
   let upgraded: DanmakuOptions
 
   beforeEach(async () => {
-    await fakeBrowser.storage.sync.set({ danmakuOptions: fixture })
-    service = createUpgradeContainer().get(DanmakuOptionsService)
+    await storage.sync.set({ danmakuOptions: fixture })
+    service = createUpgradeContainer({ storage }).get(DanmakuOptionsService)
     await service.options.upgrade({})
     upgraded = await service.get()
   })

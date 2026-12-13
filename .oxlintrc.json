@@ -172,9 +172,7 @@
         "packages/danmaku-anywhere/src/common/platform/**",
         "packages/danmaku-anywhere/src/standalone/**",
         "packages/danmaku-anywhere/src/tests/**",
-        "packages/web-scraper/src/browser.ts",
-        "**/*.test.ts",
-        "**/*.test.tsx"
+        "packages/web-scraper/src/browser.ts"
       ],
       "rules": {
         "eslint/no-restricted-globals": "off"

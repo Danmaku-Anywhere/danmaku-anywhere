@@ -4,6 +4,7 @@ import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { ContextMenusApiSymbol } from '@/common/platform/ContextMenusApi'
 import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
+import { I18nApiSymbol } from '@/common/platform/I18nApi'
 import { TabsApiSymbol } from '@/common/platform/TabsApi'
 import { WindowsApiSymbol } from '@/common/platform/WindowsApi'
 import { createTestContainer } from '@/tests/createTestContainer'
@@ -52,6 +53,7 @@ function setup(initial: MountConfig[]) {
       },
       { identifier: WindowsApiSymbol, value: createFakeWindowsApi() },
       { identifier: ContextMenusApiSymbol, value: createFakeContextMenusApi() },
+      { identifier: I18nApiSymbol, value: { getMessage: () => '' } },
     ]
   ).get(ContextMenuManager)
   return { manager, configs }

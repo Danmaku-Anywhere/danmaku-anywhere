@@ -4,6 +4,11 @@ import { inject, injectable } from 'inversify'
 import { i18n } from '@/common/localization/i18n'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { formatOffset } from '@/common/options/danmakuOptions/formatOffset'
+import {
+  type StorageAreasApi,
+  StorageAreasApiSymbol,
+} from '@/common/platform/StorageAreasApi'
+import { selectStorageArea } from '@/common/storage/getStorageArea'
 import { DanmakuLayoutService } from '@/content/player/danmakuLayout/DanmakuLayoutService'
 import { AlignmentStrip } from '@/content/player/densityPlot/AlignmentStrip'
 import {
@@ -63,7 +68,7 @@ export class DanmakuDensityService {
   private readonly strip: AlignmentStrip
   private chipEnabled = true
   private menuOpen = false
-  private readonly chipStore = new OffsetChipStore(location.hostname)
+  private readonly chipStore: OffsetChipStore
   private savedChipPosition: ChipPosition | null = null
   private chipPositionChanged = false
   private hovering = false
@@ -90,9 +95,14 @@ export class DanmakuDensityService {
     private readonly layoutService: DanmakuLayoutService,
     @inject(PlayerIdleService)
     private readonly playerIdle: PlayerIdleService,
-    @inject(LoggerSymbol) logger: ILogger
+    @inject(LoggerSymbol) logger: ILogger,
+    @inject(StorageAreasApiSymbol) storage: StorageAreasApi
   ) {
     this.logger = logger.sub('[DanmakuDensityService]')
+    this.chipStore = new OffsetChipStore(
+      location.hostname,
+      selectStorageArea(storage, 'local')
+    )
     this.boundHandleTimeUpdate = this.handleTimeUpdate.bind(this)
     this.boundHandleSeeked = this.handleSeeked.bind(this)
     this.boundHandleResize = debounce(this.handleResize.bind(this), 100)

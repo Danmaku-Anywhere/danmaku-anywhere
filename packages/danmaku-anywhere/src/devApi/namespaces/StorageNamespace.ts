@@ -1,5 +1,6 @@
 import { inject, injectable } from 'inversify'
 import {
+  type StorageAreaApi,
   type StorageAreasApi,
   StorageAreasApiSymbol,
 } from '@/common/platform/StorageAreasApi'
@@ -14,10 +15,7 @@ export type StorageArea = 'sync' | 'local' | 'session'
 
 const ALLOWED_AREAS: StorageArea[] = ['sync', 'local', 'session']
 
-function getArea(
-  storage: StorageAreasApi,
-  area: StorageArea
-): chrome.storage.StorageArea {
+function getArea(storage: StorageAreasApi, area: StorageArea): StorageAreaApi {
   if (!ALLOWED_AREAS.includes(area)) {
     throw new DevApiError(`Unknown storage area: ${area}`)
   }

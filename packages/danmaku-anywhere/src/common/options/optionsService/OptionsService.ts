@@ -1,5 +1,5 @@
 import type { ILogger } from '@/common/Logger'
-import type { ExtStorageType } from '@/common/storage/getStorageArea'
+import type { StorageAreaApi } from '@/common/platform/StorageAreasApi'
 import { ExtStorageService } from '../../storage/ExtStorageService'
 import type { ReadinessGate } from '../readinessService/ReadinessService'
 import { migrateOptions } from './migrationOptions'
@@ -35,11 +35,9 @@ export class OptionsService<T extends OptionsSchema> {
     readonly key: string,
     private defaultOptions: T,
     logger: ILogger,
-    storageType: ExtStorageType = 'sync'
+    storage: StorageAreaApi
   ) {
-    this.storageService = new ExtStorageService<Options<T>>(key, {
-      storageType,
-    })
+    this.storageService = new ExtStorageService<Options<T>>(key, storage)
     this.logger = logger.sub('[OptionsService]').sub(`[${key}]`)
     this.setup()
   }

@@ -10,6 +10,10 @@ import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
+import {
   readV150Backup,
   readV150Store,
   seedV150Store,
@@ -23,6 +27,8 @@ import { ConfigStateService } from './ConfigStateService'
  * contents, and that exporting the restored state and restoring that export
  * again changes nothing.
  */
+
+let storage: FakeStorageAreasApi
 
 const FIXTURE_STORES = [
   'extensionOptions',
@@ -45,15 +51,15 @@ async function readStores(container: Container) {
 
 async function upgradeAtStartup() {
   for (const name of FIXTURE_STORES) {
-    await seedV150Store(name)
+    await seedV150Store(storage, name)
   }
-  const container = createUpgradeContainer({ ready: false })
+  const container = createUpgradeContainer({ ready: false, storage })
   await container.get(OptionsUpgradeService).upgrade()
   return readStores(container)
 }
 
 async function restoreFile() {
-  const container = createUpgradeContainer()
+  const container = createUpgradeContainer({ storage })
   const configState = container.get(ConfigStateService)
   const result = await configState.restoreState(readV150Backup())
   return { container, configState, result }
@@ -61,6 +67,7 @@ async function restoreFile() {
 
 describe('restoring the v1.5.0 backup fixture', () => {
   beforeEach(() => {
+    storage = createFakeStorageAreasApi()
     vi.spyOn(fakeBrowser.runtime, 'getManifest').mockReturnValue({
       manifest_version: 3,
       name: 'Test extension',
@@ -87,7 +94,7 @@ describe('restoring the v1.5.0 backup fixture', () => {
       const { container } = await restoreFile()
       const restored = await readStores(container)
 
-      fakeBrowser.reset()
+      storage = createFakeStorageAreasApi()
       const upgraded = await upgradeAtStartup()
 
       expect(restored[name]).toEqual(upgraded[name])

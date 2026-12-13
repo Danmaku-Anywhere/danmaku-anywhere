@@ -2,6 +2,10 @@ import { inject, injectable } from 'inversify'
 import { drawMountedIcon } from '@/background/services/mountedIcon'
 import { UpgradeFailureBadge } from '@/background/syncOptions/UpgradeFailureBadge'
 import { type ActionApi, ActionApiSymbol } from '@/common/platform/ActionApi'
+import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
 import { invariant, isServiceWorker } from '@/common/utils/utils'
 
 @injectable('Singleton')
@@ -11,7 +15,9 @@ export class IconService {
   constructor(
     @inject(UpgradeFailureBadge)
     private readonly upgradeFailureBadge: UpgradeFailureBadge,
-    @inject(ActionApiSymbol) private readonly action: ActionApi
+    @inject(ActionApiSymbol) private readonly action: ActionApi,
+    @inject(ExtensionRuntimeApiSymbol)
+    private readonly runtime: ExtensionRuntimeApi
   ) {
     invariant(
       isServiceWorker(),
@@ -39,10 +45,12 @@ export class IconService {
 
   private getMountedIcon() {
     if (!this.mountedIcon) {
-      this.mountedIcon = drawMountedIcon().catch((error: unknown) => {
-        this.mountedIcon = undefined
-        throw error
-      })
+      this.mountedIcon = drawMountedIcon(this.runtime).catch(
+        (error: unknown) => {
+          this.mountedIcon = undefined
+          throw error
+        }
+      )
     }
     return this.mountedIcon
   }

@@ -4,6 +4,8 @@ import {
   createFakeActionApi,
   type FakeActionApi,
 } from '@/tests/platform/createFakeActionApi'
+import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { createFakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
 import { IconService } from './IconService'
 
@@ -25,8 +27,13 @@ vi.mock('@/background/services/mountedIcon', () => {
 function createService() {
   const action = createFakeActionApi()
   const service = new IconService(
-    new UpgradeFailureBadge(createFakeTabsApi(), action),
-    action
+    new UpgradeFailureBadge(
+      createFakeTabsApi(),
+      action,
+      createFakeStorageAreasApi()
+    ),
+    action,
+    createFakeExtensionRuntimeApi()
   )
   return { action, service }
 }

@@ -7,8 +7,13 @@ import {
   type UpgradeRun,
 } from '@/common/options/upgrade/upgradeRun'
 import { type ActionApi, ActionApiSymbol } from '@/common/platform/ActionApi'
+import {
+  type StorageAreasApi,
+  StorageAreasApiSymbol,
+} from '@/common/platform/StorageAreasApi'
 import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
+import { selectStorageArea } from '@/common/storage/getStorageArea'
 
 const BADGE_TEXT = '!'
 
@@ -17,16 +22,20 @@ const BADGE_TEXT = '!'
 // user can retry.
 @injectable('Singleton')
 export class UpgradeFailureBadge {
-  private readonly run = new ExtStorageService<UpgradeRun>(UPGRADE_RUN_KEY, {
-    storageType: 'local',
-  })
+  private readonly run: ExtStorageService<UpgradeRun>
   private showing = false
   private staleTimer?: ReturnType<typeof setTimeout>
 
   constructor(
     @inject(TabsApiSymbol) private tabs: TabsApi,
-    @inject(ActionApiSymbol) private readonly action: ActionApi
-  ) {}
+    @inject(ActionApiSymbol) private readonly action: ActionApi,
+    @inject(StorageAreasApiSymbol) storage: StorageAreasApi
+  ) {
+    this.run = new ExtStorageService<UpgradeRun>(
+      UPGRADE_RUN_KEY,
+      selectStorageArea(storage, 'local')
+    )
+  }
 
   setup() {
     let changes = 0

@@ -1,12 +1,17 @@
-import { platform } from '@/common/platform/platform'
+import type { ExtensionRuntimeApi } from '@/common/platform/ExtensionRuntimeApi'
 import { sakuraLight } from '@/common/theme/sakuraTokens'
 
 const SOURCES = { 16: 'normal_16.png', 32: 'normal_32.png' } as const
 
 type IconSize = keyof typeof SOURCES
 
-async function drawWithDot(size: IconSize): Promise<ImageData> {
-  const response = await fetch(platform.runtime.getURL(SOURCES[size]))
+type IconRuntime = Pick<ExtensionRuntimeApi, 'getURL'>
+
+async function drawWithDot(
+  runtime: IconRuntime,
+  size: IconSize
+): Promise<ImageData> {
+  const response = await fetch(runtime.getURL(SOURCES[size]))
   const bitmap = await createImageBitmap(await response.blob())
   const canvas = new OffscreenCanvas(size, size)
   const ctx = canvas.getContext('2d')
@@ -29,7 +34,12 @@ async function drawWithDot(size: IconSize): Promise<ImageData> {
   return ctx.getImageData(0, 0, size, size)
 }
 
-export async function drawMountedIcon(): Promise<Record<IconSize, ImageData>> {
-  const [small, large] = await Promise.all([drawWithDot(16), drawWithDot(32)])
+export async function drawMountedIcon(
+  runtime: IconRuntime
+): Promise<Record<IconSize, ImageData>> {
+  const [small, large] = await Promise.all([
+    drawWithDot(runtime, 16),
+    drawWithDot(runtime, 32),
+  ])
   return { 16: small, 32: large }
 }

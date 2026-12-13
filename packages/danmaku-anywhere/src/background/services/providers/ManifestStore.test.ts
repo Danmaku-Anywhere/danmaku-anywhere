@@ -1,5 +1,8 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
 import type { ManifestRecord } from './ManifestStore'
 import { ManifestStore } from './ManifestStore'
 
@@ -13,24 +16,30 @@ import { ManifestStore } from './ManifestStore'
  * empty record or dropping a write.
  */
 
+let storage: FakeStorageAreasApi
+
+beforeEach(() => {
+  storage = createFakeStorageAreasApi()
+})
+
 async function backStorageWith(record: ManifestRecord) {
-  await fakeBrowser.storage.local.set({ manifests: record })
+  await storage.local.set({ manifests: record })
 }
 
 async function readStoredManifests(): Promise<ManifestRecord> {
-  const stored = await fakeBrowser.storage.local.get('manifests')
+  const stored = await storage.local.get('manifests')
   return stored.manifests as ManifestRecord
 }
 
 describe('ManifestStore', () => {
   it('getAll returns an empty record when nothing is stored', async () => {
-    const store = new ManifestStore()
+    const store = new ManifestStore(storage)
     expect(await store.getAll()).toEqual({})
   })
 
   it('get resolves against the stored record', async () => {
     await backStorageWith({ 'a:1': { manifest: { id: 'a:1' }, kind: 'user' } })
-    const store = new ManifestStore()
+    const store = new ManifestStore(storage)
     expect(await store.get('a:1')).toEqual({
       manifest: { id: 'a:1' },
       kind: 'user',
@@ -42,7 +51,7 @@ describe('ManifestStore', () => {
     await backStorageWith({
       'a:1': { manifest: { id: 'a:1' }, kind: 'preinstalled' },
     })
-    const store = new ManifestStore()
+    const store = new ManifestStore(storage)
     await store.set('b:2', { manifest: { id: 'b:2' }, kind: 'user' })
     expect(await readStoredManifests()).toEqual({
       'a:1': { manifest: { id: 'a:1' }, kind: 'preinstalled' },
@@ -55,7 +64,7 @@ describe('ManifestStore', () => {
       'a:1': { manifest: { id: 'a:1' }, kind: 'preinstalled' },
       'b:2': { manifest: { id: 'b:2' }, kind: 'user' },
     })
-    const store = new ManifestStore()
+    const store = new ManifestStore(storage)
     await store.setMany({
       'b:2': { manifest: { id: 'b:2', v: 2 }, kind: 'preinstalled' },
       'c:3': { manifest: { id: 'c:3' }, kind: 'user' },
@@ -72,32 +81,30 @@ describe('ManifestStore', () => {
       'a:1': { manifest: { id: 'a:1' }, kind: 'preinstalled' },
       'b:2': { manifest: { id: 'b:2' }, kind: 'user' },
     })
-    const store = new ManifestStore()
+    const store = new ManifestStore(storage)
     await store.remove('b:2')
     expect(await readStoredManifests()).toEqual({
       'a:1': { manifest: { id: 'a:1' }, kind: 'preinstalled' },
     })
 
-    const set = vi.spyOn(fakeBrowser.storage.local, 'set')
+    const set = vi.spyOn(storage.local, 'set')
     await store.remove('missing')
     expect(set).not.toHaveBeenCalled()
   })
 
   it('lastCheckedAt defaults to null and round-trips through its own key', async () => {
-    const store = new ManifestStore()
+    const store = new ManifestStore(storage)
     expect(await store.getLastCheckedAt()).toBeNull()
 
     await store.setLastCheckedAt(1234)
-    expect(await fakeBrowser.storage.local.get('manifestsLastChecked')).toEqual(
-      {
-        manifestsLastChecked: 1234,
-      }
-    )
+    expect(await storage.local.get('manifestsLastChecked')).toEqual({
+      manifestsLastChecked: 1234,
+    })
   })
 
   it('lastCheckedAt reads back the stored timestamp', async () => {
-    await fakeBrowser.storage.local.set({ manifestsLastChecked: 9999 })
-    const store = new ManifestStore()
+    await storage.local.set({ manifestsLastChecked: 9999 })
+    const store = new ManifestStore(storage)
     expect(await store.getLastCheckedAt()).toBe(9999)
   })
 
@@ -105,7 +112,7 @@ describe('ManifestStore', () => {
     // Without serialization the two read-modify-writes both read the same base
     // and the later set drops the earlier add; the mutex must keep all three.
     await backStorageWith({ 'c:3': { manifest: { id: 'c:3' }, kind: 'user' } })
-    const store = new ManifestStore()
+    const store = new ManifestStore(storage)
 
     await Promise.all([
       store.set('a:1', { manifest: { id: 'a:1' }, kind: 'user' }),
@@ -121,10 +128,8 @@ describe('ManifestStore', () => {
 
   it('getAll rejects when storage cannot be read', async () => {
     await backStorageWith({ 'a:1': { manifest: { id: 'a:1' }, kind: 'user' } })
-    vi.spyOn(fakeBrowser.storage.local, 'get').mockRejectedValue(
-      new Error('IO error')
-    )
-    const store = new ManifestStore()
+    vi.spyOn(storage.local, 'get').mockRejectedValue(new Error('IO error'))
+    const store = new ManifestStore(storage)
 
     await expect(store.getAll()).rejects.toThrow('IO error')
   })
@@ -135,9 +140,9 @@ describe('ManifestStore', () => {
     }
     await backStorageWith(existing)
     const set = vi
-      .spyOn(fakeBrowser.storage.local, 'set')
+      .spyOn(storage.local, 'set')
       .mockRejectedValue(new Error('QUOTA_BYTES quota exceeded'))
-    const store = new ManifestStore()
+    const store = new ManifestStore(storage)
 
     await expect(
       store.setMany({ 'b:2': { manifest: { id: 'b:2' }, kind: 'user' } })
@@ -149,10 +154,10 @@ describe('ManifestStore', () => {
 
   it('remove rejects when the write fails', async () => {
     await backStorageWith({ 'a:1': { manifest: { id: 'a:1' }, kind: 'user' } })
-    vi.spyOn(fakeBrowser.storage.local, 'set').mockRejectedValue(
+    vi.spyOn(storage.local, 'set').mockRejectedValue(
       new Error('QUOTA_BYTES quota exceeded')
     )
-    const store = new ManifestStore()
+    const store = new ManifestStore(storage)
 
     await expect(store.remove('a:1')).rejects.toThrow(
       'QUOTA_BYTES quota exceeded'

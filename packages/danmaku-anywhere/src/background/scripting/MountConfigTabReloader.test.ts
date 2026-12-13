@@ -4,7 +4,6 @@ import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { TabsApiSymbol } from '@/common/platform/TabsApi'
-import { matchUrl } from '@/common/utils/matchUrl'
 import { createFakeTab } from '@/tests/platform/createFakeTab'
 import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
 import { silentLogger } from '@/tests/silentLogger'
@@ -46,11 +45,6 @@ async function setup(stored: ConfigInput[]) {
   }
 
   const tabs = createFakeTabsApi([...TABS])
-  tabs.query = async ({ url }) => {
-    return TABS.filter((tab) => {
-      return typeof url === 'string' && matchUrl(tab.url ?? '', url)
-    })
-  }
   const reloaded = tabs.reloaded
 
   const container = new Container({ autobind: true })

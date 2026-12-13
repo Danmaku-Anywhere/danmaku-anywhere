@@ -1,4 +1,3 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { PROXY_DDP_BASE_URL } from '@/common/options/providerConfig/constant'
@@ -6,12 +5,22 @@ import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { makeProviderConfig } from '@/tests/factories'
 import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
+import {
   failNextProviderWrite,
   holdProviderWrites,
   isSettledAfterMicrotasks,
 } from '@/tests/providerConfigWrites'
 import { readV150Store } from '@/tests/v150Backup'
 import { ConfigStateService } from './ConfigStateService'
+
+let storage: FakeStorageAreasApi
+
+beforeEach(() => {
+  storage = createFakeStorageAreasApi()
+})
 
 const current = [makeProviderConfig({ id: 'keep-me', name: 'Keep' })]
 
@@ -52,7 +61,7 @@ function legacyExtensionOptions(overrides: Record<string, unknown> = {}) {
 }
 
 function restore(services: Record<string, unknown>) {
-  const container = createUpgradeContainer()
+  const container = createUpgradeContainer({ storage })
   return container.get(ConfigStateService).restoreState({
     meta: { version: 1, timestamp: 12345 },
     services,
@@ -60,13 +69,13 @@ function restore(services: Record<string, unknown>) {
 }
 
 async function readStored(name: string) {
-  const entry = await fakeBrowser.storage.sync.get(name)
+  const entry = await storage.sync.get(name)
   return entry[name] as { version: number; data: unknown } | undefined
 }
 
 describe('restoring a backup with pre-providerConfig extensionOptions', () => {
   beforeEach(async () => {
-    await fakeBrowser.storage.sync.set({
+    await storage.sync.set({
       providerConfig: { version: 5, data: current },
     })
   })
@@ -99,7 +108,7 @@ describe('restoring a backup with pre-providerConfig extensionOptions', () => {
   })
 
   it('does not resolve until the derived providers are written', async () => {
-    const release = holdProviderWrites()
+    const release = holdProviderWrites(storage.sync)
 
     const pending = restore({ extensionOptions: legacyExtensionOptions() })
 
@@ -141,7 +150,7 @@ describe('restoring a backup with pre-providerConfig extensionOptions', () => {
   })
 
   it('reports extensionOptions as failed when storage rejects the provider write', async () => {
-    failNextProviderWrite(new Error('QUOTA_BYTES quota exceeded'))
+    failNextProviderWrite(storage.sync, new Error('QUOTA_BYTES quota exceeded'))
 
     const result = await restore({
       extensionOptions: legacyExtensionOptions(),

@@ -1,4 +1,3 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { LoggerSymbol } from '@/common/Logger'
@@ -9,6 +8,7 @@ import {
   ManagementApiSymbol,
 } from '@/common/platform/ManagementApi'
 import { ScriptingApiSymbol } from '@/common/platform/ScriptingApi'
+import { StorageAreasApiSymbol } from '@/common/platform/StorageAreasApi'
 import { TabsApiSymbol } from '@/common/platform/TabsApi'
 import { createTestContainer } from '@/tests/createTestContainer'
 import {
@@ -24,6 +24,10 @@ import {
   type FakeScriptingApi,
   runInjectedFunc,
 } from '@/tests/platform/createFakeScriptingApi'
+import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
 import { createFakeTab } from '@/tests/platform/createFakeTab'
 import {
   createFakeTabsApi,
@@ -46,6 +50,7 @@ let runtime: FakeExtensionRuntimeApi
 let alarms: FakeAlarmsApi
 let tabs: FakeTabsApi
 let scripting: FakeScriptingApi
+let storage: FakeStorageAreasApi
 
 const management: ManagementApi = {
   getSelf: async () => ({ installType }) as chrome.management.ExtensionInfo,
@@ -65,6 +70,7 @@ function createReloader() {
       { identifier: ScriptingApiSymbol, value: scripting },
       { identifier: ExtensionRuntimeApiSymbol, value: runtime },
       { identifier: ManagementApiSymbol, value: management },
+      { identifier: StorageAreasApiSymbol, value: storage },
     ]
   ).get(BuildSwapReloader)
 }
@@ -103,13 +109,13 @@ async function fireCheck() {
 }
 
 beforeEach(() => {
-  fakeBrowser.reset()
   markerTag = undefined
   installType = 'normal'
   runtime = createFakeExtensionRuntimeApi()
   alarms = createFakeAlarmsApi()
   tabs = createFakeTabsApi()
   scripting = createFakeScriptingApi()
+  storage = createFakeStorageAreasApi()
   openTabs()
   vi.stubGlobal(
     'fetch',

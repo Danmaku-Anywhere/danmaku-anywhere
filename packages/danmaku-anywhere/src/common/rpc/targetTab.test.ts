@@ -1,5 +1,8 @@
 import { fakeBrowser } from '@webext-core/fake-browser'
 import { describe, expect, it, vi } from 'vitest'
+import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { createFakeTab } from '@/tests/platform/createFakeTab'
+import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
 import { tabSender } from './sender'
 import {
   buildDetachedPopupUrl,
@@ -16,11 +19,27 @@ import {
  * that tab RPCs from such a page reach that tab rather than the page itself.
  */
 
+const runtime = createFakeExtensionRuntimeApi()
+
 function stubPopupLocation(query: string) {
   vi.stubGlobal(
     'location',
-    new URL(chrome.runtime.getURL(`pages/popup.html${query}#/mount`))
+    new URL(fakeBrowser.runtime.getURL(`pages/popup.html${query}#/mount`))
   )
+}
+
+function openFakeTabs() {
+  const tabs = createFakeTabsApi([
+    createFakeTab({ id: 1, url: 'https://video.example/watch' }),
+    createFakeTab({ id: 2, url: 'https://other.example/', active: true }),
+    createFakeTab({
+      id: 3,
+      windowId: 2,
+      url: 'https://elsewhere.example/',
+      active: true,
+    }),
+  ])
+  return { tabs, video: tabs.tabs[0], active: tabs.tabs[1] }
 }
 
 async function openTabs() {
@@ -33,7 +52,7 @@ async function openTabs() {
   })
   const popupPage = await fakeBrowser.tabs.create({
     windowId,
-    url: chrome.runtime.getURL('pages/popup.html?detached=1'),
+    url: fakeBrowser.runtime.getURL('pages/popup.html?detached=1'),
     active: true,
   })
   return { video, popupPage }
@@ -54,9 +73,7 @@ describe('readTargetTabId', () => {
 
 describe('buildDetachedPopupUrl', () => {
   it('keeps the route and the originating tab', () => {
-    const url = new URL(
-      buildDetachedPopupUrl(chrome.runtime, '/search?q=frieren', 7)
-    )
+    const url = new URL(buildDetachedPopupUrl(runtime, '/search?q=frieren', 7))
 
     expect(url.searchParams.get('detached')).toBe('1')
     expect(readTargetTabId(url.search)).toBe(7)
@@ -64,7 +81,7 @@ describe('buildDetachedPopupUrl', () => {
   })
 
   it('omits the tab id when there is none', () => {
-    const url = new URL(buildDetachedPopupUrl(chrome.runtime, 'import'))
+    const url = new URL(buildDetachedPopupUrl(runtime, 'import'))
 
     expect(url.search).toBe('?detached=1')
     expect(url.hash).toBe('#/import')
@@ -73,21 +90,21 @@ describe('buildDetachedPopupUrl', () => {
 
 describe('target tab resolution', () => {
   it('uses the given tab even when another tab is active', async () => {
-    const { video } = await openTabs()
+    const { tabs, video } = openFakeTabs()
 
-    expect((await findTargetTab(chrome.tabs, video.id))?.url).toBe(video.url)
+    expect((await findTargetTab(tabs, video.id))?.url).toBe(video.url)
   })
 
-  it('falls back to the active tab without a tab id', async () => {
-    const { popupPage } = await openTabs()
+  it('falls back to the active tab of the current window without a tab id', async () => {
+    const { tabs, active } = openFakeTabs()
 
-    expect((await findTargetTab(chrome.tabs, undefined))?.id).toBe(popupPage.id)
+    expect((await findTargetTab(tabs, undefined))?.id).toBe(active.id)
   })
 
   it('finds nothing when the originating tab is gone', async () => {
-    await openTabs()
+    const { tabs } = openFakeTabs()
 
-    expect(await findTargetTab(chrome.tabs, 9999)).toBeUndefined()
+    expect(await findTargetTab(tabs, 9999)).toBeUndefined()
   })
 
   it('targets the originating tab from a detached popup page', async () => {

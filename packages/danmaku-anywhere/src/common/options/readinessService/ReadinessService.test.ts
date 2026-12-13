@@ -1,12 +1,16 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { Container } from 'inversify'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXTENSION_VERSION } from '@/common/constants'
 import { LoggerSymbol } from '@/common/Logger'
 import {
   type OptionStoreDescriptor,
   OptionStoreDescriptors,
 } from '@/common/options/optionStores'
+import { StorageAreasApiSymbol } from '@/common/platform/StorageAreasApi'
+import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { UPGRADE_RUN_KEY, type UpgradeRun } from '../upgrade/upgradeRun'
 import { ReadinessService } from './ReadinessService'
@@ -17,6 +21,12 @@ import { ReadinessService } from './ReadinessService'
  * otherwise. Waiters wait through a failure and resolve after a successful
  * retry. Ready ends all storage listening, and a failed read is retried.
  */
+
+let storage: FakeStorageAreasApi
+
+beforeEach(() => {
+  storage = createFakeStorageAreasApi()
+})
 
 const alpha: OptionStoreDescriptor = {
   key: 'alpha',
@@ -33,18 +43,19 @@ function createReadiness(stores = [alpha, beta]) {
   const container = new Container()
   container.bind(ReadinessService).toSelf().inSingletonScope()
   container.bind(LoggerSymbol).toConstantValue(silentLogger)
+  container.bind(StorageAreasApiSymbol).toConstantValue(storage)
   container.bind(OptionStoreDescriptors).toConstantValue(stores)
   return container.get(ReadinessService)
 }
 
 function storeAt(store: OptionStoreDescriptor, version: number) {
-  return fakeBrowser.storage[store.area].set({
+  return storage[store.area].set({
     [store.key]: { data: { value: 'stored' }, version },
   })
 }
 
 function recordRun(run: UpgradeRun) {
-  return fakeBrowser.storage.local.set({ [UPGRADE_RUN_KEY]: run })
+  return storage.local.set({ [UPGRADE_RUN_KEY]: run })
 }
 
 const failedRun: UpgradeRun = {
@@ -149,7 +160,7 @@ describe('ReadinessService', () => {
     })
     const readiness = createReadiness([alpha])
     expect((await settledState(readiness)).status).toBe('failed')
-    const localGet = vi.spyOn(fakeBrowser.storage.local, 'get')
+    const localGet = vi.spyOn(storage.local, 'get')
 
     await new Promise((resolve) => setTimeout(resolve, 50))
 
@@ -171,7 +182,7 @@ describe('ReadinessService', () => {
     await vi.waitFor(() => {
       expect(readiness.getState().status).toBe('failed')
     })
-    const localGet = vi.spyOn(fakeBrowser.storage.local, 'get')
+    const localGet = vi.spyOn(storage.local, 'get')
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(localGet).not.toHaveBeenCalled()
@@ -229,19 +240,15 @@ describe('ReadinessService', () => {
 
   it('stays ready and stops listening once ready', async () => {
     await storeAt(alpha, 2)
-    const added = vi.spyOn(fakeBrowser.storage.sync.onChanged, 'addListener')
-    const removed = vi.spyOn(
-      fakeBrowser.storage.sync.onChanged,
-      'removeListener'
-    )
     const readiness = createReadiness([alpha])
     await readiness.waitUntilReady()
 
-    await fakeBrowser.storage.sync.remove('alpha')
+    await storage.sync.remove('alpha')
     await recordRun(failedRun)
 
     expect(await settledState(readiness)).toEqual({ status: 'ready' })
-    expect(removed.mock.calls).toEqual(added.mock.calls)
+    expect(storage.sync.onChanged.hasListeners()).toBe(false)
+    expect(storage.local.onChanged.hasListeners()).toBe(false)
   })
 
   it('notifies subscribers when the state changes and not after they leave', async () => {
@@ -266,8 +273,8 @@ describe('ReadinessService', () => {
   })
 
   it('does not read storage when only the state is asked for', async () => {
-    const syncGet = vi.spyOn(fakeBrowser.storage.sync, 'get')
-    const localGet = vi.spyOn(fakeBrowser.storage.local, 'get')
+    const syncGet = vi.spyOn(storage.sync, 'get')
+    const localGet = vi.spyOn(storage.local, 'get')
     const readiness = createReadiness()
 
     expect(readiness.getState()).toEqual({ status: 'pending' })
@@ -280,8 +287,8 @@ describe('ReadinessService', () => {
   it('reads each storage area once per evaluation', async () => {
     await storeAt(alpha, 2)
     await storeAt(beta, 2)
-    const syncGet = vi.spyOn(fakeBrowser.storage.sync, 'get')
-    const localGet = vi.spyOn(fakeBrowser.storage.local, 'get')
+    const syncGet = vi.spyOn(storage.sync, 'get')
+    const localGet = vi.spyOn(storage.local, 'get')
 
     await createReadiness().waitUntilReady()
 
@@ -291,9 +298,7 @@ describe('ReadinessService', () => {
 
   it('reads again after a failed read without waiting for a change', async () => {
     await storeAt(alpha, 2)
-    vi.spyOn(fakeBrowser.storage.sync, 'get').mockRejectedValueOnce(
-      new Error('IO error')
-    )
+    vi.spyOn(storage.sync, 'get').mockRejectedValueOnce(new Error('IO error'))
     const readiness = createReadiness([alpha])
 
     await expect(readiness.waitUntilReady()).resolves.toBeUndefined()

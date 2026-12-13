@@ -3,22 +3,62 @@ import type {
   TabsApi,
   TabUpdatedListener,
 } from '@/common/platform/TabsApi'
+import { matchUrl } from '@/common/utils/matchUrl'
 import { createFakeEvent, type FakeEvent } from '@/standalone/fakeEvent'
 import { createFakeTab } from './createFakeTab'
 
 export interface FakeTabsApi extends TabsApi {
   tabs: chrome.tabs.Tab[]
+  currentWindowId: number
   reloaded: number[]
   created: chrome.tabs.CreateProperties[]
   onUpdated: FakeEvent<TabUpdatedListener>
   onActivated: FakeEvent<TabActivatedListener>
 }
 
-// query ignores the filter and answers with every tab; tests that depend on
-// the filter replace it.
-export function createFakeTabsApi(tabs: chrome.tabs.Tab[] = []): FakeTabsApi {
+function matchesQuery(
+  tab: chrome.tabs.Tab,
+  query: chrome.tabs.QueryInfo,
+  currentWindowId: number
+): boolean {
+  if (query.active !== undefined && tab.active !== query.active) {
+    return false
+  }
+  if (query.windowId !== undefined && tab.windowId !== query.windowId) {
+    return false
+  }
+  const inCurrentWindow = tab.windowId === currentWindowId
+  if (
+    query.currentWindow !== undefined &&
+    inCurrentWindow !== query.currentWindow
+  ) {
+    return false
+  }
+  if (
+    query.lastFocusedWindow !== undefined &&
+    inCurrentWindow !== query.lastFocusedWindow
+  ) {
+    return false
+  }
+  if (query.url === undefined) {
+    return true
+  }
+  const patterns = typeof query.url === 'string' ? [query.url] : query.url
+  const url = tab.url
+  if (!url) {
+    return false
+  }
+  return patterns.some((pattern) => matchUrl(url, pattern))
+}
+
+// The current window is also the last focused one.
+export function createFakeTabsApi(
+  tabs: chrome.tabs.Tab[] = [],
+  currentWindowId = 1
+): FakeTabsApi {
   const fake: FakeTabsApi = {
     tabs,
+    currentWindowId,
     reloaded: [],
     created: [],
     get: async (tabId) => {
@@ -28,14 +68,27 @@ export function createFakeTabsApi(tabs: chrome.tabs.Tab[] = []): FakeTabsApi {
       }
       return tab
     },
-    query: async () => [...fake.tabs],
+    query: async (queryInfo) => {
+      return fake.tabs.filter((tab) => {
+        return matchesQuery(tab, queryInfo, fake.currentWindowId)
+      })
+    },
     create: async (createProperties) => {
       fake.created.push(createProperties)
       const ids = fake.tabs.map((tab) => tab.id ?? 0)
       const tab = createFakeTab({
         id: Math.max(0, ...ids) + 1,
         url: createProperties.url,
+        windowId: createProperties.windowId ?? fake.currentWindowId,
+        active: createProperties.active ?? true,
       })
+      if (tab.active) {
+        for (const other of fake.tabs) {
+          if (other.windowId === tab.windowId) {
+            other.active = false
+          }
+        }
+      }
       fake.tabs.push(tab)
       return tab
     },

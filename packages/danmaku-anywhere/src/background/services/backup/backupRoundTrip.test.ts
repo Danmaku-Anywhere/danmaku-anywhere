@@ -22,7 +22,12 @@ import type { IOptionsServiceFactory } from '@/common/options/optionsService/Opt
 import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import type { OptionsSchema } from '@/common/options/optionsService/types'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
+import {
+  type ExtStorageType,
+  selectStorageArea,
+} from '@/common/storage/getStorageArea'
 import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { createFakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { ConfigStateService } from './ConfigStateService'
 
@@ -47,23 +52,24 @@ describe('backup round trip', () => {
   beforeEach(async () => {
     const logger = silentLogger
     const readinessService = { waitUntilReady: () => Promise.resolve() }
+    const storage = createFakeStorageAreasApi()
 
     const factory: IOptionsServiceFactory = <T extends OptionsSchema>(
       key: string,
       defaultOptions: T,
       optionsLogger: ILogger,
-      storageType?: 'local' | 'sync' | 'session'
+      storageType: ExtStorageType = 'sync'
     ) => {
       return new OptionsService<T>(
         readinessService,
         key,
         defaultOptions,
         optionsLogger,
-        storageType
+        selectStorageArea(storage, storageType)
       )
     }
 
-    providerConfigService = new ProviderConfigService(logger, factory)
+    providerConfigService = new ProviderConfigService(logger, factory, storage)
     extensionOptionsService = new ExtensionOptionsService(
       logger,
       providerConfigService,

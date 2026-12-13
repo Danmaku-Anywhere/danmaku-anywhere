@@ -16,6 +16,7 @@ import {
   type ExtensionRuntimeApi,
   ExtensionRuntimeApiSymbol,
 } from '@/common/platform/ExtensionRuntimeApi'
+import { type I18nApi, I18nApiSymbol } from '@/common/platform/I18nApi'
 import { type WindowsApi, WindowsApiSymbol } from '@/common/platform/WindowsApi'
 import { tryCatch } from '@/common/utils/tryCatch'
 
@@ -32,7 +33,8 @@ export class ContextMenuManager {
     private readonly runtime: ExtensionRuntimeApi,
     @inject(WindowsApiSymbol) private readonly windows: WindowsApi,
     @inject(ContextMenusApiSymbol)
-    private readonly contextMenus: ContextMenusApi
+    private readonly contextMenus: ContextMenusApi,
+    @inject(I18nApiSymbol) private readonly i18n: I18nApi
   ) {
     this.logger = logger.sub('[ContextMenuManager]')
   }
@@ -40,11 +42,12 @@ export class ContextMenuManager {
   setup() {
     const rebuild = () => {
       void tryCatch(() =>
-        rebuildDynamicMenus(
-          this.mountConfigService,
-          this.tabs,
-          this.contextMenus
-        )
+        rebuildDynamicMenus({
+          mountConfigService: this.mountConfigService,
+          tabs: this.tabs,
+          contextMenus: this.contextMenus,
+          i18n: this.i18n,
+        })
       )
     }
 

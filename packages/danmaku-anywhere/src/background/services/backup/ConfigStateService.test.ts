@@ -1,4 +1,3 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { BackupData } from '@/common/backup/dto'
@@ -6,6 +5,10 @@ import type { IStoreService } from '@/common/options/IStoreService'
 import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import type { ReadinessGate } from '@/common/options/readinessService/ReadinessService'
 import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { ConfigStateService } from './ConfigStateService'
 
@@ -17,6 +20,12 @@ import { ConfigStateService } from './ConfigStateService'
  * their own outcome, and an export fails on a read error instead of exporting
  * defaults.
  */
+
+let storage: FakeStorageAreasApi
+
+beforeEach(() => {
+  storage = createFakeStorageAreasApi()
+})
 
 describe('ConfigStateService', () => {
   let service: ConfigStateService
@@ -556,14 +565,15 @@ describe('ConfigStateService', () => {
 
 describe('ConfigStateService over chrome.storage', () => {
   async function createStore(readiness: ReadinessGate, name: string) {
-    await fakeBrowser.storage.sync.set({
+    await storage.sync.set({
       [name]: { data: { value: 'stored' }, version: 1 },
     })
     const options = new OptionsService<{ value: string }>(
       readiness,
       name,
       { value: 'default' },
-      silentLogger
+      silentLogger,
+      storage.sync
     ).version(1, { upgrade: (data) => data })
     return {
       name,
@@ -573,7 +583,7 @@ describe('ConfigStateService over chrome.storage', () => {
   }
 
   async function readStored(name: string) {
-    const stored = await fakeBrowser.storage.sync.get(name)
+    const stored = await storage.sync.get(name)
     return stored[name]
   }
 
@@ -600,15 +610,13 @@ describe('ConfigStateService over chrome.storage', () => {
 
   it('reports a store whose write fails with the storage error and restores the rest', async () => {
     const service = await setup()
-    const set = fakeBrowser.storage.sync.set.bind(fakeBrowser.storage.sync)
-    vi.spyOn(fakeBrowser.storage.sync, 'set').mockImplementation(
-      async (items) => {
-        if ('alpha' in items) {
-          throw new Error('QUOTA_BYTES_PER_ITEM quota exceeded')
-        }
-        return set(items)
+    const set = storage.sync.set.bind(storage.sync)
+    vi.spyOn(storage.sync, 'set').mockImplementation(async (items) => {
+      if ('alpha' in items) {
+        throw new Error('QUOTA_BYTES_PER_ITEM quota exceeded')
       }
-    )
+      return set(items)
+    })
 
     const result = await service.restoreState(backup)
 
@@ -630,9 +638,7 @@ describe('ConfigStateService over chrome.storage', () => {
 
   it('getState rejects when a store cannot be read', async () => {
     const service = await setup()
-    vi.spyOn(fakeBrowser.storage.sync, 'get').mockRejectedValue(
-      new Error('IO error')
-    )
+    vi.spyOn(storage.sync, 'get').mockRejectedValue(new Error('IO error'))
 
     await expect(service.getState()).rejects.toThrow('IO error')
   })

@@ -7,16 +7,18 @@ import {
   type ExtensionRuntimeApi,
   ExtensionRuntimeApiSymbol,
 } from '@/common/platform/ExtensionRuntimeApi'
+import {
+  type StorageAreasApi,
+  StorageAreasApiSymbol,
+} from '@/common/platform/StorageAreasApi'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
+import { selectStorageArea } from '@/common/storage/getStorageArea'
 import { tryCatch } from '@/common/utils/tryCatch'
 
 @injectable()
 export class OptionsManager {
   private logger: ILogger
-  private readonly releaseNotesPending = new ExtStorageService<boolean>(
-    'releaseNotesPending',
-    { storageType: 'local' }
-  )
+  private readonly releaseNotesPending: ExtStorageService<boolean>
 
   constructor(
     @inject(ExtensionOptionsService)
@@ -28,9 +30,14 @@ export class OptionsManager {
     @inject(LoggerSymbol)
     logger: ILogger,
     @inject(ExtensionRuntimeApiSymbol)
-    private readonly runtime: ExtensionRuntimeApi
+    private readonly runtime: ExtensionRuntimeApi,
+    @inject(StorageAreasApiSymbol) storage: StorageAreasApi
   ) {
     this.logger = logger.sub('[OptionsManager]')
+    this.releaseNotesPending = new ExtStorageService<boolean>(
+      'releaseNotesPending',
+      selectStorageArea(storage, 'local')
+    )
   }
 
   setup() {

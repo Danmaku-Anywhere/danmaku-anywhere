@@ -1,7 +1,7 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createLogger, type LogEntry } from '@/common/Logger'
 import { publishDataChange } from '@/common/messaging/dataChangeChannel'
+import { createFakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { bundledCatalogIndex, bundledManifestRaw } from './bundledCatalog'
 import { ManifestIncompatibleError, ManifestRegistry } from './ManifestRegistry'
@@ -1108,18 +1108,22 @@ describe('ManifestRegistry storage failures', () => {
       manifest: makeManifest('mine:one'),
       kind: 'user',
     }
-    await fakeBrowser.storage.local.set({
+    const storage = createFakeStorageAreasApi()
+    await storage.local.set({
       manifests: { 'mine:one': userEntry },
     })
     const get = vi
-      .spyOn(fakeBrowser.storage.local, 'get')
+      .spyOn(storage.local, 'get')
       .mockRejectedValue(new Error('IO error'))
 
-    const registry = new ManifestRegistry(silentLogger, new ManifestStore())
+    const registry = new ManifestRegistry(
+      silentLogger,
+      new ManifestStore(storage)
+    )
 
     await expect(registry.listManifests()).rejects.toThrow('IO error')
     get.mockRestore()
-    expect(await fakeBrowser.storage.local.get('manifests')).toEqual({
+    expect(await storage.local.get('manifests')).toEqual({
       manifests: { 'mine:one': userEntry },
     })
   })

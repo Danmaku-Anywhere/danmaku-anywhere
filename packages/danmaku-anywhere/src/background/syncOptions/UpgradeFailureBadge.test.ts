@@ -1,4 +1,3 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IconService } from '@/background/services/IconService'
 import { EXTENSION_VERSION } from '@/common/constants'
@@ -7,6 +6,11 @@ import {
   createFakeActionApi,
   type FakeActionApi,
 } from '@/tests/platform/createFakeActionApi'
+import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
 import {
   createFakeTabsApi,
   type FakeTabsApi,
@@ -35,6 +39,12 @@ vi.mock('@/background/services/mountedIcon', () => {
  * alone, since that would hide the global badge on the tab.
  */
 
+let storage: FakeStorageAreasApi
+
+beforeEach(() => {
+  storage = createFakeStorageAreasApi()
+})
+
 const failedRun = {
   status: 'failed',
   build: EXTENSION_VERSION,
@@ -61,10 +71,10 @@ async function openTab(): Promise<number> {
 
 describe('UpgradeFailureBadge', () => {
   it('shows a badge for a failure recorded before the worker started', async () => {
-    await fakeBrowser.storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
+    await storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
     const tabId = await openTab()
 
-    new UpgradeFailureBadge(tabs, action).setup()
+    new UpgradeFailureBadge(tabs, action, storage).setup()
 
     await vi.waitFor(() => {
       expect([
@@ -76,9 +86,9 @@ describe('UpgradeFailureBadge', () => {
 
   it('shows the badge when a run fails and clears it once an upgrade succeeds', async () => {
     const tabId = await openTab()
-    new UpgradeFailureBadge(tabs, action).setup()
+    new UpgradeFailureBadge(tabs, action, storage).setup()
 
-    await fakeBrowser.storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
+    await storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
     await vi.waitFor(() => {
       expect([
         action.badgeText.get('global'),
@@ -86,7 +96,7 @@ describe('UpgradeFailureBadge', () => {
       ]).toEqual(['!', '!'])
     })
 
-    await fakeBrowser.storage.local.remove(UPGRADE_RUN_KEY)
+    await storage.local.remove(UPGRADE_RUN_KEY)
     await vi.waitFor(() => {
       expect([
         action.badgeText.get('global'),
@@ -96,10 +106,10 @@ describe('UpgradeFailureBadge', () => {
   })
 
   it('shows no badge for a failure from an earlier build', async () => {
-    await fakeBrowser.storage.local.set({
+    await storage.local.set({
       [UPGRADE_RUN_KEY]: { ...failedRun, build: '0.0.1' },
     })
-    const badge = new UpgradeFailureBadge(tabs, action)
+    const badge = new UpgradeFailureBadge(tabs, action, storage)
 
     badge.setup()
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -109,7 +119,7 @@ describe('UpgradeFailureBadge', () => {
 
   it('shows the badge once a run of this build goes stale', async () => {
     const fiveMinutes = 5 * 60_000
-    await fakeBrowser.storage.local.set({
+    await storage.local.set({
       [UPGRADE_RUN_KEY]: {
         status: 'running',
         build: EXTENSION_VERSION,
@@ -117,7 +127,7 @@ describe('UpgradeFailureBadge', () => {
         startedAt: Date.now() - fiveMinutes + 100,
       },
     })
-    const badge = new UpgradeFailureBadge(tabs, action)
+    const badge = new UpgradeFailureBadge(tabs, action, storage)
 
     badge.setup()
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -129,15 +139,19 @@ describe('UpgradeFailureBadge', () => {
   })
 
   it('keeps a mounted tab from clearing it', async () => {
-    await fakeBrowser.storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
+    await storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
     const tabId = await openTab()
-    const badge = new UpgradeFailureBadge(tabs, action)
+    const badge = new UpgradeFailureBadge(tabs, action, storage)
     badge.setup()
     await vi.waitFor(() => {
       expect(badge.isShowing()).toBe(true)
     })
 
-    await new IconService(badge, action).setActive(tabId)
+    await new IconService(
+      badge,
+      action,
+      createFakeExtensionRuntimeApi()
+    ).setActive(tabId)
 
     expect(action.badgeText.get(tabId)).toBe('!')
   })

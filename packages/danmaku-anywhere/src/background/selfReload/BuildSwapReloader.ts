@@ -14,8 +14,13 @@ import {
   type ScriptingApi,
   ScriptingApiSymbol,
 } from '@/common/platform/ScriptingApi'
+import {
+  type StorageAreasApi,
+  StorageAreasApiSymbol,
+} from '@/common/platform/StorageAreasApi'
 import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
+import { selectStorageArea } from '@/common/storage/getStorageArea'
 import { isAnyVideoPlaying } from './isAnyVideoPlaying'
 
 // Danmaku Builds writes this into the folder it swaps builds into.
@@ -54,10 +59,7 @@ async function readMarkerTag(
 export class BuildSwapReloader {
   // Session storage is cleared whenever the extension reloads, so this holds
   // the tag of the files the running code was loaded from, across worker restarts.
-  private readonly loaded = new ExtStorageService<LoadedBuild>(
-    'buildSwapReloader.loaded',
-    { storageType: 'session' }
-  )
+  private readonly loaded: ExtStorageService<LoadedBuild>
   private logger: ILogger
 
   constructor(
@@ -67,9 +69,14 @@ export class BuildSwapReloader {
     @inject(LoggerSymbol) logger: ILogger,
     @inject(ExtensionRuntimeApiSymbol)
     private readonly runtime: ExtensionRuntimeApi,
-    @inject(ManagementApiSymbol) private readonly management: ManagementApi
+    @inject(ManagementApiSymbol) private readonly management: ManagementApi,
+    @inject(StorageAreasApiSymbol) storage: StorageAreasApi
   ) {
     this.logger = logger.sub('[BuildSwapReloader]')
+    this.loaded = new ExtStorageService<LoadedBuild>(
+      'buildSwapReloader.loaded',
+      selectStorageArea(storage, 'session')
+    )
   }
 
   setup() {

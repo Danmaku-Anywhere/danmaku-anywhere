@@ -1,3 +1,4 @@
+import { fakeBrowser } from '@webext-core/fake-browser'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SHADOW_ROOT_ATTACHED_EVENT } from '@/content/common/shadowDom/shadowRootAttachedEvent'
 import { PLAYER_ROOT_ID } from '@/content/player/constants/rootId'
@@ -276,7 +277,7 @@ describe('VideoNodeObserverService', () => {
     }
 
     beforeEach(() => {
-      vi.spyOn(chrome.dom, 'openOrClosedShadowRoot').mockImplementation(
+      vi.spyOn(fakeBrowser.dom, 'openOrClosedShadowRoot').mockImplementation(
         (element) => {
           return closedRoots.get(element) ?? null
         }

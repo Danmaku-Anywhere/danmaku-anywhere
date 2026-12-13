@@ -1,5 +1,5 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { vi } from 'vitest'
+import type { StorageAreaApi } from '@/common/platform/StorageAreasApi'
 
 // An empty list is what a store reset writes, so only a write that carries
 // providers counts.
@@ -8,32 +8,31 @@ function writesProviders(items: Record<string, unknown>): boolean {
   return Array.isArray(entry?.data) && entry.data.length > 0
 }
 
-export function holdProviderWrites(): () => void {
+export function holdProviderWrites(sync: StorageAreaApi): () => void {
   const { promise, resolve } = Promise.withResolvers<void>()
-  const set = fakeBrowser.storage.sync.set.bind(fakeBrowser.storage.sync)
-  vi.spyOn(fakeBrowser.storage.sync, 'set').mockImplementation(
-    async (items) => {
-      if (writesProviders(items)) {
-        await promise
-      }
-      return set(items)
+  const set = sync.set.bind(sync)
+  vi.spyOn(sync, 'set').mockImplementation(async (items) => {
+    if (writesProviders(items)) {
+      await promise
     }
-  )
+    return set(items)
+  })
   return () => resolve()
 }
 
-export function failNextProviderWrite(error: Error): void {
+export function failNextProviderWrite(
+  sync: StorageAreaApi,
+  error: Error
+): void {
   let failed = false
-  const set = fakeBrowser.storage.sync.set.bind(fakeBrowser.storage.sync)
-  vi.spyOn(fakeBrowser.storage.sync, 'set').mockImplementation(
-    async (items) => {
-      if (!failed && writesProviders(items)) {
-        failed = true
-        throw error
-      }
-      return set(items)
+  const set = sync.set.bind(sync)
+  vi.spyOn(sync, 'set').mockImplementation(async (items) => {
+    if (!failed && writesProviders(items)) {
+      failed = true
+      throw error
     }
-  )
+    return set(items)
+  })
 }
 
 export async function isSettledAfterMicrotasks(

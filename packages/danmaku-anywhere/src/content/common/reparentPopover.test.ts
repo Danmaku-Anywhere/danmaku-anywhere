@@ -1,3 +1,4 @@
+import { fakeBrowser } from '@webext-core/fake-browser'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reparentPopover } from './reparentPopover'
 
@@ -30,7 +31,7 @@ describe('reparentPopover', () => {
       const popover = makePopover()
       const host = document.createElement('div')
       const root = host.attachShadow({ mode })
-      vi.spyOn(chrome.dom, 'openOrClosedShadowRoot').mockImplementation(
+      vi.spyOn(fakeBrowser.dom, 'openOrClosedShadowRoot').mockImplementation(
         (element) => {
           return element === host ? root : null
         }

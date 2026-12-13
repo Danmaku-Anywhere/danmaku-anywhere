@@ -1,7 +1,11 @@
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
+import {
+  type StorageAreasApi,
+  StorageAreasApiSymbol,
+} from '@/common/platform/StorageAreasApi'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
-import { getStorageArea } from '@/common/storage/getStorageArea'
+import { selectStorageArea } from '@/common/storage/getStorageArea'
 import { tryCatch } from '@/common/utils/tryCatch'
 import { type IStoreService, UpgradableOptionStores } from '../IStoreService'
 import {
@@ -25,10 +29,7 @@ const LEGACY_VERSION_KEY = 'lastVersion'
 @injectable('Singleton')
 export class OptionsUpgradeService implements OptionsUpgrader {
   private readonly logger: ILogger
-  private readonly runRecord = new ExtStorageService<UpgradeRun>(
-    UPGRADE_RUN_KEY,
-    { storageType: 'local' }
-  )
+  private readonly runRecord: ExtStorageService<UpgradeRun>
   private running?: Promise<void>
 
   constructor(
@@ -37,9 +38,14 @@ export class OptionsUpgradeService implements OptionsUpgrader {
     @inject(OptionStoreDescriptors)
     private readonly descriptors: readonly OptionStoreDescriptor[],
     @inject(LoggerSymbol)
-    logger: ILogger
+    logger: ILogger,
+    @inject(StorageAreasApiSymbol) private readonly storage: StorageAreasApi
   ) {
     this.logger = logger.sub('[OptionsUpgradeService]')
+    this.runRecord = new ExtStorageService<UpgradeRun>(
+      UPGRADE_RUN_KEY,
+      selectStorageArea(storage, 'local')
+    )
   }
 
   async ensureUpgraded(): Promise<void> {
@@ -47,7 +53,7 @@ export class OptionsUpgradeService implements OptionsUpgrader {
       return this.running
     }
     const [status, error] = await tryCatch(() => {
-      return readOptionStoresStatus(this.descriptors)
+      return readOptionStoresStatus(this.storage, this.descriptors)
     })
     // Without a status the run itself decides, and records a failure if
     // storage stays unreadable, instead of leaving readiness pending.
@@ -93,7 +99,7 @@ export class OptionsUpgradeService implements OptionsUpgrader {
   // attempt cap and the backoff.
   private async mayRunAutomatically(): Promise<boolean> {
     const [status] = await tryCatch(() => {
-      return readOptionStoresStatus(this.descriptors)
+      return readOptionStoresStatus(this.storage, this.descriptors)
     })
     if (status) {
       return !status.current && canRetryAutomatically(status.run, Date.now())
@@ -125,7 +131,7 @@ export class OptionsUpgradeService implements OptionsUpgrader {
 
   private async clearRunState() {
     const [, error] = await tryCatch(() => {
-      return getStorageArea('local').remove([
+      return selectStorageArea(this.storage, 'local').remove([
         UPGRADE_RUN_KEY,
         LEGACY_VERSION_KEY,
       ])

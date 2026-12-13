@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { fakeBrowser } from '@webext-core/fake-browser'
+import type { StorageAreasApi } from '@/common/platform/StorageAreasApi'
+import { selectStorageArea } from '@/common/storage/getStorageArea'
 
 export interface V150Store<T> {
   data: T
@@ -33,17 +34,20 @@ const STORAGE_LOCATION: Record<
   { key: string; area: 'sync' | 'local' }
 > = { integrationPolicy: { key: 'xpathPolicy', area: 'local' } }
 
-export function locateStore(name: string) {
+function locateStore(name: string) {
   return STORAGE_LOCATION[name] ?? { key: name, area: 'sync' as const }
 }
 
-export async function seedV150Store(name: string) {
+export async function seedV150Store(storage: StorageAreasApi, name: string) {
   const { key, area } = locateStore(name)
-  await fakeBrowser.storage[area].set({ [key]: readV150Store(name) })
+  await selectStorageArea(storage, area).set({ [key]: readV150Store(name) })
 }
 
-export async function readStoredV150Store(name: string) {
+export async function readStoredV150Store(
+  storage: StorageAreasApi,
+  name: string
+) {
   const { key, area } = locateStore(name)
-  const stored = await fakeBrowser.storage[area].get(key)
+  const stored = await selectStorageArea(storage, area).get(key)
   return stored[key] as V150Store<unknown> | undefined
 }

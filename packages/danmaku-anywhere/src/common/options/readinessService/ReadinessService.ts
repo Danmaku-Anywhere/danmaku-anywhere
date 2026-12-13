@@ -1,6 +1,11 @@
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import { getStorageArea } from '@/common/storage/getStorageArea'
+import {
+  type StorageAreasApi,
+  StorageAreasApiSymbol,
+  type StorageChanges,
+} from '@/common/platform/StorageAreasApi'
+import { selectStorageArea } from '@/common/storage/getStorageArea'
 import { tryCatch } from '@/common/utils/tryCatch'
 import {
   type OptionStoreDescriptor,
@@ -52,7 +57,8 @@ export class ReadinessService implements ReadinessGate {
   constructor(
     @inject(LoggerSymbol) logger: ILogger,
     @inject(OptionStoreDescriptors)
-    private readonly stores: readonly OptionStoreDescriptor[]
+    private readonly stores: readonly OptionStoreDescriptor[],
+    @inject(StorageAreasApiSymbol) private readonly storage: StorageAreasApi
   ) {
     this.logger = logger.sub('[ReadinessService]')
   }
@@ -88,14 +94,15 @@ export class ReadinessService implements ReadinessGate {
       ...this.stores.map((store) => store.key),
       UPGRADE_RUN_KEY,
     ])
-    const onChanged = (
-      changes: Record<string, chrome.storage.StorageChange>
-    ) => {
+    const onChanged = (changes: StorageChanges) => {
       if (Object.keys(changes).some((key) => watched.has(key))) {
         this.scheduleEvaluation()
       }
     }
-    const areas = [getStorageArea('sync'), getStorageArea('local')]
+    const areas = [
+      selectStorageArea(this.storage, 'sync'),
+      selectStorageArea(this.storage, 'local'),
+    ]
     for (const area of areas) {
       area.onChanged.addListener(onChanged)
     }
@@ -123,7 +130,7 @@ export class ReadinessService implements ReadinessGate {
     do {
       this.evaluateAgain = false
       const [status, error] = await tryCatch(() => {
-        return readOptionStoresStatus(this.stores)
+        return readOptionStoresStatus(this.storage, this.stores)
       })
       if (error) {
         this.logger.error('Failed to read the option stores', error)

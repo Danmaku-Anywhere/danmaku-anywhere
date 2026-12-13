@@ -8,6 +8,7 @@ import {
   ExtensionRuntimeApiSymbol,
 } from './ExtensionRuntimeApi'
 import { type FontSettingsApi, FontSettingsApiSymbol } from './FontSettingsApi'
+import { type I18nApi, I18nApiSymbol } from './I18nApi'
 import { type ManagementApi, ManagementApiSymbol } from './ManagementApi'
 import { type NetRequestApi, NetRequestApiSymbol } from './NetRequestApi'
 import { platform } from './platform'
@@ -37,6 +38,7 @@ export function bindPlatformApis({ bind }: ContainerModuleLoadOptions): void {
   bind<FontSettingsApi>(FontSettingsApiSymbol).toDynamicValue(
     () => platform.fontSettings
   )
+  bind<I18nApi>(I18nApiSymbol).toDynamicValue(() => platform.i18n)
   bind<ManagementApi>(ManagementApiSymbol).toDynamicValue(
     () => platform.management
   )

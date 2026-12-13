@@ -1,3 +1,4 @@
+import { fakeBrowser } from '@webext-core/fake-browser'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getDeepFullscreenElement } from './deepFullscreenElement'
 
@@ -48,7 +49,7 @@ describe('getDeepFullscreenElement', () => {
     const root = host.attachShadow({ mode: 'closed' })
     const player = document.createElement('div')
     root.append(player)
-    vi.spyOn(chrome.dom, 'openOrClosedShadowRoot').mockImplementation(
+    vi.spyOn(fakeBrowser.dom, 'openOrClosedShadowRoot').mockImplementation(
       (element) => {
         return element === host ? root : null
       }
