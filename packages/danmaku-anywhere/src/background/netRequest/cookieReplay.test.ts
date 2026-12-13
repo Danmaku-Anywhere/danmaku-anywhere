@@ -62,6 +62,7 @@ describe('cookieReplay', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 
   it('registers a listener on onHeadersReceived with correct filter', () => {
@@ -89,6 +90,26 @@ describe('cookieReplay', () => {
     expect(consumeSetCookies('https://api.example.com/weakget')).toBe(
       'session_token=abc123; Partitioned; Secure'
     )
+  })
+
+  it('never records cookies set by our own backend', () => {
+    vi.stubEnv('VITE_PROXY_URL', 'https://proxy.example.com')
+    capturedListener(
+      makeDetails({
+        url: 'https://proxy.example.com/auth/sign-in/email',
+        responseHeaders: [
+          {
+            name: 'set-cookie',
+            value: 'better-auth.session_token=secret; HttpOnly; Secure',
+          },
+        ],
+      })
+    )
+
+    expect(
+      consumeSetCookies('https://proxy.example.com/auth/sign-in/email')
+    ).toBeNull()
+    expect(getCookiesForHost('proxy.example.com')).toBeNull()
   })
 
   it('is idempotent: calling setupCookieReplay twice registers the listener only once', () => {
@@ -254,6 +275,7 @@ describe('cookieReplay on Firefox', () => {
   afterEach(() => {
     vi.doUnmock('@/common/constants')
     vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 
   it('does not request extraHeaders, which Firefox rejects', async () => {

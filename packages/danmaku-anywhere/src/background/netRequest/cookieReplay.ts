@@ -66,6 +66,16 @@ function extraInfoSpec(): `${chrome.webRequest.OnHeadersReceivedOptions}`[] {
   return ['responseHeaders']
 }
 
+// Manifests may call our proxy, and replayed cookies would carry the user's
+// sign-in session to them.
+function isOwnBackend(host: string): boolean {
+  const proxyUrl = import.meta.env.VITE_PROXY_URL
+  if (!proxyUrl) {
+    return false
+  }
+  return new URL(proxyUrl).hostname === host
+}
+
 export function setupCookieReplay(): void {
   if (typeof chrome === 'undefined' || !chrome.webRequest) {
     return
@@ -85,6 +95,9 @@ export function setupCookieReplay(): void {
 
       const url = new URL(details.url)
       const host = url.hostname
+      if (isOwnBackend(host)) {
+        return {}
+      }
       const captured: string[] = []
 
       for (const h of details.responseHeaders) {
