@@ -146,9 +146,19 @@ export class DanmakuDensityChart {
     this.clipRect.attr('width', Math.round(x))
     this.playhead?.attr('x1', x).attr('x2', x)
     if (this.playheadLabel) {
-      const half = this.playheadLabel.offsetWidth / 2 + 4
+      const half = this.playheadLabel.offsetWidth / 2
       const left = Math.min(Math.max(x, half), this.width() - half)
+      const reach = Math.max(half - 4, 0)
+      const shift = Math.min(Math.max(x - left, -reach), reach)
       this.playheadLabel.style.left = `${left}px`
+      this.playheadLabel.style.setProperty('--da-pointer-shift', `${shift}px`)
+      let corner = 'none'
+      if (shift < -(half - 8)) {
+        corner = 'start'
+      } else if (shift > half - 8) {
+        corner = 'end'
+      }
+      this.playheadLabel.dataset.pointerCorner = corner
       this.playheadLabel.style.bottom = `${this.options.height + 8}px`
     }
   }

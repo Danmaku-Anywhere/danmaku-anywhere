@@ -281,12 +281,20 @@
 .da-density-playhead-label::after {
   content: "";
   position: absolute;
-  left: 50%;
+  left: calc(50% + var(--da-pointer-shift, 0px));
   bottom: -4px;
   margin-left: -4px;
   border: 4px solid transparent;
   border-bottom: 0;
   border-top-color: rgba(255, 255, 255, 0.92);
+}
+
+.da-density-playhead-label[data-pointer-corner="start"] {
+  border-bottom-left-radius: 0;
+}
+
+.da-density-playhead-label[data-pointer-corner="end"] {
+  border-bottom-right-radius: 0;
 }
 
 .da-density-playhead-label-visible {
