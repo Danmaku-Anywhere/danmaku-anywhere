@@ -15,7 +15,7 @@ import shadowHookScript from '@/content/shadowHook/index.iife?script'
 // Runs in the page's main world, so it cannot use anything from this module.
 // The shadow hook is registered to run at document_start, so a page that has
 // finished loading without its marker did not get the registered scripts.
-export function hasShadowHookMarker(marker: string): boolean {
+function hasShadowHookMarker(marker: string): boolean {
   return Symbol.for(marker) in window
 }
 
