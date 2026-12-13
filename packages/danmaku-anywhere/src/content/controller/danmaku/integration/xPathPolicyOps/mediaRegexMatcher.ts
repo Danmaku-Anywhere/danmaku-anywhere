@@ -9,18 +9,23 @@ export const mediaRegexMatcher = {
     }
 
     for (const r of regexes) {
+      // An untouched regex field is stored as an empty pattern, which would
+      // match the empty string at the start of any text.
+      if (r.trim() === '') {
+        continue
+      }
       try {
         const reg = new RegExp(r)
         const m = reg.exec(text)
-        if (m) {
-          const val = m[1] ?? m[0]
-          return {
-            value: val,
-            raw: m[0],
-            index: m.index,
-            groups: m.groups,
-            regex: r.toString(),
-          }
+        if (!m || m[0] === '') {
+          continue
+        }
+        return {
+          value: m[1] ?? m[0],
+          raw: m[0],
+          index: m.index,
+          groups: m.groups,
+          regex: r.toString(),
         }
       } catch {
         continue

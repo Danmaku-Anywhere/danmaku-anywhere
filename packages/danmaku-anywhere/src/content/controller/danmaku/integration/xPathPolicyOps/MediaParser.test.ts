@@ -21,7 +21,51 @@ const createInput = (
 })
 
 describe('MediaParser', () => {
+  describe('an empty episode regex', () => {
+    it('reads the episode from the title instead', () => {
+      const input = createInput('葬送的芙莉莲 第3集', [], {
+        episode: { value: '葬送的芙莉莲 第3集', regex: [''] },
+      })
+
+      expect(parser.parse(input).episode).toBe(3)
+    })
+
+    it('leaves the episode unknown when the title has none', () => {
+      const input = createInput('Frieren', [], {
+        episode: { value: 'Frieren', regex: [''] },
+      })
+
+      expect(parser.parse(input).episode).toBeUndefined()
+    })
+  })
+
+  describe('an episode regex that matches text without a number', () => {
+    it('leaves the episode unknown', () => {
+      const input = createInput('Frieren', [], {
+        episode: { value: 'Special', regex: ['Special'] },
+      })
+
+      expect(parser.parse(input).episode).toBeUndefined()
+    })
+
+    it('keeps the whole title as the search title', () => {
+      const input = createInput('Frieren', [], {
+        episode: { value: 'Episode 2', regex: ['.*'] },
+      })
+
+      expect(parser.parse(input).searchTitle).toBe('Frieren')
+    })
+  })
+
   describe('Strategy: User Regex (Named Groups)', () => {
+    it('uses the title group when an earlier group matched nothing', () => {
+      const input = createInput('Frieren | Netflix', [
+        '(?<season>\\d*)(?<title>[^|]+)',
+      ])
+
+      expect(parser.parse(input).searchTitle).toBe('Frieren')
+    })
+
     it('should extract fields and respect user-defined title group', () => {
       const input = createInput('Attack on Titan S4E10 A Sound Argument', [
         '(?<title>.+) S(?<season>\\d+)E(?<episode>\\d+) (?<episodeTitle>.*)',
