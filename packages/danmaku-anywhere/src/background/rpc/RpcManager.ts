@@ -36,6 +36,10 @@ import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
 import { type AlarmsApi, AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
 import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
+import {
   type FontSettingsApi,
   FontSettingsApiSymbol,
 } from '@/common/platform/FontSettingsApi'
@@ -43,7 +47,6 @@ import {
   type NetRequestApi,
   NetRequestApiSymbol,
 } from '@/common/platform/NetRequestApi'
-import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
 import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { type WindowsApi, WindowsApiSymbol } from '@/common/platform/WindowsApi'
 import type { RPCServerHandlers } from '@/common/rpc/server'
@@ -108,7 +111,8 @@ export class RpcManager {
     @inject(TabsApiSymbol) private tabs: TabsApi,
     @inject(AlarmsApiSymbol) private alarms: AlarmsApi,
     @inject(NetRequestApiSymbol) private netRequest: NetRequestApi,
-    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi,
+    @inject(ExtensionRuntimeApiSymbol)
+    private readonly runtime: ExtensionRuntimeApi,
     @inject(FontSettingsApiSymbol)
     private readonly fontSettings: FontSettingsApi,
     @inject(WindowsApiSymbol) private readonly windows: WindowsApi

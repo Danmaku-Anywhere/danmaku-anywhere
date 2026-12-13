@@ -22,7 +22,7 @@ import type { IOptionsServiceFactory } from '@/common/options/optionsService/Opt
 import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import type { OptionsSchema } from '@/common/options/optionsService/types'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
-import { createFakeRuntimeApi } from '@/tests/platform/createFakeRuntimeApi'
+import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { ConfigStateService } from './ConfigStateService'
 
@@ -90,7 +90,7 @@ describe('backup round trip', () => {
     configStateService = new ConfigStateService(
       stores,
       logger,
-      createFakeRuntimeApi({ version: '1.5.0' })
+      createFakeExtensionRuntimeApi({ version: '1.5.0' })
     )
   })
 

@@ -3,7 +3,10 @@ import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
-import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
+import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
 import { tryCatch } from '@/common/utils/tryCatch'
 
@@ -24,7 +27,8 @@ export class OptionsManager {
     private upgradeService: OptionsUpgradeService,
     @inject(LoggerSymbol)
     logger: ILogger,
-    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi
+    @inject(ExtensionRuntimeApiSymbol)
+    private readonly runtime: ExtensionRuntimeApi
   ) {
     this.logger = logger.sub('[OptionsManager]')
   }

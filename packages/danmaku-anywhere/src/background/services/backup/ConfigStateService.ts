@@ -16,7 +16,10 @@ import type {
   DeferredWrite,
   StoreSnapshot,
 } from '@/common/options/optionsService/types'
-import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
+import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
 
 type ServiceBackup = ParsedBackupData['services'][string]
 
@@ -45,7 +48,8 @@ export class ConfigStateService {
     @multiInject(StoreServiceSymbol)
     private services: IStoreService[],
     @inject(LoggerSymbol) logger: ILogger,
-    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi
+    @inject(ExtensionRuntimeApiSymbol)
+    private readonly runtime: ExtensionRuntimeApi
   ) {
     this.logger = logger.sub('[ConfigStateService]')
   }

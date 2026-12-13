@@ -3,10 +3,13 @@ import { alarmKeys } from '@/common/alarms/constants'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { type AlarmsApi, AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
 import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
+import {
   type ManagementApi,
   ManagementApiSymbol,
 } from '@/common/platform/ManagementApi'
-import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
 import {
   type ScriptingApi,
   ScriptingApiSymbol,
@@ -22,7 +25,9 @@ interface LoadedBuild {
   tag: string | null
 }
 
-async function readMarkerTag(runtime: RuntimeApi): Promise<string | null> {
+async function readMarkerTag(
+  runtime: ExtensionRuntimeApi
+): Promise<string | null> {
   try {
     const response = await fetch(runtime.getURL(MARKER_FILE), {
       cache: 'no-store',
@@ -60,7 +65,8 @@ export class BuildSwapReloader {
     @inject(TabsApiSymbol) private tabs: TabsApi,
     @inject(ScriptingApiSymbol) private scripting: ScriptingApi,
     @inject(LoggerSymbol) logger: ILogger,
-    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi,
+    @inject(ExtensionRuntimeApiSymbol)
+    private readonly runtime: ExtensionRuntimeApi,
     @inject(ManagementApiSymbol) private readonly management: ManagementApi
   ) {
     this.logger = logger.sub('[BuildSwapReloader]')

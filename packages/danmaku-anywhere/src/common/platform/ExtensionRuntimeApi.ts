@@ -5,7 +5,7 @@ export type InstalledListener = (
   details: chrome.runtime.InstalledDetails
 ) => void
 
-export interface RuntimeApi {
+export interface ExtensionRuntimeApi {
   getURL(path: string): string
   getManifest(): chrome.runtime.Manifest
   getPlatformInfo(): Promise<chrome.runtime.PlatformInfo>
@@ -16,4 +16,4 @@ export interface RuntimeApi {
   readonly onMessageExternal: RuntimeMessageEvent
 }
 
-export const RuntimeApiSymbol = Symbol.for('RuntimeApi')
+export const ExtensionRuntimeApiSymbol = Symbol.for('ExtensionRuntimeApi')

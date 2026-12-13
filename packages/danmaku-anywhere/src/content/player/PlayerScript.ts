@@ -1,7 +1,10 @@
 import { inject, injectable } from 'inversify'
 import { uiContainer } from '@/common/ioc/uiIoc'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
+import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
 import { createRpcServer } from '@/common/rpc/server'
 import { playerRpcClient } from '@/common/rpcClient/background/client'
 import type {
@@ -29,7 +32,8 @@ export class PlayerScript {
 
   constructor(
     @inject(LoggerSymbol) logger: ILogger,
-    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi
+    @inject(ExtensionRuntimeApiSymbol)
+    private readonly runtime: ExtensionRuntimeApi
   ) {
     this.logger = logger.sub('[PlayerScript]')
   }

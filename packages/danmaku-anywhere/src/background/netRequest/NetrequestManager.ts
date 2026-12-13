@@ -1,10 +1,13 @@
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
+import {
   type NetRequestApi,
   NetRequestApiSymbol,
 } from '@/common/platform/NetRequestApi'
-import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
 import { getSelfDomain } from './getSelfDomain'
 
 // these enums are not defined in Firefox, so we need to define them ourselves
@@ -89,7 +92,8 @@ export class NetRequestManager {
   constructor(
     @inject(NetRequestApiSymbol) private netRequest: NetRequestApi,
     @inject(LoggerSymbol) logger: ILogger,
-    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi
+    @inject(ExtensionRuntimeApiSymbol)
+    private readonly runtime: ExtensionRuntimeApi
   ) {
     this.logger = logger.sub('[NetRequestManager]')
   }

@@ -3,18 +3,23 @@ import { type ActionApi, ActionApiSymbol } from './ActionApi'
 import { type AlarmsApi, AlarmsApiSymbol } from './AlarmsApi'
 import { ChromeNetRequestApi } from './ChromeNetRequestApi'
 import { type ContextMenusApi, ContextMenusApiSymbol } from './ContextMenusApi'
+import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from './ExtensionRuntimeApi'
 import { type FontSettingsApi, FontSettingsApiSymbol } from './FontSettingsApi'
 import { type ManagementApi, ManagementApiSymbol } from './ManagementApi'
 import { type NetRequestApi, NetRequestApiSymbol } from './NetRequestApi'
 import { platform } from './platform'
-import { type RuntimeApi, RuntimeApiSymbol } from './RuntimeApi'
 import { type ScriptingApi, ScriptingApiSymbol } from './ScriptingApi'
 import { type StorageAreasApi, StorageAreasApiSymbol } from './StorageAreasApi'
 import { type TabsApi, TabsApiSymbol } from './TabsApi'
 import { type WindowsApi, WindowsApiSymbol } from './WindowsApi'
 
 export function bindPlatformApis({ bind }: ContainerModuleLoadOptions): void {
-  bind<RuntimeApi>(RuntimeApiSymbol).toDynamicValue(() => platform.runtime)
+  bind<ExtensionRuntimeApi>(ExtensionRuntimeApiSymbol).toDynamicValue(
+    () => platform.runtime
+  )
   bind<StorageAreasApi>(StorageAreasApiSymbol).toDynamicValue(
     () => platform.storage
   )

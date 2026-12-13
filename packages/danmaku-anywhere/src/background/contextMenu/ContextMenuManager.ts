@@ -12,7 +12,10 @@ import {
   type ContextMenusApi,
   ContextMenusApiSymbol,
 } from '@/common/platform/ContextMenusApi'
-import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
+import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
 import { type WindowsApi, WindowsApiSymbol } from '@/common/platform/WindowsApi'
 import { tryCatch } from '@/common/utils/tryCatch'
 
@@ -25,7 +28,8 @@ export class ContextMenuManager {
     private mountConfigService: MountConfigService,
     @inject(TabsApiSymbol) private tabs: TabsApi,
     @inject(LoggerSymbol) logger: ILogger,
-    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi,
+    @inject(ExtensionRuntimeApiSymbol)
+    private readonly runtime: ExtensionRuntimeApi,
     @inject(WindowsApiSymbol) private readonly windows: WindowsApi,
     @inject(ContextMenusApiSymbol)
     private readonly contextMenus: ContextMenusApi

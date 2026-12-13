@@ -1,11 +1,11 @@
-import type { RuntimeMessageListener } from '@/common/platform/platform'
 import type {
+  ExtensionRuntimeApi,
   InstalledListener,
-  RuntimeApi,
-} from '@/common/platform/RuntimeApi'
+} from '@/common/platform/ExtensionRuntimeApi'
+import type { RuntimeMessageListener } from '@/common/platform/platform'
 import { createFakeEvent, type FakeEvent } from '@/standalone/fakeEvent'
 
-export interface FakeRuntimeApi extends RuntimeApi {
+export interface FakeExtensionRuntimeApi extends ExtensionRuntimeApi {
   manifest: chrome.runtime.Manifest
   reloads: number
   onInstalled: FakeEvent<InstalledListener>
@@ -14,10 +14,10 @@ export interface FakeRuntimeApi extends RuntimeApi {
   onMessageExternal: FakeEvent<RuntimeMessageListener>
 }
 
-export function createFakeRuntimeApi(
+export function createFakeExtensionRuntimeApi(
   manifest: Partial<chrome.runtime.ManifestV3> = {}
-): FakeRuntimeApi {
-  const fake: FakeRuntimeApi = {
+): FakeExtensionRuntimeApi {
+  const fake: FakeExtensionRuntimeApi = {
     manifest: {
       manifest_version: 3,
       name: 'Test extension',

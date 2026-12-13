@@ -2,7 +2,10 @@ import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import { type RuntimeApi, RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
+import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
 import {
   type ScriptingApi,
   ScriptingApiSymbol,
@@ -50,7 +53,8 @@ export class ScriptingManager {
     private mountConfigService: MountConfigService,
     @inject(ScriptingApiSymbol) private scripting: ScriptingApi,
     @inject(LoggerSymbol) logger: ILogger,
-    @inject(RuntimeApiSymbol) private readonly runtime: RuntimeApi
+    @inject(ExtensionRuntimeApiSymbol)
+    private readonly runtime: ExtensionRuntimeApi
   ) {
     this.logger = logger.sub('[ScriptingManager]')
   }

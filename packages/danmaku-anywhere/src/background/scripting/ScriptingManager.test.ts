@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import { RuntimeApiSymbol } from '@/common/platform/RuntimeApi'
+import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
 import { ScriptingApiSymbol } from '@/common/platform/ScriptingApi'
-import { createFakeRuntimeApi } from '@/tests/platform/createFakeRuntimeApi'
+import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
 import { createFakeScriptingApi } from '@/tests/platform/createFakeScriptingApi'
 import { silentLogger } from '@/tests/silentLogger'
 import {
@@ -53,12 +53,12 @@ function setup(initial: RegisteredScript[], stored: ConfigInput[] = []) {
   }
 
   const scripting = createFakeScriptingApi(initial)
-  const runtime = createFakeRuntimeApi()
+  const runtime = createFakeExtensionRuntimeApi()
 
   const container = new Container({ autobind: true })
   container.bind(LoggerSymbol).toConstantValue(silentLogger)
   container.bind(ScriptingApiSymbol).toConstantValue(scripting)
-  container.bind(RuntimeApiSymbol).toConstantValue(runtime)
+  container.bind(ExtensionRuntimeApiSymbol).toConstantValue(runtime)
   container
     .bind<unknown>(MountConfigService)
     .toConstantValue(mountConfigService)
