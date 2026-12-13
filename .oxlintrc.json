@@ -149,6 +149,52 @@
       }
     },
     {
+      "files": ["packages/danmaku-anywhere/src/**"],
+      "rules": {
+        "eslint/no-restricted-properties": [
+          "error",
+          {
+            "object": "chrome",
+            "property": "tabs",
+            "message": "Inject TabsApi (TabsApiSymbol) instead."
+          },
+          {
+            "object": "chrome",
+            "property": "scripting",
+            "message": "Inject ScriptingApi (ScriptingApiSymbol) instead."
+          },
+          {
+            "object": "chrome",
+            "property": "alarms",
+            "message": "Inject AlarmsApi (AlarmsApiSymbol) instead."
+          },
+          {
+            "object": "chrome",
+            "property": "declarativeNetRequest",
+            "message": "Inject NetRequestApi (NetRequestApiSymbol) instead."
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/danmaku-anywhere/src/common/platform/**",
+        "packages/danmaku-anywhere/src/background/ioc.ts",
+        "packages/danmaku-anywhere/src/standalone/**",
+        "packages/danmaku-anywhere/src/tests/**",
+        "packages/danmaku-anywhere/src/**/*.test.ts",
+        "packages/danmaku-anywhere/src/**/*.test.tsx",
+        "packages/danmaku-anywhere/src/common/rpc/sender.ts",
+        "packages/danmaku-anywhere/src/common/rpc/targetTab.ts",
+        "packages/danmaku-anywhere/src/common/hooks/useIsInTab.ts",
+        "packages/danmaku-anywhere/src/popup/components/MountAvailabilityBanner.tsx",
+        "packages/danmaku-anywhere/src/popup/pages/providers/components/NeedsAttentionCallout.tsx"
+      ],
+      "rules": {
+        "eslint/no-restricted-properties": "off"
+      }
+    },
+    {
       "files": ["**/*.test.ts"],
       "rules": {
         "typescript/no-explicit-any": "off",
