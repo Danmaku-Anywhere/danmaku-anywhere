@@ -329,7 +329,7 @@ export class RpcManager {
         return this.debugFileService.upload()
       },
       getActiveTabUrl: async (input) => {
-        const tab = await findTargetTab(input?.tabId)
+        const tab = await findTargetTab(this.tabs, input?.tabId)
         return tab?.url ?? null
       },
       mountConfigGetAll: async () => {
@@ -373,7 +373,7 @@ export class RpcManager {
       },
       openPopupInNewWindow: async ({ path, tabId, width, height }) => {
         void this.windows.create({
-          url: buildDetachedPopupUrl(path, tabId),
+          url: buildDetachedPopupUrl(this.runtime, path, tabId),
           type: 'popup',
           width: width ?? 550,
           height: height ?? 650,
@@ -381,7 +381,7 @@ export class RpcManager {
       },
       openPopupInNewTab: async ({ path, tabId }) => {
         void this.tabs.create({
-          url: buildDetachedPopupUrl(path, tabId),
+          url: buildDetachedPopupUrl(this.runtime, path, tabId),
         })
       },
       providerConfigDelete: async (id, sender) => {

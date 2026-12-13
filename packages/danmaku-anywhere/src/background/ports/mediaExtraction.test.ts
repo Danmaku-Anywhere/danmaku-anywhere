@@ -1,6 +1,11 @@
 import { extractMedia } from '@danmaku-anywhere/web-scraper'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { scraperBrowser } from '@/common/platform/scraperBrowser'
 import { portNames } from '@/common/ports/portNames'
+import {
+  createFakeExtensionRuntimeApi,
+  type FakeExtensionRuntimeApi,
+} from '@/tests/platform/createFakeExtensionRuntimeApi'
 import { setupExtractMedia } from './mediaExtraction'
 
 vi.mock('@danmaku-anywhere/web-scraper', () => ({
@@ -21,8 +26,6 @@ const mockExtractMedia = vi.mocked(extractMedia)
  * These tests pin each behaviour: every started extraction has its
  * cleanup invoked exactly once when its port disconnects.
  */
-
-type ConnectListener = (port: chrome.runtime.Port) => void
 
 interface FakePort {
   port: chrome.runtime.Port
@@ -62,23 +65,13 @@ function createFakePort(name: string, tabId: number): FakePort {
 }
 
 describe('setupExtractMedia', () => {
-  let connectListeners: ConnectListener[]
+  let runtime: FakeExtensionRuntimeApi
 
   beforeEach(() => {
-    connectListeners = []
-    vi.stubGlobal('chrome', {
-      runtime: {
-        onConnect: {
-          addListener: vi.fn((cb: ConnectListener) =>
-            connectListeners.push(cb)
-          ),
-        },
-      },
-    })
+    runtime = createFakeExtensionRuntimeApi()
   })
 
   afterEach(() => {
-    vi.unstubAllGlobals()
     vi.clearAllMocks()
   })
 
@@ -87,9 +80,9 @@ describe('setupExtractMedia', () => {
     const { promise, resolve } = Promise.withResolvers<() => void>()
     mockExtractMedia.mockReturnValue(promise)
 
-    setupExtractMedia()
+    setupExtractMedia(runtime, scraperBrowser)
     const fake = createFakePort(portNames.extractMedia, 42)
-    connectListeners[0](fake.port)
+    await runtime.onConnect.dispatch(fake.port)
     fake.emitMessage({
       action: 'extractMedia',
       data: { url: 'https://example.com' },
@@ -109,12 +102,11 @@ describe('setupExtractMedia', () => {
     let callIndex = 0
     mockExtractMedia.mockImplementation(async () => cleanups[callIndex++])
 
-    setupExtractMedia()
-    const handler = connectListeners[0]
+    setupExtractMedia(runtime, scraperBrowser)
     const portA = createFakePort(portNames.extractMedia, 42)
     const portB = createFakePort(portNames.extractMedia, 42)
-    handler(portA.port)
-    handler(portB.port)
+    await runtime.onConnect.dispatch(portA.port)
+    await runtime.onConnect.dispatch(portB.port)
 
     portA.emitMessage({
       action: 'extractMedia',
@@ -144,9 +136,9 @@ describe('setupExtractMedia', () => {
       return () => {}
     })
 
-    setupExtractMedia()
+    setupExtractMedia(runtime, scraperBrowser)
     const fake = createFakePort(portNames.extractMedia, 42)
-    connectListeners[0](fake.port)
+    await runtime.onConnect.dispatch(fake.port)
     fake.emitMessage({
       action: 'extractMedia',
       data: { url: 'https://example.com' },

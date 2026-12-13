@@ -10,6 +10,7 @@ export interface FakeExtensionRuntimeApi extends ExtensionRuntimeApi {
   reloads: number
   onInstalled: FakeEvent<InstalledListener>
   onStartup: FakeEvent<() => void>
+  onConnect: FakeEvent<(port: chrome.runtime.Port) => void>
   onMessage: FakeEvent<RuntimeMessageListener>
   onMessageExternal: FakeEvent<RuntimeMessageListener>
 }
@@ -25,7 +26,9 @@ export function createFakeExtensionRuntimeApi(
       ...manifest,
     },
     reloads: 0,
-    getURL: (path) => `chrome-extension://test/${path.replace(/^\//, '')}`,
+    id: 'test-extension-id',
+    getURL: (path) =>
+      `chrome-extension://test-extension-id/${path.replace(/^\//, '')}`,
     getManifest: () => fake.manifest,
     getPlatformInfo: async () => ({ os: 'linux', arch: 'x86-64' }),
     reload: () => {
@@ -33,6 +36,7 @@ export function createFakeExtensionRuntimeApi(
     },
     onInstalled: createFakeEvent(),
     onStartup: createFakeEvent(),
+    onConnect: createFakeEvent(),
     onMessage: createFakeEvent(),
     onMessageExternal: createFakeEvent(),
   }

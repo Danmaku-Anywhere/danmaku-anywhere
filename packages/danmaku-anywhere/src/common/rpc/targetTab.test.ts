@@ -54,7 +54,9 @@ describe('readTargetTabId', () => {
 
 describe('buildDetachedPopupUrl', () => {
   it('keeps the route and the originating tab', () => {
-    const url = new URL(buildDetachedPopupUrl('/search?q=frieren', 7))
+    const url = new URL(
+      buildDetachedPopupUrl(chrome.runtime, '/search?q=frieren', 7)
+    )
 
     expect(url.searchParams.get('detached')).toBe('1')
     expect(readTargetTabId(url.search)).toBe(7)
@@ -62,7 +64,7 @@ describe('buildDetachedPopupUrl', () => {
   })
 
   it('omits the tab id when there is none', () => {
-    const url = new URL(buildDetachedPopupUrl('import'))
+    const url = new URL(buildDetachedPopupUrl(chrome.runtime, 'import'))
 
     expect(url.search).toBe('?detached=1')
     expect(url.hash).toBe('#/import')
@@ -73,19 +75,19 @@ describe('target tab resolution', () => {
   it('uses the given tab even when another tab is active', async () => {
     const { video } = await openTabs()
 
-    expect((await findTargetTab(video.id))?.url).toBe(video.url)
+    expect((await findTargetTab(chrome.tabs, video.id))?.url).toBe(video.url)
   })
 
   it('falls back to the active tab without a tab id', async () => {
     const { popupPage } = await openTabs()
 
-    expect((await findTargetTab(undefined))?.id).toBe(popupPage.id)
+    expect((await findTargetTab(chrome.tabs, undefined))?.id).toBe(popupPage.id)
   })
 
   it('finds nothing when the originating tab is gone', async () => {
     await openTabs()
 
-    expect(await findTargetTab(9999)).toBeUndefined()
+    expect(await findTargetTab(chrome.tabs, 9999)).toBeUndefined()
   })
 
   it('targets the originating tab from a detached popup page', async () => {

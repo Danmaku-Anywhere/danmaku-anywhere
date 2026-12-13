@@ -21,6 +21,13 @@ export function createFakeTabsApi(tabs: chrome.tabs.Tab[] = []): FakeTabsApi {
     tabs,
     reloaded: [],
     created: [],
+    get: async (tabId) => {
+      const tab = fake.tabs.find((candidate) => candidate.id === tabId)
+      if (!tab) {
+        throw new Error(`No tab with id: ${tabId}.`)
+      }
+      return tab
+    },
     query: async () => [...fake.tabs],
     create: async (createProperties) => {
       fake.created.push(createProperties)

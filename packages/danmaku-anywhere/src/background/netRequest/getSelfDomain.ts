@@ -1,10 +1,13 @@
-import { platform } from '@/common/platform/platform'
-export function getSelfDomain() {
-  const url = platform.runtime.getURL('')
+import type { ExtensionRuntimeApi } from '@/common/platform/ExtensionRuntimeApi'
+
+export function getSelfDomain(
+  runtime: Pick<ExtensionRuntimeApi, 'getURL' | 'id'>
+) {
+  const url = runtime.getURL('')
   try {
     return new URL(url).host
   } catch (e) {
     console.error('Failed to get self domain', e)
-    return platform.runtime.id
+    return runtime.id
   }
 }

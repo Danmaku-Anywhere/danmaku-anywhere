@@ -42,14 +42,14 @@ enum ResourceType {
   OTHER = 'other',
 }
 
-const selfDomain = getSelfDomain()
-
 const PROXY_RULE_ID = 3 // keep old id
 
 // declarativeNetRequest rejects the whole update if any header SET op carries
 // an undefined value, so only emit headers whose value is present and skip the
 // rule entirely when the proxy is not configured.
-function buildProxyRules(): chrome.declarativeNetRequest.Rule[] {
+function buildProxyRules(
+  selfDomain: string
+): chrome.declarativeNetRequest.Rule[] {
   const proxyUrl = import.meta.env.VITE_PROXY_URL
   if (!proxyUrl) {
     return []
@@ -83,8 +83,6 @@ function buildProxyRules(): chrome.declarativeNetRequest.Rule[] {
   ]
 }
 
-const rules: chrome.declarativeNetRequest.Rule[] = buildProxyRules()
-
 @injectable('Singleton')
 export class NetRequestManager {
   private logger: ILogger
@@ -103,7 +101,7 @@ export class NetRequestManager {
       try {
         await this.netRequest.updateDynamicRules({
           removeRuleIds: [PROXY_RULE_ID],
-          addRules: rules,
+          addRules: this.buildRules(),
         })
         this.logger.debug('Updated net request dynamic rules')
       } catch (e) {
@@ -113,7 +111,11 @@ export class NetRequestManager {
   }
 
   async getRules() {
-    return rules
+    return this.buildRules()
+  }
+
+  private buildRules() {
+    return buildProxyRules(getSelfDomain(this.runtime))
   }
 
   async getEnabledStaticRulesets() {

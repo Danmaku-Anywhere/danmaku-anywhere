@@ -1,5 +1,4 @@
 import { IS_CHROME } from '@/common/constants'
-import { platform } from '@/common/platform/platform'
 
 // fetch() strips Set-Cookie (forbidden response header). This module
 // captures it from webRequest and replays it for manifest engine use.
@@ -60,22 +59,38 @@ function parseSetCookie(line: string): ParsedSetCookie | null {
 
 // Chrome hides Set-Cookie unless 'extraHeaders' is requested. Firefox always
 // exposes it and throws on the unknown enum value.
-function extraInfoSpec(): `${chrome.webRequest.OnHeadersReceivedOptions}`[] {
+function extraInfoSpec(): HeadersReceivedOptions[] {
   if (IS_CHROME) {
     return ['responseHeaders', 'extraHeaders']
   }
   return ['responseHeaders']
 }
 
-export function setupCookieReplay(): void {
-  if (!platform.webRequest) {
+type HeadersReceivedOptions = `${chrome.webRequest.OnHeadersReceivedOptions}`
+
+export interface HeadersReceivedSource {
+  onHeadersReceived: {
+    addListener(
+      callback: (
+        details: chrome.webRequest.OnHeadersReceivedDetails
+      ) => chrome.webRequest.BlockingResponse | undefined,
+      filter: chrome.webRequest.RequestFilter,
+      extraInfoSpec?: HeadersReceivedOptions[]
+    ): void
+  }
+}
+
+export function setupCookieReplay(
+  webRequest: HeadersReceivedSource | undefined
+): void {
+  if (!webRequest) {
     return
   }
   if (isSetUp) {
     return
   }
   isSetUp = true
-  platform.webRequest.onHeadersReceived.addListener(
+  webRequest.onHeadersReceived.addListener(
     (details): chrome.webRequest.BlockingResponse => {
       // tabId === -1: SW request, not a user tab.
       if (details.tabId !== -1 || !details.responseHeaders) {

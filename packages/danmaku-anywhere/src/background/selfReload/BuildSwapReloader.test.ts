@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { LoggerSymbol } from '@/common/Logger'
 import { AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
+import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
+import {
+  type ManagementApi,
+  ManagementApiSymbol,
+} from '@/common/platform/ManagementApi'
 import { ScriptingApiSymbol } from '@/common/platform/ScriptingApi'
 import { TabsApiSymbol } from '@/common/platform/TabsApi'
 import { createTestContainer } from '@/tests/createTestContainer'
@@ -10,6 +15,10 @@ import {
   createFakeAlarmsApi,
   type FakeAlarmsApi,
 } from '@/tests/platform/createFakeAlarmsApi'
+import {
+  createFakeExtensionRuntimeApi,
+  type FakeExtensionRuntimeApi,
+} from '@/tests/platform/createFakeExtensionRuntimeApi'
 import {
   createFakeScriptingApi,
   type FakeScriptingApi,
@@ -32,17 +41,18 @@ import { BuildSwapReloader } from './BuildSwapReloader'
  */
 
 let markerTag: string | undefined
-const reload = vi.fn()
+let installType: chrome.management.ExtensionInfo['installType'] = 'normal'
+let runtime: FakeExtensionRuntimeApi
 let alarms: FakeAlarmsApi
 let tabs: FakeTabsApi
 let scripting: FakeScriptingApi
 
-function setInstallType(
-  installType: chrome.management.ExtensionInfo['installType']
-) {
-  fakeBrowser.management.getSelf = vi.fn(async () => {
-    return { installType } as chrome.management.ExtensionInfo
-  })
+const management: ManagementApi = {
+  getSelf: async () => ({ installType }) as chrome.management.ExtensionInfo,
+}
+
+function setInstallType(type: chrome.management.ExtensionInfo['installType']) {
+  installType = type
 }
 
 function createReloader() {
@@ -53,6 +63,8 @@ function createReloader() {
       { identifier: AlarmsApiSymbol, value: alarms },
       { identifier: TabsApiSymbol, value: tabs },
       { identifier: ScriptingApiSymbol, value: scripting },
+      { identifier: ExtensionRuntimeApiSymbol, value: runtime },
+      { identifier: ManagementApiSymbol, value: management },
     ]
   ).get(BuildSwapReloader)
 }
@@ -93,8 +105,8 @@ async function fireCheck() {
 beforeEach(() => {
   fakeBrowser.reset()
   markerTag = undefined
-  reload.mockClear()
-  fakeBrowser.runtime.reload = reload
+  installType = 'normal'
+  runtime = createFakeExtensionRuntimeApi()
   alarms = createFakeAlarmsApi()
   tabs = createFakeTabsApi()
   scripting = createFakeScriptingApi()
@@ -126,11 +138,11 @@ describe('BuildSwapReloader', () => {
     await startReloader()
 
     await fireCheck()
-    expect(reload).not.toHaveBeenCalled()
+    expect(runtime.reloads).toBe(0)
 
     markerTag = 'v2'
     await fireCheck()
-    expect(reload).toHaveBeenCalledTimes(1)
+    expect(runtime.reloads).toBe(1)
   })
 
   it('remembers the tag it started with across worker restarts', async () => {
@@ -145,7 +157,7 @@ describe('BuildSwapReloader', () => {
     await startReloader()
     await fireCheck()
 
-    expect(reload).toHaveBeenCalledTimes(1)
+    expect(runtime.reloads).toBe(1)
   })
 
   it('leaves a build without a marker alone', async () => {
@@ -153,7 +165,7 @@ describe('BuildSwapReloader', () => {
     await startReloader()
 
     await fireCheck()
-    expect(reload).not.toHaveBeenCalled()
+    expect(runtime.reloads).toBe(0)
   })
 
   it('reloads when a marker shows up in a folder that had none', async () => {
@@ -162,7 +174,7 @@ describe('BuildSwapReloader', () => {
 
     markerTag = 'v1'
     await fireCheck()
-    expect(reload).toHaveBeenCalledTimes(1)
+    expect(runtime.reloads).toBe(1)
   })
 
   it('waits until no tab is playing a video', async () => {
@@ -173,11 +185,11 @@ describe('BuildSwapReloader', () => {
     markerTag = 'v2'
     openTabs(false, true)
     await fireCheck()
-    expect(reload).not.toHaveBeenCalled()
+    expect(runtime.reloads).toBe(0)
 
     openTabs(false, false)
     await fireCheck()
-    expect(reload).toHaveBeenCalledTimes(1)
+    expect(runtime.reloads).toBe(1)
   })
 
   it('finds a playing video inside a shadow root', async () => {
@@ -196,7 +208,7 @@ describe('BuildSwapReloader', () => {
       return [{ frameId: 0, documentId: '', result }]
     }
     await fireCheck()
-    expect(reload).not.toHaveBeenCalled()
+    expect(runtime.reloads).toBe(0)
   })
 
   it('treats a tab it cannot script as not playing', async () => {
@@ -210,7 +222,7 @@ describe('BuildSwapReloader', () => {
       throw new Error('Cannot access a chrome:// URL')
     }
     await fireCheck()
-    expect(reload).toHaveBeenCalledTimes(1)
+    expect(runtime.reloads).toBe(1)
   })
 
   it('stops waiting on a tab that never answers', async () => {
@@ -229,6 +241,6 @@ describe('BuildSwapReloader', () => {
     } finally {
       vi.useRealTimers()
     }
-    expect(reload).toHaveBeenCalledTimes(1)
+    expect(runtime.reloads).toBe(1)
   })
 })

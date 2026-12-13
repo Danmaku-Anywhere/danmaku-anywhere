@@ -4,12 +4,23 @@
  * consumeSetCookies / getCookiesForHost.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from 'vitest'
 import type {
   consumeSetCookies as ConsumeFn,
   getCookiesForHost as GetCookiesFn,
+  HeadersReceivedSource,
   setupCookieReplay as SetupFn,
 } from './cookieReplay'
+
+type AddListener = HeadersReceivedSource['onHeadersReceived']['addListener']
 
 type HeadersReceivedListener = (
   details: chrome.webRequest.OnHeadersReceivedDetails
@@ -21,7 +32,7 @@ describe('cookieReplay', () => {
   let consumeSetCookies: typeof ConsumeFn
   let getCookiesForHost: typeof GetCookiesFn
 
-  let addListener: ReturnType<typeof vi.fn>
+  let addListener: Mock<AddListener>
   let capturedListener: HeadersReceivedListener
 
   function makeDetails(
@@ -45,23 +56,14 @@ describe('cookieReplay', () => {
 
   beforeEach(async () => {
     vi.resetModules()
-    addListener = vi.fn().mockImplementation((listener) => {
+    addListener = vi.fn<AddListener>().mockImplementation((listener) => {
       capturedListener = listener
-    })
-    vi.stubGlobal('chrome', {
-      webRequest: {
-        onHeadersReceived: { addListener },
-      },
     })
     const mod = await import('./cookieReplay')
     setupCookieReplay = mod.setupCookieReplay
     consumeSetCookies = mod.consumeSetCookies
     getCookiesForHost = mod.getCookiesForHost
-    setupCookieReplay()
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
+    setupCookieReplay({ onHeadersReceived: { addListener } })
   })
 
   it('registers a listener on onHeadersReceived with correct filter', () => {
@@ -92,7 +94,7 @@ describe('cookieReplay', () => {
   })
 
   it('is idempotent: calling setupCookieReplay twice registers the listener only once', () => {
-    setupCookieReplay()
+    setupCookieReplay({ onHeadersReceived: { addListener } })
     expect(addListener).toHaveBeenCalledTimes(1)
   })
 
@@ -253,7 +255,6 @@ describe('cookieReplay', () => {
 describe('cookieReplay on Firefox', () => {
   afterEach(() => {
     vi.doUnmock('@/common/constants')
-    vi.unstubAllGlobals()
   })
 
   it('does not request extraHeaders, which Firefox rejects', async () => {
@@ -265,13 +266,10 @@ describe('cookieReplay on Firefox', () => {
         IS_FIREFOX: true,
       }
     })
-    const addListener = vi.fn()
-    vi.stubGlobal('chrome', {
-      webRequest: { onHeadersReceived: { addListener } },
-    })
+    const addListener = vi.fn<AddListener>()
     const { setupCookieReplay } = await import('./cookieReplay')
 
-    setupCookieReplay()
+    setupCookieReplay({ onHeadersReceived: { addListener } })
 
     const [, , extraInfoSpec] = addListener.mock.calls[0]
     expect(extraInfoSpec).toEqual(['responseHeaders'])

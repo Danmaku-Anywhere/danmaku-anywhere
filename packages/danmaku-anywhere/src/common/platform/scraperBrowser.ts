@@ -1,6 +1,8 @@
 import type { ScraperBrowser } from '@danmaku-anywhere/web-scraper'
 import { platform } from './platform'
 
+export const ScraperBrowserSymbol = Symbol.for('ScraperBrowser')
+
 export const scraperBrowser: ScraperBrowser = {
   get tabs() {
     return platform.tabs

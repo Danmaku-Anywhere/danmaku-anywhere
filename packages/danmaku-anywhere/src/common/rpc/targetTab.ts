@@ -1,4 +1,6 @@
+import type { ExtensionRuntimeApi } from '@/common/platform/ExtensionRuntimeApi'
 import { platform } from '@/common/platform/platform'
+import type { TabsApi } from '@/common/platform/TabsApi'
 const TARGET_TAB_PARAM = 'tabId'
 
 export function readTargetTabId(search: string): number | undefined {
@@ -26,28 +28,33 @@ export function getTargetTabId(): number | undefined {
 }
 
 export async function findTargetTab(
+  tabs: Pick<TabsApi, 'get' | 'query'>,
   tabId: number | undefined
 ): Promise<chrome.tabs.Tab | undefined> {
   if (tabId !== undefined) {
     try {
-      return await platform.tabs.get(tabId)
+      return await tabs.get(tabId)
     } catch {
       return undefined
     }
   }
-  const [tab] = await platform.tabs.query({ active: true, currentWindow: true })
+  const [tab] = await tabs.query({ active: true, currentWindow: true })
   return tab
 }
 
 export function resolveTargetTab(): Promise<chrome.tabs.Tab | undefined> {
-  return findTargetTab(getTargetTabId())
+  return findTargetTab(platform.tabs, getTargetTabId())
 }
 
-export function buildDetachedPopupUrl(path: string, tabId?: number): string {
+export function buildDetachedPopupUrl(
+  runtime: Pick<ExtensionRuntimeApi, 'getURL'>,
+  path: string,
+  tabId?: number
+): string {
   const params = new URLSearchParams({ detached: '1' })
   if (tabId !== undefined) {
     params.set(TARGET_TAB_PARAM, String(tabId))
   }
   const route = path.startsWith('/') ? path.slice(1) : path
-  return platform.runtime.getURL(`pages/popup.html?${params}#/${route}`)
+  return runtime.getURL(`pages/popup.html?${params}#/${route}`)
 }

@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
+import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
 import { NetRequestApiSymbol } from '@/common/platform/NetRequestApi'
+import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
 import {
   createFakeNetRequestApi,
   type FakeNetRequestApi,
@@ -19,17 +21,11 @@ describe('setSessionHeader', () => {
 
   beforeEach(() => {
     netRequest = createFakeNetRequestApi()
-    vi.stubGlobal('chrome', {
-      runtime: {
-        getURL: () => 'chrome-extension://test',
-      },
-    })
     container.rebind(NetRequestApiSymbol).toConstantValue(netRequest)
+    container
+      .rebind(ExtensionRuntimeApiSymbol)
+      .toConstantValue(createFakeExtensionRuntimeApi())
     useExtensionOptions({})
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
   })
 
   it('should set session header and return remove function', async () => {
@@ -85,7 +81,7 @@ describe('setSessionHeader', () => {
       const res = await setSessionHeader('https://example.com', {})
       expect(netRequest.sessionRules).toHaveLength(1)
       expect(netRequest.sessionRules[0].condition.initiatorDomains).toEqual([
-        'test',
+        'test-extension-id',
       ])
       await res.removeRule()
     }

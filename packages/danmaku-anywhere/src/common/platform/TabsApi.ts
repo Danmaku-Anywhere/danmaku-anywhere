@@ -11,6 +11,7 @@ export type TabActivatedListener = (
 ) => void
 
 export interface TabsApi {
+  get(tabId: number): Promise<chrome.tabs.Tab>
   query(queryInfo: chrome.tabs.QueryInfo): Promise<chrome.tabs.Tab[]>
   create(
     createProperties: chrome.tabs.CreateProperties

@@ -328,7 +328,10 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
       updateDynamicRules: async () => undefined,
     },
     {
-      get(target, key: string) {
+      get(target, key) {
+        if (typeof key !== 'string' || key === 'then') {
+          return undefined
+        }
         if (key in target) {
           return target[key as keyof typeof target]
         }

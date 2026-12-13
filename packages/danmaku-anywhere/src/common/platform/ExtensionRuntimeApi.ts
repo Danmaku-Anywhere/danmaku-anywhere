@@ -6,12 +6,14 @@ export type InstalledListener = (
 ) => void
 
 export interface ExtensionRuntimeApi {
+  readonly id: string
   getURL(path: string): string
   getManifest(): chrome.runtime.Manifest
   getPlatformInfo(): Promise<chrome.runtime.PlatformInfo>
   reload(): void
   readonly onInstalled: PlatformEvent<InstalledListener>
   readonly onStartup: PlatformEvent<() => void>
+  readonly onConnect: PlatformEvent<(port: chrome.runtime.Port) => void>
   readonly onMessage: RuntimeMessageEvent
   readonly onMessageExternal: RuntimeMessageEvent
 }
