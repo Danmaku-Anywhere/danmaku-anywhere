@@ -5,7 +5,9 @@ import {
 } from '@/common/platform/ScriptingApi'
 import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { RENDER_LOG_GLOBAL } from '@/content/player/danmakuManager/devRenderLog'
+import { isUnreachableTabError } from '../isUnreachableTabError'
 import { type AnyMethodDef, defineMethod, type DevNamespace } from '../registry'
+import { resolveTabId } from '../resolveTabId'
 
 export interface DanmakuRenderApi {
   rendered(tabId?: number): Promise<string[]>
@@ -18,17 +20,6 @@ export interface DanmakuRenderApi {
 
 const DEFAULT_WAIT_TIMEOUT_MS = 15_000
 const POLL_INTERVAL_MS = 100
-
-async function resolveTabId(
-  tabs: TabsApi,
-  tabId?: number
-): Promise<number | undefined> {
-  if (tabId !== undefined) {
-    return tabId
-  }
-  const [tab] = await tabs.query({ active: true, currentWindow: true })
-  return tab?.id
-}
 
 // The player mounts in whichever frame holds the <video>, which is a subframe
 // for the iframe integrations, so every frame has to be asked.
@@ -51,14 +42,7 @@ async function readLog(
     })
     return results.flatMap((r) => (r.result as string[] | undefined) ?? [])
   } catch (err) {
-    // Swallow tab-gone / no-permission so polling callers can keep retrying.
-    const message = err instanceof Error ? err.message : String(err)
-    if (
-      message.includes('No tab with id') ||
-      message.includes('Cannot access') ||
-      message.includes('Frame with ID') ||
-      message.includes('The tab was closed')
-    ) {
+    if (isUnreachableTabError(err)) {
       return []
     }
     throw err

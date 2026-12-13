@@ -7,7 +7,9 @@ import {
 import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import type { MountMirror } from '@/content/controller/common/devMountMirror'
 import { MOUNT_MIRROR_GLOBAL } from '@/content/controller/common/devMountMirror'
+import { isUnreachableTabError } from '../isUnreachableTabError'
 import { type AnyMethodDef, defineMethod, type DevNamespace } from '../registry'
+import { resolveTabId } from '../resolveTabId'
 
 export type { MountMirror }
 
@@ -19,20 +21,6 @@ export interface MountApi {
 
 const DEFAULT_WAIT_TIMEOUT_MS = 10_000
 const POLL_INTERVAL_MS = 100
-
-async function resolveTabId(
-  tabs: TabsApi,
-  tabId?: number
-): Promise<number | undefined> {
-  if (tabId !== undefined) {
-    return tabId
-  }
-  const [tab] = await tabs.query({
-    active: true,
-    currentWindow: true,
-  })
-  return tab?.id
-}
 
 async function readMirror(
   scripting: ScriptingApi,
@@ -51,14 +39,7 @@ async function readMirror(
     })
     return results[0]?.result ?? undefined
   } catch (err) {
-    // Swallow tab-gone / no-permission so polling callers can keep retrying.
-    const message = err instanceof Error ? err.message : String(err)
-    if (
-      message.includes('No tab with id') ||
-      message.includes('Cannot access') ||
-      message.includes('Frame with ID') ||
-      message.includes('The tab was closed')
-    ) {
+    if (isUnreachableTabError(err)) {
       return undefined
     }
     throw err
