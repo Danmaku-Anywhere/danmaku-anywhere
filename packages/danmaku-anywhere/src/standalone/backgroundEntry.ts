@@ -1,4 +1,5 @@
 import { installChromeShim } from './installChromeShim'
+import { installMockNetwork } from './mockNetwork'
 import { BACKGROUND_READY_EVENT, parseWorkerName } from './session'
 
 const { sessionId, tabUrl } = parseWorkerName(self.name)
@@ -7,6 +8,8 @@ const { bus, lifecycle } = installChromeShim({
   sessionId,
   tabUrl,
 })
+
+installMockNetwork(import.meta.env.VITE_PROXY_URL)
 
 // The shim has to be on globalThis before any background module reads chrome.
 await import('@/background/index')

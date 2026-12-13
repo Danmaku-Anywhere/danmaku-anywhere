@@ -52,6 +52,13 @@ export default defineConfig({
     'import.meta.env.VERSION': JSON.stringify(`${appVersion}-standalone`),
     'import.meta.env.VITE_STANDALONE': JSON.stringify('true'),
     'import.meta.env.VITE_DA_ENV': JSON.stringify('preview'),
+    // Never resolves: the preview's background answers these requests itself.
+    'import.meta.env.VITE_PROXY_URL': JSON.stringify(
+      'https://api.danmaku-preview.invalid'
+    ),
+    'import.meta.env.VITE_PROXY_ORIGIN': JSON.stringify(
+      'https://danmaku-preview.invalid'
+    ),
     'import.meta.env.VITE_DA_BRANCH': JSON.stringify(gitBranch),
   },
   worker: {
