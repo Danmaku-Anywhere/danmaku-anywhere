@@ -1,37 +1,18 @@
 import { setRequestHeaderRule } from '@danmaku-anywhere/web-scraper'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  createFakeNetRequestApi,
+  type FakeNetRequestApi,
+} from '@/tests/platform/createFakeNetRequestApi'
 import { addSessionRule } from './sessionRules'
 import { setMediaCorsRule } from './setMediaCorsRule'
 
 describe('session rule ids', () => {
-  let rules: chrome.declarativeNetRequest.Rule[] = []
+  let netRequest: FakeNetRequestApi
 
   beforeEach(() => {
-    rules = []
-    vi.stubGlobal('chrome', {
-      declarativeNetRequest: {
-        getSessionRules: vi.fn(async () => {
-          await new Promise((resolve) => setTimeout(resolve, 0))
-          return [...rules]
-        }),
-        updateSessionRules: vi.fn(
-          async (options: chrome.declarativeNetRequest.UpdateRuleOptions) => {
-            await new Promise((resolve) => setTimeout(resolve, 0))
-            const removed = options.removeRuleIds ?? []
-            const kept = rules.filter((r) => !removed.includes(r.id))
-            for (const rule of options.addRules ?? []) {
-              if (kept.some((r) => r.id === rule.id)) {
-                throw new Error(
-                  `Rule with id ${rule.id} does not have a unique ID.`
-                )
-              }
-              kept.push(rule)
-            }
-            rules = kept
-          }
-        ),
-      },
-    })
+    netRequest = createFakeNetRequestApi()
+    vi.stubGlobal('chrome', { declarativeNetRequest: netRequest })
   })
 
   afterEach(() => {
@@ -47,7 +28,7 @@ describe('session rule ids', () => {
         },
         1
       ),
-      setMediaCorsRule('https://cdn.example.com/1.mp4'),
+      setMediaCorsRule(netRequest, 'https://cdn.example.com/1.mp4'),
       setRequestHeaderRule(
         {
           url: 'https://b.example.com',
@@ -55,16 +36,16 @@ describe('session rule ids', () => {
         },
         1
       ),
-      setMediaCorsRule('https://cdn.example.com/2.mp4'),
+      setMediaCorsRule(netRequest, 'https://cdn.example.com/2.mp4'),
     ])
 
-    const ids = rules.map((r) => r.id)
+    const ids = netRequest.sessionRules.map((r) => r.id)
     expect(ids).toHaveLength(4)
     expect(new Set(ids).size).toBe(4)
   })
 
   it('keeps allocating fresh ids after a header rule lands between session rules', async () => {
-    await addSessionRule((id) => ({
+    await addSessionRule(netRequest, (id) => ({
       id,
       action: { type: 'modifyHeaders', requestHeaders: [] },
       condition: { urlFilter: '|https://one.example.com' },
@@ -76,9 +57,9 @@ describe('session rule ids', () => {
       },
       1
     )
-    await setMediaCorsRule('https://cdn.example.com/3.mp4')
+    await setMediaCorsRule(netRequest, 'https://cdn.example.com/3.mp4')
 
-    expect(new Set(rules.map((r) => r.id)).size).toBe(3)
+    expect(new Set(netRequest.sessionRules.map((r) => r.id)).size).toBe(3)
   })
 
   it('replaces the previous header rule for the same url', async () => {
@@ -87,16 +68,16 @@ describe('session rule ids', () => {
       referer: 'https://source.example.com',
     }
     await setRequestHeaderRule(rule, 1)
-    const firstId = rules[0].id
+    const firstId = netRequest.sessionRules[0].id
     await setRequestHeaderRule(rule, 1)
 
-    expect(rules).toHaveLength(1)
-    expect(rules[0].id).toBeGreaterThan(firstId)
+    expect(netRequest.sessionRules).toHaveLength(1)
+    expect(netRequest.sessionRules[0].id).toBeGreaterThan(firstId)
   })
 
   it('leaves rules it did not create in place when replacing a header rule', async () => {
-    await setMediaCorsRule('https://cdn.example.com/video.mp4')
-    await addSessionRule((id) => ({
+    await setMediaCorsRule(netRequest, 'https://cdn.example.com/video.mp4')
+    await addSessionRule(netRequest, (id) => ({
       id,
       action: { type: 'modifyHeaders', requestHeaders: [] },
       condition: {
@@ -119,13 +100,13 @@ describe('session rule ids', () => {
       1
     )
 
-    expect(rules).toHaveLength(3)
-    expect(rules.map((r) => r.condition.resourceTypes)).toContainEqual([
-      'media',
-    ])
-    expect(rules.map((r) => r.condition.resourceTypes)).toContainEqual([
-      'xmlhttprequest',
-    ])
+    expect(netRequest.sessionRules).toHaveLength(3)
+    expect(
+      netRequest.sessionRules.map((r) => r.condition.resourceTypes)
+    ).toContainEqual(['media'])
+    expect(
+      netRequest.sessionRules.map((r) => r.condition.resourceTypes)
+    ).toContainEqual(['xmlhttprequest'])
   })
 
   it('installs one header rule when two calls for the same url race', async () => {
@@ -146,6 +127,6 @@ describe('session rule ids', () => {
       ),
     ])
 
-    expect(rules).toHaveLength(1)
+    expect(netRequest.sessionRules).toHaveLength(1)
   })
 })

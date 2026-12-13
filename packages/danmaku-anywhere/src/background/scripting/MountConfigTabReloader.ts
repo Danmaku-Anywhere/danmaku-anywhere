@@ -2,6 +2,7 @@ import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 
 /**
  * Registering or unregistering content scripts only affects future
@@ -18,6 +19,7 @@ export class MountConfigTabReloader {
   constructor(
     @inject(MountConfigService)
     private mountConfigService: MountConfigService,
+    @inject(TabsApiSymbol) private tabs: TabsApi,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[MountConfigTabReloader]')
@@ -85,13 +87,13 @@ export class MountConfigTabReloader {
     await this.reloadTabs([...tabsToReload.values()])
   }
 
-  // One query per pattern, since chrome.tabs.query rejects the whole call if
+  // One query per pattern, since tabs.query rejects the whole call if
   // any pattern in the list is invalid.
   private async queryTabs(patterns: string[]): Promise<chrome.tabs.Tab[]> {
     const tabs: chrome.tabs.Tab[] = []
     for (const pattern of patterns) {
       try {
-        tabs.push(...(await chrome.tabs.query({ url: pattern })))
+        tabs.push(...(await this.tabs.query({ url: pattern })))
       } catch (error) {
         this.logger.debug('Failed to query tabs for pattern', {
           pattern,
@@ -109,7 +111,7 @@ export class MountConfigTabReloader {
       }
       this.logger.debug('Reloading tab', { tabId: tab.id, url: tab.url })
       try {
-        await chrome.tabs.reload(tab.id)
+        await this.tabs.reload(tab.id)
       } catch (error) {
         this.logger.debug('Failed to reload tab', { tabId: tab.id, error })
       }

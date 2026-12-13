@@ -1,6 +1,11 @@
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import {
+  type ScriptingApi,
+  ScriptingApiSymbol,
+} from '@/common/platform/ScriptingApi'
+import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { matchUrl } from '@/common/utils/matchUrl'
 import { tryCatch } from '@/common/utils/tryCatch'
 import { SHADOW_HOOK_MARKER } from '@/content/common/shadowDom/shadowHookMarker'
@@ -28,13 +33,15 @@ export class MissedInjectionRecoveryService {
   constructor(
     @inject(MountConfigService)
     private mountConfigService: MountConfigService,
+    @inject(TabsApiSymbol) private tabs: TabsApi,
+    @inject(ScriptingApiSymbol) private scripting: ScriptingApi,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[MissedInjectionRecoveryService]')
   }
 
   setup() {
-    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    this.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
       if (changeInfo.status !== 'complete' || !tab.url) {
         return
       }
@@ -47,7 +54,7 @@ export class MissedInjectionRecoveryService {
   // completed update is then never delivered. Pages still loading are swept
   // too: executeScript waits for them to go idle.
   async recoverOpenTabs() {
-    const tabs = await chrome.tabs.query({})
+    const tabs = await this.tabs.query({})
     await Promise.all(
       tabs.map((tab) => {
         if (tab.id === undefined || !tab.url) {
@@ -75,7 +82,7 @@ export class MissedInjectionRecoveryService {
       return
     }
     const target = { tabId, frameIds: [0] }
-    const [probe] = await chrome.scripting.executeScript({
+    const [probe] = await this.scripting.executeScript({
       target,
       world: 'MAIN',
       func: hasShadowHookMarker,
@@ -85,12 +92,12 @@ export class MissedInjectionRecoveryService {
       return
     }
     this.logger.info('Registered scripts did not run, injecting them', url)
-    await chrome.scripting.executeScript({
+    await this.scripting.executeScript({
       target,
       world: 'MAIN',
       files: [shadowHookScript],
     })
-    await chrome.scripting.executeScript({
+    await this.scripting.executeScript({
       target,
       world: 'ISOLATED',
       files: [controllerScript],

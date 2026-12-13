@@ -1,9 +1,12 @@
 import { Container } from 'inversify'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import { TabsApiSymbol } from '@/common/platform/TabsApi'
 import { matchUrl } from '@/common/utils/matchUrl'
+import { createFakeTab } from '@/tests/platform/createFakeTab'
+import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { MountConfigTabReloader } from './MountConfigTabReloader'
 
@@ -18,9 +21,9 @@ type ConfigListener = (configs: MountConfig[] | undefined) => Promise<void>
 type ConfigInput = Pick<MountConfig, 'enabled' | 'patterns'>
 
 const TABS = [
-  { id: 1, url: 'https://video.example/watch/1' },
-  { id: 2, url: 'https://other.example/play' },
-  { id: 3, url: 'https://unrelated.example/' },
+  createFakeTab({ id: 1, url: 'https://video.example/watch/1' }),
+  createFakeTab({ id: 2, url: 'https://other.example/play' }),
+  createFakeTab({ id: 3, url: 'https://unrelated.example/' }),
 ]
 
 function toMountConfigs(configs: ConfigInput[]): MountConfig[] {
@@ -42,22 +45,17 @@ async function setup(stored: ConfigInput[]) {
     },
   }
 
-  const reloaded: number[] = []
-  vi.stubGlobal('chrome', {
-    tabs: {
-      query: async ({ url }: { url: string }) => {
-        return TABS.filter((tab) => {
-          return matchUrl(tab.url, url)
-        })
-      },
-      reload: async (tabId: number) => {
-        reloaded.push(tabId)
-      },
-    },
-  })
+  const tabs = createFakeTabsApi([...TABS])
+  tabs.query = async ({ url }) => {
+    return TABS.filter((tab) => {
+      return typeof url === 'string' && matchUrl(tab.url ?? '', url)
+    })
+  }
+  const reloaded = tabs.reloaded
 
   const container = new Container({ autobind: true })
   container.bind(LoggerSymbol).toConstantValue(silentLogger)
+  container.bind(TabsApiSymbol).toConstantValue(tabs)
   container
     .bind<unknown>(MountConfigService)
     .toConstantValue(mountConfigService)
@@ -82,10 +80,6 @@ const videoWatch = {
 const other = { enabled: true, patterns: ['https://other.example/*'] }
 
 describe('MountConfigTabReloader', () => {
-  beforeEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it('reloads tabs that match a newly enabled config', async () => {
     const { reloaded, changeConfigs } = await setup([
       { ...video, enabled: false },

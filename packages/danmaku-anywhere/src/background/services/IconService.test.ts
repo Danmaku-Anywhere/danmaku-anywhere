@@ -1,6 +1,7 @@
 import { fakeBrowser } from '@webext-core/fake-browser'
 import { describe, expect, it, vi } from 'vitest'
 import { UpgradeFailureBadge } from '@/background/syncOptions/UpgradeFailureBadge'
+import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
 import { IconService } from './IconService'
 
 vi.mock('@/common/utils/utils', async (importOriginal) => {
@@ -41,7 +42,9 @@ function watchTab(tabId: number) {
 describe('IconService', () => {
   it('marks a tab with mounted danmaku by the dotted icon and no badge', async () => {
     const { texts, icons } = watchTab(7)
-    const service = new IconService(new UpgradeFailureBadge())
+    const service = new IconService(
+      new UpgradeFailureBadge(createFakeTabsApi())
+    )
 
     await service.setActive(7)
 
@@ -51,7 +54,9 @@ describe('IconService', () => {
 
   it('puts the plain icon back when the tab goes back to normal', async () => {
     const { icons } = watchTab(7)
-    const service = new IconService(new UpgradeFailureBadge())
+    const service = new IconService(
+      new UpgradeFailureBadge(createFakeTabsApi())
+    )
 
     await service.setActive(7)
     await service.setNormal(7)

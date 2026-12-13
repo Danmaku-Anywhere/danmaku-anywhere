@@ -1,6 +1,7 @@
 import { ContextMenuId } from '@/background/contextMenu/contextMenuId'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import type { MountConfigService } from '@/common/options/mountConfig/service'
+import type { TabsApi } from '@/common/platform/TabsApi'
 import { matchUrl } from '@/common/utils/matchUrl'
 import { createTaskQueue } from '@/common/utils/taskQueue'
 
@@ -8,12 +9,15 @@ import { tryCatch } from '@/common/utils/tryCatch'
 
 const q = createTaskQueue()
 
-async function rebuildForActiveTab(mountConfigService: MountConfigService) {
+async function rebuildForActiveTab(
+  mountConfigService: MountConfigService,
+  tabs: TabsApi
+) {
   await tryCatch(async () =>
     chrome.contextMenus.remove(ContextMenuId.TOGGLE_SITE)
   )
 
-  const [tab] = await chrome.tabs.query({
+  const [tab] = await tabs.query({
     active: true,
     lastFocusedWindow: true,
   })
@@ -30,8 +34,11 @@ async function rebuildForActiveTab(mountConfigService: MountConfigService) {
   })
 }
 
-export function rebuildDynamicMenus(mountConfigService: MountConfigService) {
-  return q.run(() => rebuildForActiveTab(mountConfigService))
+export function rebuildDynamicMenus(
+  mountConfigService: MountConfigService,
+  tabs: TabsApi
+) {
+  return q.run(() => rebuildForActiveTab(mountConfigService, tabs))
 }
 
 export function findMatchingConfig(configs: MountConfig[], url: string) {

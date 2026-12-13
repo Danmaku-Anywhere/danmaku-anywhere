@@ -1,6 +1,12 @@
 import { inject, injectable } from 'inversify'
 import { alarmKeys } from '@/common/alarms/constants'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
+import { type AlarmsApi, AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
+import {
+  type ScriptingApi,
+  ScriptingApiSymbol,
+} from '@/common/platform/ScriptingApi'
+import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
 import { isAnyVideoPlaying } from './isAnyVideoPlaying'
 
@@ -44,12 +50,17 @@ export class BuildSwapReloader {
   )
   private logger: ILogger
 
-  constructor(@inject(LoggerSymbol) logger: ILogger) {
+  constructor(
+    @inject(AlarmsApiSymbol) private alarms: AlarmsApi,
+    @inject(TabsApiSymbol) private tabs: TabsApi,
+    @inject(ScriptingApiSymbol) private scripting: ScriptingApi,
+    @inject(LoggerSymbol) logger: ILogger
+  ) {
     this.logger = logger.sub('[BuildSwapReloader]')
   }
 
   setup() {
-    chrome.alarms.onAlarm.addListener(this.handleAlarm)
+    this.alarms.onAlarm.addListener(this.handleAlarm)
     void this.start()
   }
 
@@ -63,8 +74,8 @@ export class BuildSwapReloader {
       await this.loaded.set({ tag: await readMarkerTag() })
     }
 
-    if (!(await chrome.alarms.get(alarmKeys.CHECK_BUILD_SWAP))) {
-      await chrome.alarms.create(alarmKeys.CHECK_BUILD_SWAP, {
+    if (!(await this.alarms.get(alarmKeys.CHECK_BUILD_SWAP))) {
+      await this.alarms.create(alarmKeys.CHECK_BUILD_SWAP, {
         periodInMinutes: 0.5,
       })
     }
@@ -82,7 +93,7 @@ export class BuildSwapReloader {
     if (tag === null || tag === loaded.tag) {
       return
     }
-    if (await isAnyVideoPlaying()) {
+    if (await isAnyVideoPlaying(this.tabs, this.scripting)) {
       return
     }
     this.logger.info(`Build changed from ${loaded.tag} to ${tag}, reloading`)

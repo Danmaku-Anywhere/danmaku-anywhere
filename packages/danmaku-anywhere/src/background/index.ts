@@ -20,6 +20,7 @@ import {
   IS_DA_PROD,
   isDaEnv,
 } from '@/common/constants'
+import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { attachDevApi } from '@/devApi'
 import { setLogService } from './backgroundLogger'
 import { container } from './ioc'
@@ -56,7 +57,7 @@ chrome.runtime.getPlatformInfo().then((platformInfo) => {
 
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install' && !isDaEnv('dev', 'e2e')) {
-    void chrome.tabs.create({
+    void container.get<TabsApi>(TabsApiSymbol).create({
       url: 'https://docs.danmaku.weeblify.app/getting-started#首次使用',
     })
   }

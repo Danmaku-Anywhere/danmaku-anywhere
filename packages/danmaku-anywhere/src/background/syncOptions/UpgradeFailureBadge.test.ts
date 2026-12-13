@@ -1,8 +1,12 @@
 import { fakeBrowser } from '@webext-core/fake-browser'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IconService } from '@/background/services/IconService'
 import { EXTENSION_VERSION } from '@/common/constants'
 import { UPGRADE_RUN_KEY } from '@/common/options/upgrade/upgradeRun'
+import {
+  createFakeTabsApi,
+  type FakeTabsApi,
+} from '@/tests/platform/createFakeTabsApi'
 import { UpgradeFailureBadge } from './UpgradeFailureBadge'
 
 // lint-specs-allow-unused-mock: IconService, imported through the alias, checks isServiceWorker when constructed
@@ -49,8 +53,14 @@ function watchBadges() {
   return texts
 }
 
+let tabs: FakeTabsApi
+
+beforeEach(() => {
+  tabs = createFakeTabsApi()
+})
+
 async function openTab(): Promise<number> {
-  const tab = await fakeBrowser.tabs.create({ url: 'https://example.com' })
+  const tab = await tabs.create({ url: 'https://example.com' })
   if (tab.id === undefined) {
     throw new Error('the fake tab has no id')
   }
@@ -63,7 +73,7 @@ describe('UpgradeFailureBadge', () => {
     const tabId = await openTab()
     const texts = watchBadges()
 
-    new UpgradeFailureBadge().setup()
+    new UpgradeFailureBadge(tabs).setup()
 
     await vi.waitFor(() => {
       expect([texts.get('global'), texts.get(tabId)]).toEqual(['!', '!'])
@@ -73,7 +83,7 @@ describe('UpgradeFailureBadge', () => {
   it('shows the badge when a run fails and clears it once an upgrade succeeds', async () => {
     const tabId = await openTab()
     const texts = watchBadges()
-    new UpgradeFailureBadge().setup()
+    new UpgradeFailureBadge(tabs).setup()
 
     await fakeBrowser.storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
     await vi.waitFor(() => {
@@ -90,7 +100,7 @@ describe('UpgradeFailureBadge', () => {
     await fakeBrowser.storage.local.set({
       [UPGRADE_RUN_KEY]: { ...failedRun, build: '0.0.1' },
     })
-    const badge = new UpgradeFailureBadge()
+    const badge = new UpgradeFailureBadge(tabs)
     watchBadges()
 
     badge.setup()
@@ -110,7 +120,7 @@ describe('UpgradeFailureBadge', () => {
       },
     })
     const texts = watchBadges()
-    const badge = new UpgradeFailureBadge()
+    const badge = new UpgradeFailureBadge(tabs)
 
     badge.setup()
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -125,7 +135,7 @@ describe('UpgradeFailureBadge', () => {
     await fakeBrowser.storage.local.set({ [UPGRADE_RUN_KEY]: failedRun })
     const tabId = await openTab()
     const texts = watchBadges()
-    const badge = new UpgradeFailureBadge()
+    const badge = new UpgradeFailureBadge(tabs)
     badge.setup()
     await vi.waitFor(() => {
       expect(badge.isShowing()).toBe(true)

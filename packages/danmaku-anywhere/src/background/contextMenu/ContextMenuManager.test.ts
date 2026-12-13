@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import { TabsApiSymbol } from '@/common/platform/TabsApi'
 import { createTestContainer } from '@/tests/createTestContainer'
+import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { ContextMenuManager } from './ContextMenuManager'
 
@@ -37,6 +39,7 @@ function setup(initial: MountConfig[]) {
     [
       { identifier: MountConfigService, value: service },
       { identifier: LoggerSymbol, value: silentLogger },
+      { identifier: TabsApiSymbol, value: createFakeTabsApi() },
     ]
   ).get(ContextMenuManager)
   return { manager, configs }

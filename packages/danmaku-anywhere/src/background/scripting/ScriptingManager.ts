@@ -2,6 +2,10 @@ import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import {
+  type ScriptingApi,
+  ScriptingApiSymbol,
+} from '@/common/platform/ScriptingApi'
 import { createTaskQueue } from '@/common/utils/taskQueue'
 // the ?script query is used to get the file path for the script after bundling
 import contentScript from '@/content/controller?script'
@@ -43,6 +47,7 @@ export class ScriptingManager {
   constructor(
     @inject(MountConfigService)
     private mountConfigService: MountConfigService,
+    @inject(ScriptingApiSymbol) private scripting: ScriptingApi,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[ScriptingManager]')
@@ -77,7 +82,7 @@ export class ScriptingManager {
       .map((config) => config.patterns)
       .flat()
 
-    const registered = await chrome.scripting.getRegisteredContentScripts({
+    const registered = await this.scripting.getRegisteredContentScripts({
       ids: scripts.map((script) => script.id),
     })
     const registeredIds = new Set(registered.map((script) => script.id))
@@ -85,7 +90,7 @@ export class ScriptingManager {
     if (patterns.length === 0) {
       if (registeredIds.size > 0) {
         this.logger.debug('Unregistering content scripts', { patterns })
-        await chrome.scripting.unregisterContentScripts({
+        await this.scripting.unregisterContentScripts({
           ids: [...registeredIds],
         })
       }
@@ -97,7 +102,7 @@ export class ScriptingManager {
 
     if (toRegister.length > 0) {
       this.logger.debug('Registering content scripts', { patterns })
-      await chrome.scripting.registerContentScripts(
+      await this.scripting.registerContentScripts(
         toRegister.map((script) => {
           return { ...script, matches: patterns }
         })
@@ -106,7 +111,7 @@ export class ScriptingManager {
 
     if (toUpdate.length > 0) {
       this.logger.debug('Updating content scripts', { patterns })
-      await chrome.scripting.updateContentScripts(
+      await this.scripting.updateContentScripts(
         toUpdate.map((script) => {
           return { ...script, matches: patterns }
         })

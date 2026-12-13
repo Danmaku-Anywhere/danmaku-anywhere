@@ -6,6 +6,7 @@ import {
 } from '@/background/contextMenu/rebuildDynamicMenus'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 
 import { tryCatch } from '@/common/utils/tryCatch'
 
@@ -16,6 +17,7 @@ export class ContextMenuManager {
   constructor(
     @inject(MountConfigService)
     private mountConfigService: MountConfigService,
+    @inject(TabsApiSymbol) private tabs: TabsApi,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[ContextMenuManager]')
@@ -23,14 +25,16 @@ export class ContextMenuManager {
 
   setup() {
     const rebuild = () => {
-      void tryCatch(() => rebuildDynamicMenus(this.mountConfigService))
+      void tryCatch(() =>
+        rebuildDynamicMenus(this.mountConfigService, this.tabs)
+      )
     }
 
     chrome.runtime.onInstalled.addListener(rebuild)
     this.mountConfigService.options.onChange(rebuild)
-    chrome.tabs.onActivated.addListener(rebuild)
+    this.tabs.onActivated.addListener(rebuild)
     chrome.windows.onFocusChanged.addListener(rebuild)
-    chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+    this.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
       if (tab.active && (changeInfo.url || changeInfo.status === 'complete')) {
         rebuild()
       }

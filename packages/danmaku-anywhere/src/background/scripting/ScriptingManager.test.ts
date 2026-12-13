@@ -1,8 +1,11 @@
+import { fakeBrowser } from '@webext-core/fake-browser'
 import { Container } from 'inversify'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import { ScriptingApiSymbol } from '@/common/platform/ScriptingApi'
+import { createFakeScriptingApi } from '@/tests/platform/createFakeScriptingApi'
 import { silentLogger } from '@/tests/silentLogger'
 import {
   MAIN_CONTENT_SCRIPT_ID,
@@ -20,53 +23,12 @@ vi.mock('@/content/shadowHook/index.iife?script', () => {
 /**
  * The controller and the main-world attachShadow hook are registered together
  * from the enabled mount config patterns, and nowhere else. Runs against an
- * in-memory chrome.scripting registry and asserts what ends up registered
+ * in-memory content script registry and asserts what ends up registered
  * after first registration, updates, a controller-only install, and removal.
  */
 
 type RegisteredScript = chrome.scripting.RegisteredContentScript
 type ConfigListener = (configs: MountConfig[] | undefined) => Promise<void>
-
-function createScriptingRegistry(initial: RegisteredScript[]) {
-  const registry = new Map(
-    initial.map((script) => {
-      return [script.id, script]
-    })
-  )
-
-  return {
-    registry,
-    api: {
-      getRegisteredContentScripts: async (filter?: { ids?: string[] }) => {
-        return [...registry.values()].filter((script) => {
-          return !filter?.ids || filter.ids.includes(script.id)
-        })
-      },
-      registerContentScripts: async (scripts: RegisteredScript[]) => {
-        for (const script of scripts) {
-          if (registry.has(script.id)) {
-            throw new Error(`Duplicate script ID '${script.id}'`)
-          }
-          registry.set(script.id, script)
-        }
-      },
-      updateContentScripts: async (scripts: RegisteredScript[]) => {
-        for (const script of scripts) {
-          const existing = registry.get(script.id)
-          if (!existing) {
-            throw new Error(`No script with ID '${script.id}'`)
-          }
-          registry.set(script.id, { ...existing, ...script })
-        }
-      },
-      unregisterContentScripts: async (filter?: { ids?: string[] }) => {
-        for (const id of filter?.ids ?? [...registry.keys()]) {
-          registry.delete(id)
-        }
-      },
-    },
-  }
-}
 
 type ConfigInput = Pick<MountConfig, 'enabled' | 'patterns'>
 
@@ -78,7 +40,6 @@ function toMountConfigs(configs: ConfigInput[]): MountConfig[] {
 
 function setup(initial: RegisteredScript[], stored: ConfigInput[] = []) {
   let onChange: ConfigListener | undefined
-  let onInstalled: (() => Promise<void>) | undefined
   const mountConfigService = {
     getAll: async () => {
       return toMountConfigs(stored)
@@ -90,21 +51,11 @@ function setup(initial: RegisteredScript[], stored: ConfigInput[] = []) {
     },
   }
 
-  const { registry, api } = createScriptingRegistry(initial)
-  vi.stubGlobal('chrome', {
-    runtime: {
-      onStartup: { addListener: () => {} },
-      onInstalled: {
-        addListener: (listener: () => Promise<void>) => {
-          onInstalled = listener
-        },
-      },
-    },
-    scripting: api,
-  })
+  const scripting = createFakeScriptingApi(initial)
 
   const container = new Container({ autobind: true })
   container.bind(LoggerSymbol).toConstantValue(silentLogger)
+  container.bind(ScriptingApiSymbol).toConstantValue(scripting)
   container
     .bind<unknown>(MountConfigService)
     .toConstantValue(mountConfigService)
@@ -115,10 +66,13 @@ function setup(initial: RegisteredScript[], stored: ConfigInput[] = []) {
   }
 
   async function installUpdate() {
-    await onInstalled?.()
+    await fakeBrowser.runtime.onInstalled.trigger({
+      reason: 'update',
+      previousVersion: '1.0.0',
+    })
   }
 
-  return { registry, changeConfigs, installUpdate }
+  return { registry: scripting.registry, changeConfigs, installUpdate }
 }
 
 function stale(id: string): RegisteredScript {
@@ -129,10 +83,6 @@ const moviplayer = ['https://moviplayer.com/*']
 const enabled = { enabled: true, patterns: moviplayer }
 
 describe('ScriptingManager', () => {
-  beforeEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it('registers the controller and the hook for enabled patterns only', async () => {
     const { registry, changeConfigs } = setup([])
 

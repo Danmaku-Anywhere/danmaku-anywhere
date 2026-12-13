@@ -1,7 +1,11 @@
+import type { TabsApi } from '@/common/platform/TabsApi'
 import { controllerRpcClient } from '@/common/rpcClient/controller/client'
 
-export const invalidateContentScriptData = async (senderTabId?: number) => {
-  const tabs = await chrome.tabs.query({})
+export async function invalidateContentScriptData(
+  tabsApi: TabsApi,
+  senderTabId?: number
+) {
+  const tabs = await tabsApi.query({})
   tabs.forEach((tab) => {
     if (senderTabId === tab.id) {
       // don't send invalidateEpisodes to the tab that initiated the request

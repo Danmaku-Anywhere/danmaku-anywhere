@@ -1,4 +1,4 @@
-import { injectable } from 'inversify'
+import { inject, injectable } from 'inversify'
 import {
   failedOnThisBuild,
   STALE_RUN_MS,
@@ -6,6 +6,7 @@ import {
   UPGRADE_RUN_KEY,
   type UpgradeRun,
 } from '@/common/options/upgrade/upgradeRun'
+import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
 
 const BADGE_TEXT = '!'
@@ -20,6 +21,8 @@ export class UpgradeFailureBadge {
   })
   private showing = false
   private staleTimer?: ReturnType<typeof setTimeout>
+
+  constructor(@inject(TabsApiSymbol) private tabs: TabsApi) {}
 
   setup() {
     let changes = 0
@@ -70,7 +73,7 @@ export class UpgradeFailureBadge {
 
   private async setText(text: string) {
     await chrome.action.setBadgeText({ text })
-    const tabs = await chrome.tabs.query({})
+    const tabs = await this.tabs.query({})
     await Promise.all(
       tabs.map((tab) => {
         if (tab.id === undefined) {

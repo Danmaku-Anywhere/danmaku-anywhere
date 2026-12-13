@@ -34,6 +34,12 @@ import { ExtensionOptionsService } from '@/common/options/extensionOptions/servi
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
+import { type AlarmsApi, AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
+import {
+  type NetRequestApi,
+  NetRequestApiSymbol,
+} from '@/common/platform/NetRequestApi'
+import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import type { RPCServerHandlers } from '@/common/rpc/server'
 import { createRpcServer } from '@/common/rpc/server'
 import { buildDetachedPopupUrl, findTargetTab } from '@/common/rpc/targetTab'
@@ -92,7 +98,10 @@ export class RpcManager {
     @inject(OptionsUpgradeService)
     private optionsUpgradeService: OptionsUpgradeService,
     @inject(SourceCapabilityService)
-    private sourceCapabilities: SourceCapabilityService
+    private sourceCapabilities: SourceCapabilityService,
+    @inject(TabsApiSymbol) private tabs: TabsApi,
+    @inject(AlarmsApiSymbol) private alarms: AlarmsApi,
+    @inject(NetRequestApiSymbol) private netRequest: NetRequestApi
   ) {
     this.logger = logger.sub('[RpcManager]')
   }
@@ -235,7 +244,7 @@ export class RpcManager {
       },
       episodeFetch: async (data, sender) => {
         const result = await this.providerService.getDanmaku(data)
-        void invalidateContentScriptData(sender.tab?.id)
+        void invalidateContentScriptData(this.tabs, sender.tab?.id)
         return result
       },
       episodePreloadNext: async (data) => {
@@ -251,7 +260,7 @@ export class RpcManager {
           // Auto-bookmark happens in the background, so refresh content
           // scripts (incl. the playing tab) to update bookmark UI.
           if (bookmarked) {
-            void invalidateContentScriptData()
+            void invalidateContentScriptData(this.tabs)
           }
         } catch (e) {
           this.logger.warn('Failed to preload next episode:', e)
@@ -259,12 +268,12 @@ export class RpcManager {
       },
       episodeImport: async (data, sender) => {
         const result = await this.danmakuService.import(data)
-        void invalidateContentScriptData(sender.tab?.id)
+        void invalidateContentScriptData(this.tabs, sender.tab?.id)
         return result
       },
       episodeDelete: async (filter, sender) => {
         const result = await this.danmakuService.delete(filter)
-        void invalidateContentScriptData(sender.tab?.id)
+        void invalidateContentScriptData(this.tabs, sender.tab?.id)
         return result
       },
       episodeFilterCustom: async (filter) => {
@@ -275,7 +284,7 @@ export class RpcManager {
       },
       episodeDeleteCustom: async (filter, sender) => {
         const result = await this.danmakuService.deleteCustom(filter)
-        void invalidateContentScriptData(sender.tab?.id)
+        void invalidateContentScriptData(this.tabs, sender.tab?.id)
         return result
       },
       danmakuCountPurgeable: async (days) => {
@@ -283,18 +292,14 @@ export class RpcManager {
       },
       danmakuPurgeCache: async (days, sender) => {
         const result = await this.danmakuService.purgeOlderThan(days)
-        void invalidateContentScriptData(sender.tab?.id)
+        void invalidateContentScriptData(this.tabs, sender.tab?.id)
         return result
       },
       getExtensionManifest: async () => {
         return chrome.runtime.getManifest() as chrome.runtime.ManifestV3
       },
       getAlarm: async (name) => {
-        if (!chrome.alarms) {
-          return null
-        }
-
-        return (await chrome.alarms.get(name)) ?? null
+        return (await this.alarms.get(name)) ?? null
       },
       getFrameId: async (_, sender) => {
         if (sender.frameId === undefined) {
@@ -361,7 +366,7 @@ export class RpcManager {
         })
       },
       openPopupInNewTab: async ({ path, tabId }) => {
-        void chrome.tabs.create({
+        void this.tabs.create({
           url: buildDetachedPopupUrl(path, tabId),
         })
       },
@@ -369,18 +374,18 @@ export class RpcManager {
         await this.bookmarkService.deleteByProviderConfig(id)
         await this.providerConfigService.deleteFromStorage(id)
 
-        void invalidateContentScriptData(sender.tab?.id)
+        void invalidateContentScriptData(this.tabs, sender.tab?.id)
       },
       providerDeleteUserManifest: async ({ manifestId }, sender) => {
         await this.providerService.deleteUserManifest(manifestId)
-        void invalidateContentScriptData(sender.tab?.id)
+        void invalidateContentScriptData(this.tabs, sender.tab?.id)
       },
       backupExport: async () => {
         return this.backupService.getBackupData()
       },
       backupImport: async (data, sender) => {
         const result = await this.backupService.importAll(data)
-        void invalidateContentScriptData(sender.tab?.id)
+        void invalidateContentScriptData(this.tabs, sender.tab?.id)
         return result
       },
       cloudBackupList: async () => {
@@ -394,7 +399,7 @@ export class RpcManager {
       },
       dataWipeDanmaku: async (data, sender) => {
         await this.dataManagementService.wipeAllData(data)
-        void invalidateContentScriptData(sender.tab?.id)
+        void invalidateContentScriptData(this.tabs, sender.tab?.id)
       },
       optionsEnsureUpgraded: async () => {
         return this.optionsUpgradeService.ensureUpgraded()
@@ -433,11 +438,15 @@ export class RpcManager {
         return this.occlusionModelService.delete(data.id)
       },
       occlusionAddCorsRule: async (data, sender) => {
-        const { ruleId } = await setMediaCorsRule(data.url, sender.tab?.id)
+        const { ruleId } = await setMediaCorsRule(
+          this.netRequest,
+          data.url,
+          sender.tab?.id
+        )
         return ruleId
       },
       occlusionRemoveCorsRule: async (data) => {
-        await removeSessionRule(data.ruleId)
+        await removeSessionRule(this.netRequest, data.ruleId)
       },
     }
 

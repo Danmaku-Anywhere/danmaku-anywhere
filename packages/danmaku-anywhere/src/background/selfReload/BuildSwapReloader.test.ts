@@ -2,7 +2,24 @@ import { fakeBrowser } from '@webext-core/fake-browser'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { LoggerSymbol } from '@/common/Logger'
+import { AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
+import { ScriptingApiSymbol } from '@/common/platform/ScriptingApi'
+import { TabsApiSymbol } from '@/common/platform/TabsApi'
 import { createTestContainer } from '@/tests/createTestContainer'
+import {
+  createFakeAlarmsApi,
+  type FakeAlarmsApi,
+} from '@/tests/platform/createFakeAlarmsApi'
+import {
+  createFakeScriptingApi,
+  type FakeScriptingApi,
+  runInjectedFunc,
+} from '@/tests/platform/createFakeScriptingApi'
+import { createFakeTab } from '@/tests/platform/createFakeTab'
+import {
+  createFakeTabsApi,
+  type FakeTabsApi,
+} from '@/tests/platform/createFakeTabsApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { BuildSwapReloader } from './BuildSwapReloader'
 
@@ -16,6 +33,9 @@ import { BuildSwapReloader } from './BuildSwapReloader'
 
 let markerTag: string | undefined
 const reload = vi.fn()
+let alarms: FakeAlarmsApi
+let tabs: FakeTabsApi
+let scripting: FakeScriptingApi
 
 function setInstallType(
   installType: chrome.management.ExtensionInfo['installType']
@@ -28,23 +48,27 @@ function setInstallType(
 function createReloader() {
   return createTestContainer(
     [backgroundContainerModule],
-    [{ identifier: LoggerSymbol, value: silentLogger }]
+    [
+      { identifier: LoggerSymbol, value: silentLogger },
+      { identifier: AlarmsApiSymbol, value: alarms },
+      { identifier: TabsApiSymbol, value: tabs },
+      { identifier: ScriptingApiSymbol, value: scripting },
+    ]
   ).get(BuildSwapReloader)
 }
 
 // Each open tab is one frame, and the injected function runs against the
 // test document, so a tab "plays" when its turn finds a playing video there.
 function openTabs(...playing: boolean[]) {
-  fakeBrowser.tabs.query = vi.fn(async () => {
-    return playing.map((_, id) => ({ id }) as chrome.tabs.Tab)
-  })
-  fakeBrowser.scripting.executeScript = vi.fn(async (injection) => {
+  tabs.tabs = playing.map((_, id) => createFakeTab({ id }))
+  scripting.executeScript = async (injection) => {
     document.body.innerHTML = ''
     if (playing[injection.target.tabId]) {
       addVideo(document.body, true)
     }
-    return [{ frameId: 0, documentId: '', result: injection.func() }]
-  }) as typeof fakeBrowser.scripting.executeScript
+    const result = await runInjectedFunc(injection)
+    return [{ frameId: 0, documentId: '', result }]
+  }
 }
 
 function addVideo(parent: ParentNode, playing: boolean) {
@@ -58,16 +82,12 @@ async function startReloader() {
   const reloader = createReloader()
   reloader.setup()
   await vi.waitFor(async () => {
-    expect(await fakeBrowser.alarms.get('check-build-swap')).toBeDefined()
+    expect(await alarms.get('check-build-swap')).toBeDefined()
   })
 }
 
 async function fireCheck() {
-  await fakeBrowser.alarms.onAlarm.trigger({
-    name: 'check-build-swap',
-    scheduledTime: Date.now(),
-    persistAcrossSessions: false,
-  })
+  await alarms.fire('check-build-swap')
 }
 
 beforeEach(() => {
@@ -75,6 +95,9 @@ beforeEach(() => {
   markerTag = undefined
   reload.mockClear()
   fakeBrowser.runtime.reload = reload
+  alarms = createFakeAlarmsApi()
+  tabs = createFakeTabsApi()
+  scripting = createFakeScriptingApi()
   openTabs()
   vi.stubGlobal(
     'fetch',
@@ -94,7 +117,7 @@ describe('BuildSwapReloader', () => {
     createReloader().setup()
     await new Promise((resolve) => setTimeout(resolve, 0))
 
-    expect(await fakeBrowser.alarms.getAll()).toEqual([])
+    expect([...alarms.alarms.keys()]).toEqual([])
   })
 
   it('reloads when the marker tag changes', async () => {
@@ -116,7 +139,9 @@ describe('BuildSwapReloader', () => {
     await startReloader()
 
     markerTag = 'v2'
-    fakeBrowser.alarms.onAlarm.removeAllListeners()
+    for (const listener of alarms.onAlarm.listeners()) {
+      alarms.onAlarm.removeListener(listener)
+    }
     await startReloader()
     await fireCheck()
 
@@ -162,13 +187,14 @@ describe('BuildSwapReloader', () => {
 
     markerTag = 'v2'
     openTabs(false)
-    fakeBrowser.scripting.executeScript = vi.fn(async (injection) => {
+    scripting.executeScript = async (injection) => {
       document.body.innerHTML = ''
       const host = document.createElement('div')
       document.body.append(host)
       addVideo(host.attachShadow({ mode: 'open' }), true)
-      return [{ frameId: 0, documentId: '', result: injection.func() }]
-    }) as typeof fakeBrowser.scripting.executeScript
+      const result = await runInjectedFunc(injection)
+      return [{ frameId: 0, documentId: '', result }]
+    }
     await fireCheck()
     expect(reload).not.toHaveBeenCalled()
   })
@@ -180,9 +206,9 @@ describe('BuildSwapReloader', () => {
 
     markerTag = 'v2'
     openTabs(true)
-    fakeBrowser.scripting.executeScript = vi.fn(async () => {
+    scripting.executeScript = async () => {
       throw new Error('Cannot access a chrome:// URL')
-    })
+    }
     await fireCheck()
     expect(reload).toHaveBeenCalledTimes(1)
   })
@@ -194,9 +220,7 @@ describe('BuildSwapReloader', () => {
 
     markerTag = 'v2'
     openTabs(true)
-    fakeBrowser.scripting.executeScript = vi.fn(
-      () => new Promise<chrome.scripting.InjectionResult[]>(() => {})
-    ) as typeof fakeBrowser.scripting.executeScript
+    scripting.executeScript = () => new Promise(() => {})
     vi.useFakeTimers()
     try {
       const check = fireCheck()

@@ -1,43 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
+import { NetRequestApiSymbol } from '@/common/platform/NetRequestApi'
+import {
+  createFakeNetRequestApi,
+  type FakeNetRequestApi,
+} from '@/tests/platform/createFakeNetRequestApi'
 import { container } from '../ioc'
 import { setSessionHeader } from './setSessionHeader'
 
+function useExtensionOptions(options: { restrictInitiatorDomain?: boolean }) {
+  container.rebind<unknown>(ExtensionOptionsService).toConstantValue({
+    get: async () => options,
+  })
+}
+
 describe('setSessionHeader', () => {
-  let rules: any[] = []
+  let netRequest: FakeNetRequestApi
 
   beforeEach(() => {
-    rules = []
-
-    const declarativeNetRequest = {
-      getSessionRules: vi.fn().mockImplementation(async () => {
-        // Yield a macrotask between read and write so concurrent calls would
-        // interleave (and collide on IDs) if the mutex were removed. A fixed
-        // delay keeps the interleaving deterministic instead of random.
-        await new Promise((resolve) => setTimeout(resolve, 0))
-        return [...rules]
-      }),
-      updateSessionRules: vi.fn().mockImplementation(async (options) => {
-        await new Promise((resolve) => setTimeout(resolve, 0))
-        if (options.addRules) {
-          rules.push(...options.addRules)
-        }
-        if (options.removeRuleIds) {
-          rules = rules.filter((r) => !options.removeRuleIds.includes(r.id))
-        }
-      }),
-    }
-
+    netRequest = createFakeNetRequestApi()
     vi.stubGlobal('chrome', {
-      declarativeNetRequest,
+      declarativeNetRequest: netRequest,
       runtime: {
-        getURL: vi.fn().mockReturnValue('chrome-extension://test'),
+        getURL: () => 'chrome-extension://test',
       },
     })
-
-    container.rebind(ExtensionOptionsService).toConstantValue({
-      get: vi.fn().mockResolvedValue({}),
-    } as any)
+    container.rebind(NetRequestApiSymbol).toConstantValue(netRequest)
+    useExtensionOptions({})
   })
 
   afterEach(() => {
@@ -48,14 +37,13 @@ describe('setSessionHeader', () => {
     const removeCall = await setSessionHeader('https://example.com', {
       'X-Test': '1',
     })
+    const rules = netRequest.sessionRules
     expect(rules).toHaveLength(1)
-    // Counter is module-scoped; just assert positive.
-    expect(typeof rules[0].id).toBe('number')
     expect(rules[0].id).toBeGreaterThan(0)
-    expect(rules[0].action.requestHeaders[0].header).toBe('X-Test')
+    expect(rules[0].action.requestHeaders?.[0].header).toBe('X-Test')
 
     await removeCall.removeRule()
-    expect(rules).toHaveLength(0)
+    expect(netRequest.sessionRules).toHaveLength(0)
   })
 
   it('should remove the rule when going out of scope', async () => {
@@ -63,71 +51,54 @@ describe('setSessionHeader', () => {
       await using _ = await setSessionHeader('https://example.com', {
         'X-Test': '1',
       })
-      // rule added
-      expect(
-        chrome.declarativeNetRequest.updateSessionRules
-      ).toHaveBeenCalledTimes(1)
-      expect(rules).toHaveLength(1)
+      expect(netRequest.sessionUpdates).toBe(1)
+      expect(netRequest.sessionRules).toHaveLength(1)
     }
-    // rule removed when out of scope
-    expect(
-      chrome.declarativeNetRequest.updateSessionRules
-    ).toHaveBeenCalledTimes(2)
-    expect(rules).toHaveLength(0)
+    expect(netRequest.sessionUpdates).toBe(2)
+    expect(netRequest.sessionRules).toHaveLength(0)
   })
 
   it('should prevent race conditions and ensure unique IDs with concurrent calls', async () => {
     const iterations = 10
-    const promises: Promise<{
-      removeRule: () => Promise<void>
-    }>[] = []
 
-    // Launch concurrent requests
-    // Without the mutex, they would all try to set the same ID
-    for (let i = 0; i < iterations; i++) {
-      promises.push(
-        setSessionHeader(`https://example.com/${i}`, { 'X-Test': `${i}` })
-      )
-    }
+    // Without the allocator's mutex, concurrent calls would all read the same
+    // rules and pick the same id.
+    await Promise.all(
+      Array.from({ length: iterations }, (_, i) => {
+        return setSessionHeader(`https://example.com/${i}`, {
+          'X-Test': `${i}`,
+        })
+      })
+    )
 
-    await Promise.all(promises)
+    const ids = netRequest.sessionRules.map((r) => r.id)
+    expect(ids).toHaveLength(iterations)
+    expect(new Set(ids).size).toBe(iterations)
 
-    expect(rules).toHaveLength(iterations)
-
-    const ids = rules.map((r) => r.id)
-    const uniqueIds = new Set(ids)
-
-    // If race conditions occurred, we would have duplicate IDs
-    expect(uniqueIds.size).toBe(iterations)
-
-    const sortedIds = ids.toSorted((a: number, b: number) => a - b)
+    const sortedIds = ids.toSorted((a, b) => a - b)
     for (let i = 1; i < sortedIds.length; i++) {
       expect(sortedIds[i]).toBe(sortedIds[i - 1] + 1)
     }
   })
 
   it('should respect useInitiatorDomains option', async () => {
-    // Test default/true
     {
-      container.rebind(ExtensionOptionsService).toConstantValue({
-        get: vi.fn().mockResolvedValue({}),
-      } as any)
-
       const res = await setSessionHeader('https://example.com', {})
-      expect(rules).toHaveLength(1)
-      expect(rules[0].condition.initiatorDomains).toEqual(['test'])
+      expect(netRequest.sessionRules).toHaveLength(1)
+      expect(netRequest.sessionRules[0].condition.initiatorDomains).toEqual([
+        'test',
+      ])
       await res.removeRule()
     }
 
-    // Test false
     {
-      container.rebind(ExtensionOptionsService).toConstantValue({
-        get: vi.fn().mockResolvedValue({ restrictInitiatorDomain: false }),
-      } as any)
+      useExtensionOptions({ restrictInitiatorDomain: false })
 
       const res = await setSessionHeader('https://example.com', {})
-      expect(rules).toHaveLength(1)
-      expect(rules[0].condition.initiatorDomains).toBeUndefined()
+      expect(netRequest.sessionRules).toHaveLength(1)
+      expect(
+        netRequest.sessionRules[0].condition.initiatorDomains
+      ).toBeUndefined()
       await res.removeRule()
     }
   })

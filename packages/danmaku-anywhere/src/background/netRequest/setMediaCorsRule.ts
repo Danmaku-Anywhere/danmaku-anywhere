@@ -1,13 +1,15 @@
+import type { NetRequestApi } from '@/common/platform/NetRequestApi'
 import { addSessionRule, type SessionRuleHandle } from './sessionRules'
 
 // Makes a crossorigin video read origin-clean: injects ACAO and drops the Origin
 // header that hotlink-protected CDNs reject. Not initiator-restricted, since the
 // host page fetches the media, so it is scoped to the requesting tab instead.
 export function setMediaCorsRule(
+  netRequest: NetRequestApi,
   matchUrl: string,
   tabId?: number
 ): Promise<SessionRuleHandle> {
-  return addSessionRule((id) => ({
+  return addSessionRule(netRequest, (id) => ({
     id,
     action: {
       type: 'modifyHeaders',

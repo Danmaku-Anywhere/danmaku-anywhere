@@ -4,6 +4,7 @@ import { ProviderService } from '@/background/services/providers/ProviderService
 import { alarmKeys } from '@/common/alarms/constants'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
+import { type AlarmsApi, AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
 
 @injectable('Singleton')
 export class AlarmManager {
@@ -16,6 +17,7 @@ export class AlarmManager {
     private extensionOptionsService: ExtensionOptionsService,
     @inject(ProviderService)
     private providerService: ProviderService,
+    @inject(AlarmsApiSymbol) private alarms: AlarmsApi,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[AlarmManager]')
@@ -43,11 +45,11 @@ export class AlarmManager {
 
     const handleDanmakuPurgeAlarm = this.createHandleDanmakuPurgeAlarm()
 
-    if (!chrome.alarms.onAlarm.hasListener(handleDanmakuPurgeAlarm)) {
-      chrome.alarms.onAlarm.addListener(handleDanmakuPurgeAlarm)
+    if (!this.alarms.onAlarm.hasListener(handleDanmakuPurgeAlarm)) {
+      this.alarms.onAlarm.addListener(handleDanmakuPurgeAlarm)
     }
-    if (!chrome.alarms.onAlarm.hasListener(this.handleManifestRefreshAlarm)) {
-      chrome.alarms.onAlarm.addListener(this.handleManifestRefreshAlarm)
+    if (!this.alarms.onAlarm.hasListener(this.handleManifestRefreshAlarm)) {
+      this.alarms.onAlarm.addListener(this.handleManifestRefreshAlarm)
     }
   }
 
@@ -59,14 +61,14 @@ export class AlarmManager {
       return
     }
 
-    const alarm = await chrome.alarms.get(alarmKeys.PURGE_DANMAKU)
+    const alarm = await this.alarms.get(alarmKeys.PURGE_DANMAKU)
 
     if (alarm) {
       return
     }
 
     this.logger.debug('Creating danmaku purge alarm')
-    await chrome.alarms.create(alarmKeys.PURGE_DANMAKU, {
+    await this.alarms.create(alarmKeys.PURGE_DANMAKU, {
       periodInMinutes: 60 * 24, // 1 day
       // run at next midnight
       when: new Date().setHours(24, 0, 0, 0),
@@ -74,11 +76,11 @@ export class AlarmManager {
   }
 
   private async clearDanmakuPurgeAlarm() {
-    const alarm = await chrome.alarms.get(alarmKeys.PURGE_DANMAKU)
+    const alarm = await this.alarms.get(alarmKeys.PURGE_DANMAKU)
 
     if (alarm) {
       this.logger.debug('Clearing danmaku purge alarm')
-      await chrome.alarms.clear(alarmKeys.PURGE_DANMAKU)
+      await this.alarms.clear(alarmKeys.PURGE_DANMAKU)
     }
   }
 
@@ -96,14 +98,14 @@ export class AlarmManager {
     }
 
   private async createManifestRefreshAlarm() {
-    const alarm = await chrome.alarms.get(alarmKeys.REFRESH_MANIFESTS)
+    const alarm = await this.alarms.get(alarmKeys.REFRESH_MANIFESTS)
 
     if (alarm) {
       return
     }
 
     this.logger.debug('Creating manifest refresh alarm')
-    await chrome.alarms.create(alarmKeys.REFRESH_MANIFESTS, {
+    await this.alarms.create(alarmKeys.REFRESH_MANIFESTS, {
       periodInMinutes: 60 * 12,
       delayInMinutes: 60,
     })
