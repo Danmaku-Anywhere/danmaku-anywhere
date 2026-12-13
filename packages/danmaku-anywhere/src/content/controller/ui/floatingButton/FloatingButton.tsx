@@ -10,6 +10,7 @@ import {
 import type { MouseEventHandler } from 'react'
 import { forwardRef, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { routeContextMenu } from '@/common/contextMenu/routeContextMenu'
 import { useAnyLoading } from '@/common/hooks/useAnyLoading'
 import { useMergeRefs } from '@/common/hooks/useMergeRefs'
 import { isConfigIncomplete } from '@/common/options/mountConfig/isPermissive'
@@ -80,14 +81,12 @@ export const FloatingButton = forwardRef<
   }
 
   const handleContextMenu: MouseEventHandler<HTMLElement> = (e) => {
-    if (contextMenuAnchor) {
-      // if context menu is already open, use the system context menu
-      handleCloseContextMenu()
-      return
-    }
-    e.preventDefault()
-    const virtualElement = createVirtualElement(e.clientX, e.clientY)
-    setContextMenuAnchor(virtualElement)
+    routeContextMenu(e, {
+      isOpen: () => contextMenuAnchor !== null,
+      open: () =>
+        setContextMenuAnchor(createVirtualElement(e.clientX, e.clientY)),
+      close: handleCloseContextMenu,
+    })
   }
 
   const fabRef = useRef<HTMLButtonElement>(null)

@@ -1,10 +1,13 @@
+import {
+  type ContextMenuControl,
+  routeContextMenu,
+} from '@/common/contextMenu/routeContextMenu'
 import type { ScrubDrag } from '@/common/scrub/ScrubDrag'
 import { scrubSpeed } from '@/common/scrub/ScrubDrag'
 import { FramedPreview } from '@/content/player/densityPlot/FramedPreview'
 import { startOffsetScrub } from '@/content/player/densityPlot/scrubOffset'
 
 const DRAG_START_PX = 4
-const LONG_PRESS_MS = 500
 
 export interface DensityOffsetScrubberHost {
   node: HTMLElement
@@ -15,15 +18,18 @@ export interface DensityOffsetScrubberHost {
   commit: (offsetMs: number) => void
   /** Whether a press on `target` grabs the chip to move it, not to sync. */
   isMoveHandle: (target: EventTarget | null) => boolean
+  /** Whether `target` is a button of its own that the chip leaves alone. */
+  isButton: (target: EventTarget | null) => boolean
   setDragging: (mode: DragMode | null, pointerType: string) => void
   /** Whether a sync drag is in its fine mode. */
   setFine: (fine: boolean) => void
   /** How far a sync drag has pulled the pointer from where it started. */
   pull: (dx: number) => void
-  moveChip: (clientX: number, clientY: number) => void
-  dropChip: (clientX: number, clientY: number) => void
-  /** A right-click, or a long press that has not moved. */
-  openMenu: (clientX: number, clientY: number) => void
+  /** How far the chip has been dragged from where it was picked up. */
+  moveChip: (dx: number, dy: number) => void
+  dropChip: (dx: number, dy: number) => void
+  /** Opened by a right-click. */
+  menu: ContextMenuControl
   /** A press on the value that let go without moving. */
   tap: (pointerType: string) => void
 }
@@ -45,14 +51,12 @@ type Drag = {
  * Turns input on the offset chip into offset changes, chip moves and its
  * menu. A drag from the move handle moves the chip; a drag from anywhere
  * else on it shifts the danmaku, previewed at once and saved on release. A
- * double-click resets the offset. A right-click, or holding a press still,
- * opens the menu, so touch screens get it too.
+ * double-click resets the offset, and a right-click opens the menu.
  */
 export class DensityOffsetScrubber {
   private drag: Drag | null = null
   private readonly framed: FramedPreview
-  private longPressTimer: ReturnType<typeof setTimeout> | undefined
-  private menuOpenedByPress = false
+  private lastPointerType = ''
 
   constructor(private readonly host: DensityOffsetScrubberHost) {
     this.framed = new FramedPreview(host.getOffset, host.preview)
@@ -73,7 +77,6 @@ export class DensityOffsetScrubber {
       this.host.commit(this.host.getOffset())
     }
     this.drag = null
-    this.cancelLongPress()
     this.host.setDragging(null, '')
     const { node } = this.host
     node.removeEventListener('pointerdown', this.handlePointerDown)
@@ -85,8 +88,8 @@ export class DensityOffsetScrubber {
   }
 
   private handlePointerDown = (event: PointerEvent) => {
-    this.menuOpenedByPress = false
-    if (event.button !== 0) {
+    this.lastPointerType = event.pointerType
+    if (event.button !== 0 || this.host.isButton(event.target)) {
       return
     }
     event.preventDefault()
@@ -105,22 +108,6 @@ export class DensityOffsetScrubber {
       })),
       fine: false,
     }
-    this.cancelLongPress()
-    const { clientX, clientY, pointerId } = event
-    this.longPressTimer = setTimeout(() => {
-      this.longPressTimer = undefined
-      if (this.drag?.pointerId !== pointerId || this.drag.started) {
-        return
-      }
-      this.drag = null
-      this.menuOpenedByPress = true
-      this.host.openMenu(clientX, clientY)
-    }, LONG_PRESS_MS)
-  }
-
-  private cancelLongPress() {
-    clearTimeout(this.longPressTimer)
-    this.longPressTimer = undefined
   }
 
   private handlePointerMove = (event: PointerEvent) => {
@@ -135,11 +122,10 @@ export class DensityOffsetScrubber {
         return
       }
       drag.started = true
-      this.cancelLongPress()
       this.host.setDragging(drag.mode, event.pointerType)
     }
     if (drag.mode === 'move') {
-      this.host.moveChip(event.clientX, event.clientY)
+      this.host.moveChip(dx, dy)
       return
     }
     const speed = scrubSpeed(event)
@@ -153,7 +139,6 @@ export class DensityOffsetScrubber {
   }
 
   private handlePointerUp = (event: PointerEvent) => {
-    this.cancelLongPress()
     const drag = this.drag
     if (!drag || event.pointerId !== drag.pointerId) {
       return
@@ -171,7 +156,10 @@ export class DensityOffsetScrubber {
     }
     this.host.setDragging(null, event.pointerType)
     if (drag.mode === 'move') {
-      this.host.dropChip(event.clientX, event.clientY)
+      this.host.dropChip(
+        event.clientX - drag.startX,
+        event.clientY - drag.startY
+      )
       return
     }
     const offset = this.host.getOffset()
@@ -181,18 +169,21 @@ export class DensityOffsetScrubber {
   }
 
   private handleContextMenu = (event: MouseEvent) => {
-    event.preventDefault()
     event.stopPropagation()
-    // Touch browsers fire contextmenu for the same long press.
-    if (this.menuOpenedByPress) {
+    // Touch browsers fire contextmenu for a long press, which on the chip is
+    // the start of a drag; the options button is the menu there.
+    if (this.lastPointerType === 'touch' || this.lastPointerType === 'pen') {
+      event.preventDefault()
       return
     }
-    this.cancelLongPress()
     this.drag = null
-    this.host.openMenu(event.clientX, event.clientY)
+    routeContextMenu(event, this.host.menu)
   }
 
   private handleDoubleClick = (event: MouseEvent) => {
+    if (this.host.isButton(event.target)) {
+      return
+    }
     event.preventDefault()
     event.stopPropagation()
     if (this.host.getOffset() === 0) {

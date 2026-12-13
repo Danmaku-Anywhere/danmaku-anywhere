@@ -12,11 +12,14 @@ import { applyProfile } from '../../setup/profile'
 /**
  * The offset chip above the danmaku timeline. Dragging its value sideways
  * changes the offset, which the chip shows and the danmaku options keep;
- * dragging its move handle to the right docks it on the right for this site
- * without touching the offset; a double-click resets the offset. A long press
- * opens the chip's menu and Esc closes it; a right-click opens it again and
+ * dragging its move handle, which stays under the pointer, docks it on the
+ * right for this site without touching the offset; a double-click resets the
+ * offset. The options button opens the menu above the chip, where "Reset
+ * position" docks it back on the left. A press held still opens nothing, a
+ * right-click opens the menu and Esc closes it; a second right-click closes
+ * it for the browser's own menu, and
  * "Hide this control" removes the chip and turns its setting off. Asserts the
- * chip, its text and stored values.
+ * chip, its menu, its text and stored values.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -137,7 +140,22 @@ test('adjusts the danmaku offset with the chip', async ({
   if (!before) {
     throw new Error('the move handle is not laid out')
   }
+  const grabX = before.x + before.width / 2
+  const grabY = before.y + before.height / 2
   await page.mouse.down()
+  await page.mouse.move(grabX + 40, grabY - 30, { steps: 6 })
+  await expect
+    .poll(async () => {
+      const box = await moveHandle.boundingBox()
+      if (!box) {
+        return Number.POSITIVE_INFINITY
+      }
+      return Math.hypot(
+        box.x + box.width / 2 - (grabX + 40),
+        box.y + box.height / 2 - (grabY - 30)
+      )
+    })
+    .toBeLessThan(3)
   await page.mouse.move(chart.x + chart.width - 40, before.y - 80, {
     steps: 12,
   })
@@ -152,16 +170,43 @@ test('adjusts the danmaku offset with the chip', async ({
   await expect(value).toHaveText(uiText('densityPlot.chipSync'))
   await expect.poll(() => storedOffset(context)).toBe(0)
 
+  const resetPosition = integrationPage.offsetChipMenuItem(
+    uiText('densityPlot.menuResetPosition')
+  )
+  await integrationPage.offsetChipOptions().click()
+  await expect(resetPosition).toBeVisible()
+  const menu = await integrationPage.offsetChipMenu().boundingBox()
+  const docked = await chip.boundingBox()
+  if (!menu || !docked) {
+    throw new Error('the menu or the chip is not laid out')
+  }
+  expect(menu.y + menu.height).toBeLessThanOrEqual(docked.y)
+  expect(menu.x + menu.width).toBeCloseTo(docked.x + docked.width, 0)
+  await resetPosition.click()
+  await expect.poll(() => storedChipSide(context)).toBeNull()
+  await expect
+    .poll(async () => (await chip.boundingBox())?.x ?? chart.width)
+    .toBeLessThan(chart.x + chart.width / 2)
+
   const hide = integrationPage.offsetChipMenuItem(
     uiText('densityPlot.menuHide')
   )
   await value.hover()
   await page.mouse.down()
-  await expect(hide).toBeVisible()
+  await page.waitForTimeout(800)
   await page.mouse.up()
-  await page.keyboard.press('Escape')
   await expect(hide).toHaveCount(0)
   expect(await storedOffset(context)).toBe(0)
+
+  await value.click({ button: 'right' })
+  await expect(hide).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(hide).toHaveCount(0)
+  await value.click({ button: 'right' })
+  await expect(hide).toBeVisible()
+  await value.click({ button: 'right' })
+  await expect(hide).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
   await value.click({ button: 'right' })
   await hide.click()

@@ -103,10 +103,17 @@ export class DanmakuDensityService {
       },
     })
     this.chip = new OffsetChip(this.layoutService.uiLayer)
-    this.menu = new OffsetChipMenu(this.layoutService.uiLayer, () => {
-      this.menuOpen = false
-      this.syncVisibility()
-    })
+    this.menu = new OffsetChipMenu(
+      this.layoutService.uiLayer,
+      (restoreFocus) => {
+        this.menuOpen = false
+        this.chip.setMenuOpen(false)
+        if (restoreFocus && this.chip.node.isConnected) {
+          this.chip.optionsButton.focus()
+        }
+        this.syncVisibility()
+      }
+    )
     this.strip = new AlignmentStrip(
       this.layoutService.uiLayer,
       {
@@ -131,31 +138,57 @@ export class DanmakuDensityService {
     this.chip.syncHandle.addEventListener('pointerenter', (event) => {
       this.hovering = true
       this.syncRaised()
-      if (!this.dragging && !this.menuOpen && event.pointerType === 'mouse') {
-        this.chip.flash(
-          i18n.t(
-            'densityPlot.chipSyncTip',
-            'Drag sideways to adjust the time offset · Double-click to reset'
-          ),
-          2500
+      this.hint(
+        event,
+        i18n.t(
+          'densityPlot.chipSyncTip',
+          'Drag sideways to adjust the time offset · Double-click to reset'
         )
-      }
+      )
     })
     this.chip.syncHandle.addEventListener('pointerleave', () => {
       this.hovering = false
       this.syncRaised()
+      this.endHint()
     })
     this.chip.moveHandle.addEventListener('pointerenter', (event) => {
-      if (!this.dragging && !this.menuOpen && event.pointerType === 'mouse') {
-        this.chip.flash(
-          i18n.t(
-            'densityPlot.chipMoveTip',
-            'Drag to move · Right-click to reset or hide'
-          ),
-          2500
-        )
-      }
+      this.hint(event, i18n.t('densityPlot.chipMoveTip', 'Drag to move'))
     })
+    this.chip.moveHandle.addEventListener('pointerleave', () => this.endHint())
+    this.chip.optionsButton.addEventListener('pointerenter', (event) => {
+      this.hint(
+        event,
+        i18n.t(
+          'densityPlot.chipOptionsTip',
+          'More options · Right-click also opens them'
+        )
+      )
+    })
+    this.chip.optionsButton.addEventListener('pointerleave', () =>
+      this.endHint()
+    )
+    this.chip.optionsButton.addEventListener('click', (event) => {
+      event.stopPropagation()
+      if (this.menu.isOpen()) {
+        this.menu.close()
+        return
+      }
+      this.openMenu()
+    })
+  }
+
+  private hint(event: PointerEvent, text: string) {
+    if (this.dragging || this.menuOpen || event.pointerType !== 'mouse') {
+      return
+    }
+    this.chip.hint(text)
+  }
+
+  private endHint() {
+    if (this.dragging === 'sync') {
+      return
+    }
+    this.chip.hideBubble()
   }
 
   enable() {
@@ -286,7 +319,8 @@ export class DanmakuDensityService {
     this.updateChipLabel()
     this.chip.setTitles(
       i18n.t('densityPlot.chipMoveAria', 'Move the time offset control'),
-      i18n.t('densityPlot.chipSyncAria', 'Danmaku time offset')
+      i18n.t('densityPlot.chipSyncAria', 'Danmaku time offset'),
+      i18n.t('densityPlot.chipOptionsAria', 'Time offset options')
     )
     this.scrubber ??= new DensityOffsetScrubber({
       node: this.chip.node,
@@ -299,20 +333,27 @@ export class DanmakuDensityService {
       },
       isMoveHandle: (target) =>
         target instanceof Node && this.chip.moveHandle.contains(target),
+      isButton: (target) =>
+        target instanceof Node && this.chip.optionsButton.contains(target),
       setDragging: (mode, pointerType) => this.setDragging(mode, pointerType),
       setFine: (fine) => this.showDragHint(fine),
       pull: (dx) => this.chip.pull(dx),
-      moveChip: (clientX, clientY) => {
-        const { x, y, position } = this.pointerToChip(clientX, clientY)
-        this.chip.moveTo(x, y, position)
+      moveChip: (dx, dy) => {
+        this.chip.moveBy(dx, dy)
+        this.chip.showDocks(this.chipDropPosition())
       },
-      dropChip: (clientX, clientY) => {
-        const position = this.pointerToChip(clientX, clientY).position
+      dropChip: (dx, dy) => {
+        this.chip.moveBy(dx, dy)
+        const position = this.chipDropPosition()
         this.savedChipPosition = position
         this.chip.dropAt(position)
         void this.chipStore.savePosition(position)
       },
-      openMenu: (clientX, clientY) => this.openMenu(clientX, clientY),
+      menu: {
+        isOpen: () => this.menu.isOpen(),
+        open: () => this.openMenu(),
+        close: () => this.menu.close(),
+      },
       tap: (pointerType) => {
         if (pointerType === 'touch') {
           this.openStrip()
@@ -328,6 +369,9 @@ export class DanmakuDensityService {
   private setDragging(mode: DragMode | null, pointerType: string) {
     const previous = this.dragging
     this.dragging = mode
+    if (mode !== null) {
+      this.menu.close()
+    }
     if (mode === 'move') {
       this.hovering = false
     }
@@ -358,23 +402,40 @@ export class DanmakuDensityService {
     )
   }
 
-  private pointerToChip(clientX: number, clientY: number) {
-    const rect = this.layoutService.uiLayer.getBoundingClientRect()
-    const x = clientX - rect.left
-    const y = clientY - rect.top
-    const position = dropChip(
+  private chipDropPosition() {
+    const { clientWidth, clientHeight } = this.layoutService.uiLayer
+    const { x, y } = this.chip.center()
+    return dropChip(
       x,
       y,
-      rect.width,
-      rect.height,
+      clientWidth,
+      clientHeight,
       this.chip.node.offsetHeight
     )
-    return { x, y, position }
   }
 
-  private openMenu(clientX: number, clientY: number) {
-    const rect = this.layoutService.uiLayer.getBoundingClientRect()
+  private openMenu() {
     const items: OffsetChipMenuItem[] = [
+      {
+        label: i18n.t('densityPlot.menuOpenStrip', 'Open alignment view'),
+        disabled: !this.canOpenStrip(),
+        onSelect: () => this.openStrip(),
+      },
+      {
+        label: i18n.t('densityPlot.menuReset', 'Reset offset'),
+        detail: this.offsetMs === 0 ? undefined : formatOffset(this.offsetMs),
+        disabled: this.offsetMs === 0,
+        onSelect: () => {
+          this.previewOffset(0)
+          this.offsetHandlers?.commit(0)
+        },
+      },
+      {
+        label: i18n.t('densityPlot.menuResetPosition', 'Reset position'),
+        disabled: this.savedChipPosition === null,
+        onSelect: () => this.resetChipPosition(),
+      },
+      'separator',
       {
         label: i18n.t('densityPlot.menuHide', 'Hide this control'),
         title: i18n.t(
@@ -384,27 +445,30 @@ export class DanmakuDensityService {
         onSelect: () => this.offsetHandlers?.hideChip(),
       },
     ]
-    if (this.offsetMs !== 0) {
-      items.unshift({
-        label: i18n.t('densityPlot.menuReset', 'Reset offset'),
-        detail: formatOffset(this.offsetMs),
-        onSelect: () => {
-          this.previewOffset(0)
-          this.offsetHandlers?.commit(0)
-        },
-      })
-    }
     this.menuOpen = true
     this.chip.hideBubble()
+    this.chip.setMenuOpen(true)
     this.syncVisibility()
-    this.menu.open(clientX - rect.left, clientY - rect.top, items)
+    this.menu.open(this.chip.node, this.chipPosition().side, items)
+  }
+
+  private resetChipPosition() {
+    this.savedChipPosition = null
+    this.chip.dropAt(this.chipPosition())
+    void this.chipStore.clearPosition()
+  }
+
+  private canOpenStrip() {
+    const video = this.currentVideo
+    return !!video && this.data.length > 0 && Number.isFinite(video.duration)
   }
 
   private openStrip() {
     const video = this.currentVideo
-    if (!video || this.data.length === 0 || !Number.isFinite(video.duration)) {
+    if (!video || !this.canOpenStrip()) {
       return
     }
+    this.menu.close()
     this.chip.hideBubble()
     this.strip.open(
       this.chipPosition().bottom,
@@ -469,7 +533,7 @@ export class DanmakuDensityService {
     const hint = touch
       ? i18n.t(
           'densityPlot.chipHintTouch',
-          'Tap to line up the danmaku · Press and hold to hide'
+          'Tap to line up the danmaku · ⋮ for more'
         )
       : i18n.t(
           'densityPlot.chipHint',

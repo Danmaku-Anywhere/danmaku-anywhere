@@ -32,6 +32,14 @@ export class OffsetChipStore {
     await this.storage.set(state)
   }
 
+  async clearPosition() {
+    const state = await this.load()
+    const positions = { ...state.positions }
+    delete positions[this.site]
+    state.positions = positions
+    await this.storage.set(state)
+  }
+
   async hintSeen(): Promise<boolean> {
     return (await this.load()).hintSeen ?? false
   }

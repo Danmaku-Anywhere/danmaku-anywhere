@@ -383,6 +383,14 @@ export class IntegrationPage {
     return this.inPlayer('[data-testid="danmaku-offset-chip-move"]')
   }
 
+  offsetChipOptions(): Locator {
+    return this.inPlayer('[data-testid="danmaku-offset-chip-options"]')
+  }
+
+  offsetChipMenu(): Locator {
+    return this.inPlayer('[data-testid="danmaku-offset-chip-menu"]')
+  }
+
   offsetChipMenuItem(name: string | RegExp): Locator {
     return this.inPlayer(
       '[data-testid="danmaku-offset-chip-menu"] [role="menuitem"] > span:first-child'

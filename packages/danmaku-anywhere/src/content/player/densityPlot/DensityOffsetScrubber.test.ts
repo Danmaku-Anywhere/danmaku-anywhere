@@ -8,7 +8,8 @@ const attached: DensityOffsetScrubber[] = []
 function setup(initialOffset = 0) {
   const node = document.createElement('div')
   const moveHandle = document.createElement('span')
-  node.appendChild(moveHandle)
+  const button = document.createElement('button')
+  node.append(moveHandle, button)
   Object.assign(node, {
     setPointerCapture: () => undefined,
     releasePointerCapture: () => undefined,
@@ -23,7 +24,8 @@ function setup(initialOffset = 0) {
     pulls: [] as number[],
     modes: [] as (string | null)[],
     drops: [] as [number, number][],
-    menus: [] as [number, number][],
+    menus: 0,
+    menuOpen: false,
     taps: [] as string[],
     fines: [] as boolean[],
   }
@@ -40,6 +42,7 @@ function setup(initialOffset = 0) {
       state.commits.push(offset)
     },
     isMoveHandle: (target) => target === moveHandle,
+    isButton: (target) => target === button,
     setDragging: (mode) => {
       state.modes.push(mode)
     },
@@ -52,8 +55,15 @@ function setup(initialOffset = 0) {
     dropChip: (x, y) => {
       state.drops.push([x, y])
     },
-    openMenu: (x, y) => {
-      state.menus.push([x, y])
+    menu: {
+      isOpen: () => state.menuOpen,
+      open: () => {
+        state.menus += 1
+        state.menuOpen = true
+      },
+      close: () => {
+        state.menuOpen = false
+      },
     },
     tap: (pointerType) => {
       state.taps.push(pointerType)
@@ -63,7 +73,7 @@ function setup(initialOffset = 0) {
     },
   })
   attached.push(scrubber)
-  return { node, moveHandle, state, scrubber }
+  return { node, moveHandle, button, state, scrubber }
 }
 
 function pointer(
@@ -154,10 +164,10 @@ describe('DensityOffsetScrubber', () => {
     pointer(node, 'pointerup', 560, 200)
 
     expect(state.moves).toEqual([
-      [540, 298],
-      [560, 200],
+      [40, -2],
+      [60, -100],
     ])
-    expect(state.drops).toEqual([[560, 200]])
+    expect(state.drops).toEqual([[60, -100]])
     expect(state.modes).toEqual(['move', null])
     expect(state.offset).toBe(2000)
     expect(state.commits).toEqual([])
@@ -194,6 +204,20 @@ describe('DensityOffsetScrubber', () => {
     expect(state.commits).toEqual([3000])
   })
 
+  it('leaves presses and double-clicks on its buttons alone', () => {
+    const { button, state } = setup(2500)
+    pointer(button, 'pointerdown', 500)
+    pointer(button, 'pointermove', 560)
+    pointer(button, 'pointerup', 560)
+    button.dispatchEvent(
+      new MouseEvent('dblclick', { bubbles: true, cancelable: true })
+    )
+    vi.advanceTimersByTime(600)
+    expect(state.modes).toEqual([])
+    expect(state.offset).toBe(2500)
+    expect(state.menus).toBe(0)
+  })
+
   it('resets the offset on double-click', () => {
     const { node, state } = setup(2500)
     node.dispatchEvent(
@@ -203,63 +227,56 @@ describe('DensityOffsetScrubber', () => {
     expect(state.commits).toEqual([0])
   })
 
-  it('opens the menu on right-click', () => {
+  it('opens the menu on right-click, and lets the browser menu show on a second one', () => {
     const { node, state } = setup()
-    node.dispatchEvent(
-      new MouseEvent('contextmenu', {
+    const rightClick = () => {
+      const event = new MouseEvent('contextmenu', {
         bubbles: true,
         cancelable: true,
-        clientX: 40,
-        clientY: 60,
       })
-    )
-    expect(state.menus).toEqual([[40, 60]])
+      node.dispatchEvent(event)
+      return event
+    }
+    expect(rightClick().defaultPrevented).toBe(true)
+    expect(state.menuOpen).toBe(true)
+
+    expect(rightClick().defaultPrevented).toBe(false)
+    expect(state.menuOpen).toBe(false)
+    expect(state.menus).toBe(1)
   })
 
-  it('opens the menu on a long press that stays put, once, and does not drag after it', () => {
+  it('does nothing when a press is held still and let go', () => {
     const { node, state } = setup()
     pointer(node, 'pointerdown', 500, 300)
-    pointer(node, 'pointermove', 502, 301)
-    vi.advanceTimersByTime(500)
-    expect(state.menus).toEqual([[500, 300]])
-
-    node.dispatchEvent(
-      new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-    )
-    pointer(node, 'pointermove', 560, 300)
-    pointer(node, 'pointerup', 560, 300)
-    vi.advanceTimersByTime(16)
-    expect(state.menus).toHaveLength(1)
-    expect(state.previews).toEqual([])
+    vi.advanceTimersByTime(800)
+    pointer(node, 'pointerup', 500, 300)
+    expect(state.menus).toBe(0)
+    expect(state.modes).toEqual([])
     expect(state.commits).toEqual([])
   })
 
-  it('drags instead of opening the menu once the press moves', () => {
+  it('ignores the contextmenu a touch long press fires, but not a later right-click', () => {
     const { node, state } = setup()
-    pointer(node, 'pointerdown', 500)
-    pointer(node, 'pointermove', 520)
-    vi.advanceTimersByTime(600)
-    pointer(node, 'pointerup', 520)
-    expect(state.menus).toEqual([])
-    expect(state.commits).toEqual([2000])
-  })
+    pointer(node, 'pointerdown', 500, 300, 'touch')
+    const longPress = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+    })
+    node.dispatchEvent(longPress)
+    pointer(node, 'pointerup', 500, 300, 'touch')
+    expect(longPress.defaultPrevented).toBe(true)
+    expect(state.menus).toBe(0)
 
-  it('opens the menu on a right-click after a long press', () => {
-    const { node, state } = setup()
-    pointer(node, 'pointerdown', 500)
-    vi.advanceTimersByTime(500)
-    pointer(node, 'pointerup', 500)
-
-    node.dispatchEvent(
-      new MouseEvent('pointerdown', {
-        bubbles: true,
-        cancelable: true,
-        button: 2,
-      })
-    )
+    const press = new MouseEvent('pointerdown', {
+      bubbles: true,
+      cancelable: true,
+      button: 2,
+    })
+    Object.defineProperty(press, 'pointerType', { value: 'mouse' })
+    node.dispatchEvent(press)
     node.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
     )
-    expect(state.menus).toHaveLength(2)
+    expect(state.menus).toBe(1)
   })
 })

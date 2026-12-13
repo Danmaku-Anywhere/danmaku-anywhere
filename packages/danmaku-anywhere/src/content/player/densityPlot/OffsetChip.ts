@@ -12,6 +12,7 @@ const PULL_MAX_PX = 28
 const DOCK_SPRING = { type: 'spring', stiffness: 420, damping: 26 } as const
 const RELEASE_SPRING = { type: 'spring', stiffness: 520, damping: 18 } as const
 const LIFT_SPRING = { type: 'spring', stiffness: 600, damping: 30 } as const
+const HINT_DELAY_MS = 500
 
 function icon(paths: string[], width: number, height: number): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg')
@@ -39,6 +40,14 @@ function gripIcon() {
   return svg
 }
 
+function kebabIcon() {
+  const dot = (cy: number) =>
+    `M5.6,${cy}a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0`
+  const svg = icon([dot(2), dot(7), dot(12)], 14, 14)
+  svg.setAttribute('fill', 'currentColor')
+  return svg
+}
+
 function chevron(direction: 'left' | 'right') {
   const svg = icon(
     [direction === 'left' ? 'M5,1 L1,5 L5,9' : 'M1,1 L5,5 L1,9'],
@@ -54,18 +63,21 @@ function chevron(direction: 'left' | 'right') {
 }
 
 /**
- * The pill above the danmaku timeline. The dotted handle moves it; the rest
- * of it shifts the danmaku. It is the only part of the timeline that takes
- * the pointer.
+ * The pill above the danmaku timeline. The dotted handle moves it, the
+ * options button opens its menu, and the value between them shifts the
+ * danmaku. It is the only part of the timeline that takes the pointer.
  */
 export class OffsetChip {
   readonly node: HTMLDivElement
   readonly moveHandle: HTMLSpanElement
   readonly syncHandle: HTMLSpanElement
+  readonly optionsButton: HTMLButtonElement
   private readonly text: HTMLSpanElement
   private readonly bubble: HTMLDivElement
   private readonly docks: Record<ChipSide, HTMLDivElement>
   private bubbleTimer: ReturnType<typeof setTimeout> | undefined
+  private grabX = 0
+  private grabY = 0
 
   private x = 0
   private y = 0
@@ -91,9 +103,17 @@ export class OffsetChip {
     this.text.className = 'da-offset-chip-value'
     sync.append(chevron('left'), this.text, chevron('right'))
 
+    const options = document.createElement('button')
+    options.type = 'button'
+    options.className = 'da-offset-chip-options'
+    options.setAttribute('aria-haspopup', 'menu')
+    options.setAttribute('aria-expanded', 'false')
+    options.setAttribute('data-testid', 'danmaku-offset-chip-options')
+    options.appendChild(kebabIcon())
+
     this.bubble = document.createElement('div')
     this.bubble.className = 'da-offset-chip-bubble'
-    node.append(moveHandle, sync, this.bubble)
+    node.append(moveHandle, sync, options, this.bubble)
 
     const dock = (side: ChipSide) => {
       const el = document.createElement('div')
@@ -104,6 +124,7 @@ export class OffsetChip {
     this.node = node
     this.moveHandle = moveHandle
     this.syncHandle = sync
+    this.optionsButton = options
   }
 
   mount() {
@@ -128,9 +149,15 @@ export class OffsetChip {
     this.node.classList.toggle('da-offset-chip-shifted', shifted)
   }
 
-  setTitles(move: string, sync: string) {
+  setTitles(move: string, sync: string, options: string) {
     this.moveHandle.setAttribute('aria-label', move)
     this.syncHandle.setAttribute('aria-label', sync)
+    this.optionsButton.setAttribute('aria-label', options)
+  }
+
+  setMenuOpen(open: boolean) {
+    this.optionsButton.setAttribute('aria-expanded', String(open))
+    this.node.classList.toggle('da-offset-chip-menu-open', open)
   }
 
   setVisible(visible: boolean) {
@@ -141,7 +168,13 @@ export class OffsetChip {
     this.node.classList.toggle('da-offset-chip-syncing', mode === 'sync')
     this.node.classList.toggle('da-offset-chip-moving', mode === 'move')
     if (mode === 'move') {
-      this.setBubble(null)
+      this.hideBubble()
+      this.springs.x?.stop()
+      this.springs.y?.stop()
+      this.grabX = this.x
+      this.grabY = this.y
+      const handle = this.moveHandle
+      this.node.style.transformOrigin = `${handle.offsetLeft + handle.offsetWidth / 2}px 50%`
       this.spring('scale', 1.08, LIFT_SPRING)
     }
     if (mode === null) {
@@ -166,14 +199,24 @@ export class OffsetChip {
     this.node.style.right = side === 'right' ? `${EDGE_PX}px` : ''
   }
 
-  /**
-   * Follows the pointer while the chip is being moved, and shows where it
-   * would dock; x, y in parent px.
-   */
-  moveTo(x: number, y: number, preview: ChipPosition) {
+  /** Moves the chip by dx, dy from where it was picked up. */
+  moveBy(dx: number, dy: number) {
+    this.set('x', this.grabX + dx)
+    this.set('y', this.grabY + dy)
+  }
+
+  /** The chip's centre in parent px, where it is drawn now. */
+  center() {
     const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = this.node
-    this.set('x', x - offsetLeft - offsetWidth / 2)
-    this.set('y', y - offsetTop - offsetHeight / 2)
+    return {
+      x: offsetLeft + this.x + offsetWidth / 2,
+      y: offsetTop + this.y + offsetHeight / 2,
+    }
+  }
+
+  /** Shows where the chip would dock if dropped now. */
+  showDocks(preview: ChipPosition) {
+    const { offsetWidth, offsetHeight } = this.node
     for (const side of ['left', 'right'] as const) {
       const dock = this.docks[side]
       dock.style.bottom = `${preview.bottom}px`
@@ -205,6 +248,12 @@ export class OffsetChip {
   showBubble(text: string) {
     clearTimeout(this.bubbleTimer)
     this.setBubble(text)
+  }
+
+  /** Shows `text` above the chip once the pointer has rested on it a moment. */
+  hint(text: string) {
+    clearTimeout(this.bubbleTimer)
+    this.bubbleTimer = setTimeout(() => this.setBubble(text), HINT_DELAY_MS)
   }
 
   /** Shows `text` above the chip for `ms`. */
