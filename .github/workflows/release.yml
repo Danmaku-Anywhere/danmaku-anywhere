@@ -159,4 +159,3 @@ jobs:
           zip-path: "packages/*chrome.zip"
           client-id: ${{ secrets.EDGE_CLIENT_ID }}
           api-key: ${{ secrets.EDGE_API_KEY }}
-          upload-only: true
