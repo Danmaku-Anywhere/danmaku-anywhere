@@ -1,6 +1,6 @@
-import { getStandaloneStorageArea } from '@/common/standalone/standaloneStorage'
 import { type ContextRole, NoReceiverError, StandaloneBus } from './bus'
 import { createFakeEvent, type FakeEvent } from './fakeEvent'
+import { getStandaloneStorageArea } from './standaloneStorage'
 
 const STANDALONE_TAB_ID = 1
 const STANDALONE_WINDOW_ID = 1
@@ -329,6 +329,8 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     },
     {
       get(target, key) {
+        // NetRequestApi is bound to this object, and Inversify treats a bound
+        // value with a `then` as a promise.
         if (typeof key !== 'string' || key === 'then') {
           return undefined
         }

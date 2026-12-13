@@ -5,14 +5,12 @@ import type {
 import { createFakeEvent, type FakeEvent } from '@/standalone/fakeEvent'
 
 export interface FakeContextMenusApi extends ContextMenusApi {
-  items: Map<string | number, chrome.contextMenus.CreateProperties>
   onClicked: FakeEvent<ContextMenuClickListener>
 }
 
 export function createFakeContextMenusApi(): FakeContextMenusApi {
   const items = new Map<string | number, chrome.contextMenus.CreateProperties>()
   return {
-    items,
     create: (createProperties) => {
       const id = createProperties.id ?? items.size + 1
       items.set(id, createProperties)

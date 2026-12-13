@@ -1,5 +1,3 @@
-import type { PlatformEvent } from './PlatformEvent'
-
 let installed: typeof chrome | undefined
 
 // The standalone preview runs outside an extension and supplies its own
@@ -31,12 +29,6 @@ function api(): typeof chrome {
 export function hasExtensionRuntime(): boolean {
   return !!source()?.runtime
 }
-
-export type RuntimeMessageListener = Parameters<
-  typeof chrome.runtime.onMessage.addListener
->[0]
-
-export type RuntimeMessageEvent = PlatformEvent<RuntimeMessageListener>
 
 export const platform = {
   get runtime(): typeof chrome.runtime {
@@ -78,7 +70,7 @@ export const platform = {
   get webNavigation(): typeof chrome.webNavigation {
     return api().webNavigation
   },
-  // Absent in some browsers and in the standalone preview, so callers check.
+  // Not every browser exposes these, so callers check.
   get webRequest(): typeof chrome.webRequest | undefined {
     return source()?.webRequest
   },

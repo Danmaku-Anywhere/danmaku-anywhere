@@ -54,11 +54,9 @@ describe('createTab error-path cleanup', () => {
         onErrorOccurred: { addListener: vi.fn(), removeListener: vi.fn() },
       },
     }
-    vi.stubGlobal('chrome', chromeMock)
   })
 
   afterEach(() => {
-    vi.unstubAllGlobals()
     vi.useRealTimers()
   })
 

@@ -19,21 +19,26 @@ const mockCreateTab = vi.mocked(createTab)
  * the first call.
  */
 
+function createBrowser() {
+  return {
+    webRequest: {
+      onSendHeaders: { addListener: vi.fn(), removeListener: vi.fn() },
+      onResponseStarted: { addListener: vi.fn(), removeListener: vi.fn() },
+    },
+    tabs: {
+      onRemoved: { addListener: vi.fn(), removeListener: vi.fn() },
+    },
+  }
+}
+
 describe('extractMedia cleanup', () => {
+  let browser: ReturnType<typeof createBrowser>
+
   beforeEach(() => {
-    vi.stubGlobal('chrome', {
-      webRequest: {
-        onSendHeaders: { addListener: vi.fn(), removeListener: vi.fn() },
-        onResponseStarted: { addListener: vi.fn(), removeListener: vi.fn() },
-      },
-      tabs: {
-        onRemoved: { addListener: vi.fn(), removeListener: vi.fn() },
-      },
-    })
+    browser = createBrowser()
   })
 
   afterEach(() => {
-    vi.unstubAllGlobals()
     vi.clearAllMocks()
   })
 
@@ -46,7 +51,7 @@ describe('extractMedia cleanup', () => {
     })
 
     const onComplete = vi.fn()
-    const cleanup = await extractMedia(chrome, 'https://example.com', {
+    const cleanup = await extractMedia(browser, 'https://example.com', {
       onMediaFound: vi.fn(),
       onError: vi.fn(),
       onComplete,
@@ -66,7 +71,7 @@ describe('extractMedia cleanup', () => {
       [Symbol.asyncDispose]: vi.fn().mockResolvedValue(undefined),
     })
 
-    const cleanup = await extractMedia(chrome, 'https://example.com', {
+    const cleanup = await extractMedia(browser, 'https://example.com', {
       onMediaFound: vi.fn(),
       onError: vi.fn(),
       onComplete: vi.fn(),
@@ -76,11 +81,11 @@ describe('extractMedia cleanup', () => {
     cleanup()
 
     expect(
-      chrome.webRequest.onSendHeaders.removeListener
+      browser.webRequest.onSendHeaders.removeListener
     ).toHaveBeenCalledTimes(1)
     expect(
-      chrome.webRequest.onResponseStarted.removeListener
+      browser.webRequest.onResponseStarted.removeListener
     ).toHaveBeenCalledTimes(1)
-    expect(chrome.tabs.onRemoved.removeListener).toHaveBeenCalledTimes(1)
+    expect(browser.tabs.onRemoved.removeListener).toHaveBeenCalledTimes(1)
   })
 })

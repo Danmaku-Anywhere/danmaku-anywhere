@@ -68,12 +68,14 @@ function extraInfoSpec(): HeadersReceivedOptions[] {
 
 type HeadersReceivedOptions = `${chrome.webRequest.OnHeadersReceivedOptions}`
 
+export type HeadersReceivedListener = (
+  details: chrome.webRequest.OnHeadersReceivedDetails
+) => chrome.webRequest.BlockingResponse | undefined
+
 export interface HeadersReceivedSource {
   onHeadersReceived: {
     addListener(
-      callback: (
-        details: chrome.webRequest.OnHeadersReceivedDetails
-      ) => chrome.webRequest.BlockingResponse | undefined,
+      callback: HeadersReceivedListener,
       filter: chrome.webRequest.RequestFilter,
       extraInfoSpec?: HeadersReceivedOptions[]
     ): void

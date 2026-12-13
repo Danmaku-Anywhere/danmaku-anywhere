@@ -1,5 +1,5 @@
 import type { ExtensionRuntimeApi } from '@/common/platform/ExtensionRuntimeApi'
-import { platform } from '@/common/platform/platform'
+import { hasExtensionRuntime, platform } from '@/common/platform/platform'
 import type { TabsApi } from '@/common/platform/TabsApi'
 const TARGET_TAB_PARAM = 'tabId'
 
@@ -18,7 +18,7 @@ export function readTargetTabId(search: string): number | undefined {
 // A popup page opened in its own window or tab is itself the active tab of
 // the current window, so it is told which tab it was opened from instead.
 export function getTargetTabId(): number | undefined {
-  if (typeof location === 'undefined' || !platform.runtime?.getURL) {
+  if (typeof location === 'undefined' || !hasExtensionRuntime()) {
     return undefined
   }
   if (!location.href.startsWith(platform.runtime.getURL(''))) {

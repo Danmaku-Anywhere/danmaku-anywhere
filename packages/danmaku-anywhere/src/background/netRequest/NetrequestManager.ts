@@ -86,6 +86,7 @@ function buildProxyRules(
 @injectable('Singleton')
 export class NetRequestManager {
   private logger: ILogger
+  private readonly rules: chrome.declarativeNetRequest.Rule[]
 
   constructor(
     @inject(NetRequestApiSymbol) private netRequest: NetRequestApi,
@@ -94,6 +95,7 @@ export class NetRequestManager {
     private readonly runtime: ExtensionRuntimeApi
   ) {
     this.logger = logger.sub('[NetRequestManager]')
+    this.rules = buildProxyRules(getSelfDomain(runtime))
   }
 
   setup() {
@@ -101,7 +103,7 @@ export class NetRequestManager {
       try {
         await this.netRequest.updateDynamicRules({
           removeRuleIds: [PROXY_RULE_ID],
-          addRules: this.buildRules(),
+          addRules: this.rules,
         })
         this.logger.debug('Updated net request dynamic rules')
       } catch (e) {
@@ -111,11 +113,7 @@ export class NetRequestManager {
   }
 
   async getRules() {
-    return this.buildRules()
-  }
-
-  private buildRules() {
-    return buildProxyRules(getSelfDomain(this.runtime))
+    return this.rules
   }
 
   async getEnabledStaticRulesets() {

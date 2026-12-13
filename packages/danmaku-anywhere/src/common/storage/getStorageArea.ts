@@ -1,12 +1,7 @@
-import { hasExtensionRuntime, platform } from '@/common/platform/platform'
-import { getStandaloneStorageArea } from '@/common/standalone/standaloneStorage'
+import { platform } from '@/common/platform/platform'
 
 export type ExtStorageType = 'local' | 'sync' | 'session'
 
-export const getStorageArea = (storageType: ExtStorageType) => {
-  if (hasExtensionRuntime() && platform.storage?.[storageType]) {
-    return platform.storage[storageType]
-  }
-
-  return getStandaloneStorageArea(storageType)
+export function getStorageArea(storageType: ExtStorageType) {
+  return platform.storage[storageType]
 }

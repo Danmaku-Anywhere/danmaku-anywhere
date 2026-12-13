@@ -1,5 +1,10 @@
-import type { RuntimeMessageEvent } from './platform'
 import type { PlatformEvent } from './PlatformEvent'
+
+export type RuntimeMessageListener = Parameters<
+  typeof chrome.runtime.onMessage.addListener
+>[0]
+
+export type RuntimeMessageEvent = PlatformEvent<RuntimeMessageListener>
 
 export type InstalledListener = (
   details: chrome.runtime.InstalledDetails

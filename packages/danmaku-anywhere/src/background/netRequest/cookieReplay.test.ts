@@ -16,15 +16,12 @@ import {
 import type {
   consumeSetCookies as ConsumeFn,
   getCookiesForHost as GetCookiesFn,
+  HeadersReceivedListener,
   HeadersReceivedSource,
   setupCookieReplay as SetupFn,
 } from './cookieReplay'
 
 type AddListener = HeadersReceivedSource['onHeadersReceived']['addListener']
-
-type HeadersReceivedListener = (
-  details: chrome.webRequest.OnHeadersReceivedDetails
-) => chrome.webRequest.BlockingResponse | undefined
 
 // Each test gets a fresh module instance (module-level maps start empty).
 describe('cookieReplay', () => {
