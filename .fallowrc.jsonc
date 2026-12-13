@@ -36,6 +36,11 @@
     }
   ],
   "duplicates": {
-    "ignore": ["**/test/mockData.ts"]
+    // Each legacy POM is a frozen snapshot of one release's UI, so they repeat
+    // each other and the current POMs on purpose.
+    "ignore": [
+      "**/test/mockData.ts",
+      "packages/danmaku-anywhere/e2e/pom/legacy/**"
+    ]
   }
 }

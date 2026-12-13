@@ -25,10 +25,6 @@ function withUserEdits(fresh: Backup): Backup {
     string,
     unknown
   >
-  const hotkeys = extensionOptions.hotkeys as Record<
-    string,
-    { key: string; enabled: boolean }
-  >
   services.extensionOptions.data = {
     ...extensionOptions,
     id: '00000000-0000-0000-0000-000000000016',
@@ -43,9 +39,9 @@ function withUserEdits(fresh: Backup): Backup {
       showDanmakuTimeline: false,
     },
     hotkeys: {
-      ...hotkeys,
+      ...(extensionOptions.hotkeys as Record<string, unknown>),
       openSearchPanel: { key: 'alt+s', enabled: true },
-      unmountComments: { ...hotkeys.unmountComments, enabled: false },
+      unmountComments: { key: 'shift+u', enabled: false },
     },
   }
 

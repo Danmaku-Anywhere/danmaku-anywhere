@@ -54,10 +54,9 @@ interface StoredProviderConfig {
 
 test.setTimeout(120_000)
 
-test('upgrading from v1.6.0 keeps the options and moves VOD sources onto the maccms manifest', async (// oxlint-disable-next-line eslint/no-empty-pattern -- Playwright fixtures arg
-{}, testInfo) => {
+test('upgrading from v1.6.0 keeps the options and moves VOD sources onto the maccms manifest', async () => {
   await withPriorInstall(
-    testInfo,
+    test.info(),
     'v1.6.0',
     async ({ context, consoleWatcher, currentExt, tmpRoot }) => {
       const backupPath = path.join(tmpRoot, 'backup.json')
