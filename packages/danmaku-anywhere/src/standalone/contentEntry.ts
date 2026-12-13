@@ -1,21 +1,41 @@
 import { installChromeShim } from './installChromeShim'
 import previewVideoUrl from './media/preview.webm?url'
-import { BACKGROUND_READY_EVENT, workerName } from './session'
+import {
+  BACKGROUND_FAILED_EVENT,
+  BACKGROUND_READY_EVENT,
+  workerName,
+} from './session'
+
+const STARTUP_TIMEOUT_MS = 30_000
 
 const sessionId = crypto.randomUUID()
 const tabUrl = location.href
 const { bus } = installChromeShim({ role: 'content', sessionId, tabUrl })
-
-const backgroundReady = new Promise<void>((resolve) => {
-  bus.on(BACKGROUND_READY_EVENT, () => resolve())
-})
 
 const worker = new Worker(new URL('./backgroundEntry.ts', import.meta.url), {
   type: 'module',
   name: workerName({ sessionId, tabUrl }),
 })
 
+const backgroundReady = new Promise<void>((resolve, reject) => {
+  bus.on(BACKGROUND_READY_EVENT, () => resolve())
+  bus.on(BACKGROUND_FAILED_EVENT, (message) =>
+    reject(new Error(String(message)))
+  )
+  worker.addEventListener('error', (event) => {
+    reject(new Error(event.message || 'The background worker failed to load'))
+  })
+  setTimeout(() => {
+    reject(new Error('The background did not start within 30 seconds'))
+  }, STARTUP_TIMEOUT_MS)
+})
+
+const popupFrame = document.querySelector<HTMLIFrameElement>('#popup-frame')
+
 async function resetPreview() {
+  // The popup saves its route when it unloads, so it has to be gone before
+  // storage is cleared or it writes the old state back.
+  popupFrame?.remove()
   worker.terminate()
   localStorage.clear()
   sessionStorage.clear()
@@ -47,9 +67,18 @@ if (video) {
   video.src = previewVideoUrl
 }
 
-await backgroundReady
+try {
+  await backgroundReady
+} catch (error) {
+  const status = document.querySelector<HTMLElement>('#preview-status')
+  if (status) {
+    status.hidden = false
+    const reason = error instanceof Error ? error.message : String(error)
+    status.textContent = `The preview failed to start: ${reason}. Try Reset preview.`
+  }
+  throw error
+}
 
-const popupFrame = document.querySelector<HTMLIFrameElement>('#popup-frame')
 if (popupFrame) {
   popupFrame.src = `/standalone-popup.html?session=${encodeURIComponent(sessionId)}`
 }

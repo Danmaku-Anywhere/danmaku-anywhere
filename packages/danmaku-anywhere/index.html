@@ -34,6 +34,10 @@
         margin-top: 12px;
         background: #000;
       }
+      .preview-status {
+        margin-top: 12px;
+        color: #ff8a80;
+      }
       .preview-toolbar {
         display: flex;
         gap: 8px;
@@ -67,6 +71,7 @@
           <button data-preview-action="reset" type="button">Reset preview</button>
           <span>Clears this preview's storage and danmaku, then reloads.</span>
         </div>
+        <p id="preview-status" class="preview-status" role="alert" hidden></p>
       </main>
       <aside class="preview-popup">
         <iframe id="popup-frame" title="Danmaku Anywhere popup"></iframe>

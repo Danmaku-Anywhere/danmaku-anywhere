@@ -29,8 +29,14 @@ function dandanplay(url: URL): Response | undefined {
   if (!url.pathname.includes('/ddp/api/v2/')) {
     return undefined
   }
+  // The bangumi fixture is Frieren's, so other shows would list its episodes.
   if (url.pathname.includes('/search/anime')) {
-    return json(ddpSearch)
+    return json({
+      ...ddpSearch,
+      animes: ddpSearch.animes.filter(
+        ({ animeId }) => animeId === ddpBangumi.bangumi.animeId
+      ),
+    })
   }
   if (url.pathname.includes('/bangumi/')) {
     return json(ddpBangumi)

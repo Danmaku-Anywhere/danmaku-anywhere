@@ -4,7 +4,7 @@ import { installMockNetwork } from './mockNetwork'
 /**
  * The preview's background answers its own requests: the source catalog lists
  * the bundled manifests and serves their files, DanDanPlay search returns the
- * fixture shows, fixture covers get a placeholder image, and any other host
+ * fixture show, fixture covers get a placeholder image, and any other host
  * fails with a 503 rather than reaching the network.
  */
 
@@ -35,17 +35,17 @@ describe('installMockNetwork', () => {
     await expect(file.json()).resolves.toMatchObject({ id: 'dandanplay' })
   })
 
-  it('answers DanDanPlay search with the fixture shows', async () => {
+  it('answers DanDanPlay search with the show the episode fixture belongs to', async () => {
     const response = await fetch(
       `${BACKEND}/ddp/api/v2/search/anime?keyword=anything`
     )
 
-    await expect(response.json()).resolves.toMatchObject({
-      animes: [
-        { animeTitle: '葬送的芙莉莲' },
-        { animeTitle: 'Cyberpunk: Edgerunners' },
-      ],
-    })
+    const body = (await response.json()) as {
+      animes: { animeTitle: string }[]
+    }
+    expect(body.animes.map(({ animeTitle }) => animeTitle)).toEqual([
+      '葬送的芙莉莲',
+    ])
   })
 
   it('serves a placeholder for fixture covers', async () => {

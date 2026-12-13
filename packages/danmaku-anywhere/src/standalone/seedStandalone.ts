@@ -2,7 +2,6 @@ import type { Integration } from '@danmaku-anywhere/integration-policy'
 import { container } from '@/background/ioc'
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { BUILT_IN_AI_PROVIDER_ID } from '@/common/options/aiProviderConfig/constant'
-import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import {
   zIntegration,
   zIntegrationPolicy,
@@ -41,13 +40,16 @@ function previewIntegration(): Integration {
   }
 }
 
-// Returns true on the first run of this browser profile.
-export async function seedStandalone(tabUrl: string): Promise<boolean> {
+export async function isSeeded(): Promise<boolean> {
   const { [SEEDED_KEY]: seeded } = await chrome.storage.local.get(SEEDED_KEY)
-  if (seeded) {
-    return false
-  }
+  return seeded === true
+}
 
+export async function markSeeded(): Promise<void> {
+  await chrome.storage.local.set({ [SEEDED_KEY]: true })
+}
+
+export async function seedStandalone(tabUrl: string): Promise<void> {
   const origin = new URL(tabUrl).origin
   await chrome.storage.local.set({
     xpathPolicy: {
@@ -79,15 +81,5 @@ export async function seedStandalone(tabUrl: string): Promise<boolean> {
     comments,
     commentCount: comments.length,
     schemaVersion: 4,
-  })
-
-  await chrome.storage.local.set({ [SEEDED_KEY]: true })
-  return true
-}
-
-// Options are written after the install upgrade, which they wait for.
-export async function seedStandaloneOptions(): Promise<void> {
-  await container.get(ExtensionOptionsService).update({
-    matchLocalDanmaku: true,
   })
 }

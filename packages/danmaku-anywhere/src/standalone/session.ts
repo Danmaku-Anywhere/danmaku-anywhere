@@ -1,4 +1,5 @@
 export const BACKGROUND_READY_EVENT = 'backgroundReady'
+export const BACKGROUND_FAILED_EVENT = 'backgroundFailed'
 
 interface WorkerSession {
   sessionId: string
