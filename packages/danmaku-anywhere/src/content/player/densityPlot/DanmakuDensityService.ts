@@ -552,10 +552,7 @@ export class DanmakuDensityService {
           'densityPlot.chipHintTouch',
           'Tap to line up the danmaku · ⋮ for more'
         )
-      : i18n.t(
-          'densityPlot.chipHint',
-          'Drag sideways to line up the danmaku · Right-click to hide'
-        )
+      : i18n.t('densityPlot.chipHint', 'Drag sideways to line up the danmaku')
     this.chip.flash(hint, HINT_MS)
     void this.chipStore.markHintSeen()
   }

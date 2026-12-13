@@ -294,7 +294,7 @@
     "chipAria": "Danmaku time offset {{offset}}",
     "chipFine": "Fine adjustment",
     "chipFineHint": "Hold {{key}} for fine adjustment",
-    "chipHint": "Drag sideways to line up the danmaku · Right-click to hide",
+    "chipHint": "Drag sideways to line up the danmaku",
     "chipHintTouch": "Tap to line up the danmaku · ⋮ for more",
     "chipMoveAria": "Move the time offset control",
     "chipMoveTip": "Drag to move",
