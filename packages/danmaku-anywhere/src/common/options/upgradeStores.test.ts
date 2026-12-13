@@ -20,10 +20,9 @@ interface Value {
 function createStore(key: string, onMigrate?: (stores: StoreSnapshot) => void) {
   const options = new OptionsService<Value>(
     { waitUntilReady: () => Promise.resolve() },
-    key,
+    { key, area: 'local' },
     { value: 'default' },
-    silentLogger,
-    'local'
+    silentLogger
   )
     .version(1, { upgrade: (data) => data })
     .version(2, {

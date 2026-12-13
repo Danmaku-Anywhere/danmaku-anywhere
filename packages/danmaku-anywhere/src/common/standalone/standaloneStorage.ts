@@ -30,6 +30,20 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
     }
   }
 
+  const getRawValue = (key: string): string | null => {
+    if (typeof localStorage === 'undefined') {
+      return null
+    }
+    return localStorage.getItem(getNamespacedKey(key))
+  }
+
+  const setRawValue = (key: string, raw: string) => {
+    if (typeof localStorage === 'undefined') {
+      return
+    }
+    localStorage.setItem(getNamespacedKey(key), raw)
+  }
+
   const setStorageValue = (key: string, value: unknown) => {
     if (typeof localStorage === 'undefined') {
       return
@@ -119,13 +133,32 @@ const createStandaloneStorageArea = (areaName: string): StorageAreaLike => {
       }
       return { [keys]: getStorageValue(keys) }
     },
+    // chrome.storage applies a set as a whole, and option stores split over
+    // several keys rely on that, so a quota error part way through puts back
+    // the keys already written.
     async set(items: Record<string, unknown>) {
       const changes: Record<string, chrome.storage.StorageChange> = {}
-      Object.entries(items).forEach(([key, value]) => {
-        const oldValue = getStorageValue(key)
-        setStorageValue(key, value)
-        changes[key] = { oldValue, newValue: value }
-      })
+      const previous = new Map<string, string | null>()
+      try {
+        for (const [key, value] of Object.entries(items)) {
+          previous.set(key, getRawValue(key))
+          changes[key] = { oldValue: getStorageValue(key), newValue: value }
+          setStorageValue(key, value)
+        }
+      } catch (error) {
+        // Putting back a value that was larger can itself run out of quota
+        // while later keys still hold their new values, so every key written
+        // is cleared before any old value goes back.
+        for (const key of previous.keys()) {
+          removeStorageValue(key)
+        }
+        for (const [key, raw] of previous) {
+          if (raw !== null) {
+            setRawValue(key, raw)
+          }
+        }
+        throw error
+      }
       emitChanges(changes)
     },
     // oxlint-disable-next-line typescript/no-explicit-any -- match chrome signature

@@ -2,6 +2,7 @@ import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { getStorageArea } from '@/common/storage/getStorageArea'
 import { tryCatch } from '@/common/utils/tryCatch'
+import { isLayoutKey } from '../optionsService/storeLayout'
 import {
   type OptionStoreDescriptor,
   OptionStoreDescriptors,
@@ -33,7 +34,9 @@ const MAX_RETRY_DELAY_MS = 30_000
 
 /**
  * Whether the option stores can be read in their current shape, derived in
- * every context from what is stored. Ready is final for the context.
+ * every context from what is stored. It fails while a store split over several
+ * items does not add up, as well as on a failed upgrade. Ready is final for the
+ * context.
  */
 @injectable('Singleton')
 export class ReadinessService implements ReadinessGate {
@@ -84,14 +87,18 @@ export class ReadinessService implements ReadinessGate {
     }
     this.observing = true
 
-    const watched = new Set([
-      ...this.stores.map((store) => store.key),
-      UPGRADE_RUN_KEY,
-    ])
+    // A store's chunk items count too: one that arrives late completes a
+    // store that read as incomplete.
+    const watches = (key: string) => {
+      return (
+        key === UPGRADE_RUN_KEY ||
+        this.stores.some((store) => isLayoutKey(store, key))
+      )
+    }
     const onChanged = (
       changes: Record<string, chrome.storage.StorageChange>
     ) => {
-      if (Object.keys(changes).some((key) => watched.has(key))) {
+      if (Object.keys(changes).some(watches)) {
         this.scheduleEvaluation()
       }
     }
@@ -188,6 +195,12 @@ export class ReadinessService implements ReadinessGate {
 function toState(status: OptionStoresStatus, now: number): ReadinessState {
   if (status.current) {
     return READY
+  }
+  if (status.incomplete.length > 0) {
+    return {
+      status: 'failed',
+      message: `Incomplete option stores: ${status.incomplete.join(', ')}`,
+    }
   }
   const run = failedOnThisBuild(status.run, now)
   if (run) {

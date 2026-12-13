@@ -46,10 +46,9 @@ function setup(keys: string[]) {
     migrations[key] = 0
     const options = new OptionsService<Counter>(
       { waitUntilReady: () => Promise.resolve() },
-      key,
+      { key, area: 'local' },
       { count: 0 },
-      silentLogger,
-      'local'
+      silentLogger
     )
       .version(1, { upgrade: (data) => data })
       .version(2, {
