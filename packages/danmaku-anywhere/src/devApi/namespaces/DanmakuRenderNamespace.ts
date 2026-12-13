@@ -1,4 +1,9 @@
-import { injectable } from 'inversify'
+import { inject, injectable } from 'inversify'
+import {
+  type ScriptingApi,
+  ScriptingApiSymbol,
+} from '@/common/platform/ScriptingApi'
+import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { RENDER_LOG_GLOBAL } from '@/content/player/danmakuManager/devRenderLog'
 import { type AnyMethodDef, defineMethod, type DevNamespace } from '../registry'
 
@@ -14,19 +19,25 @@ export interface DanmakuRenderApi {
 const DEFAULT_WAIT_TIMEOUT_MS = 15_000
 const POLL_INTERVAL_MS = 100
 
-async function resolveTabId(tabId?: number): Promise<number | undefined> {
+async function resolveTabId(
+  tabs: TabsApi,
+  tabId?: number
+): Promise<number | undefined> {
   if (tabId !== undefined) {
     return tabId
   }
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  const [tab] = await tabs.query({ active: true, currentWindow: true })
   return tab?.id
 }
 
 // The player mounts in whichever frame holds the <video>, which is a subframe
 // for the iframe integrations, so every frame has to be asked.
-async function readLog(tabId: number): Promise<string[]> {
+async function readLog(
+  scripting: ScriptingApi,
+  tabId: number
+): Promise<string[]> {
   try {
-    const results = await chrome.scripting.executeScript({
+    const results = await scripting.executeScript({
       target: { tabId, allFrames: true },
       world: 'ISOLATED',
       func: (key: string) => {
@@ -59,49 +70,56 @@ export class DanmakuRenderNamespace implements DevNamespace {
   readonly name = 'danmakuRender'
   readonly description =
     'What the danmaku renderer actually rendered on a tab. Rendered comments despawn as they scroll, so the DOM cannot answer whether a comment was ever rendered; this can.'
-  readonly methods: readonly AnyMethodDef[] = [
-    defineMethod({
-      name: 'rendered',
-      description:
-        'Texts the renderer has rendered on a tab, oldest first, across all frames. Defaults to the active tab.',
-      kind: 'read',
-      args: [{ name: 'tabId', type: 'number', optional: true }],
-      handler: async (tabId?: number) => {
-        const target = await resolveTabId(tabId)
-        if (target === undefined) {
-          return []
-        }
-        return readLog(target)
-      },
-    }),
-    defineMethod({
-      name: 'waitForRendered',
-      description:
-        'Poll danmakuRender.rendered() until `text` appears or timeoutMs elapses. Rejects on timeout. Defaults to the active tab.',
-      kind: 'read',
-      args: [
-        { name: 'text', type: 'string' },
-        { name: 'tabId', type: 'number', optional: true },
-        { name: 'timeoutMs', type: 'number', optional: true },
-      ],
-      handler: async (text: string, tabId?: number, timeoutMs?: number) => {
-        const target = await resolveTabId(tabId)
-        if (target === undefined) {
-          throw new Error('danmakuRender.waitForRendered: no tab to inspect')
-        }
-        const budget = timeoutMs ?? DEFAULT_WAIT_TIMEOUT_MS
-        const deadline = Date.now() + budget
-        while (Date.now() < deadline) {
-          const log = await readLog(target)
-          if (log.includes(text)) {
-            return log
+  readonly methods: readonly AnyMethodDef[]
+
+  constructor(
+    @inject(TabsApiSymbol) private readonly tabs: TabsApi,
+    @inject(ScriptingApiSymbol) private readonly scripting: ScriptingApi
+  ) {
+    this.methods = [
+      defineMethod({
+        name: 'rendered',
+        description:
+          'Texts the renderer has rendered on a tab, oldest first, across all frames. Defaults to the active tab.',
+        kind: 'read',
+        args: [{ name: 'tabId', type: 'number', optional: true }],
+        handler: async (tabId?: number) => {
+          const target = await resolveTabId(this.tabs, tabId)
+          if (target === undefined) {
+            return []
           }
-          await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS))
-        }
-        throw new Error(
-          `danmakuRender.waitForRendered: "${text}" was not rendered on tab ${target} within ${budget}ms`
-        )
-      },
-    }),
-  ]
+          return readLog(this.scripting, target)
+        },
+      }),
+      defineMethod({
+        name: 'waitForRendered',
+        description:
+          'Poll danmakuRender.rendered() until `text` appears or timeoutMs elapses. Rejects on timeout. Defaults to the active tab.',
+        kind: 'read',
+        args: [
+          { name: 'text', type: 'string' },
+          { name: 'tabId', type: 'number', optional: true },
+          { name: 'timeoutMs', type: 'number', optional: true },
+        ],
+        handler: async (text: string, tabId?: number, timeoutMs?: number) => {
+          const target = await resolveTabId(this.tabs, tabId)
+          if (target === undefined) {
+            throw new Error('danmakuRender.waitForRendered: no tab to inspect')
+          }
+          const budget = timeoutMs ?? DEFAULT_WAIT_TIMEOUT_MS
+          const deadline = Date.now() + budget
+          while (Date.now() < deadline) {
+            const log = await readLog(this.scripting, target)
+            if (log.includes(text)) {
+              return log
+            }
+            await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS))
+          }
+          throw new Error(
+            `danmakuRender.waitForRendered: "${text}" was not rendered on tab ${target} within ${budget}ms`
+          )
+        },
+      }),
+    ]
+  }
 }
