@@ -89,7 +89,7 @@ test('moves the danmaku on screen while the chip is dragged', async ({
   const integrationPage = await openPlayer(context, page, da)
   await page.locator('video').evaluate((video: HTMLVideoElement) => {
     video.pause()
-    video.currentTime = 2.8
+    video.currentTime = 3.6
   })
   const second = integrationPage.commentElements().filter({ hasText: 'second' })
   await expect(second).toBeVisible({ timeout: 5_000 })

@@ -72,10 +72,14 @@ test('brings back every danmaku still on screen after a seek', async ({
   const newer = integrationPage.commentElements().filter({ hasText: 'newer' })
   await expect(newer).toBeVisible({ timeout: 5_000 })
   await expect(older).toBeVisible({ timeout: 5_000 })
-  const olderBox = await older.boundingBox()
-  const newerBox = await newer.boundingBox()
-  if (!olderBox || !newerBox) {
-    throw new Error('the danmaku are not laid out')
-  }
-  expect(olderBox.x).toBeLessThan(newerBox.x)
+  await expect
+    .poll(async () => {
+      const olderBox = await older.boundingBox()
+      const newerBox = await newer.boundingBox()
+      if (!olderBox || !newerBox) {
+        return Number.NaN
+      }
+      return newerBox.x - olderBox.x
+    })
+    .toBeGreaterThan(200)
 })
