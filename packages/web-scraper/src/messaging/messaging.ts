@@ -73,8 +73,6 @@ async function installHeaderRule(
 
   const ruleId = await nextSessionRuleId(netRequest)
 
-  const isChrome = typeof browser === 'undefined'
-
   const resourceTypes: (
     | 'object'
     | 'main_frame'
@@ -105,13 +103,9 @@ async function installHeaderRule(
     'media',
     'websocket',
     'other',
+    'webtransport',
+    'webbundle',
   ]
-
-  if (isChrome) {
-    // not supported in Firefox
-    resourceTypes.push('webtransport')
-    resourceTypes.push('webbundle')
-  }
 
   const headersToSet =
     headerRule.headers?.map(

@@ -159,6 +159,10 @@
           {
             "name": "chrome",
             "message": "Use platform from @/common/platform/platform, or inject the API. In web-scraper, take a ScraperBrowser parameter."
+          },
+          {
+            "name": "browser",
+            "message": "Use platform from @/common/platform/platform, or inject the API. In web-scraper, take a ScraperBrowser parameter."
           }
         ]
       }
