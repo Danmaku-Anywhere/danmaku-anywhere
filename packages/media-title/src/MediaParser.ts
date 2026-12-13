@@ -1,7 +1,7 @@
-import { chineseToNumber } from '@/common/utils/chineseToNumber'
-import { mediaRegexMatcher } from './mediaRegexMatcher'
-import { normalizeReleaseName } from './normalizeReleaseName'
-import type { ExtractorMatch, MediaInfoParseResult } from './types'
+import { chineseToNumber } from './chineseToNumber.js'
+import { mediaRegexMatcher } from './mediaRegexMatcher.js'
+import { normalizeReleaseName } from './normalizeReleaseName.js'
+import type { ExtractorMatch, MediaInfoParseResult } from './types.js'
 
 interface ParserInputField {
   value: string

@@ -1,4 +1,4 @@
-import { chineseToNumber } from '@/common/utils/chineseToNumber'
+import { chineseToNumber } from '@danmaku-anywhere/media-title'
 
 const CN_NUMERAL_CLASS =
   '[零一二三四五六七八九十百千万萬两兩壹贰貳叁參弎肆伍陆陸柒捌玖拾佰仟]'

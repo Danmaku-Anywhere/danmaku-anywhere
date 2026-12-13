@@ -117,4 +117,20 @@ describe('extractMediaInfo', () => {
     expect(mediaInfo.episode).toBe(2)
     expect(mediaInfo.getKey()).toBe('Slow Horses S05')
   })
+
+  it.each([
+    ['Die.Hard.2.1990.1080p.BluRay.REMUX.mkv', 'Die Hard 2', 1],
+    ['Firefly.1x05.Safe.mkv', 'Firefly S1', 5],
+    ['Blade.Runner.2049.1080p.mkv', 'Blade Runner 2049', 1],
+    ['[Group] Show [2021] [1080p].mp4', 'Show', 1],
+    ['[Group] Overlord S4 - 02 [1080p].mkv', 'Overlord S4', 2],
+    ['[Group] 葬送的芙莉莲 第05话 [1080p].mp4', '葬送的芙莉莲', 5],
+    ['某剧 第二季 第十二集', '某剧 第二季', 12],
+    ['Breaking Bad S05E14 Ozymandias', 'Breaking Bad S05', 14],
+  ])('keys %s as %s, episode %i', (title, key, episode) => {
+    const mediaInfo = extract(createMediaElements({ title }))
+
+    expect(mediaInfo.getKey()).toBe(key)
+    expect(mediaInfo.episode).toBe(episode)
+  })
 })

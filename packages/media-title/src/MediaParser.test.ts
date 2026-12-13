@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MediaParser, type MediaParserInput } from './MediaParser'
+import { MediaParser, type MediaParserInput } from './MediaParser.js'
 
 /**
  * The parser splits a page's title into the bare show title, the episode and

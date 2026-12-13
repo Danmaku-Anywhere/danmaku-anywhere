@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chineseToNumber } from './chineseToNumber'
+import { chineseToNumber } from './chineseToNumber.js'
 
 describe('chineseToNumber', () => {
   it('should convert simple digits', () => {
