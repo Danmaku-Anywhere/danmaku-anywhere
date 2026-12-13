@@ -65,6 +65,7 @@ export class DanmakuDensityService {
   private menuOpen = false
   private readonly chipStore = new OffsetChipStore(location.hostname)
   private savedChipPosition: ChipPosition | null = null
+  private chipPositionChanged = false
   private hovering = false
   private dragging: DragMode | null = null
   private hintChecked = false
@@ -244,6 +245,7 @@ export class DanmakuDensityService {
   clear() {
     this.comments = []
     this.data = []
+    this.menu.close()
     this.strip.close()
     this.chart.updateData([], 0)
     this.chip.setVisible(false)
@@ -338,6 +340,7 @@ export class DanmakuDensityService {
       setDragging: (mode, pointerType) => this.setDragging(mode, pointerType),
       setFine: (fine) => this.showDragHint(fine),
       pull: (dx) => this.chip.pull(dx),
+      grabChip: () => this.chip.grab(),
       moveChip: (dx, dy) => {
         this.chip.moveBy(dx, dy)
         this.chip.showDocks(this.chipDropPosition())
@@ -346,9 +349,11 @@ export class DanmakuDensityService {
         this.chip.moveBy(dx, dy)
         const position = this.chipDropPosition()
         this.savedChipPosition = position
+        this.chipPositionChanged = true
         this.chip.dropAt(position)
         void this.chipStore.savePosition(position)
       },
+      cancelMove: () => this.chip.dropAt(this.chipPosition()),
       menu: {
         isOpen: () => this.menu.isOpen(),
         open: () => this.openMenu(),
@@ -361,6 +366,9 @@ export class DanmakuDensityService {
       },
     })
     void this.chipStore.position().then((position) => {
+      if (this.chipPositionChanged) {
+        return
+      }
       this.savedChipPosition = position
       this.applyChipPosition()
     })
@@ -415,6 +423,9 @@ export class DanmakuDensityService {
   }
 
   private openMenu() {
+    if (this.dragging || this.scrubber?.isDragging()) {
+      return
+    }
     const items: OffsetChipMenuItem[] = [
       {
         label: i18n.t('densityPlot.menuOpenStrip', 'Open alignment view'),
@@ -449,11 +460,17 @@ export class DanmakuDensityService {
     this.chip.hideBubble()
     this.chip.setMenuOpen(true)
     this.syncVisibility()
-    this.menu.open(this.chip.node, this.chipPosition().side, items)
+    this.menu.open(
+      this.chip.node,
+      this.chipPosition().side,
+      i18n.t('densityPlot.chipOptionsAria', 'Time offset options'),
+      items
+    )
   }
 
   private resetChipPosition() {
     this.savedChipPosition = null
+    this.chipPositionChanged = true
     this.chip.dropAt(this.chipPosition())
     void this.chipStore.clearPosition()
   }

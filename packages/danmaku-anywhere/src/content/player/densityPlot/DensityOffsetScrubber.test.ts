@@ -26,6 +26,8 @@ function setup(initialOffset = 0) {
     drops: [] as [number, number][],
     menus: 0,
     menuOpen: false,
+    grabs: 0,
+    cancelledMoves: 0,
     taps: [] as string[],
     fines: [] as boolean[],
   }
@@ -48,6 +50,12 @@ function setup(initialOffset = 0) {
     },
     pull: (dx) => {
       state.pulls.push(dx)
+    },
+    grabChip: () => {
+      state.grabs += 1
+    },
+    cancelMove: () => {
+      state.cancelledMoves += 1
     },
     moveChip: (x, y) => {
       state.moves.push([x, y])
@@ -76,24 +84,39 @@ function setup(initialOffset = 0) {
   return { node, moveHandle, button, state, scrubber }
 }
 
+let clock = 0
+
 function pointer(
   node: Element,
   type: string,
   clientX: number,
   clientY = 100,
   pointerType = 'mouse',
-  altKey = false
+  altKey = false,
+  { pointerId = 1, button = 0 } = {}
 ) {
   const event = new MouseEvent(type, {
     bubbles: true,
     cancelable: true,
     clientX,
     clientY,
-    button: 0,
+    button,
     altKey,
   })
   Object.defineProperty(event, 'pointerType', { value: pointerType })
+  Object.defineProperty(event, 'pointerId', { value: pointerId })
+  Object.defineProperty(event, 'timeStamp', { value: clock })
   node.dispatchEvent(event)
+  return event
+}
+
+function rightClick(node: Element) {
+  const event = new MouseEvent('contextmenu', {
+    bubbles: true,
+    cancelable: true,
+  })
+  node.dispatchEvent(event)
+  return event
 }
 
 describe('DensityOffsetScrubber', () => {
@@ -255,28 +278,90 @@ describe('DensityOffsetScrubber', () => {
     expect(state.commits).toEqual([])
   })
 
-  it('ignores the contextmenu a touch long press fires, but not a later right-click', () => {
+  it('keeps a touch long press to itself: no browser menu, no chip menu, no tap', () => {
     const { node, state } = setup()
     pointer(node, 'pointerdown', 500, 300, 'touch')
-    const longPress = new MouseEvent('contextmenu', {
-      bubbles: true,
-      cancelable: true,
-    })
-    node.dispatchEvent(longPress)
+    clock += 600
+    expect(rightClick(node).defaultPrevented).toBe(true)
     pointer(node, 'pointerup', 500, 300, 'touch')
-    expect(longPress.defaultPrevented).toBe(true)
     expect(state.menus).toBe(0)
+    expect(state.taps).toEqual([])
 
-    const press = new MouseEvent('pointerdown', {
-      bubbles: true,
-      cancelable: true,
-      button: 2,
-    })
-    Object.defineProperty(press, 'pointerType', { value: 'mouse' })
-    node.dispatchEvent(press)
-    node.dispatchEvent(
-      new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-    )
+    pointer(node, 'pointerdown', 500, 300, 'mouse', false, { button: 2 })
+    expect(rightClick(node).defaultPrevented).toBe(true)
     expect(state.menus).toBe(1)
+  })
+
+  it('opens the menu on a pen barrel-button press', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500, 300, 'pen', false, { button: 2 })
+    rightClick(node)
+    expect(state.menus).toBe(1)
+  })
+
+  it('carries on a drag through a right-click', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500)
+    pointer(node, 'pointermove', 520)
+    expect(rightClick(node).defaultPrevented).toBe(true)
+    pointer(node, 'pointerup', 520)
+    expect(state.menus).toBe(0)
+    expect(state.commits).toEqual([2000])
+    expect(state.modes).toEqual(['sync', null])
+  })
+
+  it('lets the first pointer keep the drag when a second one touches down', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500, 100, 'touch', false, { pointerId: 1 })
+    pointer(node, 'pointermove', 520, 100, 'touch', false, { pointerId: 1 })
+    pointer(node, 'pointerdown', 600, 100, 'touch', false, { pointerId: 2 })
+    pointer(node, 'pointerup', 600, 100, 'touch', false, { pointerId: 2 })
+    pointer(node, 'pointerup', 530, 100, 'touch', false, { pointerId: 1 })
+    expect(state.taps).toEqual([])
+    expect(state.commits).toEqual([3000])
+    expect(state.modes).toEqual(['sync', null])
+  })
+
+  it('saves the offset at the point the pointer lets go', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500)
+    pointer(node, 'pointermove', 520)
+    pointer(node, 'pointerup', 540)
+    expect(state.commits).toEqual([4000])
+  })
+
+  it('keeps the offset shown when a sync drag is cancelled, and taps nothing', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 500, 100, 'touch')
+    pointer(node, 'pointermove', 520, 100, 'touch')
+    vi.advanceTimersByTime(16)
+    pointer(node, 'pointercancel', 520, 100, 'touch')
+    expect(state.commits).toEqual([2000])
+    expect(state.modes).toEqual(['sync', null])
+
+    pointer(node, 'pointerdown', 500, 100, 'touch')
+    pointer(node, 'pointercancel', 500, 100, 'touch')
+    expect(state.taps).toEqual([])
+  })
+
+  it('puts the chip back when a move loses its pointer capture', () => {
+    const { node, moveHandle, state } = setup()
+    pointer(moveHandle, 'pointerdown', 500, 300)
+    expect(state.grabs).toBe(1)
+    pointer(node, 'pointermove', 540, 300)
+    pointer(node, 'lostpointercapture', 540, 300)
+    pointer(node, 'pointerup', 560, 300)
+    expect(state.cancelledMoves).toBe(1)
+    expect(state.drops).toEqual([])
+    expect(state.modes).toEqual(['move', null])
+  })
+
+  it('does not reset the offset on a double-click of the move handle', () => {
+    const { moveHandle, state } = setup(2500)
+    moveHandle.dispatchEvent(
+      new MouseEvent('dblclick', { bubbles: true, cancelable: true })
+    )
+    expect(state.offset).toBe(2500)
+    expect(state.commits).toEqual([])
   })
 })

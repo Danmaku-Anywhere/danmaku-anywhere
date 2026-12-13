@@ -6,6 +6,7 @@ import { FramedPreview } from '@/content/player/densityPlot/FramedPreview'
 import { startOffsetScrub } from '@/content/player/densityPlot/scrubOffset'
 import { stripWindow } from '@/content/player/densityPlot/stripWindow'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
+import { watchOutsidePress } from '@/content/player/densityPlot/watchOutsidePress'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const SPAN_SEC = 60
@@ -64,6 +65,7 @@ export class AlignmentStrip {
   private currentTime = 0
   private drawnWidth = 0
   private drag: Drag | null = null
+  private unwatch: (() => void) | null = null
   private readonly framed: FramedPreview
 
   constructor(
@@ -120,7 +122,7 @@ export class AlignmentStrip {
   }
 
   isOpen() {
-    return this.node.isConnected
+    return this.unwatch !== null
   }
 
   /** Opens with its bottom edge `bottom` px above the bottom of the player. */
@@ -130,13 +132,23 @@ export class AlignmentStrip {
     duration: number,
     currentTime: number
   ) {
+    this.close()
     this.parent.appendChild(this.node)
     const max = this.parent.clientHeight - this.node.offsetHeight - EDGE_GAP
     this.node.style.bottom = `${Math.max(EDGE_GAP, Math.min(bottom, max))}px`
+    const stopOutside = watchOutsidePress(
+      this.node,
+      ['pointerdown'],
+      (event) => event.composedPath().includes(this.node),
+      () => this.close()
+    )
+    window.addEventListener('keydown', this.handleKey, true)
+    this.unwatch = () => {
+      stopOutside()
+      window.removeEventListener('keydown', this.handleKey, true)
+    }
     this.currentTime = currentTime
     this.updateData(data, duration)
-    window.addEventListener('pointerdown', this.handleOutside, true)
-    window.addEventListener('keydown', this.handleKey, true)
   }
 
   close() {
@@ -144,8 +156,8 @@ export class AlignmentStrip {
       return
     }
     this.endDrag()
-    window.removeEventListener('pointerdown', this.handleOutside, true)
-    window.removeEventListener('keydown', this.handleKey, true)
+    this.unwatch?.()
+    this.unwatch = null
     this.node.remove()
     this.host.close()
   }
@@ -295,12 +307,6 @@ export class AlignmentStrip {
     this.host.endDrag(offset)
     if (offset !== drag.startOffset) {
       this.host.commit(offset)
-    }
-  }
-
-  private handleOutside = (event: PointerEvent) => {
-    if (!event.composedPath().includes(this.node)) {
-      this.close()
     }
   }
 

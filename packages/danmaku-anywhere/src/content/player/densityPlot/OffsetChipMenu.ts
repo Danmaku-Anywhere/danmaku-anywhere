@@ -1,4 +1,5 @@
 import type { ChipSide } from '@/content/player/densityPlot/chipPosition'
+import { watchOutsidePress } from '@/content/player/densityPlot/watchOutsidePress'
 
 export interface OffsetChipMenuAction {
   label: string
@@ -17,6 +18,7 @@ const GAP_PX = 6
 export class OffsetChipMenu {
   private readonly node: HTMLDivElement
   private anchor: HTMLElement | null = null
+  private unwatch: (() => void) | null = null
 
   constructor(
     private readonly parent: HTMLElement,
@@ -27,18 +29,27 @@ export class OffsetChipMenu {
     this.node.setAttribute('role', 'menu')
     this.node.setAttribute('data-testid', 'danmaku-offset-chip-menu')
     this.node.addEventListener('contextmenu', (event) => event.preventDefault())
+    this.node.addEventListener('keydown', this.handleKey)
+    this.node.addEventListener('focusout', this.handleFocusOut)
   }
 
   isOpen() {
-    return this.node.isConnected
+    return this.unwatch !== null
   }
 
   /**
    * Opens above `anchor`, lined up with the edge of the player it is docked
    * to, or below it when there is no room above.
    */
-  open(anchor: HTMLElement, side: ChipSide, items: OffsetChipMenuItem[]) {
+  open(
+    anchor: HTMLElement,
+    side: ChipSide,
+    label: string,
+    items: OffsetChipMenuItem[]
+  ) {
+    this.close()
     this.anchor = anchor
+    this.node.setAttribute('aria-label', label)
     this.node.replaceChildren(...items.map((item) => this.renderItem(item)))
     this.parent.appendChild(this.node)
 
@@ -59,23 +70,41 @@ export class OffsetChipMenu {
     }
     this.node.classList.toggle('da-offset-chip-menu-below', top !== above)
 
-    window.addEventListener('pointerdown', this.handlePointerDown, true)
-    window.addEventListener('contextmenu', this.handleContextMenu, true)
-    window.addEventListener('keydown', this.handleKey, true)
+    const stopOutside = watchOutsidePress(
+      this.node,
+      ['pointerdown', 'contextmenu'],
+      // A right press is left to the contextmenu event, which the chip
+      // routes itself: closing here first would make the chip open the
+      // menu again.
+      (event) =>
+        (event.type === 'pointerdown' && event.button === 2) ||
+        this.contains(event.composedPath()),
+      () => this.close()
+    )
+    window.addEventListener('blur', this.handleBlur)
+    this.unwatch = () => {
+      stopOutside()
+      window.removeEventListener('blur', this.handleBlur)
+    }
     this.items()[0]?.focus()
   }
 
   close() {
-    if (!this.isOpen()) {
+    if (!this.unwatch) {
       return
     }
     const restoreFocus = this.node.matches(':focus-within')
-    window.removeEventListener('pointerdown', this.handlePointerDown, true)
-    window.removeEventListener('contextmenu', this.handleContextMenu, true)
-    window.removeEventListener('keydown', this.handleKey, true)
+    this.unwatch()
+    this.unwatch = null
     this.node.remove()
     this.anchor = null
     this.onClose(restoreFocus)
+  }
+
+  private contains(path: EventTarget[]) {
+    return (
+      path.includes(this.node) || (!!this.anchor && path.includes(this.anchor))
+    )
   }
 
   private items() {
@@ -97,6 +126,7 @@ export class OffsetChipMenu {
     button.type = 'button'
     button.className = 'da-offset-chip-menu-item'
     button.setAttribute('role', 'menuitem')
+    button.tabIndex = -1
     button.disabled = item.disabled ?? false
     if (item.title) {
       button.title = item.title
@@ -118,31 +148,20 @@ export class OffsetChipMenu {
     return button
   }
 
-  private isInside(event: Event) {
-    const path = event.composedPath()
-    return (
-      path.includes(this.node) || (!!this.anchor && path.includes(this.anchor))
-    )
-  }
+  private handleBlur = () => this.close()
 
-  // A right press is left to the contextmenu event, which the chip routes
-  // itself: closing here first would make the chip open the menu again.
-  private handlePointerDown = (event: PointerEvent) => {
-    if (event.button === 2 || this.isInside(event)) {
+  private handleFocusOut = (event: FocusEvent) => {
+    const next = event.relatedTarget
+    if (!(next instanceof Node)) {
       return
     }
-    this.close()
-  }
-
-  private handleContextMenu = (event: MouseEvent) => {
-    if (this.isInside(event)) {
-      return
+    if (!this.node.contains(next) && !this.anchor?.contains(next)) {
+      this.close()
     }
-    this.close()
   }
 
   private handleKey = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' || event.key === 'Tab') {
       event.preventDefault()
       event.stopPropagation()
       this.close()

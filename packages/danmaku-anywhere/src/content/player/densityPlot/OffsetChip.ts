@@ -138,6 +138,15 @@ export class OffsetChip {
     for (const spring of Object.values(this.springs)) {
       spring.stop()
     }
+    this.x = 0
+    this.y = 0
+    this.scale = 1
+    this.render()
+    this.node.classList.remove(
+      'da-offset-chip-syncing',
+      'da-offset-chip-moving',
+      'da-offset-chip-menu-open'
+    )
     this.node.remove()
     this.docks.left.remove()
     this.docks.right.remove()
@@ -169,10 +178,6 @@ export class OffsetChip {
     this.node.classList.toggle('da-offset-chip-moving', mode === 'move')
     if (mode === 'move') {
       this.hideBubble()
-      this.springs.x?.stop()
-      this.springs.y?.stop()
-      this.grabX = this.x
-      this.grabY = this.y
       const handle = this.moveHandle
       this.node.style.transformOrigin = `${handle.offsetLeft + handle.offsetWidth / 2}px 50%`
       this.spring('scale', 1.08, LIFT_SPRING)
@@ -199,7 +204,17 @@ export class OffsetChip {
     this.node.style.right = side === 'right' ? `${EDGE_PX}px` : ''
   }
 
-  /** Moves the chip by dx, dy from where it was picked up. */
+  /** Holds the chip where it is drawn now, stopping any spring under way. */
+  grab() {
+    this.springs.x?.stop()
+    this.springs.y?.stop()
+    this.springs.x = undefined
+    this.springs.y = undefined
+    this.grabX = this.x
+    this.grabY = this.y
+  }
+
+  /** Moves the chip by dx, dy from where it was grabbed. */
   moveBy(dx: number, dy: number) {
     this.set('x', this.grabX + dx)
     this.set('y', this.grabY + dy)
@@ -207,10 +222,11 @@ export class OffsetChip {
 
   /** The chip's centre in parent px, where it is drawn now. */
   center() {
-    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = this.node
+    const chip = this.node.getBoundingClientRect()
+    const parent = this.parent.getBoundingClientRect()
     return {
-      x: offsetLeft + this.x + offsetWidth / 2,
-      y: offsetTop + this.y + offsetHeight / 2,
+      x: chip.left + chip.width / 2 - parent.left,
+      y: chip.top + chip.height / 2 - parent.top,
     }
   }
 
