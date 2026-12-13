@@ -1,3 +1,4 @@
+import { platform } from '@/common/platform/platform'
 import { resolveTargetTab } from '@/common/rpc/targetTab'
 import type { RPCPayload, RPCResponse } from '@/common/rpc/types'
 import { RpcException } from '@/common/rpc/types'
@@ -9,13 +10,13 @@ type ChromeSender = <TInput, TOutput>(
 export const chromeSender: ChromeSender = async <TInput, TOutput>(
   payload: RPCPayload<TInput>
 ) => {
-  const res = (await chrome.runtime.sendMessage(
+  const res = (await platform.runtime.sendMessage(
     payload
   )) as RPCResponse<TOutput>
 
-  if (chrome.runtime.lastError) {
+  if (platform.runtime.lastError) {
     throw new RpcException(
-      chrome.runtime.lastError.message ?? 'Unknown lastError'
+      platform.runtime.lastError.message ?? 'Unknown lastError'
     )
   }
 
@@ -29,7 +30,7 @@ async function findTab(
   if (!tabInfo && !getTab) {
     return resolveTargetTab()
   }
-  const tabs = await chrome.tabs.query(
+  const tabs = await platform.tabs.query(
     tabInfo ?? { active: true, currentWindow: true }
   )
   return getTab ? getTab(tabs) : tabs[0]
@@ -53,7 +54,7 @@ export const tabSender: TabSender = async <TInput, TOutput>(
   }
 
   try {
-    return (await chrome.tabs.sendMessage(
+    return (await platform.tabs.sendMessage(
       tab.id as number,
       payload
     )) as RPCResponse<TOutput>

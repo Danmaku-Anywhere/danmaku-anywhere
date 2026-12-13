@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
   createFakeNetRequestApi,
   type FakeNetRequestApi,
@@ -19,11 +19,6 @@ describe('setMediaCorsRule', () => {
 
   beforeEach(() => {
     netRequest = createFakeNetRequestApi()
-    vi.stubGlobal('chrome', { declarativeNetRequest: netRequest })
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
   })
 
   it('adds a media ACAO response-header rule with no initiator restriction', async () => {

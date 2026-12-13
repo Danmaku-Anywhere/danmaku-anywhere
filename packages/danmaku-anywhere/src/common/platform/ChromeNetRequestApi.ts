@@ -1,17 +1,22 @@
 import { injectable } from 'inversify'
 import type { NetRequestApi } from './NetRequestApi'
+import { platform } from './platform'
 
 @injectable('Singleton')
 export class ChromeNetRequestApi implements NetRequestApi {
   updateDynamicRules(options: chrome.declarativeNetRequest.UpdateRuleOptions) {
-    return chrome.declarativeNetRequest.updateDynamicRules(options)
+    return platform.declarativeNetRequest.updateDynamicRules(options)
   }
 
   updateSessionRules(options: chrome.declarativeNetRequest.UpdateRuleOptions) {
-    return chrome.declarativeNetRequest.updateSessionRules(options)
+    return platform.declarativeNetRequest.updateSessionRules(options)
   }
 
   getEnabledRulesets() {
-    return chrome.declarativeNetRequest.getEnabledRulesets()
+    return platform.declarativeNetRequest.getEnabledRulesets()
+  }
+
+  getSessionRules() {
+    return platform.declarativeNetRequest.getSessionRules()
   }
 }

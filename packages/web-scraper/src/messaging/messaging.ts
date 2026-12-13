@@ -1,5 +1,6 @@
 import type { SetHeaderRule } from '@danmaku-anywhere/extension-protocol'
 import { Mutex } from 'async-mutex'
+import type { SessionRulesApi } from '../browser.js'
 import { nextSessionRuleId } from './sessionRuleIds.js'
 
 const headerRuleMutex = new Mutex()
@@ -31,43 +32,46 @@ function targetsSameTab(
 // Access-Control-Allow-Origin: *, so leaving it unscoped would hand every tab
 // in the browser a CORS bypass for the matched url.
 export const setRequestHeaderRule = async (
+  netRequest: SessionRulesApi,
   headerRule: SetHeaderRule,
   tabId?: number
 ): Promise<number> => {
   return headerRuleMutex.runExclusive(() => {
-    return installHeaderRule(headerRule, tabId)
+    return installHeaderRule(netRequest, headerRule, tabId)
   })
 }
 
 // Removes a rule returned by setRequestHeaderRule. A rule another tab asked for
 // is left alone, as is an id that has already been replaced or removed.
 export const removeRequestHeaderRule = async (
+  netRequest: SessionRulesApi,
   ruleId: number,
   tabId?: number
 ): Promise<void> => {
   return headerRuleMutex.runExclusive(async () => {
-    const existingRules = await chrome.declarativeNetRequest.getSessionRules()
+    const existingRules = await netRequest.getSessionRules()
     const rule = existingRules.find((r) => r.id === ruleId)
     if (!rule || !targetsSameTab(rule, tabId)) {
       return
     }
-    await chrome.declarativeNetRequest.updateSessionRules({
+    await netRequest.updateSessionRules({
       removeRuleIds: [ruleId],
     })
   })
 }
 
 async function installHeaderRule(
+  netRequest: SessionRulesApi,
   headerRule: SetHeaderRule,
   tabId: number | undefined
 ): Promise<number> {
-  const existingRules = await chrome.declarativeNetRequest.getSessionRules()
+  const existingRules = await netRequest.getSessionRules()
 
   const prevRule = existingRules.find((rule) => {
     return isHeaderRuleFor(rule, headerRule.url) && targetsSameTab(rule, tabId)
   })
 
-  const ruleId = await nextSessionRuleId()
+  const ruleId = await nextSessionRuleId(netRequest)
 
   const isChrome = typeof browser === 'undefined'
 
@@ -149,7 +153,7 @@ async function installHeaderRule(
     ]
   }
 
-  await chrome.declarativeNetRequest.updateSessionRules({
+  await netRequest.updateSessionRules({
     addRules: [
       {
         id: ruleId,

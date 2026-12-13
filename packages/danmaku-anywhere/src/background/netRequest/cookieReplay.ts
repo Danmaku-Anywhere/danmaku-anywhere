@@ -1,4 +1,5 @@
 import { IS_CHROME } from '@/common/constants'
+import { platform } from '@/common/platform/platform'
 
 // fetch() strips Set-Cookie (forbidden response header). This module
 // captures it from webRequest and replays it for manifest engine use.
@@ -67,14 +68,14 @@ function extraInfoSpec(): `${chrome.webRequest.OnHeadersReceivedOptions}`[] {
 }
 
 export function setupCookieReplay(): void {
-  if (typeof chrome === 'undefined' || !chrome.webRequest) {
+  if (!platform.webRequest) {
     return
   }
   if (isSetUp) {
     return
   }
   isSetUp = true
-  chrome.webRequest.onHeadersReceived.addListener(
+  platform.webRequest.onHeadersReceived.addListener(
     (details): chrome.webRequest.BlockingResponse => {
       // tabId === -1: SW request, not a user tab.
       if (details.tabId !== -1 || !details.responseHeaders) {

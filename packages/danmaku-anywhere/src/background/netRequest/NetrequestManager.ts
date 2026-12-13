@@ -4,6 +4,7 @@ import {
   type NetRequestApi,
   NetRequestApiSymbol,
 } from '@/common/platform/NetRequestApi'
+import { platform } from '@/common/platform/platform'
 import { getSelfDomain } from './getSelfDomain'
 
 // these enums are not defined in Firefox, so we need to define them ourselves
@@ -93,7 +94,7 @@ export class NetRequestManager {
   }
 
   setup() {
-    chrome.runtime.onInstalled.addListener(async () => {
+    platform.runtime.onInstalled.addListener(async () => {
       try {
         await this.netRequest.updateDynamicRules({
           removeRuleIds: [PROXY_RULE_ID],

@@ -149,6 +149,34 @@
       }
     },
     {
+      "files": [
+        "packages/danmaku-anywhere/src/**",
+        "packages/web-scraper/src/**"
+      ],
+      "rules": {
+        "eslint/no-restricted-globals": [
+          "error",
+          {
+            "name": "chrome",
+            "message": "Use platform from @/common/platform/platform, or inject the API. In web-scraper, take a ScraperBrowser parameter."
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/danmaku-anywhere/src/common/platform/**",
+        "packages/danmaku-anywhere/src/standalone/**",
+        "packages/danmaku-anywhere/src/tests/**",
+        "packages/web-scraper/src/browser.ts",
+        "**/*.test.ts",
+        "**/*.test.tsx"
+      ],
+      "rules": {
+        "eslint/no-restricted-globals": "off"
+      }
+    },
+    {
       "files": ["**/*.test.ts"],
       "rules": {
         "typescript/no-explicit-any": "off",

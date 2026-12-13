@@ -3,6 +3,7 @@ import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
+import { platform } from '@/common/platform/platform'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
 import { tryCatch } from '@/common/utils/tryCatch'
 
@@ -28,13 +29,13 @@ export class OptionsManager {
   }
 
   setup() {
-    chrome.runtime.onInstalled.addListener((details) => {
+    platform.runtime.onInstalled.addListener((details) => {
       return this.onInstalled(details).catch((err) => {
         this.logger.error('Install handling failed', err)
       })
     })
 
-    chrome.runtime.onStartup.addListener(() => {
+    platform.runtime.onStartup.addListener(() => {
       this.ensureUpgraded()
     })
 
@@ -60,7 +61,7 @@ export class OptionsManager {
     if (details.reason === 'install') {
       // if mobile, update styles to be more mobile friendly
       void tryCatch(async () => {
-        const platformInfo = await chrome.runtime.getPlatformInfo()
+        const platformInfo = await platform.runtime.getPlatformInfo()
         if (platformInfo.os === 'android') {
           this.logger.info('Updating danmaku style for android')
           const existing = await this.danmakuOptionsService.get()

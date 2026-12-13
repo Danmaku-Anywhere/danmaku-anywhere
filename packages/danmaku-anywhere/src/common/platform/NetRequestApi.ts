@@ -6,6 +6,7 @@ export interface NetRequestApi {
     options: chrome.declarativeNetRequest.UpdateRuleOptions
   ): Promise<void>
   getEnabledRulesets(): Promise<string[]>
+  getSessionRules(): Promise<chrome.declarativeNetRequest.Rule[]>
 }
 
 export const NetRequestApiSymbol = Symbol.for('NetRequestApi')

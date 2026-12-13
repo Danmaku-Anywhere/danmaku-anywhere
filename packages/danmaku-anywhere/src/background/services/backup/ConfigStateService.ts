@@ -16,6 +16,7 @@ import type {
   DeferredWrite,
   StoreSnapshot,
 } from '@/common/options/optionsService/types'
+import { platform } from '@/common/platform/platform'
 
 type ServiceBackup = ParsedBackupData['services'][string]
 
@@ -71,7 +72,7 @@ export class ConfigStateService {
       meta: {
         version: BACKUP_FORMAT_VERSION,
         timestamp: Date.now(),
-        extensionVersion: chrome.runtime.getManifest().version,
+        extensionVersion: platform.runtime.getManifest().version,
       },
       services: services.reduce(
         (acc, { name, data }) => {

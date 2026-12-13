@@ -5,6 +5,7 @@ import type { TabsApi } from '@/common/platform/TabsApi'
 import { matchUrl } from '@/common/utils/matchUrl'
 import { createTaskQueue } from '@/common/utils/taskQueue'
 
+import { platform } from '@/common/platform/platform'
 import { tryCatch } from '@/common/utils/tryCatch'
 
 const q = createTaskQueue()
@@ -14,7 +15,7 @@ async function rebuildForActiveTab(
   tabs: TabsApi
 ) {
   await tryCatch(async () =>
-    chrome.contextMenus.remove(ContextMenuId.TOGGLE_SITE)
+    platform.contextMenus.remove(ContextMenuId.TOGGLE_SITE)
   )
 
   const [tab] = await tabs.query({
@@ -24,10 +25,10 @@ async function rebuildForActiveTab(
   const configs = await mountConfigService.getAll()
   const matched = tab?.url ? findMatchingConfig(configs, tab.url) : undefined
 
-  chrome.contextMenus.create({
+  platform.contextMenus.create({
     id: ContextMenuId.TOGGLE_SITE,
     type: 'checkbox',
-    title: chrome.i18n.getMessage('menuEnableOnSite'),
+    title: platform.i18n.getMessage('menuEnableOnSite'),
     checked: matched?.enabled ?? false,
     contexts: ['page'],
     documentUrlPatterns: ['http://*/*', 'https://*/*'],

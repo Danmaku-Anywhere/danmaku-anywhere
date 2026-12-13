@@ -8,6 +8,7 @@ import { useToast } from '@/common/components/Toast/toastStore'
 import { useExtensionOptions } from '@/common/options/extensionOptions/useExtensionOptions'
 import { createMountConfig } from '@/common/options/mountConfig/constant'
 import { useEditMountConfig } from '@/common/options/mountConfig/useMountConfig'
+import { platform } from '@/common/platform/platform'
 import { resolveTargetTab } from '@/common/rpc/targetTab'
 import { useActiveTabInfo } from '@/popup/hooks/useActiveTabInfo'
 import {
@@ -172,7 +173,7 @@ export const MountAvailabilityBanner = (): ReactElement => {
     if (tab?.id === undefined) {
       return
     }
-    await chrome.tabs.reload(tab.id).catch((error: Error) => {
+    await platform.tabs.reload(tab.id).catch((error: Error) => {
       toast.error(error.message)
     })
   }

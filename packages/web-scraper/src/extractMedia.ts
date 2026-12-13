@@ -1,4 +1,5 @@
 import type { MediaInfo } from '@danmaku-anywhere/extension-protocol'
+import type { ScraperBrowser } from './browser.js'
 import { getVideoUrlFromResponse } from './cat-catch.js'
 import { createTab, Logger } from './utils.js'
 
@@ -9,11 +10,12 @@ export type MediaExtractionOptions = {
 }
 
 export const extractMedia = async (
+  browser: ScraperBrowser,
   url: string,
   options: MediaExtractionOptions
 ): Promise<() => void> => {
   const { onMediaFound, onError, onComplete } = options
-  const tabResource = await createTab(url)
+  const tabResource = await createTab(browser, url)
   const { tabId } = tabResource
 
   Logger.debug('Initiating media extraction for:', url)
@@ -62,22 +64,22 @@ export const extractMedia = async (
     }
   }
 
-  chrome.webRequest.onSendHeaders.addListener(
+  browser.webRequest.onSendHeaders.addListener(
     requestListener,
     { tabId, urls: ['<all_urls>'] },
     ['requestHeaders']
   )
   cleanupStack.push(() =>
-    chrome.webRequest.onSendHeaders.removeListener(requestListener)
+    browser.webRequest.onSendHeaders.removeListener(requestListener)
   )
 
-  chrome.webRequest.onResponseStarted.addListener(
+  browser.webRequest.onResponseStarted.addListener(
     responseListener,
     { tabId, urls: ['<all_urls>'] },
     ['responseHeaders']
   )
   cleanupStack.push(() =>
-    chrome.webRequest.onResponseStarted.removeListener(responseListener)
+    browser.webRequest.onResponseStarted.removeListener(responseListener)
   )
 
   const tabRemovedListener = (_tabId: number) => {
@@ -87,9 +89,9 @@ export const extractMedia = async (
     }
   }
 
-  chrome.tabs.onRemoved.addListener(tabRemovedListener)
+  browser.tabs.onRemoved.addListener(tabRemovedListener)
   cleanupStack.push(() =>
-    chrome.tabs.onRemoved.removeListener(tabRemovedListener)
+    browser.tabs.onRemoved.removeListener(tabRemovedListener)
   )
 
   return cleanup

@@ -8,6 +8,7 @@ import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 
+import { platform } from '@/common/platform/platform'
 import { tryCatch } from '@/common/utils/tryCatch'
 
 @injectable('Singleton')
@@ -30,17 +31,17 @@ export class ContextMenuManager {
       )
     }
 
-    chrome.runtime.onInstalled.addListener(rebuild)
+    platform.runtime.onInstalled.addListener(rebuild)
     this.mountConfigService.options.onChange(rebuild)
     this.tabs.onActivated.addListener(rebuild)
-    chrome.windows.onFocusChanged.addListener(rebuild)
+    platform.windows.onFocusChanged.addListener(rebuild)
     this.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
       if (tab.active && (changeInfo.url || changeInfo.status === 'complete')) {
         rebuild()
       }
     })
 
-    chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+    platform.contextMenus.onClicked.addListener(async (info, tab) => {
       if (info.menuItemId !== ContextMenuId.TOGGLE_SITE) {
         return
       }

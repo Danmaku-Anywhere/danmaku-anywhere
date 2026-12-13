@@ -1,8 +1,10 @@
 /// <reference types="chrome" preserve="true" />
+import type { ScraperBrowser } from './browser.js'
 
 export const Logger = console
 
 const waitForTabNavigation = async (
+  browser: ScraperBrowser,
   tabId: number,
   {
     timeout = 30000,
@@ -35,10 +37,10 @@ const waitForTabNavigation = async (
     }
   }
 
-  chrome.tabs.onRemoved.addListener(tabCloseListener)
+  browser.tabs.onRemoved.addListener(tabCloseListener)
 
   cleanupCbs.push(() => {
-    chrome.tabs.onRemoved.removeListener(tabCloseListener)
+    browser.tabs.onRemoved.removeListener(tabCloseListener)
   })
 
   const navListener = (
@@ -70,12 +72,12 @@ const waitForTabNavigation = async (
     }
   }
 
-  chrome.webNavigation.onCompleted.addListener(navListener)
-  chrome.webNavigation.onErrorOccurred.addListener(navErrorListener)
+  browser.webNavigation.onCompleted.addListener(navListener)
+  browser.webNavigation.onErrorOccurred.addListener(navErrorListener)
 
   cleanupCbs.push(() => {
-    chrome.webNavigation.onCompleted.removeListener(navListener)
-    chrome.webNavigation.onErrorOccurred.removeListener(navErrorListener)
+    browser.webNavigation.onCompleted.removeListener(navListener)
+    browser.webNavigation.onErrorOccurred.removeListener(navErrorListener)
   })
 
   // the promise must be awaited here so the cleanup only happens after the promise is resolved
@@ -83,10 +85,10 @@ const waitForTabNavigation = async (
 }
 
 // poll the tab's url and wait for tab to leave chrome:// url
-const waitForTabUpdate = (tabId: number) => {
+const waitForTabUpdate = (browser: ScraperBrowser, tabId: number) => {
   const job = createJob(
     async () => {
-      const tab = await chrome.tabs.get(tabId)
+      const tab = await browser.tabs.get(tabId)
       if (tab && tab.url) {
         return !/chrome:\/\//.test(tab.url)
       }
@@ -106,22 +108,23 @@ type CreateTabOptions = {
   waitForNavigation?: boolean
 }
 
-async function removeWindow(windowId: number) {
+async function removeWindow(browser: ScraperBrowser, windowId: number) {
   try {
-    await chrome.windows.remove(windowId)
+    await browser.windows.remove(windowId)
   } catch (_) {
     // window may already be closed
   }
 }
 
 export const createTab = async (
+  browser: ScraperBrowser,
   url: string,
   { tabId, waitForNavigation }: CreateTabOptions = {}
 ) => {
   const getTab = async () => {
     // if tabId is given, reused the tab
     if (tabId) {
-      const tab = await chrome.tabs.update(tabId, { url })
+      const tab = await browser.tabs.update(tabId, { url })
       return {
         tab,
         tabId,
@@ -130,19 +133,19 @@ export const createTab = async (
 
     Logger.debug('Creating window')
 
-    const win = await chrome.windows.create({
+    const win = await browser.windows.create({
       state: 'minimized',
     })
 
     if (!win?.id || !win.tabs || !win.tabs[0].id) {
       if (win?.id !== undefined) {
-        await removeWindow(win.id)
+        await removeWindow(browser, win.id)
       }
       throw new Error('Failed to create window')
     }
 
     try {
-      const tab = await chrome.tabs.update(win.tabs[0].id, {
+      const tab = await browser.tabs.update(win.tabs[0].id, {
         url,
         active: true,
       })
@@ -157,7 +160,7 @@ export const createTab = async (
         window: win,
       }
     } catch (e) {
-      await removeWindow(win.id)
+      await removeWindow(browser, win.id)
       throw e
     }
   }
@@ -166,10 +169,10 @@ export const createTab = async (
 
   const cleanUp = async () => {
     try {
-      await chrome.tabs.remove(newTabId)
+      await browser.tabs.remove(newTabId)
       if (window?.id) {
         // this will throw if the window is already closed, which is fine
-        await chrome.windows.remove(window.id)
+        await browser.windows.remove(window.id)
       }
     } catch (_) {
       // ignore errors
@@ -177,10 +180,10 @@ export const createTab = async (
   }
 
   try {
-    await waitForTabUpdate(newTabId)
+    await waitForTabUpdate(browser, newTabId)
 
     if (waitForNavigation) {
-      await waitForTabNavigation(newTabId)
+      await waitForTabNavigation(browser, newTabId)
     }
   } catch (e) {
     Logger.debug('Failed to wait for tab to be ready', e)

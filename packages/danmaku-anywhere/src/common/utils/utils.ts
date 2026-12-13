@@ -2,6 +2,7 @@ import type { PopoverVirtualElement } from '@mui/material'
 import JSZip from 'jszip'
 import * as OpenCC from 'opencc-js'
 import { match as matchPinyin } from 'pinyin-pro'
+import { platform } from '@/common/platform/platform'
 
 export const toArray = <T>(value: T | T[]): T[] => {
   return Array.isArray(value) ? value : [value]
@@ -9,10 +10,10 @@ export const toArray = <T>(value: T | T[]): T[] => {
 
 export const validateOrigin = async (origin: string) => {
   try {
-    if (!chrome || !chrome.permissions) {
+    if (!platform.permissions) {
       return
     }
-    await chrome.permissions.contains({
+    await platform.permissions.contains({
       origins: [origin],
     })
   } catch (e: unknown) {
@@ -35,7 +36,7 @@ export function invariant(
 export const isServiceWorker = () => {
   // getBackgroundPage is not available in service worker, also not available in Firefox
   if (import.meta.env.DEV) {
-    return chrome.runtime.getBackgroundPage === undefined
+    return platform.runtime.getBackgroundPage === undefined
   }
   return true
 }

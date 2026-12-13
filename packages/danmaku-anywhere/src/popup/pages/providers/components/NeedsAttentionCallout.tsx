@@ -1,6 +1,7 @@
 import { Box, Button } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
+import { platform } from '@/common/platform/platform'
 import { matchesQuery } from '../catalog'
 import { useNeedsAttention } from '../hooks/useNeedsAttention'
 import { ProviderRow } from './ProviderRow'
@@ -56,7 +57,7 @@ export const NeedsAttentionCallout = ({
                   size="small"
                   variant="text"
                   disabled={!canSignIn}
-                  onClick={() => chrome.tabs.create({ url })}
+                  onClick={() => platform.tabs.create({ url })}
                 >
                   {t('providers.attention.signIn', 'Sign in')}
                 </Button>

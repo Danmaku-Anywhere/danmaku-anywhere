@@ -46,7 +46,7 @@ describe('extractMedia cleanup', () => {
     })
 
     const onComplete = vi.fn()
-    const cleanup = await extractMedia('https://example.com', {
+    const cleanup = await extractMedia(chrome, 'https://example.com', {
       onMediaFound: vi.fn(),
       onError: vi.fn(),
       onComplete,
@@ -66,7 +66,7 @@ describe('extractMedia cleanup', () => {
       [Symbol.asyncDispose]: vi.fn().mockResolvedValue(undefined),
     })
 
-    const cleanup = await extractMedia('https://example.com', {
+    const cleanup = await extractMedia(chrome, 'https://example.com', {
       onMediaFound: vi.fn(),
       onError: vi.fn(),
       onComplete: vi.fn(),

@@ -1,4 +1,5 @@
 import type { ModelEntry } from '@/common/models/schema'
+import { platform } from '@/common/platform/platform'
 import type { MaskProvider, SegmentationResult, SegmentOptions } from './types'
 
 const CHANNEL = 'occlusion'
@@ -17,7 +18,7 @@ export class IframeMaskProvider implements MaskProvider {
   private iframe?: HTMLIFrameElement
   private ready?: Promise<void>
   private nextId = 0
-  private readonly origin = new URL(chrome.runtime.getURL('')).origin
+  private readonly origin = new URL(platform.runtime.getURL('')).origin
   // Settles for in-flight init/segment promises, so dispose() unblocks any
   // pending caller and clears its listener + timer instead of leaking them
   // until the timeout.
@@ -43,7 +44,7 @@ export class IframeMaskProvider implements MaskProvider {
       iframe.setAttribute('aria-hidden', 'true')
       iframe.style.cssText =
         'position:fixed;left:-9999px;top:0;width:1px;height:1px;border:0;'
-      iframe.src = chrome.runtime.getURL('pages/segmenter.html')
+      iframe.src = platform.runtime.getURL('pages/segmenter.html')
       this.iframe = iframe
 
       let timer: ReturnType<typeof setTimeout>

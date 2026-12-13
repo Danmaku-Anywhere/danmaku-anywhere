@@ -1,3 +1,4 @@
+import { platform } from '@/common/platform/platform'
 const TARGET_TAB_PARAM = 'tabId'
 
 export function readTargetTabId(search: string): number | undefined {
@@ -15,10 +16,10 @@ export function readTargetTabId(search: string): number | undefined {
 // A popup page opened in its own window or tab is itself the active tab of
 // the current window, so it is told which tab it was opened from instead.
 export function getTargetTabId(): number | undefined {
-  if (typeof location === 'undefined' || !chrome.runtime?.getURL) {
+  if (typeof location === 'undefined' || !platform.runtime?.getURL) {
     return undefined
   }
-  if (!location.href.startsWith(chrome.runtime.getURL(''))) {
+  if (!location.href.startsWith(platform.runtime.getURL(''))) {
     return undefined
   }
   return readTargetTabId(location.search)
@@ -29,12 +30,12 @@ export async function findTargetTab(
 ): Promise<chrome.tabs.Tab | undefined> {
   if (tabId !== undefined) {
     try {
-      return await chrome.tabs.get(tabId)
+      return await platform.tabs.get(tabId)
     } catch {
       return undefined
     }
   }
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  const [tab] = await platform.tabs.query({ active: true, currentWindow: true })
   return tab
 }
 
@@ -48,5 +49,5 @@ export function buildDetachedPopupUrl(path: string, tabId?: number): string {
     params.set(TARGET_TAB_PARAM, String(tabId))
   }
   const route = path.startsWith('/') ? path.slice(1) : path
-  return chrome.runtime.getURL(`pages/popup.html?${params}#/${route}`)
+  return platform.runtime.getURL(`pages/popup.html?${params}#/${route}`)
 }

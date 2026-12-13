@@ -26,6 +26,24 @@ vi.mock('../utils.js', async (importOriginal) => ({
   Logger: { debug: vi.fn() },
 }))
 
+const browser = {
+  scripting: {
+    executeScript: async ({
+      func,
+      args,
+    }: {
+      func: (...args: string[]) => unknown
+      args: string[]
+    }) => {
+      try {
+        return [{ result: func(...args) }]
+      } catch {
+        return [{ result: undefined }]
+      }
+    },
+  },
+}
+
 const xpathPolicy: KazumiPolicy = {
   api: '4',
   type: 'anime',
@@ -78,9 +96,9 @@ describe('api mode routing', () => {
     const results = [{ name: 'Show', url: 'https://example.com/show' }]
     searchApiMock.mockResolvedValue(results)
 
-    await expect(kazumiSearch('keyword', apiSearchPolicy)).resolves.toEqual(
-      results
-    )
+    await expect(
+      kazumiSearch(browser, 'keyword', apiSearchPolicy)
+    ).resolves.toEqual(results)
     expect(searchApiMock).toHaveBeenCalledWith('keyword', apiSearchPolicy, {})
     expect(createTab).not.toHaveBeenCalled()
   })
@@ -90,8 +108,9 @@ describe('api mode routing', () => {
     chaptersApiMock.mockResolvedValue([])
     const options = { setSessionHeader: vi.fn(), timeoutMs: 5 }
 
-    await kazumiSearch('keyword', apiSearchPolicy, options)
+    await kazumiSearch(browser, 'keyword', apiSearchPolicy, options)
     await kazumiGetChapters(
+      browser,
       'https://example.com/show',
       apiChapterPolicy,
       options
@@ -114,7 +133,7 @@ describe('api mode routing', () => {
     chaptersApiMock.mockResolvedValue(roads)
 
     await expect(
-      kazumiGetChapters('https://example.com/show', apiChapterPolicy)
+      kazumiGetChapters(browser, 'https://example.com/show', apiChapterPolicy)
     ).resolves.toEqual(roads)
     expect(chaptersApiMock).toHaveBeenCalledWith(
       'https://example.com/show',
@@ -127,7 +146,7 @@ describe('api mode routing', () => {
   it('does not call the API implementation for an xpath rule', async () => {
     vi.mocked(createTab).mockRejectedValue(new Error('tab opened'))
 
-    await expect(kazumiSearch('keyword', xpathPolicy)).rejects.toThrow(
+    await expect(kazumiSearch(browser, 'keyword', xpathPolicy)).rejects.toThrow(
       'tab opened'
     )
     expect(searchApiMock).not.toHaveBeenCalled()
@@ -137,9 +156,9 @@ describe('api mode routing', () => {
     vi.mocked(createTab).mockRejectedValue(new Error('tab opened'))
 
     await expect(
-      kazumiGetChapters('https://example.com/show', apiSearchPolicy)
+      kazumiGetChapters(browser, 'https://example.com/show', apiSearchPolicy)
     ).rejects.toThrow('tab opened')
-    expect(createTab).toHaveBeenCalledWith('https://example.com/show')
+    expect(createTab).toHaveBeenCalledWith(browser, 'https://example.com/show')
     expect(chaptersApiMock).not.toHaveBeenCalled()
   })
 })
@@ -154,17 +173,17 @@ describe('rules stored before modes existed', () => {
   })
 
   it('kazumiSearch still opens the search page', async () => {
-    await expect(kazumiSearch('keyword', storedPolicy)).rejects.toThrow(
-      'tab opened'
-    )
+    await expect(
+      kazumiSearch(browser, 'keyword', storedPolicy)
+    ).rejects.toThrow('tab opened')
     expect(createTab).toHaveBeenCalledTimes(1)
   })
 
   it('kazumiGetChapters still opens the content page', async () => {
     await expect(
-      kazumiGetChapters('https://example.com/show', storedPolicy)
+      kazumiGetChapters(browser, 'https://example.com/show', storedPolicy)
     ).rejects.toThrow('tab opened')
-    expect(createTab).toHaveBeenCalledWith('https://example.com/show')
+    expect(createTab).toHaveBeenCalledWith(browser, 'https://example.com/show')
   })
 })
 
@@ -182,23 +201,6 @@ describe('xpath steps', () => {
       tabId: 1,
       [Symbol.asyncDispose]: async () => {},
     })
-    vi.stubGlobal('chrome', {
-      scripting: {
-        executeScript: async ({
-          func,
-          args,
-        }: {
-          func: (...args: string[]) => unknown
-          args: string[]
-        }) => {
-          try {
-            return [{ result: func(...args) }]
-          } catch {
-            return [{ result: undefined }]
-          }
-        },
-      },
-    })
   })
 
   const pagePolicy: KazumiPolicy = {
@@ -213,7 +215,7 @@ describe('xpath steps', () => {
 
   it('kazumiGetChapters returns the roads for valid selectors', async () => {
     await expect(
-      kazumiGetChapters('https://example.com/show', pagePolicy)
+      kazumiGetChapters(browser, 'https://example.com/show', pagePolicy)
     ).resolves.toEqual([
       [
         { name: '1', url: 'https://example.com/1' },
@@ -229,7 +231,7 @@ describe('xpath steps', () => {
     }
 
     await expect(
-      kazumiGetChapters('https://example.com/show', policy)
+      kazumiGetChapters(browser, 'https://example.com/show', policy)
     ).rejects.toThrow(
       "Invalid XPath in rule TvTFun, chapterRoads: //ol[@class*='tvt-watch-episodes']"
     )
@@ -239,14 +241,14 @@ describe('xpath steps', () => {
     const policy = { ...pagePolicy, chapterResult: "//a[@href^='https']" }
 
     await expect(
-      kazumiGetChapters('https://example.com/show', policy)
+      kazumiGetChapters(browser, 'https://example.com/show', policy)
     ).rejects.toThrow(
       "Invalid XPath in rule TvTFun, chapterResult: //a[@href^='https']"
     )
   }, 1000)
 
   it('kazumiSearch returns the results for valid selectors', async () => {
-    await expect(kazumiSearch('Show', pagePolicy)).resolves.toEqual([
+    await expect(kazumiSearch(browser, 'Show', pagePolicy)).resolves.toEqual([
       { name: 'Show', url: 'https://example.com/show' },
     ])
   })
@@ -254,7 +256,7 @@ describe('xpath steps', () => {
   it('kazumiSearch rejects at once on a selector that is not XPath', async () => {
     const policy = { ...pagePolicy, searchName: "//span[@class*='name']" }
 
-    await expect(kazumiSearch('Show', policy)).rejects.toThrow(
+    await expect(kazumiSearch(browser, 'Show', policy)).rejects.toThrow(
       "Invalid XPath in rule TvTFun, searchName: //span[@class*='name']"
     )
   }, 1000)

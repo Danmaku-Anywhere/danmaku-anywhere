@@ -2,6 +2,7 @@ import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
+import { platform } from '@/common/platform/platform'
 import {
   type ScriptingApi,
   ScriptingApiSymbol,
@@ -54,10 +55,10 @@ export class ScriptingManager {
   }
 
   setup() {
-    chrome.runtime.onStartup.addListener(() => this.syncFromStoredConfigs())
+    platform.runtime.onStartup.addListener(() => this.syncFromStoredConfigs())
     // An update can add scripts to the managed set, and existing installs
     // would otherwise only pick them up on the next browser start.
-    chrome.runtime.onInstalled.addListener(() => this.syncFromStoredConfigs())
+    platform.runtime.onInstalled.addListener(() => this.syncFromStoredConfigs())
 
     this.mountConfigService.options.onChange(async (configs) => {
       if (!configs) {

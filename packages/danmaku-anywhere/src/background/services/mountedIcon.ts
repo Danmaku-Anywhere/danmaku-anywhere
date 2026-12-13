@@ -1,3 +1,4 @@
+import { platform } from '@/common/platform/platform'
 import { sakuraLight } from '@/common/theme/sakuraTokens'
 
 const SOURCES = { 16: 'normal_16.png', 32: 'normal_32.png' } as const
@@ -5,7 +6,7 @@ const SOURCES = { 16: 'normal_16.png', 32: 'normal_32.png' } as const
 type IconSize = keyof typeof SOURCES
 
 async function drawWithDot(size: IconSize): Promise<ImageData> {
-  const response = await fetch(chrome.runtime.getURL(SOURCES[size]))
+  const response = await fetch(platform.runtime.getURL(SOURCES[size]))
   const bitmap = await createImageBitmap(await response.blob())
   const canvas = new OffscreenCanvas(size, size)
   const ctx = canvas.getContext('2d')

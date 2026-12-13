@@ -1,6 +1,7 @@
 import { useEventCallback } from '@mui/material'
 import { useEffect } from 'react'
 import { useInvalidateSeasonAndEpisode } from '@/common/hooks/useInvalidateSeasonAndEpisode'
+import { platform } from '@/common/platform/platform'
 import { createRpcServer } from '@/common/rpc/server'
 import type { ControllerMethods } from '@/common/rpcClient/controller/types'
 import { useStore } from '@/content/controller/store/store'
@@ -41,10 +42,10 @@ export const useControllerRpcServer = () => {
       },
     })
 
-    tabRpcServer.listen(chrome.runtime.onMessage)
+    tabRpcServer.listen(platform.runtime.onMessage)
 
     return () => {
-      tabRpcServer.unlisten(chrome.runtime.onMessage)
+      tabRpcServer.unlisten(platform.runtime.onMessage)
     }
   }, [handleSetDanmaku, handleUnsetDanmaku, handleGetDanmakuState])
 

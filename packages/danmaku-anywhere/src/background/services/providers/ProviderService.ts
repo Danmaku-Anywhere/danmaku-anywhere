@@ -26,6 +26,7 @@ import { localizeLegacyBuiltinNames } from '@/common/options/providerConfig/loca
 import { REMOVED_MANIFEST_IDS } from '@/common/options/providerConfig/removedSources'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
+import { platform } from '@/common/platform/platform'
 import { resolveSeasonConfig } from '@/common/providers/resolveSeasonConfig'
 import { SourceError } from '@/common/providers/SourceError'
 import type {
@@ -317,7 +318,7 @@ export class ProviderService {
   }
 
   setup(): void {
-    chrome.runtime.onInstalled.addListener((details) => {
+    platform.runtime.onInstalled.addListener((details) => {
       return this.onInstalled(details.reason).catch((e) => {
         this.logger.error('Install handling failed:', e)
       })

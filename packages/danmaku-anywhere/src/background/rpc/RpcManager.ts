@@ -39,6 +39,7 @@ import {
   type NetRequestApi,
   NetRequestApiSymbol,
 } from '@/common/platform/NetRequestApi'
+import { platform } from '@/common/platform/platform'
 import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import type { RPCServerHandlers } from '@/common/rpc/server'
 import { createRpcServer } from '@/common/rpc/server'
@@ -296,7 +297,7 @@ export class RpcManager {
         return result
       },
       getExtensionManifest: async () => {
-        return chrome.runtime.getManifest() as chrome.runtime.ManifestV3
+        return platform.runtime.getManifest() as chrome.runtime.ManifestV3
       },
       getAlarm: async (name) => {
         return (await this.alarms.get(name)) ?? null
@@ -331,10 +332,10 @@ export class RpcManager {
         return this.aiService.testConnection(config)
       },
       getFontList: async () => {
-        return chrome.fontSettings.getFontList()
+        return platform.fontSettings.getFontList()
       },
       getPlatformInfo: async () => {
-        return chrome.runtime.getPlatformInfo()
+        return platform.runtime.getPlatformInfo()
       },
       fetchImage: async ({ src }) => {
         return this.imageCacheService.get(src)
@@ -349,16 +350,16 @@ export class RpcManager {
         if (sender.tab?.id === undefined) {
           throw new RpcException('No tab id found')
         }
-        return setRequestHeaderRule(rule, sender.tab.id)
+        return setRequestHeaderRule(this.netRequest, rule, sender.tab.id)
       },
       removeHeaders: async ({ ruleId }, sender) => {
         if (sender.tab?.id === undefined) {
           throw new RpcException('No tab id found')
         }
-        await removeRequestHeaderRule(ruleId, sender.tab.id)
+        await removeRequestHeaderRule(this.netRequest, ruleId, sender.tab.id)
       },
       openPopupInNewWindow: async ({ path, tabId, width, height }) => {
-        void chrome.windows.create({
+        void platform.windows.create({
           url: buildDetachedPopupUrl(path, tabId),
           type: 'popup',
           width: width ?? 550,
@@ -534,9 +535,9 @@ export class RpcManager {
       }
     )
 
-    rpcServer.listen(chrome.runtime.onMessage)
-    rpcRelay.listen(chrome.runtime.onMessage)
+    rpcServer.listen(platform.runtime.onMessage)
+    rpcRelay.listen(platform.runtime.onMessage)
 
-    externalRpcServer.listen(chrome.runtime.onMessageExternal)
+    externalRpcServer.listen(platform.runtime.onMessageExternal)
   }
 }

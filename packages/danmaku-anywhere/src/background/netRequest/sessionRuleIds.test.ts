@@ -1,5 +1,5 @@
 import { setRequestHeaderRule } from '@danmaku-anywhere/web-scraper'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
   createFakeNetRequestApi,
   type FakeNetRequestApi,
@@ -12,16 +12,12 @@ describe('session rule ids', () => {
 
   beforeEach(() => {
     netRequest = createFakeNetRequestApi()
-    vi.stubGlobal('chrome', { declarativeNetRequest: netRequest })
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
   })
 
   it('never hands the same id to header rules and media CORS rules added concurrently', async () => {
     await Promise.all([
       setRequestHeaderRule(
+        netRequest,
         {
           url: 'https://a.example.com',
           referer: 'https://source.example.com',
@@ -30,6 +26,7 @@ describe('session rule ids', () => {
       ),
       setMediaCorsRule(netRequest, 'https://cdn.example.com/1.mp4'),
       setRequestHeaderRule(
+        netRequest,
         {
           url: 'https://b.example.com',
           referer: 'https://source.example.com',
@@ -51,6 +48,7 @@ describe('session rule ids', () => {
       condition: { urlFilter: '|https://one.example.com' },
     }))
     await setRequestHeaderRule(
+      netRequest,
       {
         url: 'https://two.example.com',
         referer: 'https://source.example.com',
@@ -67,9 +65,9 @@ describe('session rule ids', () => {
       url: 'https://same.example.com',
       referer: 'https://source.example.com',
     }
-    await setRequestHeaderRule(rule, 1)
+    await setRequestHeaderRule(netRequest, rule, 1)
     const firstId = netRequest.sessionRules[0].id
-    await setRequestHeaderRule(rule, 1)
+    await setRequestHeaderRule(netRequest, rule, 1)
 
     expect(netRequest.sessionRules).toHaveLength(1)
     expect(netRequest.sessionRules[0].id).toBeGreaterThan(firstId)
@@ -86,6 +84,7 @@ describe('session rule ids', () => {
       },
     }))
     await setRequestHeaderRule(
+      netRequest,
       {
         url: 'https://cdn.example.com',
         referer: 'https://source.example.com',
@@ -93,6 +92,7 @@ describe('session rule ids', () => {
       1
     )
     await setRequestHeaderRule(
+      netRequest,
       {
         url: 'https://cdn.example.com',
         referer: 'https://other.example.com',
@@ -112,6 +112,7 @@ describe('session rule ids', () => {
   it('installs one header rule when two calls for the same url race', async () => {
     await Promise.all([
       setRequestHeaderRule(
+        netRequest,
         {
           url: 'https://same.example.com',
           referer: 'https://a.example.com',
@@ -119,6 +120,7 @@ describe('session rule ids', () => {
         1
       ),
       setRequestHeaderRule(
+        netRequest,
         {
           url: 'https://same.example.com',
           referer: 'https://b.example.com',

@@ -4,6 +4,7 @@ import { useToast } from '@/common/components/Toast/toastStore'
 import { uiContainer } from '@/common/ioc/uiIoc'
 import { Logger } from '@/common/Logger'
 import { useExtensionOptions } from '@/common/options/extensionOptions/useExtensionOptions'
+import { platform } from '@/common/platform/platform'
 import { createRpcServer } from '@/common/rpc/server'
 import { playerRpcClient } from '@/common/rpcClient/background/client'
 import type {
@@ -191,10 +192,10 @@ export const FrameManager = () => {
       { logger }
     )
 
-    controllerRpcServer.listen(chrome.runtime.onMessage)
+    controllerRpcServer.listen(platform.runtime.onMessage)
 
     return () => {
-      controllerRpcServer.unlisten(chrome.runtime.onMessage)
+      controllerRpcServer.unlisten(platform.runtime.onMessage)
     }
   }, [])
 

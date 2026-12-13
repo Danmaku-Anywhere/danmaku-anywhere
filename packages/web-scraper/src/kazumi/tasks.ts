@@ -3,6 +3,7 @@ import type {
   KazumiPolicy,
   KazumiSearchResult,
 } from '@danmaku-anywhere/extension-protocol'
+import type { ScraperBrowser } from '../browser.js'
 import { createJob, createTab, Logger } from '../utils.js'
 import {
   type KazumiApiOptions,
@@ -29,11 +30,12 @@ function findInvalidXPath(expressions: Partial<Record<XPathStep, string>>) {
 }
 
 async function assertValidXPath(
+  browser: ScraperBrowser,
   tabId: number,
   policy: KazumiPolicy,
   expressions: Partial<Record<XPathStep, string>>
 ) {
-  const [injection] = await chrome.scripting.executeScript({
+  const [injection] = await browser.scripting.executeScript({
     target: { tabId },
     func: findInvalidXPath,
     args: [expressions],
@@ -47,6 +49,7 @@ async function assertValidXPath(
 }
 
 export const kazumiSearch = async (
+  browser: ScraperBrowser,
   keyword: string,
   policy: KazumiPolicy,
   options: KazumiApiOptions = {}
@@ -61,18 +64,18 @@ export const kazumiSearch = async (
     encodeURIComponent(keyword)
   )
 
-  await using tabResource = await createTab(searchUrl)
+  await using tabResource = await createTab(browser, searchUrl)
 
   const { tabId } = tabResource
 
-  await assertValidXPath(tabId, policy, {
+  await assertValidXPath(browser, tabId, policy, {
     searchList: policy.searchList,
     searchName: `.${policy.searchName}`,
     searchResult: `.${policy.searchResult}`,
   })
 
   const task = () =>
-    chrome.scripting.executeScript<string[], KazumiSearchResult[]>({
+    browser.scripting.executeScript<string[], KazumiSearchResult[]>({
       target: { tabId },
       func: (searchList, searchName, searchResult) => {
         // helper functions must be inlined in the function body
@@ -154,6 +157,7 @@ export const kazumiSearch = async (
 }
 
 export const kazumiGetChapters = async (
+  browser: ScraperBrowser,
   contentUrl: string,
   policy: KazumiPolicy,
   options: KazumiApiOptions = {}
@@ -162,17 +166,17 @@ export const kazumiGetChapters = async (
     return kazumiGetChaptersApi(contentUrl, policy, options)
   }
 
-  await using tabResource = await createTab(contentUrl)
+  await using tabResource = await createTab(browser, contentUrl)
 
   const { tabId } = tabResource
 
-  await assertValidXPath(tabId, policy, {
+  await assertValidXPath(browser, tabId, policy, {
     chapterRoads: policy.chapterRoads,
     chapterResult: `.${policy.chapterResult}`,
   })
 
   const task = () =>
-    chrome.scripting.executeScript<string[], KazumiChapterResult[][]>({
+    browser.scripting.executeScript<string[], KazumiChapterResult[][]>({
       target: { tabId },
       func: (chapterRoads, chapterResult) => {
         // helper functions must be inlined in the function body

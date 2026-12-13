@@ -10,6 +10,7 @@ import {
 } from '@danmaku-anywhere/web-scraper'
 import { injectable } from 'inversify'
 import { setSessionHeader } from '@/background/netRequest/setSessionHeader'
+import { scraperBrowser } from '@/common/platform/scraperBrowser'
 
 const apiOptions: KazumiApiOptions = { setSessionHeader }
 
@@ -19,13 +20,13 @@ export class KazumiService {
     keyword: string,
     policy: KazumiPolicy
   ): Promise<KazumiSearchResult[]> {
-    return kazumiSearch(keyword, policy, apiOptions)
+    return kazumiSearch(scraperBrowser, keyword, policy, apiOptions)
   }
 
   async getChapters(
     contentUrl: string,
     policy: KazumiPolicy
   ): Promise<KazumiChapterResult[][]> {
-    return kazumiGetChapters(contentUrl, policy, apiOptions)
+    return kazumiGetChapters(scraperBrowser, contentUrl, policy, apiOptions)
   }
 }

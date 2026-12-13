@@ -1,13 +1,11 @@
-const isChromeRuntimeAvailable = () => {
-  return typeof chrome !== 'undefined' && !!chrome.runtime
-}
+import { hasExtensionRuntime, platform } from '@/common/platform/platform'
 
-export const IS_CHROME_RUNTIME_AVAILABLE = isChromeRuntimeAvailable()
+export const IS_CHROME_RUNTIME_AVAILABLE = hasExtensionRuntime()
 
 export const connectRuntimePort = (name: string) => {
   if (!IS_CHROME_RUNTIME_AVAILABLE) {
     return null
   }
 
-  return chrome.runtime.connect({ name })
+  return platform.runtime.connect({ name })
 }

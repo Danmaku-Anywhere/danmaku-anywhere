@@ -1,4 +1,5 @@
 import { injectable } from 'inversify'
+import { platform } from '@/common/platform/platform'
 import {
   type AnyMethodDef,
   defineMethod,
@@ -14,7 +15,7 @@ function getArea(area: StorageArea): chrome.storage.StorageArea {
   if (!ALLOWED_AREAS.includes(area)) {
     throw new DevApiError(`Unknown storage area: ${area}`)
   }
-  const handle = chrome.storage[area]
+  const handle = platform.storage[area]
   if (!handle) {
     throw new DevApiError(
       `chrome.storage.${area} is unavailable in this browser/runtime`
@@ -74,8 +75,8 @@ export class StorageNamespace implements DevNamespace {
       kind: 'write',
       handler: async () => {
         await Promise.all(
-          ALLOWED_AREAS.filter((a) => chrome.storage[a]).map((a) =>
-            chrome.storage[a].clear()
+          ALLOWED_AREAS.filter((a) => platform.storage[a]).map((a) =>
+            platform.storage[a].clear()
           )
         )
       },

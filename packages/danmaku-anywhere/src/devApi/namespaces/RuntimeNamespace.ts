@@ -1,6 +1,7 @@
 import { inject, injectable } from 'inversify'
 import { EXTENSION_VERSION } from '@/common/constants'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
+import { platform } from '@/common/platform/platform'
 import { type AnyMethodDef, defineMethod, type DevNamespace } from '../registry'
 
 export interface RuntimeApi {
@@ -28,9 +29,9 @@ export class RuntimeNamespace implements DevNamespace {
       }),
       defineMethod({
         name: 'reload',
-        description: 'Reload the extension (chrome.runtime.reload)',
+        description: 'Reload the extension (platform.runtime.reload)',
         kind: 'write',
-        handler: () => chrome.runtime.reload(),
+        handler: () => platform.runtime.reload(),
       }),
       defineMethod({
         name: 'runUpgrade',

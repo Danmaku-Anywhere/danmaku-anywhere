@@ -20,7 +20,6 @@ describe('setSessionHeader', () => {
   beforeEach(() => {
     netRequest = createFakeNetRequestApi()
     vi.stubGlobal('chrome', {
-      declarativeNetRequest: netRequest,
       runtime: {
         getURL: () => 'chrome-extension://test',
       },

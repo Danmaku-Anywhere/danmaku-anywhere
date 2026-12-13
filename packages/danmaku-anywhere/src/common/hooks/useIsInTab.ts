@@ -1,10 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { hasExtensionRuntime, platform } from '@/common/platform/platform'
 
 async function detectIsInTab(): Promise<boolean> {
-  if (typeof chrome === 'undefined' || !chrome.tabs?.getCurrent) {
+  if (!hasExtensionRuntime() || !platform.tabs?.getCurrent) {
     return false
   }
-  const tab = await chrome.tabs.getCurrent()
+  const tab = await platform.tabs.getCurrent()
   return tab !== undefined
 }
 

@@ -6,7 +6,6 @@ export interface FakeNetRequestApi extends NetRequestApi {
   sessionRules: Rule[]
   dynamicRules: Rule[]
   sessionUpdates: number
-  getSessionRules(): Promise<Rule[]>
 }
 
 function applyUpdate(
@@ -25,9 +24,7 @@ function applyUpdate(
 }
 
 // Every call yields a macrotask first, so concurrent callers interleave the
-// way they can against the real API. getSessionRules is not part of
-// NetRequestApi: the session rule id allocator in web-scraper still reads it
-// from the chrome global, so tests put this fake there too.
+// way they can against the real API.
 export function createFakeNetRequestApi(): FakeNetRequestApi {
   const fake: FakeNetRequestApi = {
     sessionRules: [],

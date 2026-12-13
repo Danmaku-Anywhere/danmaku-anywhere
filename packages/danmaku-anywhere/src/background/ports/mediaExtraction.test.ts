@@ -139,7 +139,7 @@ describe('setupExtractMedia', () => {
 
   it('does not disconnect a port that is already disconnected on completion', async () => {
     let capturedOnComplete: (() => void) | undefined
-    mockExtractMedia.mockImplementation(async (_url, opts) => {
+    mockExtractMedia.mockImplementation(async (_browser, _url, opts) => {
       capturedOnComplete = opts.onComplete
       return () => {}
     })

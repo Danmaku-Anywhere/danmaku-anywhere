@@ -10,6 +10,7 @@ import {
 import { EXTENSION_VERSION } from '@/common/constants'
 import { uiContainer } from '@/common/ioc/uiIoc'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
+import { platform } from '@/common/platform/platform'
 import { portNames } from '@/common/ports/portNames'
 import type { RPCClientResponse } from '@/common/rpc/client'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
@@ -88,7 +89,7 @@ window.addEventListener(
         return wrapRpc(() => chromeRpcClient.kazumiGetChapters(request.data))
       }
       case 'extractMedia': {
-        const port = chrome.runtime.connect({ name: portNames.extractMedia })
+        const port = platform.runtime.connect({ name: portNames.extractMedia })
 
         // relay messages to window
         port.onMessage.addListener((response) => {

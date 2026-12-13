@@ -1,7 +1,8 @@
+import { platform } from '@/common/platform/platform'
 import { portNames } from '@/common/ports/portNames'
 
 export const setupContentPing = () => {
-  chrome.runtime.onConnect.addListener((port) => {
+  platform.runtime.onConnect.addListener((port) => {
     if (port.name !== portNames.contentPing) {
       return
     }

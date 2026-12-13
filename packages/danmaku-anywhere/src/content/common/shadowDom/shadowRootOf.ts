@@ -1,3 +1,4 @@
+import { platform } from '@/common/platform/platform'
 type FirefoxElement = Element & {
   openOrClosedShadowRoot?: ShadowRoot | null
 }
@@ -17,11 +18,10 @@ export function shadowRootOf(host: Element): ShadowRoot | null {
     return firefoxHost.openOrClosedShadowRoot ?? null
   }
   if (
-    typeof chrome !== 'undefined' &&
-    typeof chrome.dom?.openOrClosedShadowRoot === 'function' &&
+    typeof platform.dom?.openOrClosedShadowRoot === 'function' &&
     host instanceof HTMLElement
   ) {
-    return chrome.dom.openOrClosedShadowRoot(host)
+    return platform.dom.openOrClosedShadowRoot(host)
   }
   return null
 }

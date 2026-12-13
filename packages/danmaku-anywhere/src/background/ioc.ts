@@ -17,6 +17,7 @@ import {
   type NetRequestApi,
   NetRequestApiSymbol,
 } from '@/common/platform/NetRequestApi'
+import { platform } from '@/common/platform/platform'
 import {
   type ScriptingApi,
   ScriptingApiSymbol,
@@ -35,9 +36,11 @@ export const backgroundContainerModule = new ContainerModule((options) => {
 
   bind<ILogger>(LoggerSymbol).toConstantValue(Logger)
 
-  bind<TabsApi>(TabsApiSymbol).toDynamicValue(() => chrome.tabs)
-  bind<ScriptingApi>(ScriptingApiSymbol).toDynamicValue(() => chrome.scripting)
-  bind<AlarmsApi>(AlarmsApiSymbol).toDynamicValue(() => chrome.alarms)
+  bind<TabsApi>(TabsApiSymbol).toDynamicValue(() => platform.tabs)
+  bind<ScriptingApi>(ScriptingApiSymbol).toDynamicValue(
+    () => platform.scripting
+  )
+  bind<AlarmsApi>(AlarmsApiSymbol).toDynamicValue(() => platform.alarms)
   // The standalone shim's declarativeNetRequest is a Proxy that answers any
   // property, `then` included, so binding it directly makes Inversify treat it
   // as a promise and refuse to resolve it synchronously.

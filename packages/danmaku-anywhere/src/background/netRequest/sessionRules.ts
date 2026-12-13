@@ -20,7 +20,7 @@ export async function addSessionRule(
   netRequest: NetRequestApi,
   buildRule: (id: number) => chrome.declarativeNetRequest.Rule
 ): Promise<SessionRuleHandle> {
-  const ruleId = await nextSessionRuleId()
+  const ruleId = await nextSessionRuleId(netRequest)
   await netRequest.updateSessionRules({
     addRules: [buildRule(ruleId)],
   })

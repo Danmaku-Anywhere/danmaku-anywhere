@@ -69,7 +69,7 @@ describe('createTab error-path cleanup', () => {
     })
     chromeMock.tabs.update.mockRejectedValue(new Error('No tab with id'))
 
-    await expect(createTab('https://example.com')).rejects.toThrow(
+    await expect(createTab(chromeMock, 'https://example.com')).rejects.toThrow(
       'No tab with id'
     )
 
@@ -89,7 +89,7 @@ describe('createTab error-path cleanup', () => {
       url: 'chrome://new-tab-page/',
     })
 
-    const promise = createTab('https://example.com')
+    const promise = createTab(chromeMock, 'https://example.com')
     const settled = promise.catch((e) => e)
 
     await vi.advanceTimersByTimeAsync(11000)
@@ -112,7 +112,7 @@ describe('createTab error-path cleanup', () => {
       url: 'https://example.com',
     })
 
-    const promise = createTab('https://example.com', {
+    const promise = createTab(chromeMock, 'https://example.com', {
       waitForNavigation: true,
     })
     const settled = promise.catch((e) => e)

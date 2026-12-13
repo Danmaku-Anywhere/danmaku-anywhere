@@ -2,6 +2,7 @@ import { inject, injectable } from 'inversify'
 import { alarmKeys } from '@/common/alarms/constants'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { type AlarmsApi, AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
+import { platform } from '@/common/platform/platform'
 import {
   type ScriptingApi,
   ScriptingApiSymbol,
@@ -19,7 +20,7 @@ interface LoadedBuild {
 
 async function readMarkerTag(): Promise<string | null> {
   try {
-    const response = await fetch(chrome.runtime.getURL(MARKER_FILE), {
+    const response = await fetch(platform.runtime.getURL(MARKER_FILE), {
       cache: 'no-store',
     })
     const marker: unknown = await response.json()
@@ -65,7 +66,7 @@ export class BuildSwapReloader {
   }
 
   private async start() {
-    const { installType } = await chrome.management.getSelf()
+    const { installType } = await platform.management.getSelf()
     if (installType !== 'development') {
       return
     }
@@ -97,6 +98,6 @@ export class BuildSwapReloader {
       return
     }
     this.logger.info(`Build changed from ${loaded.tag} to ${tag}, reloading`)
-    chrome.runtime.reload()
+    platform.runtime.reload()
   }
 }

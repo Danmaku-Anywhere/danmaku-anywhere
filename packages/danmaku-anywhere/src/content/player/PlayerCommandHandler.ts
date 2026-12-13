@@ -5,6 +5,7 @@ import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
 import { isInfoPanelEnabled } from '@/common/options/extensionOptions/infoPanel'
 import type { ExtensionOptions } from '@/common/options/extensionOptions/schema'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
+import { platform } from '@/common/platform/platform'
 import { createRpcServer } from '@/common/rpc/server'
 import { playerRpcClient } from '@/common/rpcClient/background/client'
 import type {
@@ -354,7 +355,7 @@ export class PlayerCommandHandler {
       }
     )
 
-    server.listen(chrome.runtime.onMessage)
+    server.listen(platform.runtime.onMessage)
   }
 
   private readonly danmakuState = new PlayerDanmakuState({
