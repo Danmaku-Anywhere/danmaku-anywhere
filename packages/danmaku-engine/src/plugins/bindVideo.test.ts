@@ -43,9 +43,11 @@ function fakeManager() {
     clear: () => {
       state.clears++
     },
-    unshift: () => {
+    progresses: [] as number[],
+    unshift: (_: unknown, options?: { progress?: number }) => {
       if (state.accepts) {
         state.pushes++
+        state.progresses.push(options?.progress ?? 0)
       }
       return state.accepts
     },
@@ -364,6 +366,19 @@ describe('bindVideo after a seek on a paused video', () => {
     expect(manager.frozen).toBe(true)
   })
 
+  it('brings back every comment still crossing the screen after a seek, where it would be', () => {
+    bind([comment(9), comment(12), comment(17)])
+    seekTo(20)
+    expect(manager.progresses).toEqual([0.8, 0.3])
+  })
+
+  it('scales the run with the speed setting', () => {
+    config = { ...DEFAULT_DANMAKU_OPTIONS, speed: 2 }
+    bind([comment(14), comment(17)])
+    seekTo(20)
+    expect(manager.progresses).toEqual([0.6])
+  })
+
   it('keeps the screen when other options change under a non-zero offset', () => {
     config = { ...DEFAULT_DANMAKU_OPTIONS, offset: 5000 }
     bind([comment(20)])
@@ -446,10 +461,10 @@ describe('bindVideo head pill lifetime', () => {
   })
 
   it('a live-count pill lasts until its group closes', () => {
-    expect(bindHead(true)).toEqual([1500])
+    expect(bindHead(true)).toEqual([750])
   })
 
   it('a static-count pill lasts until its group closes too', () => {
-    expect(bindHead(false)).toEqual([1500])
+    expect(bindHead(false)).toEqual([750])
   })
 })

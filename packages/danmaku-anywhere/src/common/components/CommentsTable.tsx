@@ -1,7 +1,7 @@
 import {
   compile,
   type Decision,
-  STAGE_DURATION_MS,
+  runSeconds,
 } from '@danmaku-anywhere/danmaku-engine'
 import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
 import { parseCommentEntityP } from '@danmaku-anywhere/danmaku-model'
@@ -171,8 +171,7 @@ export const CommentsTable = ({
       {
         filters: danmakuOptions.filters,
         collapse: danmakuOptions.collapse,
-        stageDurationSec:
-          STAGE_DURATION_MS / 1000 / Math.max(danmakuOptions.speed, 0.1),
+        stageDurationSec: runSeconds(danmakuOptions.speed),
       }
     )
     const decisionByComment = new Map<CommentEntity, Decision>()

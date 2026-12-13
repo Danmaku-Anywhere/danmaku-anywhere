@@ -13,9 +13,8 @@ import { occlusionMaskPlacement } from './occlusionMask'
 import { type DanmakuOptions, DEFAULT_DANMAKU_OPTIONS } from './options'
 import { type ParsedComment, transformComment } from './parser'
 import { type BindContext, bindVideo } from './plugins/bindVideo'
+import { danmuRate, runSeconds, STAGE_DURATION_MS } from './stageTiming'
 import { deepEqual } from './utils'
-
-export const STAGE_DURATION_MS = 5000
 
 /** In-place array replacement that avoids `push(...src)`'s arg-count overflow on large arrays. */
 function replaceInPlace<T>(target: T[], source: readonly T[]) {
@@ -95,7 +94,7 @@ export class DanmakuRenderer {
 
     const manager = create<ParsedComment>({
       trackHeight: this.config.trackHeight,
-      rate: this.config.speed / 2,
+      rate: danmuRate(this.config.speed),
       interval: this.config.interval,
       durationRange: [STAGE_DURATION_MS, STAGE_DURATION_MS],
       mode: 'strict',
@@ -217,12 +216,10 @@ export class DanmakuRenderer {
   private bindCtx?: BindContext
 
   private runCompile(): void {
-    const stageDurationSec =
-      STAGE_DURATION_MS / 1000 / Math.max(this.config.speed, 0.1)
     const result: CompileResult = compile(this.parsedComments, {
       filters: this.config.filters,
       collapse: this.config.collapse,
-      stageDurationSec,
+      stageDurationSec: runSeconds(this.config.speed),
     })
     replaceInPlace(this.decisions, result.decisions)
     replaceInPlace(this.bumpEvents, result.bumpEvents)
@@ -254,7 +251,7 @@ export class DanmakuRenderer {
         view: this.config.maxOnScreen,
         stash: this.config.maxOnScreen * 2,
       },
-      rate: this.config.speed / 2,
+      rate: danmuRate(this.config.speed),
       interval: this.config.interval,
       overlap: this.config.overlap / 100,
     })

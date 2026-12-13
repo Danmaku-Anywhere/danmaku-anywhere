@@ -2,6 +2,7 @@ import type { Manager } from '@mr-quin/danmu'
 import type { BumpEvent, CollapseAnnotation, Decision } from '../collapse/types'
 import type { DanmakuOptions } from '../options'
 import type { ParsedComment } from '../parser'
+import { danmuRate, runSeconds, STAGE_DURATION_MS } from '../stageTiming'
 import { useFixedDanmaku } from './fixedDanmaku'
 import { OffsetScrub } from './offsetScrub'
 
@@ -37,8 +38,6 @@ const binarySearchBumps = (events: BumpEvent[], time: number): number => {
   return ans
 }
 
-const DURATION_MS = 5000
-const DURATION_S = DURATION_MS / 1000
 // Longest a paused video's danmaku may keep moving after a seek while danmu
 // still holds pushes it has not rendered, for example with no free track.
 const SEEK_SETTLE_CAP_MS = 2000
@@ -92,8 +91,10 @@ export const bindVideo =
     // forever once the cursor advances past comments.
     let documentVisible = true
 
+    const runSec = () => runSeconds(getConfig().speed)
+
     const updateCursor = () => {
-      cursor = binarySearch(comments, video.currentTime - offset - DURATION_S)
+      cursor = binarySearch(comments, video.currentTime - offset - runSec())
       bumpCursor = binarySearchBumps(ctx.bumpEvents, video.currentTime - offset)
     }
 
@@ -204,7 +205,7 @@ export const bindVideo =
           if (fixedCommentMode === 'normal') {
             if (config.allowOverlap || !isFull(comment.mode)) {
               manager.pushFlexibleDanmaku(comment, {
-                duration: DURATION_MS,
+                duration: STAGE_DURATION_MS,
                 direction: 'none',
                 ...getDanmakuOptions(comment.mode),
               })
@@ -242,7 +243,10 @@ export const bindVideo =
         }
       }
 
-      const durationMs = Math.max(16, (decision.endTime - offsetTime) * 1000)
+      // danmu divides the duration by its rate.
+      const durationMs =
+        Math.max(16, (decision.endTime - offsetTime) * 1000) *
+        danmuRate(config.speed)
 
       const headComment: ParsedComment = {
         ...original,
@@ -303,7 +307,7 @@ export const bindVideo =
         if (comment.time > offsetTime) {
           break
         }
-        let progress = (offsetTime - comment.time) / DURATION_S
+        let progress = (offsetTime - comment.time) / runSec()
         if (progress < 0.1) {
           progress = 0
         }
@@ -318,7 +322,7 @@ export const bindVideo =
 
     /** Re-emit heads whose lifetime spans `offsetTime` but predate the cursor's lookback. */
     const reviveOverdueHeads = (offsetTime: number) => {
-      const cursorStartTime = offsetTime - DURATION_S
+      const cursorStartTime = offsetTime - runSec()
       for (const headIndex of ctx.heads) {
         const headTime = comments[headIndex]?.time
         if (headTime === undefined) {
@@ -409,10 +413,7 @@ export const bindVideo =
         // finish() and must be emitted again when their time comes.
         cursor = Math.min(cursor, binarySearch(comments, offsetTime))
       } else {
-        cursor = Math.max(
-          cursor,
-          binarySearch(comments, offsetTime - DURATION_S)
-        )
+        cursor = Math.max(cursor, binarySearch(comments, offsetTime - runSec()))
       }
       bumpCursor = binarySearchBumps(ctx.bumpEvents, offsetTime)
 
