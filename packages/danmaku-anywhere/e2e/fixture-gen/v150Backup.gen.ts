@@ -6,7 +6,6 @@ import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { createGzip } from 'node:zlib'
 import { expect, test } from '@playwright/test'
-import migrationConfig from '../migration.config.json' with { type: 'json' }
 import { MigrationLegacyPopup } from '../pom/legacy/v1.5.0/MigrationLegacyPopup'
 import { MIGRATION_EXTENSION_ID } from '../setup/extensionKey'
 import { ensurePriorRelease } from '../setup/priorRelease'
@@ -42,7 +41,7 @@ interface Backup {
 
 test('regenerate the v1.5.0 backup fixture', async () => {
   const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'da-gen-'))
-  const priorExt = await ensurePriorRelease(migrationConfig.baselinePriorTag)
+  const priorExt = await ensurePriorRelease('v1.5.0')
   const context = await launchExtension(path.join(tmpRoot, 'profile'), priorExt)
   try {
     await context.route(

@@ -72,7 +72,7 @@ test.setTimeout(120_000)
 
 test('prior install, swap with an unreachable catalog, built-in danmaku still fetches, self-hosted keeps its config id, later sync lands cleanly', async (// oxlint-disable-next-line eslint/no-empty-pattern -- Playwright fixtures arg
 {}, testInfo) => {
-  await withPriorInstall(testInfo, run)
+  await withPriorInstall(testInfo, 'v1.5.0', run)
 })
 
 async function run({

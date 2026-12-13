@@ -2,7 +2,6 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { BrowserContext, TestInfo } from '@playwright/test'
-import migrationConfig from '../migration.config.json' with { type: 'json' }
 import { mockCatalog } from '../network/catalog'
 import { OptionsUpgradeScreen } from '../pom/OptionsUpgradeScreen'
 import { attachConsoleWatcher, type ConsoleWatcher } from './consoleWatcher'
@@ -33,6 +32,7 @@ export function migrationErrors(watcher: ConsoleWatcher): string[] {
 // Windows paths past MAX_PATH.
 export async function withPriorInstall(
   testInfo: TestInfo,
+  priorTag: string,
   body: (install: PriorInstall) => Promise<void>
 ): Promise<void> {
   const tmpRoot = path.join(
@@ -44,7 +44,7 @@ export async function withPriorInstall(
   await fs.mkdir(userDataDir, { recursive: true })
 
   const [priorExt, currentExt] = await Promise.all([
-    ensurePriorRelease(migrationConfig.baselinePriorTag),
+    ensurePriorRelease(priorTag),
     ensureCurrentBuildForMigration(),
   ])
 

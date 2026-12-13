@@ -81,10 +81,10 @@ jobs:
         working-directory: packages/danmaku-anywhere
         run: pnpm exec playwright install --with-deps chromium
 
-      # Migration specs swap from the baseline release, built from its git
-      # tag. The build lives only in this cache; never upload it as an
-      # artifact. The key follows migration.config.json, so bumping
-      # baselinePriorTag rebuilds.
+      # Migration specs swap from each baseline release, built from its git
+      # tag. The builds live only in this cache; never upload them as an
+      # artifact. The key follows migration.config.json, so adding a
+      # baseline rebuilds.
       - name: Cache prior-release build
         uses: actions/cache@v4
         with:

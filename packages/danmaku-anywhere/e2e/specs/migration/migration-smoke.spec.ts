@@ -9,7 +9,6 @@ import { stripBuiltinPrefix } from '@danmaku-anywhere/danmaku-model'
 import type { BrowserContext, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { DANMAKU_DB_NAME } from '../../../src/common/db/db'
-import migrationConfig from '../../migration.config.json' with { type: 'json' }
 import { mockCatalog } from '../../network/catalog'
 import { ImportPage } from '../../pom/ImportPage'
 import { MigrationLegacyPopup } from '../../pom/legacy/v1.5.0/MigrationLegacyPopup'
@@ -55,6 +54,7 @@ const FIXTURES_DIR = path.join(
 )
 const BACKUP_GZ = path.join(FIXTURES_DIR, 'backup.json.gz')
 const DANMAKU_ZIP = path.join(FIXTURES_DIR, 'danmaku.zip')
+const PRIOR_TAG = 'v1.5.0'
 const POPUP_TIMEOUT_MS = 5_000
 
 // Mirrors the checked-in backup fixture: the self-hosted DanDanPlay server whose
@@ -109,7 +109,7 @@ async function runSwap(tmpRoot: string): Promise<BrowserContext> {
   await fs.mkdir(userDataDir, { recursive: true })
 
   const [priorExt, currentExt, backupPath] = await Promise.all([
-    ensurePriorRelease(migrationConfig.baselinePriorTag),
+    ensurePriorRelease(PRIOR_TAG),
     ensureCurrentBuildForMigration(),
     gunzipTo(BACKUP_GZ, path.join(tmpRoot, 'backup.json')),
   ])
@@ -169,9 +169,7 @@ async function runSwap(tmpRoot: string): Promise<BrowserContext> {
     .getErrors()
     .filter((e) => !IGNORED_ERROR_PATTERNS.some((p) => p.test(e)))
   expect(errors, 'console errors during migration swap').toEqual([])
-  expect(postManifest).not.toBe(
-    migrationConfig.baselinePriorTag.replace(/^v/, '')
-  )
+  expect(postManifest).not.toBe(PRIOR_TAG.replace(/^v/, ''))
   // The upgrade strips the `builtin:` prefix from stored provider config ids,
   // so the seeded ids are expected to migrate to bare.
   const expectedProviderConfigIds = seededSync.providerConfigIds
