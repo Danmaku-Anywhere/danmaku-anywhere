@@ -1,111 +1,22 @@
-import { createWriteStream } from 'node:fs'
-import fs from 'node:fs/promises'
-import os from 'node:os'
-import path from 'node:path'
-import { pipeline } from 'node:stream/promises'
-import { fileURLToPath } from 'node:url'
-import { createGzip } from 'node:zlib'
-import { expect, test } from '@playwright/test'
+import { test } from '@playwright/test'
 import { MigrationLegacyPopup } from '../pom/legacy/v1.6.0/MigrationLegacyPopup'
-import { MIGRATION_EXTENSION_ID } from '../setup/extensionKey'
-import { ensurePriorRelease } from '../setup/priorRelease'
-import { launchExtension } from '../setup/swapExtension'
+import { type Backup, regenerateBackupFixture } from './regenerateBackupFixture'
 
 /**
- * Writes e2e/fixtures/migration/backup-v160.json.gz from v1.6.0 itself.
- * Starts from v1.6.0's own fresh-install export, layers a user's edits on top
- * (reordered sources, a disabled built-in, a self-hosted DanDanPlay server and
- * two VOD sources), restores that through v1.6.0's backup page, and saves
- * v1.6.0's second export as the fixture.
+ * Writes e2e/fixtures/migration/backup-v160.json.gz from v1.6.0 itself, with a
+ * user's edits on top: reordered sources, a disabled built-in, a self-hosted
+ * DanDanPlay server and two VOD sources.
  *
  *   pnpm exec playwright test --config e2e/fixture-gen/playwright.config.ts v160Backup
  */
 
-const OUT_PATH = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-  'fixtures',
-  'migration',
-  'backup-v160.json.gz'
-)
-
-interface ServiceBackup {
-  version: number
-  data: unknown
-}
-
-interface Backup {
-  meta: Record<string, unknown>
-  services: Record<string, ServiceBackup>
-}
-
 test('regenerate the v1.6.0 backup fixture', async () => {
-  const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'da-gen-'))
-  const priorExt = await ensurePriorRelease('v1.6.0')
-  const context = await launchExtension(path.join(tmpRoot, 'profile'), priorExt)
-  try {
-    await context.route(
-      /api\.github\.com\/repos\/[^/]+\/[^/]+\/releases\//,
-      (route) => {
-        return route.fulfill({
-          json: {
-            name: '',
-            body: '',
-            html_url: 'https://release.invalid',
-            published_at: '2020-01-01T00:00:00Z',
-          },
-        })
-      }
-    )
-    await context.route('**/auth/get-session*', (route) => {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: 'null',
-      })
-    })
-    const popup = await MigrationLegacyPopup.open(
-      context,
-      MIGRATION_EXTENSION_ID
-    )
-    const fresh = (await popup.exportBackup()) as Backup
-    const seededPath = path.join(tmpRoot, 'seeded.json')
-    await fs.writeFile(seededPath, JSON.stringify(withUserEdits(fresh)))
-    await popup.restoreBackup(seededPath)
-
-    const exported = (await popup.exportBackup()) as Backup
-    await popup.close()
-
-    expect(Object.keys(exported.services).sort()).toEqual(
-      Object.keys(fresh.services).sort()
-    )
-    for (const [name, service] of Object.entries(exported.services)) {
-      expect(service.version, `${name} stays at v1.6.0's version`).toBe(
-        fresh.services[name]?.version
-      )
-    }
-    expect(
-      (exported.services.providerConfig.data as { id: string }[]).map(
-        (config) => config.id
-      ),
-      'v1.6.0 kept every seeded source'
-    ).toEqual(
-      (
-        withUserEdits(fresh).services.providerConfig.data as { id: string }[]
-      ).map((config) => config.id)
-    )
-
-    await pipeline(
-      async function* () {
-        yield Buffer.from(JSON.stringify(exported, null, 2), 'utf8')
-      },
-      createGzip(),
-      createWriteStream(OUT_PATH)
-    )
-  } finally {
-    await context.close().catch(() => undefined)
-    await fs.rm(tmpRoot, { recursive: true, force: true })
-  }
+  await regenerateBackupFixture({
+    tag: 'v1.6.0',
+    fileName: 'backup-v160.json.gz',
+    open: MigrationLegacyPopup.open,
+    withUserEdits,
+  })
 })
 
 function withUserEdits(fresh: Backup): Backup {
