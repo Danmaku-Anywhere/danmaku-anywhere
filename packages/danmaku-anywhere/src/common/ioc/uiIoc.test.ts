@@ -1,13 +1,9 @@
 import { fakeBrowser } from '@webext-core/fake-browser'
-import { Container, type Newable } from 'inversify'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createBackgroundContainer } from '@/background/ioc'
+import type { Newable } from 'inversify'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
-import {
-  type IStoreService,
-  StoreServiceSymbol,
-} from '@/common/options/IStoreService'
+import { StoreServiceSymbol } from '@/common/options/IStoreService'
 import { OptionsServiceFactory } from '@/common/options/optionsService/OptionServiceFactory'
 import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { OptionsUpgraderSymbol } from '@/common/options/upgrade/OptionsUpgrader'
@@ -18,17 +14,13 @@ import { PlayerScript } from '@/content/player/PlayerScript'
 /**
  * UI IoC wiring must be constructible independently of its default export.
  * Importing the module must not read browser storage before an entrypoint
- * explicitly starts the UI language bootstrap. The extension's UI checks
- * readiness from the store descriptors and upgrades over RPC; only the
- * standalone build binds the stores and upgrades them in the page.
+ * explicitly starts the UI language bootstrap. The UI checks readiness from
+ * the store descriptors and upgrades over RPC, in the standalone build too,
+ * where the background runs in a worker.
  */
 describe('createUiContainer', () => {
   beforeEach(() => {
     vi.resetModules()
-  })
-
-  afterEach(() => {
-    vi.unstubAllEnvs()
   })
 
   it('does not access storage when the module is imported', async () => {
@@ -91,31 +83,6 @@ describe('createUiContainer', () => {
     expect(createUiContainer().get(OptionsUpgraderSymbol)).toBeInstanceOf(
       RpcOptionsUpgrader
     )
-  })
-
-  it('upgrades in the page in the standalone build', async () => {
-    vi.stubEnv('VITE_STANDALONE', 'true')
-    vi.resetModules()
-
-    const { uiContainerModule } = await import('./uiIoc')
-    const { OptionsUpgradeService } =
-      await import('@/common/options/upgrade/OptionsUpgradeService')
-    const moduleOnly = new Container({
-      autobind: true,
-      defaultScope: 'Singleton',
-    })
-    moduleOnly.load(uiContainerModule)
-
-    expect(moduleOnly.get(OptionsUpgraderSymbol)).toBe(
-      moduleOnly.get(OptionsUpgradeService)
-    )
-    const stores = moduleOnly
-      .getAll<IStoreService>(StoreServiceSymbol)
-      .map((store) => store.name)
-    const backgroundStores = createBackgroundContainer()
-      .getAll<IStoreService>(StoreServiceSymbol)
-      .map((store) => store.name)
-    expect(stores).toEqual(backgroundStores)
   })
 
   it('applies the stored language before the options are upgraded', async () => {

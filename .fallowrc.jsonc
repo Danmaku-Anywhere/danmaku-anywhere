@@ -3,13 +3,14 @@
   "minimumVersion": "3.43.2",
   "ignorePatterns": ["legacy/**"],
   "entry": [
-    // Entry points declared in manifest.ts and pages/*.html, which fallow does not read.
+    // Entry points declared in manifest.ts and in HTML pages other than index.html, which fallow does not read.
     "packages/danmaku-anywhere/src/background/index.ts",
     "packages/danmaku-anywhere/src/content/app/index.ts",
     "packages/danmaku-anywhere/src/content/controller/index.tsx",
     "packages/danmaku-anywhere/src/content/player/index.ts",
     "packages/danmaku-anywhere/src/content/player/occlusion/segmenterFrame.ts",
     "packages/danmaku-anywhere/src/popup/index.tsx",
+    "packages/danmaku-anywhere/src/standalone/popupEntry.ts",
     // vite.config.ts swaps this in for @/devApi in production builds.
     "packages/danmaku-anywhere/src/devApi/index.prod.ts"
   ],

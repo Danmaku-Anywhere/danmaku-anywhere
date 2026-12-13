@@ -5,10 +5,73 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <link rel="icon" type="image/png" href="./favicon.ico" />
     <title>Danmaku Anywhere (Standalone)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #111;
+        color: #eee;
+        font-family: system-ui, sans-serif;
+      }
+      .preview-layout {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        padding: 24px;
+        align-items: flex-start;
+      }
+      .preview-player {
+        flex: 1 1 560px;
+        min-width: 0;
+      }
+      .preview-player h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      .preview-player video {
+        display: block;
+        width: 100%;
+        margin-top: 12px;
+        background: #000;
+      }
+      .preview-toolbar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 12px;
+        font-size: 13px;
+        color: #aaa;
+      }
+      .preview-popup {
+        flex: 0 0 400px;
+        height: 600px;
+        border: 1px solid #333;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .preview-popup iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script src="/src/popup/index.tsx" type="module"></script>
-    <script src="/src/content/controller/index.tsx" type="module"></script>
+    <div class="preview-layout">
+      <main class="preview-player">
+        <h1 data-testid="da-title">Danmaku Anywhere Preview</h1>
+        <span data-testid="da-episode">Episode 1</span>
+        <video controls muted playsinline></video>
+        <div class="preview-toolbar">
+          <button data-preview-action="reset" type="button">Reset preview</button>
+          <span>Clears this preview's storage and danmaku, then reloads.</span>
+        </div>
+      </main>
+      <aside class="preview-popup">
+        <iframe id="popup-frame" title="Danmaku Anywhere popup"></iframe>
+      </aside>
+    </div>
+    <script src="/src/standalone/contentEntry.ts" type="module"></script>
   </body>
 </html>

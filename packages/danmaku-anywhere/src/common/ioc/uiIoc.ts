@@ -1,7 +1,6 @@
 import 'reflect-metadata'
 import { Container, ContainerModule } from 'inversify'
 import { IS_DA_E2E } from '@/common/constants'
-import { IS_STANDALONE_RUNTIME } from '@/common/environment/isStandalone'
 import {
   type IOptionsServiceFactory,
   OptionsServiceFactory,
@@ -16,17 +15,15 @@ import {
 import { i18n } from '../localization/i18n'
 import { isLanguage } from '../localization/language'
 import { type ILogger, Logger, LoggerSymbol } from '../Logger'
-import { bindOptionStores } from '../options/bindOptionStores'
 import { ExtensionOptionsService } from '../options/extensionOptions/service'
 import { OPTION_STORES, OptionStoreDescriptors } from '../options/optionStores'
 import {
   type OptionsUpgrader,
   OptionsUpgraderSymbol,
 } from '../options/upgrade/OptionsUpgrader'
-import { OptionsUpgradeService } from '../options/upgrade/OptionsUpgradeService'
 import { RpcOptionsUpgrader } from '../options/upgrade/RpcOptionsUpgrader'
 
-export const uiContainerModule = new ContainerModule((options) => {
+const uiContainerModule = new ContainerModule((options) => {
   const { bind } = options
   bind(OptionStoreDescriptors).toConstantValue(OPTION_STORES)
 
@@ -41,16 +38,7 @@ export const uiContainerModule = new ContainerModule((options) => {
 
   bind<ILogger>(LoggerSymbol).toConstantValue(Logger)
 
-  // The standalone build has no service worker, so the page upgrades its own
-  // stores.
-  if (IS_STANDALONE_RUNTIME) {
-    bindOptionStores(options)
-    bind<OptionsUpgrader>(OptionsUpgraderSymbol).toService(
-      OptionsUpgradeService
-    )
-  } else {
-    bind<OptionsUpgrader>(OptionsUpgraderSymbol).to(RpcOptionsUpgrader)
-  }
+  bind<OptionsUpgrader>(OptionsUpgraderSymbol).to(RpcOptionsUpgrader)
 })
 
 export function createUiContainer(): Container {
@@ -59,7 +47,7 @@ export function createUiContainer(): Container {
   return container
 }
 
-// The standalone build loads the popup and the content controller from one
+// The standalone page loads the player and the content controller from one
 // module graph, so both entrypoints call this against the same container.
 const bootstrappedContainers = new WeakSet<Container>()
 

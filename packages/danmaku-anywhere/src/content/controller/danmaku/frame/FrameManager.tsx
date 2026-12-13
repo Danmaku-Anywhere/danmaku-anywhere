@@ -1,7 +1,6 @@
 import { useEventCallback } from '@mui/material'
 import { useEffect } from 'react'
 import { useToast } from '@/common/components/Toast/toastStore'
-import { IS_STANDALONE_RUNTIME } from '@/common/environment/isStandalone'
 import { uiContainer } from '@/common/ioc/uiIoc'
 import { Logger } from '@/common/Logger'
 import { useExtensionOptions } from '@/common/options/extensionOptions/useExtensionOptions'
@@ -192,12 +191,10 @@ export const FrameManager = () => {
       { logger }
     )
 
-    if (!IS_STANDALONE_RUNTIME) {
-      controllerRpcServer.listen(chrome.runtime.onMessage)
+    controllerRpcServer.listen(chrome.runtime.onMessage)
 
-      return () => {
-        controllerRpcServer.unlisten(chrome.runtime.onMessage)
-      }
+    return () => {
+      controllerRpcServer.unlisten(chrome.runtime.onMessage)
     }
   }, [])
 

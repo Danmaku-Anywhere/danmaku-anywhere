@@ -1,6 +1,5 @@
 import { useEventCallback } from '@mui/material'
 import { useEffect } from 'react'
-import { IS_STANDALONE_RUNTIME } from '@/common/environment/isStandalone'
 import { useInvalidateSeasonAndEpisode } from '@/common/hooks/useInvalidateSeasonAndEpisode'
 import { createRpcServer } from '@/common/rpc/server'
 import type { ControllerMethods } from '@/common/rpcClient/controller/types'
@@ -42,12 +41,10 @@ export const useControllerRpcServer = () => {
       },
     })
 
-    if (!IS_STANDALONE_RUNTIME) {
-      tabRpcServer.listen(chrome.runtime.onMessage)
+    tabRpcServer.listen(chrome.runtime.onMessage)
 
-      return () => {
-        tabRpcServer.unlisten(chrome.runtime.onMessage)
-      }
+    return () => {
+      tabRpcServer.unlisten(chrome.runtime.onMessage)
     }
   }, [handleSetDanmaku, handleUnsetDanmaku, handleGetDanmakuState])
 
