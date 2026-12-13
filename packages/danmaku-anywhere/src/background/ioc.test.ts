@@ -5,6 +5,7 @@ import { ContextMenuManager } from '@/background/contextMenu/ContextMenuManager'
 import { NetRequestManager } from '@/background/netRequest/NetrequestManager'
 import { PortsManager } from '@/background/ports/PortsManager'
 import { RpcManager } from '@/background/rpc/RpcManager'
+import { MissedInjectionRecoveryService } from '@/background/scripting/MissedInjectionRecoveryService'
 import { MountConfigTabReloader } from '@/background/scripting/MountConfigTabReloader'
 import { ScriptingManager } from '@/background/scripting/ScriptingManager'
 import { BuildSwapReloader } from '@/background/selfReload/BuildSwapReloader'
@@ -43,6 +44,7 @@ describe('createBackgroundContainer', () => {
       OptionsManager,
       ScriptingManager,
       MountConfigTabReloader,
+      MissedInjectionRecoveryService,
       RpcManager,
       NetRequestManager,
       AlarmManager,

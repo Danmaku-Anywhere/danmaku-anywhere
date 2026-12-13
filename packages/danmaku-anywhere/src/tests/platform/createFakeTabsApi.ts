@@ -24,8 +24,9 @@ export function createFakeTabsApi(tabs: chrome.tabs.Tab[] = []): FakeTabsApi {
     query: async () => [...fake.tabs],
     create: async (createProperties) => {
       fake.created.push(createProperties)
+      const ids = fake.tabs.map((tab) => tab.id ?? 0)
       const tab = createFakeTab({
-        id: fake.tabs.length + 1,
+        id: Math.max(0, ...ids) + 1,
         url: createProperties.url,
       })
       fake.tabs.push(tab)

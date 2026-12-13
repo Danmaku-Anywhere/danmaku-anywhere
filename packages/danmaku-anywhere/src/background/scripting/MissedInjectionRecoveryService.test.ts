@@ -65,7 +65,7 @@ function setup(tabs: Tab[], configs: Partial<MountConfig>[]) {
     for (const file of injection.files ?? []) {
       injections.push({
         tabId: tab.id,
-        world: injection.world ?? 'ISOLATED',
+        world: injection.world ?? 'unset',
         file,
       })
       if (file === 'shadowHook.iife.js') {
