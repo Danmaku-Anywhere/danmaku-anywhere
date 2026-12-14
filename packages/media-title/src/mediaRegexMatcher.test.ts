@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mediaRegexMatcher } from './mediaRegexMatcher'
+import { mediaRegexMatcher } from './mediaRegexMatcher.js'
 
 describe('mediaRegexMatcher', () => {
   describe('runUserRegex', () => {

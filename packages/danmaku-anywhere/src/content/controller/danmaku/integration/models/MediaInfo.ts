@@ -1,5 +1,5 @@
+import { chineseToNumber } from '@danmaku-anywhere/media-title'
 import { i18n } from '@/common/localization/i18n'
-import { chineseToNumber } from '@/common/utils/chineseToNumber'
 
 export interface MediaInfoDto {
   /**

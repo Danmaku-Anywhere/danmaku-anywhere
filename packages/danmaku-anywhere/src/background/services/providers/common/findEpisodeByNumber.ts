@@ -1,6 +1,8 @@
 import type { EpisodeMeta } from '@danmaku-anywhere/danmaku-model'
-import { chineseToNumber } from '@/common/utils/chineseToNumber'
-import { mediaRegexMatcher } from '@/content/controller/danmaku/integration/xPathPolicyOps/mediaRegexMatcher'
+import {
+  chineseToNumber,
+  mediaRegexMatcher,
+} from '@danmaku-anywhere/media-title'
 import type { OmitSeasonId } from '../IDanmakuProvider'
 
 function getEpisodeNumberFromTitle(title: string): number | null {

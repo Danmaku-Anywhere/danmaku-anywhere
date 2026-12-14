@@ -8,6 +8,7 @@ const config: KnipConfig = {
       entry: ['scripts/*.{ts,cjs}'],
     },
     'packages/integration-policy': {},
+    'packages/media-title': {},
     'packages/danmaku-model': {},
     'packages/danmaku-engine': {},
     'packages/web-scraper': {},

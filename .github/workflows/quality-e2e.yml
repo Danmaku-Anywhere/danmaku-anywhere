@@ -8,6 +8,7 @@ on:
       - 'packages/danmaku-engine/**'
       - 'packages/extension-protocol/**'
       - 'packages/integration-policy/**'
+      - 'packages/media-title/**'
       - 'packages/web-scraper/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'

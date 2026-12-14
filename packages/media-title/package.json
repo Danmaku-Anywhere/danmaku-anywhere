@@ -1,0 +1,20 @@
+{
+  "name": "@danmaku-anywhere/media-title",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reads the show title, season and episode out of page titles and release file names",
+  "author": "Mr-Quin",
+  "repository": "https://github.com/Danmaku-Anywhere/danmaku-anywhere",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "lint": "oxlint --fix && oxfmt",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
