@@ -8,7 +8,10 @@ import {
   subscribeDataChange,
 } from '@/common/messaging/dataChangeChannel'
 import { platform } from '@/common/platform/platform'
-import type { ExtStorageType } from '@/common/platform/StorageAreasApi'
+import type {
+  ExtStorageType,
+  StorageAreaApi,
+} from '@/common/platform/StorageAreasApi'
 import { toArray } from '@/common/utils/utils'
 import { sourceQueryKeys, storageQueryKeys } from './queryKeys'
 
@@ -42,8 +45,14 @@ export function followBackgroundChanges(client: QueryClient): () => void {
         }
       }
     }),
-    ...STORAGE_TYPES.map((storageType) => {
-      return followStorageArea(invalidator, storageType)
+    ...STORAGE_TYPES.flatMap((storageType) => {
+      // Content scripts can't use storage.session unless setAccessLevel opens
+      // it, and a browser may leave the property undefined there.
+      const area: StorageAreaApi | undefined = platform.storage[storageType]
+      if (!area) {
+        return []
+      }
+      return [followStorageArea(invalidator, storageType, area)]
     }),
   ]
   return () => {
@@ -117,9 +126,9 @@ function createInvalidator(client: QueryClient): Invalidator {
 
 function followStorageArea(
   invalidator: Invalidator,
-  storageType: ExtStorageType
+  storageType: ExtStorageType,
+  area: StorageAreaApi
 ): () => void {
-  const area = platform.storage[storageType]
   const listener = (changes: StorageChanges) => {
     const changed = new Set(Object.keys(changes))
     const sourceKey = SOURCE_STORAGE_KEYS[storageType]

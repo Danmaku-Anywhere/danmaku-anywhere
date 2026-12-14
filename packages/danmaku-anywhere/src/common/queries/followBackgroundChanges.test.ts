@@ -217,6 +217,20 @@ describe('followBackgroundChanges', () => {
     expect(isInvalidated(otherArea)).toBe(false)
   })
 
+  it('still follows the other areas when storage.session is missing', async () => {
+    stopFollowing()
+    Reflect.deleteProperty(fake.storage, 'session')
+    stopFollowing = followBackgroundChanges(client)
+    const queryKey = storageQueryKeys.external('sync', ['providerConfig'])
+    client.setQueryData(queryKey, {})
+
+    await fake.storage.sync.set({ providerConfig: { data: [] } })
+
+    await vi.waitFor(() => {
+      expect(isInvalidated(queryKey)).toBe(true)
+    })
+  })
+
   it('stops invalidating once unsubscribed', async () => {
     const queryKey = storageQueryKeys.external('sync', ['providerConfig'])
     client.setQueryData(queryKey, {})

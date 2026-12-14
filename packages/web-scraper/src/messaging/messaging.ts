@@ -5,6 +5,8 @@ import { nextSessionRuleId } from './sessionRuleIds.js'
 
 const headerRuleMutex = new Mutex()
 
+export type HeaderRuleBrowser = 'chrome' | 'firefox'
+
 // Other session rules (setSessionHeader, the media CORS bypass) can share the
 // exact urlFilter, but only header rules cover main_frame.
 function isHeaderRuleFor(
@@ -34,10 +36,11 @@ function targetsSameTab(
 export const setRequestHeaderRule = async (
   netRequest: SessionRulesApi,
   headerRule: SetHeaderRule,
-  tabId?: number
+  tabId?: number,
+  browserName: HeaderRuleBrowser = 'chrome'
 ): Promise<number> => {
   return headerRuleMutex.runExclusive(() => {
-    return installHeaderRule(netRequest, headerRule, tabId)
+    return installHeaderRule(netRequest, headerRule, tabId, browserName)
   })
 }
 
@@ -63,7 +66,8 @@ export const removeRequestHeaderRule = async (
 async function installHeaderRule(
   netRequest: SessionRulesApi,
   headerRule: SetHeaderRule,
-  tabId: number | undefined
+  tabId: number | undefined,
+  browserName: HeaderRuleBrowser
 ): Promise<number> {
   const existingRules = await netRequest.getSessionRules()
 
@@ -103,9 +107,12 @@ async function installHeaderRule(
     'media',
     'websocket',
     'other',
-    'webtransport',
-    'webbundle',
   ]
+
+  // Firefox rejects the whole rule when it lists a resource type it lacks.
+  if (browserName === 'chrome') {
+    resourceTypes.push('webtransport', 'webbundle')
+  }
 
   const headersToSet =
     headerRule.headers?.map(

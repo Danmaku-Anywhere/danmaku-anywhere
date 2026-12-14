@@ -39,6 +39,29 @@ describe('setRequestHeaderRule', () => {
     expect(action.responseHeaders).toBeUndefined()
   })
 
+  it('matches WebTransport and Web Bundle requests on Chrome', async () => {
+    await setRequestHeaderRule(netRequest, { url: 'https://cdn.example.com' })
+
+    const { condition } = getAddedRule()
+    expect(condition.resourceTypes).toEqual(
+      expect.arrayContaining(['webtransport', 'webbundle'])
+    )
+  })
+
+  it('leaves out resource types Firefox does not support', async () => {
+    await setRequestHeaderRule(
+      netRequest,
+      { url: 'https://cdn.example.com' },
+      1,
+      'firefox'
+    )
+
+    const { condition } = getAddedRule()
+    expect(condition.resourceTypes).toContain('xmlhttprequest')
+    expect(condition.resourceTypes).not.toContain('webtransport')
+    expect(condition.resourceTypes).not.toContain('webbundle')
+  })
+
   it('rewrites Origin and allows it back when origin is provided', async () => {
     await setRequestHeaderRule(netRequest, {
       url: 'https://cdn.example.com',

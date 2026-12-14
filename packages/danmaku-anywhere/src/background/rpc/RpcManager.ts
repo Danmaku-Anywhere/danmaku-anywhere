@@ -28,6 +28,7 @@ import { ManifestSandbox } from '@/background/services/providers/ManifestSandbox
 import { SourceCapabilityService } from '@/background/services/providers/SourceCapabilityService'
 import { invalidateContentScriptData } from '@/background/utils/invalidateContentScriptData'
 import { AuthClientService } from '@/common/auth/AuthClientService'
+import { IS_FIREFOX } from '@/common/constants'
 import type { EpisodeFetchBySeasonParams } from '@/common/danmaku/dto'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
@@ -344,7 +345,8 @@ export class RpcManager {
         return setRequestHeaderRule(
           platform.declarativeNetRequest,
           rule,
-          sender.tab.id
+          sender.tab.id,
+          IS_FIREFOX ? 'firefox' : 'chrome'
         )
       },
       removeHeaders: async ({ ruleId }, sender) => {
