@@ -18,7 +18,8 @@ export const useIntegrationPolicyStore = () => {
     ...rest
   } = useOptionStoreQuery<Options<Integration[]>>(integrationPolicyDescriptor)
 
-  const mountConfigService = useInjectService(MountConfigService)
+  const mountConfigService: MountConfigService =
+    useInjectService(MountConfigService)
 
   const methods = useMemo(() => {
     const get = (id: string) => {

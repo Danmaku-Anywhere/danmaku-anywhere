@@ -1,9 +1,9 @@
 import { arrayMove } from '@dnd-kit/sortable'
 import { useMutation } from '@tanstack/react-query'
-import { useMemo } from 'react'
 import { useToast } from '@/common/components/Toast/toastStore'
 import { useInjectService } from '@/common/hooks/useInjectService'
 import { aiProviderConfigDescriptor } from '@/common/options/optionStores'
+import { useConfigLookup } from '@/common/options/useConfigLookup'
 import { useOptionStoreQuery } from '@/common/options/useOptionStoreQuery'
 import { storageQueryKeys } from '@/common/queries/queryKeys'
 import type { AiProviderConfig, AiProviderConfigOptions } from './schema'
@@ -18,18 +18,7 @@ export const useAiProviderConfig = () => {
 
   const configs: AiProviderConfig[] = options.data || []
 
-  const methods = useMemo(() => {
-    const enabledProviders = configs.filter((config) => config.enabled)
-
-    const getProviderById = (id: string) => {
-      return configs.find((config) => config.id === id)
-    }
-
-    return {
-      enabledProviders,
-      getProviderById,
-    }
-  }, [configs])
+  const methods = useConfigLookup(configs)
 
   return {
     ...rest,

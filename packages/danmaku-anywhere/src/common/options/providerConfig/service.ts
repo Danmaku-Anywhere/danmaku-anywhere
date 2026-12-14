@@ -15,6 +15,7 @@ import {
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
 import { selectStorageArea } from '@/common/storage/getStorageArea'
+import { moveItem } from '@/common/utils/moveItem'
 import { isServiceWorker } from '@/common/utils/utils'
 import {
   defaultProviderConfigs,
@@ -238,13 +239,7 @@ export class ProviderConfigService implements IStoreService {
 
   async reorder(sourceIndex: number, destinationIndex: number) {
     const configs = await this.options.get()
-
-    const newData = produce(configs, (draft) => {
-      const [removed] = draft.splice(sourceIndex, 1)
-      draft.splice(destinationIndex, 0, removed)
-    })
-
-    await this.options.set(newData)
+    await this.options.set(moveItem(configs, sourceIndex, destinationIndex))
   }
 
   // Persist an explicit ordering. Used when the displayed list groups configs

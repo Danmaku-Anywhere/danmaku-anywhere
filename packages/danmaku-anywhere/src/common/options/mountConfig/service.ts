@@ -21,6 +21,7 @@ import {
 import type { OptionsService } from '@/common/options/optionsService/OptionsService'
 import type { PrevOptions } from '@/common/options/optionsService/types'
 import { mountConfigDescriptor } from '@/common/options/optionStores'
+import { moveItem } from '@/common/utils/moveItem'
 import { getRandomUUID } from '@/common/utils/utils'
 import { BUILT_IN_AI_PROVIDER_ID } from '../aiProviderConfig/constant'
 import { migrateMountConfigV4V5 } from './migrations/migrateMountConfigV4V5'
@@ -260,12 +261,6 @@ export class MountConfigService implements IStoreService {
 
   async reorder(sourceIndex: number, destinationIndex: number) {
     const configs = await this.options.get()
-
-    const newData = produce(configs, (draft) => {
-      const [removed] = draft.splice(sourceIndex, 1)
-      draft.splice(destinationIndex, 0, removed)
-    })
-
-    await this.options.set(newData)
+    await this.options.set(moveItem(configs, sourceIndex, destinationIndex))
   }
 }

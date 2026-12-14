@@ -1,11 +1,13 @@
-import { arrayMove } from '@dnd-kit/sortable'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useInjectService } from '@/common/hooks/useInjectService'
 import { providerConfigDescriptor } from '@/common/options/optionStores'
+import { useConfigLookup } from '@/common/options/useConfigLookup'
+import { useOptimisticListMutation } from '@/common/options/useOptimisticListMutation'
 import { useOptionStoreQuery } from '@/common/options/useOptionStoreQuery'
 import { bookmarkQueryKeys, storageQueryKeys } from '@/common/queries/queryKeys'
+import { moveItem } from '@/common/utils/moveItem'
 import { withLocalizedBuiltinNames } from './builtinNames'
 import type { ProviderConfig, ProviderConfigOptions } from './schema'
 import { ProviderConfigService } from './service'
@@ -23,18 +25,7 @@ export const useProviderConfig = () => {
     [options.data, i18n.language]
   )
 
-  const methods = useMemo(() => {
-    const enabledProviders = configs.filter((config) => config.enabled)
-
-    const getProviderById = (id: string) => {
-      return configs.find((config) => config.id === id)
-    }
-
-    return {
-      enabledProviders,
-      getProviderById,
-    }
-  }, [configs])
+  const methods = useConfigLookup(configs)
 
   return {
     ...rest,
@@ -45,7 +36,6 @@ export const useProviderConfig = () => {
 }
 
 export const useEditProviderConfig = () => {
-  const queryClient = useQueryClient()
   const queryKey = storageQueryKeys.external('sync', ['providerConfig'])
   const meta = { invalidates: [queryKey] }
 
@@ -82,66 +72,23 @@ export const useEditProviderConfig = () => {
     meta,
   })
 
-  const reorderMutation = useMutation({
-    mutationFn: (input: { sourceIndex: number; destinationIndex: number }) => {
-      return providerConfigService.reorder(
-        input.sourceIndex,
-        input.destinationIndex
-      )
-    },
-    onMutate: async (variables) => {
-      await queryClient.cancelQueries({ queryKey })
-
-      const previousData =
-        queryClient.getQueryData<ProviderConfigOptions>(queryKey)
-
-      if (previousData) {
-        const newData = {
-          ...previousData,
-          data: arrayMove(
-            previousData.data,
-            variables.sourceIndex,
-            variables.destinationIndex
-          ),
-        }
-        queryClient.setQueryData(queryKey, newData)
-      }
-
-      return { previousData }
-    },
-    onError: (_, __, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(queryKey, context.previousData)
-      }
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey })
-    },
+  const reorderMutation = useOptimisticListMutation({
+    queryKey,
+    mutationFn: (input: { sourceIndex: number; destinationIndex: number }) =>
+      providerConfigService.reorder(input.sourceIndex, input.destinationIndex),
+    applyLocally: (items: ProviderConfig[], input) =>
+      moveItem(items, input.sourceIndex, input.destinationIndex),
   })
 
-  const reorderAllMutation = useMutation({
+  const reorderAllMutation = useOptimisticListMutation({
+    queryKey,
     mutationFn: (orderedIds: string[]) =>
       providerConfigService.setOrder(orderedIds),
-    onMutate: async (orderedIds) => {
-      await queryClient.cancelQueries({ queryKey })
-      const previousData =
-        queryClient.getQueryData<ProviderConfigOptions>(queryKey)
-      if (previousData) {
-        const byId = new Map(previousData.data.map((c) => [c.id, c]))
-        const reordered = orderedIds
-          .map((id) => byId.get(id))
-          .filter((c): c is ProviderConfig => c !== undefined)
-        queryClient.setQueryData(queryKey, { ...previousData, data: reordered })
-      }
-      return { previousData }
-    },
-    onError: (_, __, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(queryKey, context.previousData)
-      }
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey })
+    applyLocally: (items: ProviderConfig[], orderedIds) => {
+      const byId = new Map(items.map((config) => [config.id, config]))
+      return orderedIds
+        .map((id) => byId.get(id))
+        .filter((config): config is ProviderConfig => config !== undefined)
     },
   })
 

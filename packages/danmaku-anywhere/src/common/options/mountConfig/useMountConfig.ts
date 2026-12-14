@@ -1,5 +1,4 @@
-import { arrayMove } from '@dnd-kit/sortable'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useInjectService } from '@/common/hooks/useInjectService'
 import type {
@@ -9,9 +8,11 @@ import type {
 } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { mountConfigDescriptor } from '@/common/options/optionStores'
+import { useOptimisticListMutation } from '@/common/options/useOptimisticListMutation'
 import { useOptionStoreQuery } from '@/common/options/useOptionStoreQuery'
 import { storageQueryKeys } from '@/common/queries/queryKeys'
 import { matchUrl } from '@/common/utils/matchUrl'
+import { moveItem } from '@/common/utils/moveItem'
 
 export const useMountConfig = () => {
   const {
@@ -48,11 +49,11 @@ export const useMountConfig = () => {
 }
 
 export const useEditMountConfig = () => {
-  const queryClient = useQueryClient()
   const queryKey = storageQueryKeys.external('sync', ['mountConfig'])
   const meta = { invalidates: [queryKey] }
 
-  const mountConfigService = useInjectService(MountConfigService)
+  const mountConfigService: MountConfigService =
+    useInjectService(MountConfigService)
 
   const createMutation = useMutation({
     mutationFn: mountConfigService.create.bind(mountConfigService),
@@ -85,41 +86,12 @@ export const useEditMountConfig = () => {
     meta,
   })
 
-  const reorderMutation = useMutation({
-    mutationFn: (input: { sourceIndex: number; destinationIndex: number }) => {
-      return mountConfigService.reorder(
-        input.sourceIndex,
-        input.destinationIndex
-      )
-    },
-    onMutate: async (variables) => {
-      await queryClient.cancelQueries({ queryKey })
-
-      const previousData =
-        queryClient.getQueryData<MountConfigOptions>(queryKey)
-
-      if (previousData) {
-        const newData = {
-          ...previousData,
-          data: arrayMove(
-            previousData.data,
-            variables.sourceIndex,
-            variables.destinationIndex
-          ),
-        }
-        queryClient.setQueryData(queryKey, newData)
-      }
-
-      return { previousData }
-    },
-    onError: (_, __, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(queryKey, context.previousData)
-      }
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey })
-    },
+  const reorderMutation = useOptimisticListMutation({
+    queryKey,
+    mutationFn: (input: { sourceIndex: number; destinationIndex: number }) =>
+      mountConfigService.reorder(input.sourceIndex, input.destinationIndex),
+    applyLocally: (items: MountConfig[], input) =>
+      moveItem(items, input.sourceIndex, input.destinationIndex),
   })
 
   const changeModeMutation = useMutation({

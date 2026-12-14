@@ -148,20 +148,7 @@ export class OptionsService<T extends OptionsSchema> {
   async set(data: T, version?: number) {
     await this.readinessService.waitUntilReady()
 
-    return this.queueOperation(async () => {
-      let currentVersion = version
-      if (currentVersion === undefined) {
-        const options = await this.storageService.read()
-        if (!options) {
-          throw new Error('Cannot set options without existing options')
-        }
-        currentVersion = options.version
-      }
-      return this.storageService.set({
-        data,
-        version: currentVersion,
-      })
-    })
+    return this.queueOperation(() => this.setInternal(data, version))
   }
 
   // allow partial update
