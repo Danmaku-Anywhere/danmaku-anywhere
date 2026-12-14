@@ -17,6 +17,49 @@ export interface FakeStorageAreasApi extends StorageAreasApi {
   readonly session: FakeStorageArea
 }
 
+const DROPPED = Symbol('dropped')
+
+// Chrome keeps only what survives its own serializer: plain data, with every
+// other object reduced to its own enumerable properties (so Date, Map, Set and
+// RegExp become {}), unstorable values dropped from objects and nulled in
+// arrays, and a reference back to an enclosing object replaced by null.
+function toStoredValue(value: unknown, ancestors: object[] = []): unknown {
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'boolean'
+  ) {
+    return value
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      return DROPPED
+    }
+    return value === 0 ? 0 : value
+  }
+  if (typeof value !== 'object') {
+    return DROPPED
+  }
+  if (ancestors.includes(value)) {
+    return null
+  }
+  const inner = [...ancestors, value]
+  if (Array.isArray(value)) {
+    return Array.from(value, (item) => {
+      const stored = toStoredValue(item, inner)
+      return stored === DROPPED ? null : stored
+    })
+  }
+  const result: Record<string, unknown> = {}
+  for (const [key, item] of Object.entries(value)) {
+    const stored = toStoredValue(item, inner)
+    if (stored !== DROPPED) {
+      result[key] = stored
+    }
+  }
+  return result
+}
+
 function pick(items: Map<string, unknown>, keys?: StorageKeys) {
   const result: Record<string, unknown> = {}
   if (keys === null || keys === undefined) {
@@ -40,7 +83,7 @@ function pick(items: Map<string, unknown>, keys?: StorageKeys) {
 }
 
 // Values are cloned on the way in and out, and onChanged only reports keys
-// whose value really changed, the way Chrome does.
+// whose stored value really changed, the way Chrome does.
 function createFakeStorageArea(): FakeStorageArea {
   const items = new Map<string, unknown>()
   const onChanged = createFakeEvent<(changes: StorageChanges) => void>()
@@ -70,7 +113,10 @@ function createFakeStorageArea(): FakeStorageArea {
       const changes: StorageChanges = {}
       for (const [key, value] of Object.entries(values)) {
         const oldValue = items.get(key)
-        const newValue = structuredClone(value)
+        const newValue = toStoredValue(value)
+        if (newValue === DROPPED) {
+          continue
+        }
         if (JSON.stringify(oldValue) === JSON.stringify(newValue)) {
           continue
         }
