@@ -3,7 +3,6 @@
 const APP_URLS = [
   'https://danmaku.weeblify.app/*', // prod
   'https://*.danmaku-preview.weeblify.app/*', // branch previews
-  'https://*.quinfish.workers.dev/*', // workers.dev preview aliases
 ]
 
 const DEV_APP_URLS = [

@@ -88,12 +88,6 @@ describe('app bridge message listener', () => {
     expect(kazumiSearchContent).toHaveBeenCalledTimes(1)
   })
 
-  it('handles a request from a staging subdomain', async () => {
-    await post('https://danmaku-anywhere.quinfish.workers.dev', window)
-
-    expect(kazumiSearchContent).toHaveBeenCalledTimes(1)
-  })
-
   it('handles a request from a web preview in a production build', async () => {
     vi.stubEnv('DEV', false)
 
@@ -135,6 +129,8 @@ describe('app bridge message listener', () => {
     'https://danmaku.weeblify.app.evil.com',
     'https://evil.danmaku.weeblify.app',
     'https://evil-quinfish.workers.dev',
+    'https://danmaku-anywhere.quinfish.workers.dev',
+    'https://feature-danmaku-anywhere-ui-preview.quinfish.workers.dev',
     'https://quinfish.workers.dev.evil.com',
     'https://preview.danmaku-preview.weeblify.app.evil.com',
     'https://evil-danmaku-preview.weeblify.app',

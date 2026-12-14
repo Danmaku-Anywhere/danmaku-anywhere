@@ -30,4 +30,12 @@ describe('getAppUrls', () => {
       'https://*.danmaku-preview.weeblify.app/*'
     )
   })
+
+  it('does not trust workers.dev hosts, where any branch can deploy', () => {
+    const workersDev = getAppUrls(true).filter((pattern) => {
+      return pattern.includes('workers.dev')
+    })
+
+    expect(workersDev).toEqual([])
+  })
 })
