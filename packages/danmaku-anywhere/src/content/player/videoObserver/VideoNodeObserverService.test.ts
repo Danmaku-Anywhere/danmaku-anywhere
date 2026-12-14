@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SHADOW_ROOT_ATTACHED_EVENT } from '@/content/common/shadowDom/shadowRootAttachedEvent'
 import { PLAYER_ROOT_ID } from '@/content/player/constants/rootId'
+import { markOcclusionClone } from '@/content/player/occlusion/occlusionClones'
 import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { VideoNodeObserverService } from './VideoNodeObserverService'
 
@@ -550,6 +551,19 @@ describe('VideoNodeObserverService', () => {
         container.appendChild(loop)
         await flush()
         expect(service.activeVideo).toBe(loop)
+      })
+
+      it('ignores the occlusion clone of a muted loop', async () => {
+        service.start('video')
+        const main = makeLoop()
+        container.appendChild(main)
+        await flush()
+        const clone = makeVideo({ paused: false, visible: true })
+        markOcclusionClone(clone)
+        document.body.appendChild(clone)
+        await flush()
+        expect(service.activeVideo).toBe(main)
+        clone.remove()
       })
 
       it('treats a muted video without loop as a normal candidate', async () => {

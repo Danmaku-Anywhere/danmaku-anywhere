@@ -5,6 +5,7 @@ import type {
   FrameFailure,
   FrameStrategy,
 } from './frameStrategy'
+import { markOcclusionClone } from './occlusionClones'
 
 const DRIFT_TOLERANCE_SECONDS = 0.2
 const CLONE_READY_TIMEOUT_MS = 20_000
@@ -33,6 +34,7 @@ export class CrossOriginCapture {
       }
 
       const clone = document.createElement('video')
+      markOcclusionClone(clone)
       clone.crossOrigin = 'anonymous'
       clone.muted = true
       clone.playsInline = true

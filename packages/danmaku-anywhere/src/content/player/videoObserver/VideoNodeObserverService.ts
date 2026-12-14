@@ -6,6 +6,7 @@ import { SHADOW_ROOT_ATTACHED_EVENT } from '@/content/common/shadowDom/shadowRoo
 import { shadowRootOf } from '@/content/common/shadowDom/shadowRootOf'
 import { CONTROLLER_ROOT_ID } from '@/content/controller/common/constants/rootId'
 import { PLAYER_ROOT_ID } from '@/content/player/constants/rootId'
+import { isOcclusionClone } from '@/content/player/occlusion/occlusionClones'
 import { VideoSrcObserver } from './VideoSrcObserver'
 import { VideoStack } from './VideoStack'
 
@@ -188,7 +189,7 @@ export class VideoNodeObserverService {
   // A shadow root stays observed after its host leaves the page, so mutations
   // inside a detached player still arrive here.
   private handleAdded(video: HTMLVideoElement): void {
-    if (!video.isConnected) {
+    if (!video.isConnected || isOcclusionClone(video)) {
       return
     }
     if (!this.stack.add(video, () => this.updateActive())) {

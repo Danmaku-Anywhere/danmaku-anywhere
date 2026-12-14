@@ -26,6 +26,7 @@ import {
   CrossOriginCapture,
 } from './CloneFrameStrategy'
 import { asVideo, FakeVideo, makeVideo } from './fakeVideo'
+import { isOcclusionClone } from './occlusionClones'
 
 function setVisibility(state: 'hidden' | 'visible'): void {
   Object.defineProperty(document, 'visibilityState', {
@@ -102,6 +103,7 @@ describe('CrossOriginCapture.setup', () => {
     expect(addCorsRule).toHaveBeenCalledWith({ url: original.currentSrc })
     expect(createdVideos[0].src).toBe(original.currentSrc)
     expect(createdVideos[0].crossOrigin).toBe('anonymous')
+    expect(isOcclusionClone(asVideo(createdVideos[0]))).toBe(true)
     expect(createdVideos[0].currentTime).toBe(12)
     expect(createdVideos[0].play).toHaveBeenCalled()
   })
