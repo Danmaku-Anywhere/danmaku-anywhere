@@ -110,6 +110,9 @@ function runSerializedFunction(source: string, args: unknown[]): unknown {
 
 interface ChromeShim {
   bus: StandaloneBus
+  // tabs.sendMessage to the preview page. The page itself has no tabs API,
+  // so a script on the page reaches its own content listeners through this.
+  sendToPage: (message: unknown, frameId?: number) => Promise<unknown>
   lifecycle: {
     onInstalled: FakeEvent<(details: chrome.runtime.InstalledDetails) => void>
     onStartup: FakeEvent<() => void>
@@ -333,6 +336,18 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     },
   }
 
+  async function sendToPage(message: unknown, frameId?: number) {
+    const envelope: MessageEnvelope = {
+      message,
+      sender: { id: STANDALONE_EXTENSION_ID, origin },
+      frameId,
+    }
+    if (role === 'content') {
+      return dispatchMessage(onMessage, JSON.parse(JSON.stringify(envelope)))
+    }
+    return bus.request('content', 'message', envelope)
+  }
+
   const tabs = {
     query: async () => [tab],
     get: async () => tab,
@@ -345,11 +360,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
       if (role === 'content') {
         throw new NoReceiverError()
       }
-      return bus.request('content', 'message', {
-        message,
-        sender: { id: STANDALONE_EXTENSION_ID, origin },
-        frameId: sendOptions?.frameId,
-      })
+      return sendToPage(message, sendOptions?.frameId)
     },
     reload: async () => {
       await tabsCall({ op: 'reload' })
@@ -420,6 +431,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     return {
       bus,
       lifecycle,
+      sendToPage,
       platform: { runtime, storage: storageAreas, i18n },
     }
   }
@@ -478,7 +490,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     fontSettings: { getFontList: async () => [] },
   }
 
-  return { bus, lifecycle, platform: extensionPlatform }
+  return { bus, lifecycle, sendToPage, platform: extensionPlatform }
 }
 
 function byArea(

@@ -19,7 +19,7 @@ export interface RPCClientResponse<TRPCDef extends AnyRPCDef> {
   context: TRPCDef['context']
 }
 
-type ChromeRPCClient<TRecords extends RPCRecord> = {
+export type RpcClient<TRecords extends RPCRecord> = {
   [TKey in keyof TRecords]: (
     input: TRecords[TKey]['input'],
     options?: RpcOptions
@@ -105,24 +105,33 @@ const handleRpcResponse = <TRecords extends RPCRecord>(
   } satisfies RPCClientResponse<TRecords[string]>
 }
 
-export const createChromeRpcClient = <
-  TRecords extends RPCRecord,
-  TInput = TRecords[string]['input'],
->(): ChromeRPCClient<TRecords> => {
+export type RpcMessageSender = (
+  payload: RPCPayload<unknown>
+) => Promise<RPCResponse<unknown>>
+
+export function createRpcClient<TRecords extends RPCRecord>(
+  send: RpcMessageSender
+): RpcClient<TRecords> {
   return new Proxy(
     {},
     {
       get(_, method: string) {
-        return async (input: TInput, options?: RpcOptions) => {
+        return async (input: unknown, options?: RpcOptions) => {
           const [result, err] = await tryCatch(() =>
-            chromeSender(createPayload(method, input, options))
+            send(createPayload(method, input, options))
           )
 
           return handleRpcResponse(result, method, err, options)
         }
       },
     }
-  ) as ChromeRPCClient<TRecords>
+  ) as RpcClient<TRecords>
+}
+
+export function createChromeRpcClient<
+  TRecords extends RPCRecord,
+>(): RpcClient<TRecords> {
+  return createRpcClient<TRecords>(chromeSender)
 }
 
 export const createContentRpcClient = <

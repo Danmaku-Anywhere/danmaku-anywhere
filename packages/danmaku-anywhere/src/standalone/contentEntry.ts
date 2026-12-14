@@ -1,5 +1,11 @@
+import { createRpcClient, type RpcMessageSender } from '@/common/rpc/client'
+import { chromeRpcClient } from '@/common/rpcClient/background/client'
+import type { ControllerMethods } from '@/common/rpcClient/controller/types'
+import { PLAYER_ROOT_ID } from '@/content/player/constants/rootId'
+import { captureShadowRoot } from './captureShadowRoot'
 import { installStandalonePlatform } from './installStandalonePlatform'
 import previewVideoUrl from './media/preview.webm?url'
+import { createPreviewApi } from './previewApi'
 import {
   BACKGROUND_FAILED_EVENT,
   BACKGROUND_READY_EVENT,
@@ -10,7 +16,7 @@ const STARTUP_TIMEOUT_MS = 30_000
 
 const sessionId = crypto.randomUUID()
 const tabUrl = location.href
-const { bus } = installStandalonePlatform({
+const { bus, sendToPage } = installStandalonePlatform({
   role: 'content',
   sessionId,
   tabUrl,
@@ -87,7 +93,17 @@ if (popupFrame) {
   popupFrame.src = `/standalone-popup.html?session=${encodeURIComponent(sessionId)}`
 }
 
+const playerRoot = captureShadowRoot(PLAYER_ROOT_ID)
+
 // The extension injects the player into every frame and the controller into
 // pages a mount config matches. Here both run in the preview page.
 await import('@/content/player/index')
 await import('@/content/controller/index')
+
+window.danmakuAnywherePreview = createPreviewApi({
+  background: chromeRpcClient,
+  controller: createRpcClient<ControllerMethods>(
+    sendToPage as RpcMessageSender
+  ),
+  playerRoot,
+})
