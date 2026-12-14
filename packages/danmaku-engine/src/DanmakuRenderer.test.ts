@@ -84,7 +84,11 @@ function danmakuNodes() {
 }
 
 function stage() {
-  return renderer.timeline!.container.node
+  const timeline = renderer.timeline
+  if (!timeline) {
+    throw new Error('the renderer has no timeline')
+  }
+  return timeline.container.node
 }
 
 beforeEach(() => {
