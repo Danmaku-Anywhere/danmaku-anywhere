@@ -29,7 +29,7 @@ function createPair(sessionId: string) {
     tabUrl,
     manifest,
   })
-  return { background: background.chrome, content: content.chrome }
+  return { background: background.platform, content: content.platform }
 }
 
 describe('createChromeShim', () => {

@@ -16,6 +16,6 @@ export function installStandalonePlatform(options: InstallOptions) {
     description: 'Danmaku Anywhere standalone preview',
   }
   const shim = createChromeShim({ ...options, manifest })
-  installPlatform(shim.chrome)
+  installPlatform(shim.platform)
   return { bus: shim.bus, lifecycle: shim.lifecycle }
 }

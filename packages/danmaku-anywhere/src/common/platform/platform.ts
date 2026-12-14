@@ -37,17 +37,25 @@ export interface Platform {
   readonly dom?: DomApi
 }
 
-let installed: Platform | undefined
+// What a content script gets, in Chrome and in the standalone preview.
+export type ContentScriptPlatform = Pick<
+  Platform,
+  'runtime' | 'storage' | 'i18n' | 'dom'
+>
+
+let installed: Platform | ContentScriptPlatform | undefined
 
 // The standalone preview and unit tests supply their own implementation here
 // before any extension code runs.
-export function installPlatform(api: Platform): void {
+export function installPlatform(api: Platform | ContentScriptPlatform): void {
   installed = api
 }
 
 function source(): Platform | undefined {
   if (installed) {
-    return installed
+    // Like chrome's own types, Platform does not model the smaller API a
+    // content script gets, so code that runs there checks before it reads.
+    return installed as Platform
   }
   if (typeof chrome === 'undefined') {
     return undefined

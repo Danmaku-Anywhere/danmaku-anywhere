@@ -1,3 +1,15 @@
+import type { ExtensionRuntimeApi } from '@/common/platform/ExtensionRuntimeApi'
+import type { I18nApi } from '@/common/platform/I18nApi'
+import type { NetRequestApi } from '@/common/platform/NetRequestApi'
+import type {
+  ContentScriptPlatform,
+  Platform,
+} from '@/common/platform/platform'
+import type {
+  StorageAreaApi,
+  StorageAreasApi,
+  StorageKeys,
+} from '@/common/platform/StorageAreasApi'
 import { type ContextRole, NoReceiverError, StandaloneBus } from './bus'
 import { createFakeEvent, type FakeEvent } from './fakeEvent'
 import { getStandaloneStorageArea } from './standaloneStorage'
@@ -7,13 +19,6 @@ const STANDALONE_WINDOW_ID = 1
 const STANDALONE_EXTENSION_ID = 'danmaku-anywhere-standalone'
 const STORAGE_AREAS = ['local', 'sync', 'session'] as const
 type StorageAreaName = (typeof STORAGE_AREAS)[number]
-const NOOP_NAMESPACES = new Set([
-  'action',
-  'contextMenus',
-  'webNavigation',
-  'webRequest',
-  'windows',
-])
 
 type MessageListener = (
   message: unknown,
@@ -23,7 +28,7 @@ type MessageListener = (
 
 interface StorageCall {
   area: StorageAreaName
-  method: 'get' | 'set' | 'remove' | 'clear' | 'getKeys' | 'getBytesInUse'
+  method: 'get' | 'set' | 'remove' | 'clear'
   args: unknown[]
 }
 
@@ -76,26 +81,6 @@ function dispatchMessage(
   })
 }
 
-// Anything the shim does not implement resolves to undefined and has no-op
-// events, so background setup that only registers listeners or rules runs.
-function createNoopNamespace(path: string): unknown {
-  const target = () => Promise.resolve(undefined)
-  return new Proxy(target, {
-    get(_, key) {
-      if (typeof key !== 'string') {
-        return undefined
-      }
-      if (key === 'then') {
-        return undefined
-      }
-      if (key.startsWith('on')) {
-        return createFakeEvent()
-      }
-      return createNoopNamespace(`${path}.${key}`)
-    },
-  })
-}
-
 function runSerializedFunction(source: string, args: unknown[]): unknown {
   // chrome.scripting.executeScript has the same rule: the function is
   // serialized and must not close over anything.
@@ -111,11 +96,24 @@ interface ChromeShim {
     onInstalled: FakeEvent<(details: chrome.runtime.InstalledDetails) => void>
     onStartup: FakeEvent<() => void>
   }
-  // Only the parts of the API the extension calls are real; the type is
-  // Chrome's so callers can use the shim wherever chrome is expected.
-  chrome: typeof chrome
+  platform: Platform | ContentScriptPlatform
 }
 
+// The preview has no browser windows or other tabs to drive, so the scraper's
+// tab and window calls fail instead of pretending to succeed.
+function unavailable(name: string) {
+  return async (): Promise<never> => {
+    throw new Error(`${name} is not available in the standalone preview`)
+  }
+}
+
+export function createChromeShim(
+  options: ShimOptions & { role: 'content' }
+): ChromeShim & { platform: ContentScriptPlatform }
+export function createChromeShim(
+  options: ShimOptions & { role: Exclude<ContextRole, 'content'> }
+): ChromeShim & { platform: Platform }
+export function createChromeShim(options: ShimOptions): ChromeShim
 export function createChromeShim(options: ShimOptions): ChromeShim {
   const { role, sessionId, tabUrl, manifest } = options
   const bus = new StandaloneBus(role, sessionId)
@@ -223,7 +221,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     createFakeEvent<(details: chrome.runtime.InstalledDetails) => void>()
   const onStartup = createFakeEvent<() => void>()
 
-  const runtime = {
+  const runtime: ExtensionRuntimeApi = {
     id: STANDALONE_EXTENSION_ID,
     lastError: undefined,
     getURL,
@@ -271,27 +269,33 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
         frameId: sendOptions?.frameId,
       })
     },
-    reload: async () => tabsCall({ op: 'reload' }),
-    create: async ({ url }: { url?: string }) =>
-      tabsCall({ op: 'create', url }),
+    reload: async () => {
+      await tabsCall({ op: 'reload' })
+    },
+    create: async ({ url }: { url?: string }) => {
+      await tabsCall({ op: 'create', url })
+      return tab
+    },
+    update: unavailable('tabs.update'),
+    remove: unavailable('tabs.remove'),
     onUpdated: createFakeEvent(),
     onActivated: createFakeEvent(),
     onRemoved: createFakeEvent(),
   }
 
   const scripting = {
-    executeScript: async (injection: {
-      func?: (...args: unknown[]) => unknown
-      args?: unknown[]
-    }) => {
+    executeScript: async <Args extends unknown[], Result>(
+      injection: chrome.scripting.ScriptInjection<Args, Result>
+    ) => {
       if (!injection.func) {
         return []
       }
-      return tabsCall({
+      const results = await tabsCall({
         op: 'executeScript',
         func: injection.func.toString(),
-        args: injection.args,
+        args: 'args' in injection ? injection.args : [],
       })
+      return results as chrome.scripting.InjectionResult<Awaited<Result>>[]
     },
     registerContentScripts: async () => undefined,
     updateContentScripts: async () => undefined,
@@ -319,76 +323,86 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     onAlarm: createFakeEvent(),
   }
 
-  const declarativeNetRequest = new Proxy(
-    {
-      getSessionRules: async () => [],
-      getDynamicRules: async () => [],
-      getEnabledRulesets: async () => [],
-      updateSessionRules: async () => undefined,
-      updateDynamicRules: async () => undefined,
-    },
-    {
-      get(target, key) {
-        // Anything that awaits this object, or returns it from an async
-        // function, would treat a `then` member as a promise.
-        if (typeof key !== 'string' || key === 'then') {
-          return undefined
-        }
-        if (key in target) {
-          return target[key as keyof typeof target]
-        }
-        return createNoopNamespace(`declarativeNetRequest.${key}`)
-      },
-    }
-  )
-
-  const chromeObject: Record<string, unknown> = {
-    runtime,
-    tabs,
-    scripting,
-    alarms,
-    declarativeNetRequest,
-    storage: { ...storage, onChanged: onStorageChanged },
-    permissions: { contains: async () => true },
-    i18n: {
-      getMessage: (key: string) => key,
-      getUILanguage: () => navigator.language,
-    },
-    management: {
-      getSelf: async () => ({ installType: 'development' }),
-    },
-    fontSettings: { getFontList: async () => [] },
+  const declarativeNetRequest: NetRequestApi = {
+    getSessionRules: async () => [],
+    getEnabledRulesets: async () => [],
+    updateSessionRules: async () => undefined,
+    updateDynamicRules: async () => undefined,
   }
+
+  const storageAreas: StorageAreasApi = storage
+  const i18n: I18nApi = { getMessage: (key: string) => key }
+  const lifecycle = { onInstalled, onStartup }
 
   if (role === 'content') {
     return {
       bus,
-      lifecycle: { onInstalled, onStartup },
-      chrome: {
-        runtime: chromeObject.runtime,
-        storage: chromeObject.storage,
-        i18n: chromeObject.i18n,
-      } as unknown as typeof chrome,
+      lifecycle,
+      platform: { runtime, storage: storageAreas, i18n },
     }
   }
 
-  return {
-    bus,
-    lifecycle: { onInstalled, onStartup },
-    chrome: new Proxy(chromeObject, {
-      get(target, key: string) {
-        if (key in target) {
-          return target[key]
-        }
-        // Code feature-detects namespaces such as chrome.dom, so only the
-        // ones the background calls unconditionally get a no-op stand-in.
-        if (NOOP_NAMESPACES.has(key)) {
-          return createNoopNamespace(key)
-        }
-        return undefined
-      },
-    }) as unknown as typeof chrome,
+  const extensionPlatform: Platform = {
+    runtime,
+    storage: storageAreas,
+    i18n,
+    tabs,
+    scripting,
+    alarms,
+    declarativeNetRequest,
+    windows: {
+      create: unavailable('windows.create'),
+      remove: unavailable('windows.remove'),
+      onFocusChanged: createFakeEvent(),
+    },
+    action: {
+      setIcon: async () => undefined,
+      setBadgeText: async () => undefined,
+      setBadgeBackgroundColor: async () => undefined,
+    },
+    contextMenus: {
+      create: () => undefined,
+      remove: async () => undefined,
+      onClicked: createFakeEvent(),
+    },
+    webNavigation: {
+      onCompleted: createFakeEvent(),
+      onErrorOccurred: createFakeEvent(),
+    },
+    webRequest: {
+      onSendHeaders: createFakeEvent(),
+      onResponseStarted: createFakeEvent(),
+      onHeadersReceived: createFakeEvent(),
+    },
+    permissions: { contains: async () => true },
+    management: {
+      getSelf: async () => ({
+        id: STANDALONE_EXTENSION_ID,
+        name: manifest.name,
+        shortName: manifest.name,
+        description: manifest.description ?? '',
+        version: manifest.version,
+        enabled: true,
+        mayDisable: true,
+        installType: 'development',
+        type: 'extension',
+        offlineEnabled: false,
+        optionsUrl: '',
+        isApp: false,
+        permissions: [],
+        hostPermissions: [],
+      }),
+    },
+    fontSettings: { getFontList: async () => [] },
   }
+
+  return { bus, lifecycle, platform: extensionPlatform }
+}
+
+function byArea(
+  make: (area: StorageAreaName) => StorageAreaApi
+): StorageAreasApi {
+  return { local: make('local'), sync: make('sync'), session: make('session') }
 }
 
 function createStorage(
@@ -400,69 +414,70 @@ function createStorage(
       areaName: string
     ) => void
   >
-) {
+): StorageAreasApi {
   // The page owns storage through localStorage, which workers cannot reach,
   // so the background forwards its calls to the page.
   if (role !== 'background') {
-    const areas = Object.fromEntries(
-      STORAGE_AREAS.map((area) => {
-        const storageArea = getStandaloneStorageArea(area)
-        storageArea.onChanged.addListener((changes) => {
-          onStorageChanged.dispatch(changes, area)
-          if (role === 'content') {
-            bus.emit('storageChanged', { area, changes })
-          }
-        })
-        return [area, storageArea]
+    const areas = byArea((area) => {
+      const storageArea = getStandaloneStorageArea(area)
+      storageArea.onChanged.addListener((changes) => {
+        onStorageChanged.dispatch(changes, area)
+        if (role === 'content') {
+          bus.emit('storageChanged', { area, changes })
+        }
       })
-    )
+      return storageArea
+    })
     if (role === 'content') {
       bus.handle('storage', async (payload) => {
         const call = payload as StorageCall
-        const area = areas[call.area] as unknown as Record<
-          string,
-          (...args: unknown[]) => Promise<unknown>
-        >
-        return area[call.method](...call.args)
+        const area = areas[call.area]
+        switch (call.method) {
+          case 'get':
+            return area.get(call.args[0] as StorageKeys)
+          case 'set':
+            return area.set(call.args[0] as Record<string, unknown>)
+          case 'remove':
+            return area.remove(call.args[0] as string | string[])
+          case 'clear':
+            return area.clear()
+        }
       })
     }
     return areas
   }
 
-  return Object.fromEntries(
-    STORAGE_AREAS.map((area) => {
-      const onChanged =
-        createFakeEvent<
-          (changes: Record<string, chrome.storage.StorageChange>) => void
-        >()
-      bus.on('storageChanged', (payload) => {
-        const { area: changedArea, changes } = payload as {
-          area: StorageAreaName
-          changes: Record<string, chrome.storage.StorageChange>
-        }
-        if (changedArea !== area) {
-          return
-        }
-        onChanged.dispatch(changes)
-        onStorageChanged.dispatch(changes, area)
-      })
-      const call =
-        (method: StorageCall['method']) =>
-        (...args: unknown[]) =>
-          bus.request('content', 'storage', { area, method, args })
-      return [
-        area,
-        {
-          get: call('get'),
-          set: call('set'),
-          remove: call('remove'),
-          clear: call('clear'),
-          getKeys: call('getKeys'),
-          getBytesInUse: call('getBytesInUse'),
-          setAccessLevel: async () => undefined,
-          onChanged,
-        },
-      ]
+  return byArea((area) => {
+    const onChanged =
+      createFakeEvent<
+        (changes: Record<string, chrome.storage.StorageChange>) => void
+      >()
+    bus.on('storageChanged', (payload) => {
+      const { area: changedArea, changes } = payload as {
+        area: StorageAreaName
+        changes: Record<string, chrome.storage.StorageChange>
+      }
+      if (changedArea !== area) {
+        return
+      }
+      onChanged.dispatch(changes)
+      onStorageChanged.dispatch(changes, area)
     })
-  )
+    const call = (method: StorageCall['method'], args: unknown[]) =>
+      bus.request('content', 'storage', { area, method, args })
+    return {
+      get: async (keys) =>
+        (await call('get', [keys])) as Record<string, unknown>,
+      set: async (items) => {
+        await call('set', [items])
+      },
+      remove: async (keys) => {
+        await call('remove', [keys])
+      },
+      clear: async () => {
+        await call('clear', [])
+      },
+      onChanged,
+    }
+  })
 }
