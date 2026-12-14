@@ -1,5 +1,6 @@
 import type {
   CollapseAnnotation,
+  DanmakuProbeKind,
   DanmakuRenderProps,
 } from '@danmaku-anywhere/danmaku-engine'
 import type { CSSProperties } from 'react'
@@ -58,6 +59,34 @@ function useCollapseCount(collapse: CollapseAnnotation) {
   ).count
 }
 
+function danmakuClassName(
+  mode: DanmakuComponentProps['mode'],
+  gradient?: DanmakuComponentProps['gradient'],
+  collapseLabel?: string
+) {
+  return [
+    'da-danmaku',
+    `da-danmaku-${mode}`,
+    'da-danmaku-text-shadow',
+    getGradientClass(gradient),
+    collapseLabel === undefined ? '' : 'dan-collapsed',
+    collapseLabel === undefined ? '' : `dan-collapsed--${collapseLabel}`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** An empty element styled like a rendered danmaku of `kind`. */
+export function createDanmakuProbe(kind: DanmakuProbeKind): HTMLElement {
+  const node = document.createElement('div')
+  if (kind === 'collapse') {
+    node.className = danmakuClassName('top', undefined, '')
+    return node
+  }
+  node.className = danmakuClassName(kind)
+  return node
+}
+
 export const DanmakuComponent = ({
   text,
   color,
@@ -75,16 +104,7 @@ export const DanmakuComponent = ({
           ...getGradientStyle(gradient),
         } as CSSProperties
       }
-      className={[
-        'da-danmaku',
-        `da-danmaku-${mode}`,
-        'da-danmaku-text-shadow',
-        getGradientClass(gradient),
-        collapse ? 'dan-collapsed' : '',
-        collapse ? `dan-collapsed--${collapse.label}` : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      className={danmakuClassName(mode, gradient, collapse?.label)}
       data-text={text}
       data-collapse-label={collapse?.label}
     >

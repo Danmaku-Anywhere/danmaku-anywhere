@@ -15,7 +15,10 @@ import { ExtensionOptionsService } from '@/common/options/extensionOptions/servi
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import type { SegmentationStats } from '@/common/rpcClient/background/types'
 import { injectCss } from '@/content/common/injectCss'
-import { DanmakuComponent } from '@/content/player/components/DanmakuComponent'
+import {
+  createDanmakuProbe,
+  DanmakuComponent,
+} from '@/content/player/components/DanmakuComponent'
 import { DanmakuLayoutService } from '@/content/player/danmakuLayout/DanmakuLayoutService'
 import { RectObserver } from '@/content/player/danmakuManager/RectObserver'
 import { DanmakuDebugOverlayService } from '@/content/player/debugOverlay/DanmakuDebugOverlayService'
@@ -42,7 +45,7 @@ export class DanmakuManagerService {
     const root = ReactDOM.createRoot(node)
     root.render(createElement(DanmakuComponent, props))
     return () => root.unmount()
-  })
+  }, createDanmakuProbe)
   private readonly nodes: {
     wrapper: HTMLElement
     container: HTMLElement

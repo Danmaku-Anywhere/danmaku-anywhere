@@ -38,6 +38,22 @@ export type DanmakuRenderProps = {
   collapse?: CollapseAnnotation
 }
 
+/** What a danmaku node is styled as: its comment mode, or a collapse pill. */
+export type DanmakuProbeKind = ParsedComment['mode'] | 'collapse'
+
+/**
+ * Returns an empty element carrying the classes a rendered danmaku of `kind`
+ * has, so the renderer can read the font, spacing and padding that the page's
+ * styles, custom CSS included, give it.
+ */
+export type DanmakuProbeFn = (kind: DanmakuProbeKind) => HTMLElement
+
+interface TextMetrics {
+  font: string
+  letterSpacing: number
+  extra: number
+}
+
 /** Fills a danmaku's node; the function it returns runs when the node goes. */
 export type DanmakuRenderFn = (
   node: HTMLElement,
@@ -89,8 +105,13 @@ export class DanmakuRenderer {
   private annotations = new Map<number, CollapseAnnotation>()
   private cleanups = new Map<TimelineDanmaku<ParsedComment>, () => void>()
   private measureContext?: CanvasRenderingContext2D | null
+  private metrics = new Map<DanmakuProbeKind, TextMetrics>()
+  private metricsKey = ''
 
-  constructor(public render: DanmakuRenderFn) {}
+  constructor(
+    public render: DanmakuRenderFn,
+    private probe?: DanmakuProbeFn
+  ) {}
 
   create(
     container: HTMLElement,
@@ -141,6 +162,7 @@ export class DanmakuRenderer {
       this.applyOcclusionMask()
     }
     timeline.setOffset(this.config.offset / 1000)
+    this.readMetrics()
     timeline.setTimeline(this.buildItems())
     timeline.setClock({
       time: () => media.currentTime,
@@ -171,7 +193,8 @@ export class DanmakuRenderer {
       compileChanged ||
       !deepEqual(prevConfig.specialComments, this.config.specialComments) ||
       prevConfig.style.fontSize !== this.config.style.fontSize ||
-      prevConfig.style.fontFamily !== this.config.style.fontFamily
+      prevConfig.style.fontFamily !== this.config.style.fontFamily ||
+      prevConfig.allowOverlap !== this.config.allowOverlap
 
     if (compileChanged) {
       this.runCompile()
@@ -186,7 +209,8 @@ export class DanmakuRenderer {
       this.setOffset(this.config.offset)
     }
     timeline.updateOptions(this.layoutOptions())
-    if (itemsChanged) {
+    const metricsChanged = this.readMetrics()
+    if (itemsChanged || metricsChanged) {
       timeline.setTimeline(this.buildItems())
     }
     this.applyContainerStyles()
@@ -267,7 +291,7 @@ export class DanmakuRenderer {
             data: { ...comment, mode: 'top', collapse: annotation },
             time: comment.time,
             kind: 'top',
-            width: this.measure(`${annotation.label} ×99`) + PILL_PADDING_PX,
+            width: this.measure(`${annotation.label} ×99`, 'collapse'),
             end: decision.endTime,
             always: true,
           })
@@ -286,7 +310,7 @@ export class DanmakuRenderer {
     items: TimelineItem<ParsedComment>[],
     comment: ParsedComment
   ) {
-    const width = this.measure(comment.text)
+    const width = this.measure(comment.text, comment.mode)
     if (comment.mode === 'rtl' || comment.mode === 'ltr') {
       items.push(scrolling(comment, width))
       return
@@ -298,15 +322,16 @@ export class DanmakuRenderer {
         time: comment.time,
         kind: comment.mode,
         width,
+        always: this.config.allowOverlap,
       })
     } else if (fixedMode === 'scroll') {
       items.push(scrolling({ ...comment, mode: 'rtl' }, width))
     }
   }
 
-  /** Width the layout reserves for a line of text in the configured font. */
-  private measure(text: string): number {
-    const { fontSize, fontFamily } = this.config.style
+  /** Width the layout reserves for a line of text styled as `kind`. */
+  private measure(text: string, kind: DanmakuProbeKind): number {
+    const metrics = this.metrics.get(kind) ?? this.configMetrics(kind)
     if (this.measureContext === undefined) {
       this.measureContext =
         typeof document === 'undefined'
@@ -314,11 +339,58 @@ export class DanmakuRenderer {
           : document.createElement('canvas').getContext('2d')
     }
     const context = this.measureContext
-    if (!context) {
-      return Math.ceil(text.length * fontSize) + TEXT_SHADOW_PX
+    const chars = [...text].length
+    let width = chars * this.config.style.fontSize
+    if (context) {
+      context.font = metrics.font
+      width = context.measureText(text).width
     }
-    context.font = `${fontSize}px ${fontFamily}`
-    return Math.ceil(context.measureText(text).width) + TEXT_SHADOW_PX
+    return Math.ceil(width + metrics.letterSpacing * chars + metrics.extra)
+  }
+
+  private configMetrics(kind: DanmakuProbeKind): TextMetrics {
+    const { fontSize, fontFamily } = this.config.style
+    const extra = kind === 'collapse' ? PILL_PADDING_PX : TEXT_SHADOW_PX
+    return { font: `${fontSize}px ${fontFamily}`, letterSpacing: 0, extra }
+  }
+
+  /**
+   * Reads how the page styles each kind of danmaku from a probe in the stage.
+   * Returns whether anything changed since the last read.
+   */
+  private readMetrics(): boolean {
+    const stage = this.timeline?.container.node
+    if (!this.probe || !stage) {
+      return false
+    }
+    const kinds: DanmakuProbeKind[] = [
+      'rtl',
+      'ltr',
+      'top',
+      'bottom',
+      'collapse',
+    ]
+    const next = new Map<DanmakuProbeKind, TextMetrics>()
+    for (const kind of kinds) {
+      // The wrapper stands in for danmu's node, which carries the font.
+      const wrapper = document.createElement('div')
+      wrapper.style.position = 'absolute'
+      wrapper.style.visibility = 'hidden'
+      wrapper.style.fontSize = `${this.config.style.fontSize}px`
+      wrapper.style.fontFamily = this.config.style.fontFamily
+      const node = this.probe(kind)
+      wrapper.appendChild(node)
+      stage.appendChild(wrapper)
+      next.set(kind, metricsOf(getComputedStyle(node)))
+      wrapper.remove()
+    }
+    const key = JSON.stringify([...next])
+    if (key === this.metricsKey) {
+      return false
+    }
+    this.metricsKey = key
+    this.metrics = next
+    return true
   }
 
   private renderNode(
@@ -498,4 +570,25 @@ export class DanmakuRenderer {
     this.occlusionMaskUrl = url
     this.applyOcclusionMask()
   }
+}
+
+function px(value: string): number {
+  const n = Number.parseFloat(value)
+  return Number.isFinite(n) ? n : 0
+}
+
+function metricsOf(style: CSSStyleDeclaration): TextMetrics {
+  const font = [
+    style.fontStyle,
+    style.fontWeight,
+    style.fontSize,
+    style.fontFamily,
+  ].join(' ')
+  const extra =
+    px(style.paddingLeft) +
+    px(style.paddingRight) +
+    px(style.borderLeftWidth) +
+    px(style.borderRightWidth) +
+    TEXT_SHADOW_PX
+  return { font, letterSpacing: px(style.letterSpacing), extra }
 }

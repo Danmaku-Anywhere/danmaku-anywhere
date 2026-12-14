@@ -162,6 +162,23 @@ describe('DanmakuRenderer', () => {
     expect(pinned()).toEqual(['top', 'rtl'])
   })
 
+  it('stacks top comments past the free rows only when overlap is allowed', async () => {
+    const crowd = Array.from({ length: 40 }, (_, i) =>
+      comment(32, `top ${i}`, 5)
+    )
+    renderer.create(parent, video.element, crowd)
+    video.time = 33
+    frames()
+    const fitted = onScreen().length
+
+    renderer.updateConfig({ allowOverlap: true })
+    frames()
+    await flush()
+
+    expect(fitted).toBeLessThan(40)
+    expect(onScreen()).toHaveLength(40)
+  })
+
   it('gives a collapse pill the count at the shown time', () => {
     const repeats = [10, 10.5, 11, 11.5, 12].map((time) => comment(time, 'lol'))
     renderer.create(parent, video.element, repeats, {
