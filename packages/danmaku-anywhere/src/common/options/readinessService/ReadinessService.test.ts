@@ -6,11 +6,8 @@ import {
   type OptionStoreDescriptor,
   OptionStoreDescriptors,
 } from '@/common/options/optionStores'
-import { StorageAreasApiSymbol } from '@/common/platform/StorageAreasApi'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { UPGRADE_RUN_KEY, type UpgradeRun } from '../upgrade/upgradeRun'
 import { ReadinessService } from './ReadinessService'
@@ -25,7 +22,7 @@ import { ReadinessService } from './ReadinessService'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 const alpha: OptionStoreDescriptor = {
@@ -43,7 +40,6 @@ function createReadiness(stores = [alpha, beta]) {
   const container = new Container()
   container.bind(ReadinessService).toSelf().inSingletonScope()
   container.bind(LoggerSymbol).toConstantValue(silentLogger)
-  container.bind(StorageAreasApiSymbol).toConstantValue(storage)
   container.bind(OptionStoreDescriptors).toConstantValue(stores)
   return container.get(ReadinessService)
 }

@@ -1,9 +1,6 @@
-import { inject, injectable } from 'inversify'
-import {
-  type StorageAreaApi,
-  type StorageAreasApi,
-  StorageAreasApiSymbol,
-} from '@/common/platform/StorageAreasApi'
+import { injectable } from 'inversify'
+import { platform } from '@/common/platform/platform'
+import type { StorageAreaApi } from '@/common/platform/StorageAreasApi'
 import {
   type AnyMethodDef,
   defineMethod,
@@ -15,17 +12,11 @@ export type StorageArea = 'sync' | 'local' | 'session'
 
 const ALLOWED_AREAS: StorageArea[] = ['sync', 'local', 'session']
 
-function getArea(storage: StorageAreasApi, area: StorageArea): StorageAreaApi {
+function getArea(area: StorageArea): StorageAreaApi {
   if (!ALLOWED_AREAS.includes(area)) {
     throw new DevApiError(`Unknown storage area: ${area}`)
   }
-  const handle = storage[area]
-  if (!handle) {
-    throw new DevApiError(
-      `chrome.storage.${area} is unavailable in this browser/runtime`
-    )
-  }
-  return handle
+  return platform.storage[area]
 }
 
 export interface StorageApi {
@@ -41,9 +32,7 @@ export class StorageNamespace implements DevNamespace {
   readonly description = 'Raw chrome.storage access (escape hatch for tests)'
   readonly methods: readonly AnyMethodDef[]
 
-  constructor(
-    @inject(StorageAreasApiSymbol) private readonly storage: StorageAreasApi
-  ) {
+  constructor() {
     this.methods = [
       defineMethod({
         name: 'get',
@@ -54,7 +43,7 @@ export class StorageNamespace implements DevNamespace {
           { name: 'key', type: 'string' },
         ],
         handler: async (area: StorageArea, key: string) => {
-          const data = await getArea(this.storage, area).get(key)
+          const data = await getArea(area).get(key)
           return data[key] ?? null
         },
       }),
@@ -63,7 +52,7 @@ export class StorageNamespace implements DevNamespace {
         description: 'Snapshot the full contents of a storage area',
         kind: 'read',
         args: [{ name: 'area', type: "'sync'|'local'|'session'" }],
-        handler: (area: StorageArea) => getArea(this.storage, area).get(null),
+        handler: (area: StorageArea) => getArea(area).get(null),
       }),
       defineMethod({
         name: 'setRaw',
@@ -76,14 +65,16 @@ export class StorageNamespace implements DevNamespace {
           { name: 'value', type: 'JSON-clonable' },
         ],
         handler: (area: StorageArea, key: string, value: unknown) =>
-          getArea(this.storage, area).set({ [key]: value }),
+          getArea(area).set({ [key]: value }),
       }),
       defineMethod({
         name: 'clear',
         description: 'Clear all storage areas',
         kind: 'write',
         handler: async () => {
-          await Promise.all(ALLOWED_AREAS.map((a) => this.storage[a]?.clear()))
+          await Promise.all(
+            ALLOWED_AREAS.map((a) => platform.storage[a]?.clear())
+          )
         },
       }),
     ]

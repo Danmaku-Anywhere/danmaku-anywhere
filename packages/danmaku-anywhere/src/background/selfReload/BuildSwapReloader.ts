@@ -1,26 +1,8 @@
 import { inject, injectable } from 'inversify'
 import { alarmKeys } from '@/common/alarms/constants'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import { type AlarmsApi, AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
-import {
-  type ExtensionRuntimeApi,
-  ExtensionRuntimeApiSymbol,
-} from '@/common/platform/ExtensionRuntimeApi'
-import {
-  type ManagementApi,
-  ManagementApiSymbol,
-} from '@/common/platform/ManagementApi'
-import {
-  type ScriptingApi,
-  ScriptingApiSymbol,
-} from '@/common/platform/ScriptingApi'
-import {
-  type StorageAreasApi,
-  StorageAreasApiSymbol,
-} from '@/common/platform/StorageAreasApi'
-import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
+import { platform } from '@/common/platform/platform'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
-import { selectStorageArea } from '@/common/storage/getStorageArea'
 import { isAnyVideoPlaying } from './isAnyVideoPlaying'
 
 // Danmaku Builds writes this into the folder it swaps builds into.
@@ -30,11 +12,9 @@ interface LoadedBuild {
   tag: string | null
 }
 
-async function readMarkerTag(
-  runtime: ExtensionRuntimeApi
-): Promise<string | null> {
+async function readMarkerTag(): Promise<string | null> {
   try {
-    const response = await fetch(runtime.getURL(MARKER_FILE), {
+    const response = await fetch(platform.runtime.getURL(MARKER_FILE), {
       cache: 'no-store',
     })
     const marker: unknown = await response.json()
@@ -62,40 +42,31 @@ export class BuildSwapReloader {
   private readonly loaded: ExtStorageService<LoadedBuild>
   private logger: ILogger
 
-  constructor(
-    @inject(AlarmsApiSymbol) private alarms: AlarmsApi,
-    @inject(TabsApiSymbol) private tabs: TabsApi,
-    @inject(ScriptingApiSymbol) private scripting: ScriptingApi,
-    @inject(LoggerSymbol) logger: ILogger,
-    @inject(ExtensionRuntimeApiSymbol)
-    private readonly runtime: ExtensionRuntimeApi,
-    @inject(ManagementApiSymbol) private readonly management: ManagementApi,
-    @inject(StorageAreasApiSymbol) storage: StorageAreasApi
-  ) {
+  constructor(@inject(LoggerSymbol) logger: ILogger) {
     this.logger = logger.sub('[BuildSwapReloader]')
     this.loaded = new ExtStorageService<LoadedBuild>(
       'buildSwapReloader.loaded',
-      selectStorageArea(storage, 'session')
+      { storageType: 'session' }
     )
   }
 
   setup() {
-    this.alarms.onAlarm.addListener(this.handleAlarm)
+    platform.alarms.onAlarm.addListener(this.handleAlarm)
     void this.start()
   }
 
   private async start() {
-    const { installType } = await this.management.getSelf()
+    const { installType } = await platform.management.getSelf()
     if (installType !== 'development') {
       return
     }
 
     if (!(await this.loaded.read())) {
-      await this.loaded.set({ tag: await readMarkerTag(this.runtime) })
+      await this.loaded.set({ tag: await readMarkerTag() })
     }
 
-    if (!(await this.alarms.get(alarmKeys.CHECK_BUILD_SWAP))) {
-      await this.alarms.create(alarmKeys.CHECK_BUILD_SWAP, {
+    if (!(await platform.alarms.get(alarmKeys.CHECK_BUILD_SWAP))) {
+      await platform.alarms.create(alarmKeys.CHECK_BUILD_SWAP, {
         periodInMinutes: 0.5,
       })
     }
@@ -109,14 +80,14 @@ export class BuildSwapReloader {
     if (!loaded) {
       return
     }
-    const tag = await readMarkerTag(this.runtime)
+    const tag = await readMarkerTag()
     if (tag === null || tag === loaded.tag) {
       return
     }
-    if (await isAnyVideoPlaying(this.tabs, this.scripting)) {
+    if (await isAnyVideoPlaying()) {
       return
     }
     this.logger.info(`Build changed from ${loaded.tag} to ${tag}, reloading`)
-    this.runtime.reload()
+    platform.runtime.reload()
   }
 }

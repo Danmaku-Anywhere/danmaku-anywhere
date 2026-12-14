@@ -14,14 +14,24 @@ import {
   vi,
 } from 'vitest'
 import type {
+  HeadersReceivedListener,
+  WebRequestApi,
+} from '@/common/platform/WebRequestApi'
+import type {
   consumeSetCookies as ConsumeFn,
   getCookiesForHost as GetCookiesFn,
-  HeadersReceivedListener,
-  HeadersReceivedSource,
   setupCookieReplay as SetupFn,
 } from './cookieReplay'
 
-type AddListener = HeadersReceivedSource['onHeadersReceived']['addListener']
+type AddListener = WebRequestApi['onHeadersReceived']['addListener']
+
+// vi.resetModules() gives cookieReplay a fresh platform module, so the fake
+// has to be installed into that same fresh graph.
+async function installWebRequest(addListener: AddListener) {
+  const { installFakePlatform } =
+    await import('@/tests/platform/createFakePlatform')
+  installFakePlatform().webRequest.onHeadersReceived.addListener = addListener
+}
 
 // Each test gets a fresh module instance (module-level maps start empty).
 describe('cookieReplay', () => {
@@ -56,11 +66,12 @@ describe('cookieReplay', () => {
     addListener = vi.fn<AddListener>().mockImplementation((listener) => {
       capturedListener = listener
     })
+    await installWebRequest(addListener)
     const mod = await import('./cookieReplay')
     setupCookieReplay = mod.setupCookieReplay
     consumeSetCookies = mod.consumeSetCookies
     getCookiesForHost = mod.getCookiesForHost
-    setupCookieReplay({ onHeadersReceived: { addListener } })
+    setupCookieReplay()
   })
 
   it('registers a listener on onHeadersReceived with correct filter', () => {
@@ -91,7 +102,7 @@ describe('cookieReplay', () => {
   })
 
   it('is idempotent: calling setupCookieReplay twice registers the listener only once', () => {
-    setupCookieReplay({ onHeadersReceived: { addListener } })
+    setupCookieReplay()
     expect(addListener).toHaveBeenCalledTimes(1)
   })
 
@@ -264,9 +275,10 @@ describe('cookieReplay on Firefox', () => {
       }
     })
     const addListener = vi.fn<AddListener>()
+    await installWebRequest(addListener)
     const { setupCookieReplay } = await import('./cookieReplay')
 
-    setupCookieReplay({ onHeadersReceived: { addListener } })
+    setupCookieReplay()
 
     const [, , extraInfoSpec] = addListener.mock.calls[0]
     expect(extraInfoSpec).toEqual(['responseHeaders'])

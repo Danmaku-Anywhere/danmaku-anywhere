@@ -1,12 +1,51 @@
-let installed: typeof chrome | undefined
+import type { ScraperBrowser } from '@danmaku-anywhere/web-scraper'
+import type { ActionApi } from './ActionApi'
+import type { AlarmsApi } from './AlarmsApi'
+import type { ContextMenusApi } from './ContextMenusApi'
+import type { DomApi } from './DomApi'
+import type { ExtensionRuntimeApi } from './ExtensionRuntimeApi'
+import type { FontSettingsApi } from './FontSettingsApi'
+import type { I18nApi } from './I18nApi'
+import type { ManagementApi } from './ManagementApi'
+import type { NetRequestApi } from './NetRequestApi'
+import type { PermissionsApi } from './PermissionsApi'
+import type { ScriptingApi } from './ScriptingApi'
+import type { StorageAreasApi } from './StorageAreasApi'
+import type { TabsApi } from './TabsApi'
+import type { WebRequestApi } from './WebRequestApi'
+import type { WindowsApi } from './WindowsApi'
 
-// The standalone preview runs outside an extension and supplies its own
-// implementation here before any extension module is imported.
-export function installPlatform(api: typeof chrome): void {
+// The parts of the extension API the extension uses. The real chrome object,
+// the standalone shim and the unit-test fake all satisfy it.
+export interface Platform {
+  readonly runtime: ExtensionRuntimeApi
+  readonly storage: StorageAreasApi
+  readonly i18n: I18nApi
+  readonly tabs: TabsApi
+  readonly windows: WindowsApi
+  readonly scripting: ScriptingApi
+  readonly alarms: AlarmsApi
+  readonly declarativeNetRequest: NetRequestApi
+  readonly action: ActionApi
+  readonly contextMenus: ContextMenusApi
+  readonly fontSettings: FontSettingsApi
+  readonly management: ManagementApi
+  readonly webNavigation: ScraperBrowser['webNavigation']
+  // Not every browser exposes these, so callers check.
+  readonly webRequest?: WebRequestApi
+  readonly permissions?: PermissionsApi
+  readonly dom?: DomApi
+}
+
+let installed: Platform | undefined
+
+// The standalone preview and unit tests supply their own implementation here
+// before any extension code runs.
+export function installPlatform(api: Platform): void {
   installed = api
 }
 
-function source(): typeof chrome | undefined {
+function source(): Platform | undefined {
   if (installed) {
     return installed
   }
@@ -16,9 +55,7 @@ function source(): typeof chrome | undefined {
   return chrome
 }
 
-// Getters resolve on each access, so the unit-test fake that replaces the
-// global between tests is the one that answers.
-function api(): typeof chrome {
+function api(): Platform {
   const resolved = source()
   if (!resolved) {
     throw new Error('No extension platform is available in this context')
@@ -30,54 +67,54 @@ export function hasExtensionRuntime(): boolean {
   return !!source()?.runtime
 }
 
-export const platform = {
-  get runtime(): typeof chrome.runtime {
+// Getters resolve on each access, so whatever was installed last answers.
+export const platform: Platform = {
+  get runtime() {
     return api().runtime
   },
-  get storage(): typeof chrome.storage {
+  get storage() {
     return api().storage
   },
-  get i18n(): typeof chrome.i18n {
+  get i18n() {
     return api().i18n
   },
-  get tabs(): typeof chrome.tabs {
+  get tabs() {
     return api().tabs
   },
-  get windows(): typeof chrome.windows {
+  get windows() {
     return api().windows
   },
-  get scripting(): typeof chrome.scripting {
+  get scripting() {
     return api().scripting
   },
-  get alarms(): typeof chrome.alarms {
+  get alarms() {
     return api().alarms
   },
-  get declarativeNetRequest(): typeof chrome.declarativeNetRequest {
+  get declarativeNetRequest() {
     return api().declarativeNetRequest
   },
-  get action(): typeof chrome.action {
+  get action() {
     return api().action
   },
-  get contextMenus(): typeof chrome.contextMenus {
+  get contextMenus() {
     return api().contextMenus
   },
-  get fontSettings(): typeof chrome.fontSettings {
+  get fontSettings() {
     return api().fontSettings
   },
-  get management(): typeof chrome.management {
+  get management() {
     return api().management
   },
-  get webNavigation(): typeof chrome.webNavigation {
+  get webNavigation() {
     return api().webNavigation
   },
-  // Not every browser exposes these, so callers check.
-  get webRequest(): typeof chrome.webRequest | undefined {
+  get webRequest() {
     return source()?.webRequest
   },
-  get permissions(): typeof chrome.permissions | undefined {
+  get permissions() {
     return source()?.permissions
   },
-  get dom(): typeof chrome.dom | undefined {
+  get dom() {
     return source()?.dom
   },
 }

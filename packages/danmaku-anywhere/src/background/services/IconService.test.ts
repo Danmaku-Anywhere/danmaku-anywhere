@@ -1,12 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { UpgradeFailureBadge } from '@/background/syncOptions/UpgradeFailureBadge'
-import {
-  createFakeActionApi,
-  type FakeActionApi,
-} from '@/tests/platform/createFakeActionApi'
-import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
-import { createFakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
-import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
+import type { FakeActionApi } from '@/tests/platform/createFakeActionApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { IconService } from './IconService'
 
 vi.mock('@/common/utils/utils', async (importOriginal) => {
@@ -25,16 +20,8 @@ vi.mock('@/background/services/mountedIcon', () => {
 })
 
 function createService() {
-  const action = createFakeActionApi()
-  const service = new IconService(
-    new UpgradeFailureBadge(
-      createFakeTabsApi(),
-      action,
-      createFakeStorageAreasApi()
-    ),
-    action,
-    createFakeExtensionRuntimeApi()
-  )
+  const { action } = installFakePlatform()
+  const service = new IconService(new UpgradeFailureBadge())
   return { action, service }
 }
 

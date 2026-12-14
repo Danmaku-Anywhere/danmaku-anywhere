@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { reparentPopover } from './reparentPopover'
 
 function makePopover(): HTMLDivElement {
@@ -32,9 +33,13 @@ describe('reparentPopover', () => {
       const root = host.attachShadow({ mode })
       document.body.append(host)
 
-      reparentPopover(popover, document, host, (element) => {
-        return element === host ? root : null
+      installFakePlatform({
+        dom: {
+          openOrClosedShadowRoot: (element) => (element === host ? root : null),
+        },
       })
+
+      reparentPopover(popover, document, host)
 
       expect(popover.parentNode).toBe(root)
     }

@@ -1,9 +1,18 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import 'fake-indexeddb/auto'
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeSeasonRow } from '@/tests/factories'
+import {
+  type FakePlatform,
+  installFakePlatform,
+} from '@/tests/platform/createFakePlatform'
 import { DANMAKU_DB_NAME, DanmakuAnywhereDb } from './db'
+
+let fake: FakePlatform
+
+beforeEach(() => {
+  fake = installFakePlatform()
+})
 
 /**
  * Drives the real Dexie upgrade chain from a v12 database shaped like v1.5.0
@@ -140,8 +149,8 @@ let storageReads: ReturnType<typeof vi.spyOn>[] = []
 beforeEach(async () => {
   await Dexie.delete(DANMAKU_DB_NAME)
   storageReads = [
-    vi.spyOn(fakeBrowser.storage.sync, 'get'),
-    vi.spyOn(fakeBrowser.storage.local, 'get'),
+    vi.spyOn(fake.storage.sync, 'get'),
+    vi.spyOn(fake.storage.local, 'get'),
   ]
 })
 

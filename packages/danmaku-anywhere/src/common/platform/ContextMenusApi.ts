@@ -10,5 +10,3 @@ export interface ContextMenusApi {
   remove(menuItemId: string | number): Promise<void>
   readonly onClicked: PlatformEvent<ContextMenuClickListener>
 }
-
-export const ContextMenusApiSymbol = Symbol.for('ContextMenusApi')

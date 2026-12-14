@@ -4,10 +4,8 @@ import { PROXY_DDP_BASE_URL } from '@/common/options/providerConfig/constant'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { makeProviderConfig } from '@/tests/factories'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import {
   failNextProviderWrite,
   holdProviderWrites,
@@ -19,7 +17,7 @@ import { ConfigStateService } from './ConfigStateService'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 const current = [makeProviderConfig({ id: 'keep-me', name: 'Keep' })]
@@ -61,7 +59,7 @@ function legacyExtensionOptions(overrides: Record<string, unknown> = {}) {
 }
 
 function restore(services: Record<string, unknown>) {
-  const container = createUpgradeContainer({ storage })
+  const container = createUpgradeContainer()
   return container.get(ConfigStateService).restoreState({
     meta: { version: 1, timestamp: 12345 },
     services,

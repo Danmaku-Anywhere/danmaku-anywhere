@@ -1,8 +1,8 @@
-import type { ExtensionRuntimeApi } from '@/common/platform/ExtensionRuntimeApi'
+import { platform } from '@/common/platform/platform'
 import { portNames } from '@/common/ports/portNames'
 
-export function setupContentPing(runtime: ExtensionRuntimeApi) {
-  runtime.onConnect.addListener((port) => {
+export function setupContentPing() {
+  platform.runtime.onConnect.addListener((port) => {
     if (port.name !== portNames.contentPing) {
       return
     }

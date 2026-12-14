@@ -1,13 +1,17 @@
-import { describe, expect, it } from 'vitest'
-import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  type FakePlatform,
+  installFakePlatform,
+} from '@/tests/platform/createFakePlatform'
 import { createFakeTab } from '@/tests/platform/createFakeTab'
 import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
-import { sendToTab } from './sender'
+import { tabSender } from './sender'
 import {
   buildDetachedPopupUrl,
   findTargetTab,
+  getTargetTabId,
   readTargetTabId,
-  targetTabIdAt,
+  resolveTargetTab,
 } from './targetTab'
 
 /**
@@ -18,24 +22,36 @@ import {
  * that tab RPCs from such a page reach that tab rather than the page itself.
  */
 
-const runtime = createFakeExtensionRuntimeApi()
+let fake: FakePlatform
 
-function openFakeTabs() {
-  const tabs = createFakeTabsApi([
-    createFakeTab({ id: 1, url: 'https://video.example/watch' }),
-    createFakeTab({ id: 2, url: 'https://other.example/', active: true }),
-    createFakeTab({
-      id: 3,
-      windowId: 2,
-      url: 'https://elsewhere.example/',
-      active: true,
-    }),
-  ])
-  return { tabs, video: tabs.tabs[0], active: tabs.tabs[1] }
+beforeEach(() => {
+  fake = installFakePlatform({
+    tabs: createFakeTabsApi([
+      createFakeTab({ id: 1, url: 'https://video.example/watch' }),
+      createFakeTab({ id: 2, url: 'https://other.example/', active: true }),
+      createFakeTab({
+        id: 3,
+        windowId: 2,
+        url: 'https://elsewhere.example/',
+        active: true,
+      }),
+    ]),
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+const VIDEO_TAB = 1
+const ACTIVE_TAB = 2
+
+function stubLocation(href: string) {
+  vi.stubGlobal('location', new URL(href))
 }
 
-function popupUrl(query: string) {
-  return runtime.getURL(`pages/popup.html${query}#/mount`)
+function stubPopupLocation(query: string) {
+  stubLocation(fake.runtime.getURL(`pages/popup.html${query}#/mount`))
 }
 
 describe('readTargetTabId', () => {
@@ -53,7 +69,7 @@ describe('readTargetTabId', () => {
 
 describe('buildDetachedPopupUrl', () => {
   it('keeps the route and the originating tab', () => {
-    const url = new URL(buildDetachedPopupUrl(runtime, '/search?q=frieren', 7))
+    const url = new URL(buildDetachedPopupUrl('/search?q=frieren', 7))
 
     expect(url.searchParams.get('detached')).toBe('1')
     expect(readTargetTabId(url.search)).toBe(7)
@@ -61,7 +77,7 @@ describe('buildDetachedPopupUrl', () => {
   })
 
   it('omits the tab id when there is none', () => {
-    const url = new URL(buildDetachedPopupUrl(runtime, 'import'))
+    const url = new URL(buildDetachedPopupUrl('import'))
 
     expect(url.search).toBe('?detached=1')
     expect(url.hash).toBe('#/import')
@@ -70,58 +86,39 @@ describe('buildDetachedPopupUrl', () => {
 
 describe('target tab resolution', () => {
   it('uses the given tab even when another tab is active', async () => {
-    const { tabs, video } = openFakeTabs()
-
-    expect((await findTargetTab(tabs, video.id))?.url).toBe(video.url)
+    expect((await findTargetTab(VIDEO_TAB))?.url).toBe(
+      'https://video.example/watch'
+    )
   })
 
   it('falls back to the active tab of the current window without a tab id', async () => {
-    const { tabs, active } = openFakeTabs()
-
-    expect((await findTargetTab(tabs, undefined))?.id).toBe(active.id)
+    expect((await findTargetTab(undefined))?.id).toBe(ACTIVE_TAB)
   })
 
   it('finds nothing when the originating tab is gone', async () => {
-    const { tabs } = openFakeTabs()
-
-    expect(await findTargetTab(tabs, 9999)).toBeUndefined()
+    expect(await findTargetTab(9999)).toBeUndefined()
   })
 
   it('targets the originating tab from a detached popup page', async () => {
-    const { tabs, video } = openFakeTabs()
-    const tabId = targetTabIdAt(
-      runtime,
-      popupUrl(`?detached=1&tabId=${video.id}`)
-    )
+    stubPopupLocation(`?detached=1&tabId=${VIDEO_TAB}`)
 
-    expect((await findTargetTab(tabs, tabId))?.id).toBe(video.id)
+    expect((await resolveTargetTab())?.id).toBe(VIDEO_TAB)
   })
 
   it('ignores a tabId parameter on a page outside the extension', async () => {
-    const { tabs, video, active } = openFakeTabs()
-    const tabId = targetTabIdAt(
-      runtime,
-      `https://video.example/watch?tabId=${video.id}`
-    )
+    stubLocation(`https://video.example/watch?tabId=${VIDEO_TAB}`)
 
-    expect(tabId).toBeUndefined()
-    expect((await findTargetTab(tabs, tabId))?.id).toBe(active.id)
+    expect(getTargetTabId()).toBeUndefined()
+    expect((await resolveTargetTab())?.id).toBe(ACTIVE_TAB)
   })
 
   it('sends tab RPCs from a detached popup page to the originating tab', async () => {
-    const { tabs, video } = openFakeTabs()
-    const tabId = targetTabIdAt(
-      runtime,
-      popupUrl(`?detached=1&tabId=${video.id}`)
-    )
+    stubPopupLocation(`?detached=1&tabId=${VIDEO_TAB}`)
 
-    await sendToTab(tabs, () => findTargetTab(tabs, tabId), {
-      method: 'ping',
-      input: undefined,
-    })
+    await tabSender({ method: 'ping', input: undefined })
 
-    expect(tabs.sent).toEqual([
-      { tabId: video.id, message: { method: 'ping', input: undefined } },
+    expect(fake.tabs.sent).toEqual([
+      { tabId: VIDEO_TAB, message: { method: 'ping', input: undefined } },
     ])
   })
 })

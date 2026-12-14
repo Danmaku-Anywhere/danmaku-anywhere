@@ -1,10 +1,7 @@
 import { inject, injectable } from 'inversify'
 import { uiContainer } from '@/common/ioc/uiIoc'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import {
-  type ExtensionRuntimeApi,
-  ExtensionRuntimeApiSymbol,
-} from '@/common/platform/ExtensionRuntimeApi'
+import { platform } from '@/common/platform/platform'
 import { createRpcServer } from '@/common/rpc/server'
 import { playerRpcClient } from '@/common/rpcClient/background/client'
 import type {
@@ -30,11 +27,7 @@ export class PlayerScript {
   private frameId = -1
   private readonly documentId = getRandomUUID()
 
-  constructor(
-    @inject(LoggerSymbol) logger: ILogger,
-    @inject(ExtensionRuntimeApiSymbol)
-    private readonly runtime: ExtensionRuntimeApi
-  ) {
+  constructor(@inject(LoggerSymbol) logger: ILogger) {
     this.logger = logger.sub('[PlayerScript]')
   }
 
@@ -69,7 +62,7 @@ export class PlayerScript {
         'relay:command:start': async ({ data: { query, session } }) => {
           this.logger.debug('Received start, transitioning to full handler')
           await this.createCommandHandler(query, session)
-          liteServer.unlisten(this.runtime.onMessage)
+          liteServer.unlisten(platform.runtime.onMessage)
         },
       },
       {
@@ -87,7 +80,7 @@ export class PlayerScript {
       }
     )
 
-    liteServer.listen(this.runtime.onMessage)
+    liteServer.listen(platform.runtime.onMessage)
   }
 
   private async createCommandHandler(

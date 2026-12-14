@@ -2,7 +2,7 @@ import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
+import { platform } from '@/common/platform/platform'
 
 /**
  * Registering or unregistering content scripts only affects future
@@ -19,7 +19,6 @@ export class MountConfigTabReloader {
   constructor(
     @inject(MountConfigService)
     private mountConfigService: MountConfigService,
-    @inject(TabsApiSymbol) private tabs: TabsApi,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[MountConfigTabReloader]')
@@ -93,7 +92,7 @@ export class MountConfigTabReloader {
     const tabs: chrome.tabs.Tab[] = []
     for (const pattern of patterns) {
       try {
-        tabs.push(...(await this.tabs.query({ url: pattern })))
+        tabs.push(...(await platform.tabs.query({ url: pattern })))
       } catch (error) {
         this.logger.debug('Failed to query tabs for pattern', {
           pattern,
@@ -111,7 +110,7 @@ export class MountConfigTabReloader {
       }
       this.logger.debug('Reloading tab', { tabId: tab.id, url: tab.url })
       try {
-        await this.tabs.reload(tab.id)
+        await platform.tabs.reload(tab.id)
       } catch (error) {
         this.logger.debug('Failed to reload tab', { tabId: tab.id, error })
       }

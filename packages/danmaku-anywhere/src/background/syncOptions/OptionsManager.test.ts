@@ -5,13 +5,12 @@ import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
-import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
-import { StorageAreasApiSymbol } from '@/common/platform/StorageAreasApi'
 import { createTestContainer } from '@/tests/createTestContainer'
 import {
   createFakeExtensionRuntimeApi,
   type FakeExtensionRuntimeApi,
 } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import {
   createFakeStorageAreasApi,
   type FakeStorageAreasApi,
@@ -36,13 +35,8 @@ beforeEach(() => {
 })
 
 function createWorker() {
-  return createTestContainer(
-    [backgroundContainerModule],
-    [
-      { identifier: StorageAreasApiSymbol, value: storage },
-      { identifier: ExtensionRuntimeApiSymbol, value: runtime },
-    ]
-  )
+  installFakePlatform({ storage, runtime })
+  return createTestContainer([backgroundContainerModule], [])
 }
 
 afterEach(() => {

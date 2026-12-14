@@ -2,14 +2,7 @@ import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import {
-  type ExtensionRuntimeApi,
-  ExtensionRuntimeApiSymbol,
-} from '@/common/platform/ExtensionRuntimeApi'
-import {
-  type ScriptingApi,
-  ScriptingApiSymbol,
-} from '@/common/platform/ScriptingApi'
+import { platform } from '@/common/platform/platform'
 import { createTaskQueue } from '@/common/utils/taskQueue'
 // the ?script query is used to get the file path for the script after bundling
 import contentScript from '@/content/controller?script'
@@ -51,19 +44,16 @@ export class ScriptingManager {
   constructor(
     @inject(MountConfigService)
     private mountConfigService: MountConfigService,
-    @inject(ScriptingApiSymbol) private scripting: ScriptingApi,
-    @inject(LoggerSymbol) logger: ILogger,
-    @inject(ExtensionRuntimeApiSymbol)
-    private readonly runtime: ExtensionRuntimeApi
+    @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[ScriptingManager]')
   }
 
   setup() {
-    this.runtime.onStartup.addListener(() => this.syncFromStoredConfigs())
+    platform.runtime.onStartup.addListener(() => this.syncFromStoredConfigs())
     // An update can add scripts to the managed set, and existing installs
     // would otherwise only pick them up on the next browser start.
-    this.runtime.onInstalled.addListener(() => this.syncFromStoredConfigs())
+    platform.runtime.onInstalled.addListener(() => this.syncFromStoredConfigs())
 
     this.mountConfigService.options.onChange(async (configs) => {
       if (!configs) {
@@ -88,7 +78,7 @@ export class ScriptingManager {
       .map((config) => config.patterns)
       .flat()
 
-    const registered = await this.scripting.getRegisteredContentScripts({
+    const registered = await platform.scripting.getRegisteredContentScripts({
       ids: scripts.map((script) => script.id),
     })
     const registeredIds = new Set(registered.map((script) => script.id))
@@ -96,7 +86,7 @@ export class ScriptingManager {
     if (patterns.length === 0) {
       if (registeredIds.size > 0) {
         this.logger.debug('Unregistering content scripts', { patterns })
-        await this.scripting.unregisterContentScripts({
+        await platform.scripting.unregisterContentScripts({
           ids: [...registeredIds],
         })
       }
@@ -108,7 +98,7 @@ export class ScriptingManager {
 
     if (toRegister.length > 0) {
       this.logger.debug('Registering content scripts', { patterns })
-      await this.scripting.registerContentScripts(
+      await platform.scripting.registerContentScripts(
         toRegister.map((script) => {
           return { ...script, matches: patterns }
         })
@@ -117,7 +107,7 @@ export class ScriptingManager {
 
     if (toUpdate.length > 0) {
       this.logger.debug('Updating content scripts', { patterns })
-      await this.scripting.updateContentScripts(
+      await platform.scripting.updateContentScripts(
         toUpdate.map((script) => {
           return { ...script, matches: patterns }
         })

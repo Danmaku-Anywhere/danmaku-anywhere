@@ -1,6 +1,6 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { platform } from '@/common/platform/platform'
 import { storageQueryKeys } from '@/common/queries/queryKeys'
-import { getStorageArea } from '@/common/storage/getStorageArea'
 
 const STORAGE_KEY = 'popup:dismissedBanners'
 
@@ -23,7 +23,7 @@ export function useBannerDismissals() {
   const { data: dismissed } = useSuspenseQuery({
     queryKey,
     queryFn: async () => {
-      const data = await getStorageArea('session')
+      const data = await platform.storage.session
         .get(STORAGE_KEY)
         .catch((): Record<string, unknown> => ({}))
       return parseDismissals(data[STORAGE_KEY])
@@ -40,7 +40,7 @@ export function useBannerDismissals() {
     }
     const next = [...dismissed, key]
     queryClient.setQueryData(queryKey, next)
-    void getStorageArea('session')
+    void platform.storage.session
       .set({ [STORAGE_KEY]: next })
       .catch(() => undefined)
   }

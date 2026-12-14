@@ -1,6 +1,7 @@
 import type {
   ExtensionRuntimeApi,
   InstalledListener,
+  PlatformPort,
   RuntimeMessageListener,
 } from '@/common/platform/ExtensionRuntimeApi'
 import { createFakeEvent, type FakeEvent } from '@/standalone/fakeEvent'
@@ -9,9 +10,81 @@ export interface FakeExtensionRuntimeApi extends ExtensionRuntimeApi {
   reloads: number
   onInstalled: FakeEvent<InstalledListener>
   onStartup: FakeEvent<() => void>
-  onConnect: FakeEvent<(port: chrome.runtime.Port) => void>
+  onConnect: FakeEvent<(port: FakePort) => void>
   onMessage: FakeEvent<RuntimeMessageListener>
   onMessageExternal: FakeEvent<RuntimeMessageListener>
+}
+
+export interface FakePort extends PlatformPort {
+  readonly onMessage: FakeEvent<
+    Parameters<PlatformPort['onMessage']['addListener']>[0]
+  >
+  readonly onDisconnect: FakeEvent<(port: PlatformPort) => void>
+  connected: boolean
+}
+
+export function createPortPair(
+  name: string,
+  sender?: chrome.runtime.MessageSender
+) {
+  const ends: FakePort[] = []
+  function createEnd(index: 0 | 1): FakePort {
+    const peer = () => ends[1 - index]
+    const port: FakePort = {
+      name,
+      sender,
+      connected: true,
+      postMessage: (message) => {
+        if (!port.connected) {
+          throw new Error('Attempting to use a disconnected port object')
+        }
+        void peer().onMessage.dispatch(message, peer())
+      },
+      disconnect: () => {
+        if (!port.connected) {
+          return
+        }
+        port.connected = false
+        peer().connected = false
+        void peer().onDisconnect.dispatch(peer())
+      },
+      onMessage: createFakeEvent(),
+      onDisconnect: createFakeEvent(),
+    }
+    return port
+  }
+  ends.push(createEnd(0), createEnd(1))
+  return { local: ends[0], remote: ends[1] }
+}
+
+// Chrome resolves with the first response a listener sends, waits for a
+// listener that returns true, and rejects when nothing is listening.
+function deliverMessage(
+  onMessage: FakeEvent<RuntimeMessageListener>,
+  message: unknown
+): Promise<unknown> {
+  const listeners = onMessage.listeners()
+  if (listeners.length === 0) {
+    return Promise.reject(
+      new Error('Could not establish connection. Receiving end does not exist.')
+    )
+  }
+  return new Promise((resolve) => {
+    let waiting = false
+    for (const listener of listeners) {
+      const result: unknown = listener(
+        message,
+        { id: 'test-extension-id' },
+        resolve
+      )
+      if (result === true) {
+        waiting = true
+      }
+    }
+    if (!waiting) {
+      resolve(undefined)
+    }
+  })
 }
 
 export function createFakeExtensionRuntimeApi(
@@ -30,6 +103,12 @@ export function createFakeExtensionRuntimeApi(
       `chrome-extension://test-extension-id/${path.replace(/^\//, '')}`,
     getManifest: () => fullManifest,
     getPlatformInfo: async () => ({ os: 'linux', arch: 'x86-64' }),
+    sendMessage: (message) => deliverMessage(fake.onMessage, message),
+    connect: ({ name = '' } = {}) => {
+      const { local, remote } = createPortPair(name, { id: fake.id })
+      void fake.onConnect.dispatch(remote)
+      return local
+    },
     reload: () => {
       fake.reloads += 1
     },

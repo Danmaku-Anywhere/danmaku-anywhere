@@ -1,10 +1,6 @@
-import { inject, injectable } from 'inversify'
+import { injectable } from 'inversify'
 import { MAIN_CONTENT_SCRIPT_ID } from '@/background/scripting/ScriptingManager'
-import {
-  type ScriptingApi,
-  ScriptingApiSymbol,
-} from '@/common/platform/ScriptingApi'
-import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
+import { platform } from '@/common/platform/platform'
 import type { MountMirror } from '@/content/controller/common/devMountMirror'
 import { MOUNT_MIRROR_GLOBAL } from '@/content/controller/common/devMountMirror'
 import { isUnreachableTabError } from '../isUnreachableTabError'
@@ -22,12 +18,9 @@ export interface MountApi {
 const DEFAULT_WAIT_TIMEOUT_MS = 10_000
 const POLL_INTERVAL_MS = 100
 
-async function readMirror(
-  scripting: ScriptingApi,
-  tabId: number
-): Promise<MountMirror | undefined> {
+async function readMirror(tabId: number): Promise<MountMirror | undefined> {
   try {
-    const results = await scripting.executeScript({
+    const results = await platform.scripting.executeScript({
       target: { tabId },
       world: 'ISOLATED',
       func: (key: string) => {
@@ -53,10 +46,7 @@ export class MountNamespace implements DevNamespace {
     'Inspect what danmaku is currently mounted on a tab (read from the controller content script)'
   readonly methods: readonly AnyMethodDef[]
 
-  constructor(
-    @inject(TabsApiSymbol) private readonly tabs: TabsApi,
-    @inject(ScriptingApiSymbol) private readonly scripting: ScriptingApi
-  ) {
+  constructor() {
     this.methods = [
       defineMethod({
         name: 'current',
@@ -65,11 +55,11 @@ export class MountNamespace implements DevNamespace {
         kind: 'read',
         args: [{ name: 'tabId', type: 'number', optional: true }],
         handler: async (tabId?: number) => {
-          const target = await resolveTabId(this.tabs, tabId)
+          const target = await resolveTabId(tabId)
           if (target === undefined) {
             return undefined
           }
-          return readMirror(this.scripting, target)
+          return readMirror(target)
         },
       }),
       defineMethod({
@@ -82,13 +72,13 @@ export class MountNamespace implements DevNamespace {
           { name: 'timeoutMs', type: 'number', optional: true },
         ],
         handler: async (tabId?: number, timeoutMs?: number) => {
-          const target = await resolveTabId(this.tabs, tabId)
+          const target = await resolveTabId(tabId)
           if (target === undefined) {
             throw new Error('mount.waitForMount: no tab to inspect')
           }
           const deadline = Date.now() + (timeoutMs ?? DEFAULT_WAIT_TIMEOUT_MS)
           while (Date.now() < deadline) {
-            const mirror = await readMirror(this.scripting, target)
+            const mirror = await readMirror(target)
             if (mirror?.isMounted) {
               return mirror
             }
@@ -111,9 +101,10 @@ export class MountNamespace implements DevNamespace {
         handler: async (pattern: string, timeoutMs?: number) => {
           const deadline = Date.now() + (timeoutMs ?? DEFAULT_WAIT_TIMEOUT_MS)
           while (Date.now() < deadline) {
-            const scripts = await this.scripting.getRegisteredContentScripts({
-              ids: [MAIN_CONTENT_SCRIPT_ID],
-            })
+            const scripts =
+              await platform.scripting.getRegisteredContentScripts({
+                ids: [MAIN_CONTENT_SCRIPT_ID],
+              })
             if (scripts[0]?.matches?.includes(pattern)) {
               return
             }

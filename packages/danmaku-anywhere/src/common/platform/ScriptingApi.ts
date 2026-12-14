@@ -15,5 +15,3 @@ export interface ScriptingApi {
     filter?: chrome.scripting.ContentScriptFilter
   ): Promise<void>
 }
-
-export const ScriptingApiSymbol = Symbol.for('ScriptingApi')

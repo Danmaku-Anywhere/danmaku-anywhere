@@ -1,8 +1,17 @@
 import { QueryClient } from '@tanstack/react-query'
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  type FakePlatform,
+  installFakePlatform,
+} from '@/tests/platform/createFakePlatform'
 import { followBackgroundChanges } from './followBackgroundChanges'
 import { seasonQueryKeys, sourceQueryKeys, storageQueryKeys } from './queryKeys'
+
+let fake: FakePlatform
+
+beforeEach(() => {
+  fake = installFakePlatform()
+})
 
 /**
  * followBackgroundChanges turns changes made in other contexts into query
@@ -114,7 +123,7 @@ describe('followBackgroundChanges', () => {
       client.setQueryData(capabilities, {})
       client.setQueryData(urlSource, {})
 
-      await fakeBrowser.storage[area].set({ [key]: {} })
+      await fake.storage[area].set({ [key]: {} })
 
       await vi.waitFor(() => {
         expect(isInvalidated(capabilities)).toBe(true)
@@ -129,7 +138,7 @@ describe('followBackgroundChanges', () => {
     client.setQueryData(capabilities, {})
     client.setQueryData(unrelated, {})
 
-    await fakeBrowser.storage.sync.set({ mountConfig: {} })
+    await fake.storage.sync.set({ mountConfig: {} })
 
     await vi.waitFor(() => {
       expect(isInvalidated(unrelated)).toBe(true)
@@ -145,7 +154,7 @@ describe('followBackgroundChanges', () => {
       queryFn: () => read.promise,
     })
 
-    await fakeBrowser.storage.sync.set({ providerConfig: { data: [] } })
+    await fake.storage.sync.set({ providerConfig: { data: [] } })
     read.resolve('read before the write')
     await firstFetch
 
@@ -199,7 +208,7 @@ describe('followBackgroundChanges', () => {
     client.setQueryData(otherKey, {})
     client.setQueryData(otherArea, {})
 
-    await fakeBrowser.storage.sync.set({ providerConfig: { data: [] } })
+    await fake.storage.sync.set({ providerConfig: { data: [] } })
 
     await vi.waitFor(() => {
       expect(isInvalidated(written)).toBe(true)
@@ -213,7 +222,7 @@ describe('followBackgroundChanges', () => {
     client.setQueryData(queryKey, {})
     stopFollowing()
 
-    await fakeBrowser.storage.sync.set({ providerConfig: { data: [] } })
+    await fake.storage.sync.set({ providerConfig: { data: [] } })
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(isInvalidated(queryKey)).toBe(false)

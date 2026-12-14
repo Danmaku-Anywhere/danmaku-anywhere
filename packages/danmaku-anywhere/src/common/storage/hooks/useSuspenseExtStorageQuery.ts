@@ -1,10 +1,10 @@
 import type { UseSuspenseQueryOptions } from '@tanstack/react-query'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { type ExtStorageType } from '@/common/platform/StorageAreasApi'
 import { storageQueryKeys } from '@/common/queries/queryKeys'
 import { toArray } from '@/common/utils/utils'
 import { ExtStorageService } from '../ExtStorageService'
-import { type ExtStorageType, getStorageArea } from '../getStorageArea'
 
 interface UseSuspenseExtStorageOptions<T> {
   storageType?: ExtStorageType
@@ -32,7 +32,7 @@ export const useSuspenseExtStorageQuery = <T>(
   const queryKey = storageQueryKeys.external(storageType, toArray(key))
 
   const storageService = useMemo(
-    () => new ExtStorageService<T>(key, getStorageArea(storageType)),
+    () => new ExtStorageService<T>(key, { storageType }),
     [...effectKey]
   )
 

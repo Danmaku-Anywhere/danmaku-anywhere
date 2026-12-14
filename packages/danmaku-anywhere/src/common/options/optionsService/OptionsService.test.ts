@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReadinessGate } from '@/common/options/readinessService/ReadinessService'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { OptionsService } from './OptionsService'
 
@@ -19,7 +17,7 @@ import { OptionsService } from './OptionsService'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 interface Counter {
@@ -43,7 +41,7 @@ function createCounterService(
     KEY,
     { count: 0 },
     silentLogger,
-    storage.local
+    'local'
   )
     .version(1, { upgrade: (data) => data })
     .version(2, { upgrade: upgradeToV2 })
@@ -160,7 +158,7 @@ describe('OptionsService', () => {
         KEY,
         ['default'],
         silentLogger,
-        storage.local
+        'local'
       ).version(1, { upgrade: (data) => data })
     }
 

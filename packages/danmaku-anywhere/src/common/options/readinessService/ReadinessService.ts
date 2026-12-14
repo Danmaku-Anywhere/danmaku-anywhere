@@ -1,11 +1,7 @@
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import {
-  type StorageAreasApi,
-  StorageAreasApiSymbol,
-  type StorageChanges,
-} from '@/common/platform/StorageAreasApi'
-import { selectStorageArea } from '@/common/storage/getStorageArea'
+import { platform } from '@/common/platform/platform'
+import type { StorageChanges } from '@/common/platform/StorageAreasApi'
 import { tryCatch } from '@/common/utils/tryCatch'
 import {
   type OptionStoreDescriptor,
@@ -57,8 +53,7 @@ export class ReadinessService implements ReadinessGate {
   constructor(
     @inject(LoggerSymbol) logger: ILogger,
     @inject(OptionStoreDescriptors)
-    private readonly stores: readonly OptionStoreDescriptor[],
-    @inject(StorageAreasApiSymbol) private readonly storage: StorageAreasApi
+    private readonly stores: readonly OptionStoreDescriptor[]
   ) {
     this.logger = logger.sub('[ReadinessService]')
   }
@@ -99,10 +94,7 @@ export class ReadinessService implements ReadinessGate {
         this.scheduleEvaluation()
       }
     }
-    const areas = [
-      selectStorageArea(this.storage, 'sync'),
-      selectStorageArea(this.storage, 'local'),
-    ]
+    const areas = [platform.storage.sync, platform.storage.local]
     for (const area of areas) {
       area.onChanged.addListener(onChanged)
     }
@@ -130,7 +122,7 @@ export class ReadinessService implements ReadinessGate {
     do {
       this.evaluateAgain = false
       const [status, error] = await tryCatch(() => {
-        return readOptionStoresStatus(this.storage, this.stores)
+        return readOptionStoresStatus(this.stores)
       })
       if (error) {
         this.logger.error('Failed to read the option stores', error)

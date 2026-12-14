@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { readV150Store } from '@/tests/v150Backup'
 import { defaultKeymap } from './hotkeys'
 import { isInfoPanelEnabled } from './infoPanel'
@@ -20,7 +18,7 @@ import { ExtensionOptionsService } from './service'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 describe('extensionOptions upgrade from the v1.5.0 fixture', () => {
@@ -30,7 +28,7 @@ describe('extensionOptions upgrade from the v1.5.0 fixture', () => {
 
   beforeEach(async () => {
     await storage.sync.set({ extensionOptions: fixture })
-    service = createUpgradeContainer({ storage }).get(ExtensionOptionsService)
+    service = createUpgradeContainer().get(ExtensionOptionsService)
     await service.options.upgrade({})
     upgraded = await service.get()
   })

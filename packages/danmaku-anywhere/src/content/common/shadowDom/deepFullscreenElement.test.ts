@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { getDeepFullscreenElement } from './deepFullscreenElement'
 
 function stubFullscreen(
@@ -52,9 +53,11 @@ describe('getDeepFullscreenElement', () => {
     stubFullscreen(document, host)
     stubFullscreen(root, player)
 
-    const openRoot = (element: Element) => {
-      return element === host ? root : null
-    }
-    expect(getDeepFullscreenElement(document, openRoot)).toBe(player)
+    installFakePlatform({
+      dom: {
+        openOrClosedShadowRoot: (element) => (element === host ? root : null),
+      },
+    })
+    expect(getDeepFullscreenElement(document)).toBe(player)
   })
 })

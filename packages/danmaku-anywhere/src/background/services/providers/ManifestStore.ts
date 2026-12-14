@@ -1,11 +1,6 @@
 import { Mutex } from 'async-mutex'
-import { inject, injectable } from 'inversify'
-import {
-  type StorageAreasApi,
-  StorageAreasApiSymbol,
-} from '@/common/platform/StorageAreasApi'
+import { injectable } from 'inversify'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
-import { selectStorageArea } from '@/common/storage/getStorageArea'
 
 // 'bundled' behaves like 'preinstalled' everywhere except getPendingUpdates
 // (auto-upgrades on the next reachable sync instead of surfacing as a manual
@@ -44,10 +39,13 @@ export class ManifestStore implements IManifestStore {
   // clobber each other. Serialize them.
   private writeLock = new Mutex()
 
-  constructor(@inject(StorageAreasApiSymbol) storage: StorageAreasApi) {
-    const local = selectStorageArea(storage, 'local')
-    this.storage = new ExtStorageService<ManifestRecord>(STORAGE_KEY, local)
-    this.lastChecked = new ExtStorageService<number>(LAST_CHECKED_KEY, local)
+  constructor() {
+    this.storage = new ExtStorageService<ManifestRecord>(STORAGE_KEY, {
+      storageType: 'local',
+    })
+    this.lastChecked = new ExtStorageService<number>(LAST_CHECKED_KEY, {
+      storageType: 'local',
+    })
   }
 
   async getAll(): Promise<ManifestRecord> {

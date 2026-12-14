@@ -1,4 +1,4 @@
-import { shadowRootOf, type ShadowRootOpener } from './shadowDom/shadowRootOf'
+import { shadowRootOf } from './shadowDom/shadowRootOf'
 
 /**
  * When video becomes full screen, the popover (content script) will be visible on top of the video,
@@ -9,8 +9,7 @@ import { shadowRootOf, type ShadowRootOpener } from './shadowDom/shadowRootOf'
 export function reparentPopover(
   popover: HTMLDivElement,
   document: Document,
-  target: Element | null,
-  openRoot: ShadowRootOpener = shadowRootOf
+  target: Element | null
 ) {
   if (!target) {
     // if no target, reparent to body and show the popover
@@ -29,7 +28,7 @@ export function reparentPopover(
   } else {
     // A shadow host only renders its shadow tree, so a light DOM child of a
     // web component in fullscreen is not drawn at all.
-    const container = openRoot(target) ?? target
+    const container = shadowRootOf(target) ?? target
     if (popover.parentNode !== container) {
       container.appendChild(popover)
     }

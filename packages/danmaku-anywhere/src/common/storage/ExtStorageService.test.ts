@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { ExtStorageService } from './ExtStorageService'
 
 /**
@@ -15,14 +13,14 @@ import { ExtStorageService } from './ExtStorageService'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 describe('ExtStorageService', () => {
   let service: ExtStorageService<string>
 
   beforeEach(() => {
-    service = new ExtStorageService('testKey', storage.local)
+    service = new ExtStorageService('testKey', { storageType: 'local' })
   })
 
   describe('read', () => {

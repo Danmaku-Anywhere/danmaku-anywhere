@@ -21,7 +21,6 @@ import {
   isDaEnv,
 } from '@/common/constants'
 import { platform } from '@/common/platform/platform'
-import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
 import { attachDevApi } from '@/devApi'
 import { setLogService } from './backgroundLogger'
 import { container } from './ioc'
@@ -40,7 +39,7 @@ container.get(MountConfigTabReloader).setup()
 container.get(MissedInjectionRecoveryService).setup()
 container.get(RpcManager).setup()
 container.get(NetRequestManager).setup()
-setupCookieReplay(platform.webRequest)
+setupCookieReplay()
 container.get(AlarmManager).setup()
 container.get(BuildSwapReloader).setup()
 container.get(PortsManager).setup()
@@ -58,7 +57,7 @@ platform.runtime.getPlatformInfo().then((platformInfo) => {
 
 platform.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install' && !isDaEnv('dev', 'e2e')) {
-    void container.get<TabsApi>(TabsApiSymbol).create({
+    void platform.tabs.create({
       url: 'https://docs.danmaku.weeblify.app/getting-started#首次使用',
     })
   }

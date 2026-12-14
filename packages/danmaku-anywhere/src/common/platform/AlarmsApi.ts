@@ -8,5 +8,3 @@ export interface AlarmsApi {
   clear(name: string): Promise<boolean>
   readonly onAlarm: PlatformEvent<AlarmListener>
 }
-
-export const AlarmsApiSymbol = Symbol.for('AlarmsApi')

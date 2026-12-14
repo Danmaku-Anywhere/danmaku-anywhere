@@ -1,13 +1,6 @@
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import {
-  type ExtensionRuntimeApi,
-  ExtensionRuntimeApiSymbol,
-} from '@/common/platform/ExtensionRuntimeApi'
-import {
-  type NetRequestApi,
-  NetRequestApiSymbol,
-} from '@/common/platform/NetRequestApi'
+import { platform } from '@/common/platform/platform'
 import { getSelfDomain } from './getSelfDomain'
 
 // these enums are not defined in Firefox, so we need to define them ourselves
@@ -88,20 +81,15 @@ export class NetRequestManager {
   private logger: ILogger
   private readonly rules: chrome.declarativeNetRequest.Rule[]
 
-  constructor(
-    @inject(NetRequestApiSymbol) private netRequest: NetRequestApi,
-    @inject(LoggerSymbol) logger: ILogger,
-    @inject(ExtensionRuntimeApiSymbol)
-    private readonly runtime: ExtensionRuntimeApi
-  ) {
+  constructor(@inject(LoggerSymbol) logger: ILogger) {
     this.logger = logger.sub('[NetRequestManager]')
-    this.rules = buildProxyRules(getSelfDomain(runtime))
+    this.rules = buildProxyRules(getSelfDomain())
   }
 
   setup() {
-    this.runtime.onInstalled.addListener(async () => {
+    platform.runtime.onInstalled.addListener(async () => {
       try {
-        await this.netRequest.updateDynamicRules({
+        await platform.declarativeNetRequest.updateDynamicRules({
           removeRuleIds: [PROXY_RULE_ID],
           addRules: this.rules,
         })
@@ -117,6 +105,6 @@ export class NetRequestManager {
   }
 
   async getEnabledStaticRulesets() {
-    return this.netRequest.getEnabledRulesets()
+    return platform.declarativeNetRequest.getEnabledRulesets()
   }
 }

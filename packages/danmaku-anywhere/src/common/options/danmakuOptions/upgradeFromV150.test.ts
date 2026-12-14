@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { readV150Store } from '@/tests/v150Backup'
 import { type DanmakuOptions, defaultDanmakuOptions } from './constant'
 import { danmakuOptionsSchema } from './schema'
@@ -19,7 +17,7 @@ import { DanmakuOptionsService } from './service'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 describe('danmakuOptions upgrade from the v1.5.0 fixture', () => {
@@ -29,7 +27,7 @@ describe('danmakuOptions upgrade from the v1.5.0 fixture', () => {
 
   beforeEach(async () => {
     await storage.sync.set({ danmakuOptions: fixture })
-    service = createUpgradeContainer({ storage }).get(DanmakuOptionsService)
+    service = createUpgradeContainer().get(DanmakuOptionsService)
     await service.options.upgrade({})
     upgraded = await service.get()
   })

@@ -1,12 +1,11 @@
-import type { TabsApi } from '@/common/platform/TabsApi'
+import { platform } from '@/common/platform/platform'
 
 export async function resolveTabId(
-  tabs: TabsApi,
   tabId?: number
 ): Promise<number | undefined> {
   if (tabId !== undefined) {
     return tabId
   }
-  const [tab] = await tabs.query({ active: true, currentWindow: true })
+  const [tab] = await platform.tabs.query({ active: true, currentWindow: true })
   return tab?.id
 }

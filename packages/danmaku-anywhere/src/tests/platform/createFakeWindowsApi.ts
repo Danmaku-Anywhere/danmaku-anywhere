@@ -8,6 +8,7 @@ export interface FakeWindowsApi extends WindowsApi {
 export function createFakeWindowsApi(): FakeWindowsApi {
   return {
     create: async () => undefined,
+    remove: async () => undefined,
     onFocusChanged: createFakeEvent(),
   }
 }

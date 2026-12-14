@@ -3,9 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import { ScriptingApiSymbol } from '@/common/platform/ScriptingApi'
-import { TabsApiSymbol } from '@/common/platform/TabsApi'
 import { SHADOW_HOOK_MARKER } from '@/content/common/shadowDom/shadowHookMarker'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import {
   createFakeScriptingApi,
   runInjectedFunc,
@@ -75,10 +74,9 @@ function setup(tabs: Tab[], configs: Partial<MountConfig>[]) {
     return []
   }
 
+  installFakePlatform({ tabs: tabsApi, scripting })
   const container = new Container({ autobind: true })
   container.bind(LoggerSymbol).toConstantValue(silentLogger)
-  container.bind(TabsApiSymbol).toConstantValue(tabsApi)
-  container.bind(ScriptingApiSymbol).toConstantValue(scripting)
   container.bind<unknown>(MountConfigService).toConstantValue({
     getAll: async () => configs,
   })

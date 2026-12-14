@@ -5,5 +5,3 @@ export interface ActionApi {
     details: chrome.action.BadgeColorDetails
   ): Promise<void>
 }
-
-export const ActionApiSymbol = Symbol.for('ActionApi')

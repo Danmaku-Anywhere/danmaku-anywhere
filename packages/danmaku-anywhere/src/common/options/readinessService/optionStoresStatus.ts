@@ -1,5 +1,4 @@
-import type { StorageAreasApi } from '@/common/platform/StorageAreasApi'
-import { selectStorageArea } from '@/common/storage/getStorageArea'
+import { platform } from '@/common/platform/platform'
 import { isStoredAtVersion } from '../optionsService/storedVersion'
 import type { OptionStoreDescriptor } from '../optionStores'
 import { UPGRADE_RUN_KEY, type UpgradeRun } from '../upgrade/upgradeRun'
@@ -12,7 +11,6 @@ export interface OptionStoresStatus {
 
 // One read per storage area, whatever the number of stores.
 export async function readOptionStoresStatus(
-  storage: StorageAreasApi,
   stores: readonly OptionStoreDescriptor[]
 ): Promise<OptionStoresStatus> {
   const syncKeys = stores
@@ -23,8 +21,8 @@ export async function readOptionStoresStatus(
     .map((store) => store.key)
 
   const [sync, local] = await Promise.all([
-    readArea(storage, 'sync', syncKeys),
-    readArea(storage, 'local', [...localKeys, UPGRADE_RUN_KEY]),
+    readArea('sync', syncKeys),
+    readArea('local', [...localKeys, UPGRADE_RUN_KEY]),
   ])
   const stored = { sync, local }
 
@@ -40,12 +38,11 @@ export async function readOptionStoresStatus(
 }
 
 async function readArea(
-  storage: StorageAreasApi,
   area: 'sync' | 'local',
   keys: string[]
 ): Promise<Record<string, unknown>> {
   if (keys.length === 0) {
     return {}
   }
-  return selectStorageArea(storage, area).get(keys)
+  return platform.storage[area].get(keys)
 }

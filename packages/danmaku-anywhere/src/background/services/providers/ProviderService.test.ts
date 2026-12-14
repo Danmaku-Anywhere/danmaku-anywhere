@@ -18,7 +18,6 @@ import { LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
-import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
 import {
   capabilitiesFromManifest,
   type SourceCapabilities,
@@ -30,11 +29,8 @@ import {
 } from '@/tests/createTestContainer'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { makeSeason, makeSeasonInsert } from '@/tests/factories'
-import {
-  createFakeExtensionRuntimeApi,
-  type FakeExtensionRuntimeApi,
-} from '@/tests/platform/createFakeExtensionRuntimeApi'
-import { createFakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
+import { type FakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { silentLogger } from '@/tests/silentLogger'
 import type { SourceProvider } from './IDanmakuProvider'
 import { MANIFEST_RUN_OPTIONS } from './ManifestProviderService'
@@ -125,7 +121,7 @@ function runBatch<T>(run: () => Promise<T>): Promise<T> {
 let runtime: FakeExtensionRuntimeApi
 
 beforeEach(() => {
-  runtime = createFakeExtensionRuntimeApi()
+  runtime = installFakePlatform().runtime
 })
 
 function buildService(doubles: ServiceDoubles = {}) {
@@ -146,7 +142,6 @@ function buildService(doubles: ServiceDoubles = {}) {
     },
     { identifier: BookmarkService, value: doubles.bookmarkService ?? {} },
     { identifier: LoggerSymbol, value: doubles.logger ?? silentLogger },
-    { identifier: ExtensionRuntimeApiSymbol, value: runtime },
     {
       identifier: ExtensionOptionsService,
       value: doubles.extensionOptions ?? silentExtensionOptions,
@@ -1132,8 +1127,8 @@ describe('ProviderService.seedDefaultProviders', () => {
   })
 
   it('leaves the seed flag unset when the config write fails', async () => {
-    const storage = createFakeStorageAreasApi()
-    const providerConfigService = createUpgradeContainer({ storage }).get(
+    const { storage } = installFakePlatform()
+    const providerConfigService = createUpgradeContainer().get(
       ProviderConfigService
     )
     await storage.sync.set({

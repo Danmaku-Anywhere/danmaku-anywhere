@@ -34,21 +34,7 @@ import { ExtensionOptionsService } from '@/common/options/extensionOptions/servi
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
-import { type AlarmsApi, AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
-import {
-  type ExtensionRuntimeApi,
-  ExtensionRuntimeApiSymbol,
-} from '@/common/platform/ExtensionRuntimeApi'
-import {
-  type FontSettingsApi,
-  FontSettingsApiSymbol,
-} from '@/common/platform/FontSettingsApi'
-import {
-  type NetRequestApi,
-  NetRequestApiSymbol,
-} from '@/common/platform/NetRequestApi'
-import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
-import { type WindowsApi, WindowsApiSymbol } from '@/common/platform/WindowsApi'
+import { platform } from '@/common/platform/platform'
 import type { RPCServerHandlers } from '@/common/rpc/server'
 import { createRpcServer } from '@/common/rpc/server'
 import { buildDetachedPopupUrl, findTargetTab } from '@/common/rpc/targetTab'
@@ -107,15 +93,7 @@ export class RpcManager {
     @inject(OptionsUpgradeService)
     private optionsUpgradeService: OptionsUpgradeService,
     @inject(SourceCapabilityService)
-    private sourceCapabilities: SourceCapabilityService,
-    @inject(TabsApiSymbol) private tabs: TabsApi,
-    @inject(AlarmsApiSymbol) private alarms: AlarmsApi,
-    @inject(NetRequestApiSymbol) private netRequest: NetRequestApi,
-    @inject(ExtensionRuntimeApiSymbol)
-    private readonly runtime: ExtensionRuntimeApi,
-    @inject(FontSettingsApiSymbol)
-    private readonly fontSettings: FontSettingsApi,
-    @inject(WindowsApiSymbol) private readonly windows: WindowsApi
+    private sourceCapabilities: SourceCapabilityService
   ) {
     this.logger = logger.sub('[RpcManager]')
   }
@@ -258,7 +236,7 @@ export class RpcManager {
       },
       episodeFetch: async (data, sender) => {
         const result = await this.providerService.getDanmaku(data)
-        void invalidateContentScriptData(this.tabs, sender.tab?.id)
+        void invalidateContentScriptData(sender.tab?.id)
         return result
       },
       episodePreloadNext: async (data) => {
@@ -274,7 +252,7 @@ export class RpcManager {
           // Auto-bookmark happens in the background, so refresh content
           // scripts (incl. the playing tab) to update bookmark UI.
           if (bookmarked) {
-            void invalidateContentScriptData(this.tabs)
+            void invalidateContentScriptData()
           }
         } catch (e) {
           this.logger.warn('Failed to preload next episode:', e)
@@ -282,12 +260,12 @@ export class RpcManager {
       },
       episodeImport: async (data, sender) => {
         const result = await this.danmakuService.import(data)
-        void invalidateContentScriptData(this.tabs, sender.tab?.id)
+        void invalidateContentScriptData(sender.tab?.id)
         return result
       },
       episodeDelete: async (filter, sender) => {
         const result = await this.danmakuService.delete(filter)
-        void invalidateContentScriptData(this.tabs, sender.tab?.id)
+        void invalidateContentScriptData(sender.tab?.id)
         return result
       },
       episodeFilterCustom: async (filter) => {
@@ -298,7 +276,7 @@ export class RpcManager {
       },
       episodeDeleteCustom: async (filter, sender) => {
         const result = await this.danmakuService.deleteCustom(filter)
-        void invalidateContentScriptData(this.tabs, sender.tab?.id)
+        void invalidateContentScriptData(sender.tab?.id)
         return result
       },
       danmakuCountPurgeable: async (days) => {
@@ -306,14 +284,14 @@ export class RpcManager {
       },
       danmakuPurgeCache: async (days, sender) => {
         const result = await this.danmakuService.purgeOlderThan(days)
-        void invalidateContentScriptData(this.tabs, sender.tab?.id)
+        void invalidateContentScriptData(sender.tab?.id)
         return result
       },
       getExtensionManifest: async () => {
-        return this.runtime.getManifest() as chrome.runtime.ManifestV3
+        return platform.runtime.getManifest() as chrome.runtime.ManifestV3
       },
       getAlarm: async (name) => {
-        return (await this.alarms.get(name)) ?? null
+        return (await platform.alarms.get(name)) ?? null
       },
       getFrameId: async (_, sender) => {
         if (sender.frameId === undefined) {
@@ -329,7 +307,7 @@ export class RpcManager {
         return this.debugFileService.upload()
       },
       getActiveTabUrl: async (input) => {
-        const tab = await findTargetTab(this.tabs, input?.tabId)
+        const tab = await findTargetTab(input?.tabId)
         return tab?.url ?? null
       },
       mountConfigGetAll: async () => {
@@ -345,10 +323,10 @@ export class RpcManager {
         return this.aiService.testConnection(config)
       },
       getFontList: async () => {
-        return this.fontSettings.getFontList()
+        return platform.fontSettings.getFontList()
       },
       getPlatformInfo: async () => {
-        return this.runtime.getPlatformInfo()
+        return platform.runtime.getPlatformInfo()
       },
       fetchImage: async ({ src }) => {
         return this.imageCacheService.get(src)
@@ -363,43 +341,51 @@ export class RpcManager {
         if (sender.tab?.id === undefined) {
           throw new RpcException('No tab id found')
         }
-        return setRequestHeaderRule(this.netRequest, rule, sender.tab.id)
+        return setRequestHeaderRule(
+          platform.declarativeNetRequest,
+          rule,
+          sender.tab.id
+        )
       },
       removeHeaders: async ({ ruleId }, sender) => {
         if (sender.tab?.id === undefined) {
           throw new RpcException('No tab id found')
         }
-        await removeRequestHeaderRule(this.netRequest, ruleId, sender.tab.id)
+        await removeRequestHeaderRule(
+          platform.declarativeNetRequest,
+          ruleId,
+          sender.tab.id
+        )
       },
       openPopupInNewWindow: async ({ path, tabId, width, height }) => {
-        void this.windows.create({
-          url: buildDetachedPopupUrl(this.runtime, path, tabId),
+        void platform.windows.create({
+          url: buildDetachedPopupUrl(path, tabId),
           type: 'popup',
           width: width ?? 550,
           height: height ?? 650,
         })
       },
       openPopupInNewTab: async ({ path, tabId }) => {
-        void this.tabs.create({
-          url: buildDetachedPopupUrl(this.runtime, path, tabId),
+        void platform.tabs.create({
+          url: buildDetachedPopupUrl(path, tabId),
         })
       },
       providerConfigDelete: async (id, sender) => {
         await this.bookmarkService.deleteByProviderConfig(id)
         await this.providerConfigService.deleteFromStorage(id)
 
-        void invalidateContentScriptData(this.tabs, sender.tab?.id)
+        void invalidateContentScriptData(sender.tab?.id)
       },
       providerDeleteUserManifest: async ({ manifestId }, sender) => {
         await this.providerService.deleteUserManifest(manifestId)
-        void invalidateContentScriptData(this.tabs, sender.tab?.id)
+        void invalidateContentScriptData(sender.tab?.id)
       },
       backupExport: async () => {
         return this.backupService.getBackupData()
       },
       backupImport: async (data, sender) => {
         const result = await this.backupService.importAll(data)
-        void invalidateContentScriptData(this.tabs, sender.tab?.id)
+        void invalidateContentScriptData(sender.tab?.id)
         return result
       },
       cloudBackupList: async () => {
@@ -413,7 +399,7 @@ export class RpcManager {
       },
       dataWipeDanmaku: async (data, sender) => {
         await this.dataManagementService.wipeAllData(data)
-        void invalidateContentScriptData(this.tabs, sender.tab?.id)
+        void invalidateContentScriptData(sender.tab?.id)
       },
       optionsEnsureUpgraded: async () => {
         return this.optionsUpgradeService.ensureUpgraded()
@@ -452,15 +438,11 @@ export class RpcManager {
         return this.occlusionModelService.delete(data.id)
       },
       occlusionAddCorsRule: async (data, sender) => {
-        const { ruleId } = await setMediaCorsRule(
-          this.netRequest,
-          data.url,
-          sender.tab?.id
-        )
+        const { ruleId } = await setMediaCorsRule(data.url, sender.tab?.id)
         return ruleId
       },
       occlusionRemoveCorsRule: async (data) => {
-        await removeSessionRule(this.netRequest, data.ruleId)
+        await removeSessionRule(data.ruleId)
       },
     }
 
@@ -548,9 +530,9 @@ export class RpcManager {
       }
     )
 
-    rpcServer.listen(this.runtime.onMessage)
-    rpcRelay.listen(this.runtime.onMessage)
+    rpcServer.listen(platform.runtime.onMessage)
+    rpcRelay.listen(platform.runtime.onMessage)
 
-    externalRpcServer.listen(this.runtime.onMessageExternal)
+    externalRpcServer.listen(platform.runtime.onMessageExternal)
   }
 }

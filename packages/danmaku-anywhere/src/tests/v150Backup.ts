@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import type { StorageAreasApi } from '@/common/platform/StorageAreasApi'
-import { selectStorageArea } from '@/common/storage/getStorageArea'
+import { platform } from '@/common/platform/platform'
 
 export interface V150Store<T> {
   data: T
@@ -38,16 +37,13 @@ function locateStore(name: string) {
   return STORAGE_LOCATION[name] ?? { key: name, area: 'sync' as const }
 }
 
-export async function seedV150Store(storage: StorageAreasApi, name: string) {
+export async function seedV150Store(name: string) {
   const { key, area } = locateStore(name)
-  await selectStorageArea(storage, area).set({ [key]: readV150Store(name) })
+  await platform.storage[area].set({ [key]: readV150Store(name) })
 }
 
-export async function readStoredV150Store(
-  storage: StorageAreasApi,
-  name: string
-) {
+export async function readStoredV150Store(name: string) {
   const { key, area } = locateStore(name)
-  const stored = await selectStorageArea(storage, area).get(key)
+  const stored = await platform.storage[area].get(key)
   return stored[key] as V150Store<unknown> | undefined
 }

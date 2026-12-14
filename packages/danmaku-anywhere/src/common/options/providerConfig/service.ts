@@ -8,13 +8,8 @@ import {
 } from '@/common/options/optionsService/OptionServiceFactory'
 import type { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { providerConfigDescriptor } from '@/common/options/optionStores'
-import {
-  type StorageAreasApi,
-  StorageAreasApiSymbol,
-} from '@/common/platform/StorageAreasApi'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
-import { selectStorageArea } from '@/common/storage/getStorageArea'
 import { moveItem } from '@/common/utils/moveItem'
 import { isServiceWorker } from '@/common/utils/utils'
 import {
@@ -46,13 +41,11 @@ export class ProviderConfigService implements IStoreService {
     @inject(LoggerSymbol)
     private readonly logger: ILogger,
     @inject(OptionsServiceFactory)
-    private readonly optionServiceFactory: IOptionsServiceFactory,
-    @inject(StorageAreasApiSymbol) storage: StorageAreasApi
+    private readonly optionServiceFactory: IOptionsServiceFactory
   ) {
-    this.seededFlag = new ExtStorageService<boolean>(
-      'providerConfigSeeded',
-      selectStorageArea(storage, 'sync')
-    )
+    this.seededFlag = new ExtStorageService<boolean>('providerConfigSeeded', {
+      storageType: 'sync',
+    })
     this.options = this.optionServiceFactory<ProviderConfig[]>(
       providerConfigDescriptor.key,
       // Fresh installs start empty and are seeded after the catalog loads.

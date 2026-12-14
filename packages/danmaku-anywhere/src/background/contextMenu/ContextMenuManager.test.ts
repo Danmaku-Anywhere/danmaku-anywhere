@@ -2,14 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import { ContextMenusApiSymbol } from '@/common/platform/ContextMenusApi'
-import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
-import { I18nApiSymbol } from '@/common/platform/I18nApi'
-import { TabsApiSymbol } from '@/common/platform/TabsApi'
-import { WindowsApiSymbol } from '@/common/platform/WindowsApi'
 import { createTestContainer } from '@/tests/createTestContainer'
 import { createFakeContextMenusApi } from '@/tests/platform/createFakeContextMenusApi'
 import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
 import { createFakeWindowsApi } from '@/tests/platform/createFakeWindowsApi'
 import { silentLogger } from '@/tests/silentLogger'
@@ -41,19 +37,18 @@ function setup(initial: MountConfig[]) {
       configs[index] = { ...configs[index], ...partial }
     },
   }
+  installFakePlatform({
+    tabs: createFakeTabsApi(),
+    runtime: createFakeExtensionRuntimeApi(),
+    windows: createFakeWindowsApi(),
+    contextMenus: createFakeContextMenusApi(),
+    i18n: { getMessage: () => '' },
+  })
   const manager = createTestContainer(
     [],
     [
       { identifier: MountConfigService, value: service },
       { identifier: LoggerSymbol, value: silentLogger },
-      { identifier: TabsApiSymbol, value: createFakeTabsApi() },
-      {
-        identifier: ExtensionRuntimeApiSymbol,
-        value: createFakeExtensionRuntimeApi(),
-      },
-      { identifier: WindowsApiSymbol, value: createFakeWindowsApi() },
-      { identifier: ContextMenusApiSymbol, value: createFakeContextMenusApi() },
-      { identifier: I18nApiSymbol, value: { getMessage: () => '' } },
     ]
   ).get(ContextMenuManager)
   return { manager, configs }

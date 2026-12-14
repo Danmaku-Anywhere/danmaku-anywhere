@@ -4,9 +4,9 @@ import { DanmakuService } from '@/background/services/persistence/DanmakuService
 import { ProviderService } from '@/background/services/providers/ProviderService'
 import { LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
-import { AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
 import { createTestContainer } from '@/tests/createTestContainer'
 import { createFakeAlarmsApi } from '@/tests/platform/createFakeAlarmsApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { silentLogger } from '@/tests/silentLogger'
 import { AlarmManager } from './AlarmManager'
 
@@ -26,6 +26,7 @@ describe('AlarmManager manifest refresh', () => {
     }))
     const alarms = createFakeAlarmsApi()
 
+    installFakePlatform({ alarms })
     const manager = createTestContainer(
       [backgroundContainerModule],
       [
@@ -33,7 +34,6 @@ describe('AlarmManager manifest refresh', () => {
         { identifier: ExtensionOptionsService, value: { onChange, get } },
         { identifier: ProviderService, value: { syncCatalog } },
         { identifier: LoggerSymbol, value: silentLogger },
-        { identifier: AlarmsApiSymbol, value: alarms },
       ]
     ).get(AlarmManager)
 

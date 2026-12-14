@@ -13,6 +13,7 @@ import {
   createFakeExtensionRuntimeApi,
   type FakeExtensionRuntimeApi,
 } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import {
   createFakeStorageAreasApi,
   type FakeStorageAreasApi,
@@ -111,9 +112,8 @@ describe('ProviderService while the manifest registry is loading', () => {
     await seedProviders(dandanplay)
     const release = holdStoredManifests()
     vi.spyOn(ManifestRunner.prototype, 'runSearch').mockResolvedValue([])
-    const service = createUpgradeContainer({ storage, runtime }).get(
-      ProviderService
-    )
+    installFakePlatform({ storage, runtime })
+    const service = createUpgradeContainer().get(ProviderService)
 
     const pending = settle(
       service.searchSeason({ providerConfigId: 'dandanplay', keyword: 'test' })
@@ -142,9 +142,8 @@ describe('ProviderService while the manifest registry is loading', () => {
         title: 'E',
       },
     })
-    const service = createUpgradeContainer({ storage, runtime }).get(
-      ProviderService
-    )
+    installFakePlatform({ storage, runtime })
+    const service = createUpgradeContainer().get(ProviderService)
 
     const pending = settle(
       service.parseUrl('https://videos.example.com/watch/abc/def')
@@ -160,7 +159,8 @@ describe('ProviderService while the manifest registry is loading', () => {
   it('serves a cached episode without waiting for the manifests', async () => {
     await seedProviders(dandanplay)
     holdStoredManifests()
-    const container = createUpgradeContainer({ storage, runtime })
+    installFakePlatform({ storage, runtime })
+    const container = createUpgradeContainer()
     const season = await container
       .get(SeasonService)
       .upsert(makeSeasonInsert({ providerConfigId: 'dandanplay' }))
@@ -192,7 +192,8 @@ describe('ProviderService.deleteUserManifest over real storage', () => {
     await seedProviders(
       makeProviderConfig({ id: 'source-1', manifestId: 'mine:one' })
     )
-    const container = createUpgradeContainer({ storage, runtime })
+    installFakePlatform({ storage, runtime })
+    const container = createUpgradeContainer()
     const registry = container.get(ManifestRegistry)
     await registry.saveUserManifest(
       {
@@ -240,7 +241,8 @@ describe('ProviderService on extension update', () => {
   it('deletes the bookmarks of Bilibili seasons and keeps the seasons and other bookmarks', async () => {
     await seedProviders(dandanplay)
     stubGlobalFetchUnreachable()
-    const container = createUpgradeContainer({ storage, runtime })
+    installFakePlatform({ storage, runtime })
+    const container = createUpgradeContainer()
     const seasons = container.get(SeasonService)
     const db = container.get(DanmakuAnywhereDb)
     const bili = await seasons.upsert(

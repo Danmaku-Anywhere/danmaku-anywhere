@@ -1,11 +1,8 @@
-import type { TabsApi } from '@/common/platform/TabsApi'
+import { platform } from '@/common/platform/platform'
 import { controllerRpcClient } from '@/common/rpcClient/controller/client'
 
-export async function invalidateContentScriptData(
-  tabsApi: TabsApi,
-  senderTabId?: number
-) {
-  const tabs = await tabsApi.query({})
+export async function invalidateContentScriptData(senderTabId?: number) {
+  const tabs = await platform.tabs.query({})
   tabs.forEach((tab) => {
     if (senderTabId === tab.id) {
       // don't send invalidateEpisodes to the tab that initiated the request

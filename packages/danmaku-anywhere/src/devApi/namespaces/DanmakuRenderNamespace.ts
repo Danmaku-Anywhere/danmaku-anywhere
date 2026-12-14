@@ -1,9 +1,5 @@
-import { inject, injectable } from 'inversify'
-import {
-  type ScriptingApi,
-  ScriptingApiSymbol,
-} from '@/common/platform/ScriptingApi'
-import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
+import { injectable } from 'inversify'
+import { platform } from '@/common/platform/platform'
 import { RENDER_LOG_GLOBAL } from '@/content/player/danmakuManager/devRenderLog'
 import { isUnreachableTabError } from '../isUnreachableTabError'
 import { type AnyMethodDef, defineMethod, type DevNamespace } from '../registry'
@@ -23,12 +19,9 @@ const POLL_INTERVAL_MS = 100
 
 // The player mounts in whichever frame holds the <video>, which is a subframe
 // for the iframe integrations, so every frame has to be asked.
-async function readLog(
-  scripting: ScriptingApi,
-  tabId: number
-): Promise<string[]> {
+async function readLog(tabId: number): Promise<string[]> {
   try {
-    const results = await scripting.executeScript({
+    const results = await platform.scripting.executeScript({
       target: { tabId, allFrames: true },
       world: 'ISOLATED',
       func: (key: string) => {
@@ -56,10 +49,7 @@ export class DanmakuRenderNamespace implements DevNamespace {
     'What the danmaku renderer actually rendered on a tab. Rendered comments despawn as they scroll, so the DOM cannot answer whether a comment was ever rendered; this can.'
   readonly methods: readonly AnyMethodDef[]
 
-  constructor(
-    @inject(TabsApiSymbol) private readonly tabs: TabsApi,
-    @inject(ScriptingApiSymbol) private readonly scripting: ScriptingApi
-  ) {
+  constructor() {
     this.methods = [
       defineMethod({
         name: 'rendered',
@@ -68,11 +58,11 @@ export class DanmakuRenderNamespace implements DevNamespace {
         kind: 'read',
         args: [{ name: 'tabId', type: 'number', optional: true }],
         handler: async (tabId?: number) => {
-          const target = await resolveTabId(this.tabs, tabId)
+          const target = await resolveTabId(tabId)
           if (target === undefined) {
             return []
           }
-          return readLog(this.scripting, target)
+          return readLog(target)
         },
       }),
       defineMethod({
@@ -86,14 +76,14 @@ export class DanmakuRenderNamespace implements DevNamespace {
           { name: 'timeoutMs', type: 'number', optional: true },
         ],
         handler: async (text: string, tabId?: number, timeoutMs?: number) => {
-          const target = await resolveTabId(this.tabs, tabId)
+          const target = await resolveTabId(tabId)
           if (target === undefined) {
             throw new Error('danmakuRender.waitForRendered: no tab to inspect')
           }
           const budget = timeoutMs ?? DEFAULT_WAIT_TIMEOUT_MS
           const deadline = Date.now() + budget
           while (Date.now() < deadline) {
-            const log = await readLog(this.scripting, target)
+            const log = await readLog(target)
             if (log.includes(text)) {
               return log
             }

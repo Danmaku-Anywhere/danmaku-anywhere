@@ -1,4 +1,6 @@
 import { IS_CHROME } from '@/common/constants'
+import { platform } from '@/common/platform/platform'
+import type { HeadersReceivedOptions } from '@/common/platform/WebRequestApi'
 
 // fetch() strips Set-Cookie (forbidden response header). This module
 // captures it from webRequest and replays it for manifest engine use.
@@ -66,25 +68,8 @@ function extraInfoSpec(): HeadersReceivedOptions[] {
   return ['responseHeaders']
 }
 
-type HeadersReceivedOptions = `${chrome.webRequest.OnHeadersReceivedOptions}`
-
-export type HeadersReceivedListener = (
-  details: chrome.webRequest.OnHeadersReceivedDetails
-) => chrome.webRequest.BlockingResponse | undefined
-
-export interface HeadersReceivedSource {
-  onHeadersReceived: {
-    addListener(
-      callback: HeadersReceivedListener,
-      filter: chrome.webRequest.RequestFilter,
-      extraInfoSpec?: HeadersReceivedOptions[]
-    ): void
-  }
-}
-
-export function setupCookieReplay(
-  webRequest: HeadersReceivedSource | undefined
-): void {
+export function setupCookieReplay(): void {
+  const webRequest = platform.webRequest
   if (!webRequest) {
     return
   }

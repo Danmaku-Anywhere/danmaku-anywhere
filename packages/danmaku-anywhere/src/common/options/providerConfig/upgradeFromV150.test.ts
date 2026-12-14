@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { readV150Store } from '@/tests/v150Backup'
 import { PROXY_DDP_BASE_URL } from './constant'
 import type { ProviderConfig } from './schema'
@@ -20,7 +18,7 @@ import { ProviderConfigService } from './service'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 const SELF_HOSTED_ID = 'd9d068cc-d7a5-4277-990b-73b28f7637f8'
@@ -51,7 +49,7 @@ function recordById(id: string): LegacyRecord {
 
 async function upgradeFrom(version: number, data: unknown) {
   await storage.sync.set({ providerConfig: { version, data } })
-  const service = createUpgradeContainer({ storage }).get(ProviderConfigService)
+  const service = createUpgradeContainer().get(ProviderConfigService)
   await service.options.upgrade({})
   const entry = await storage.sync.get('providerConfig')
   return entry.providerConfig as StoredProviderConfig
@@ -251,7 +249,7 @@ describe('providerConfig upgrade edge cases', () => {
     const records = readFixtureRecords()
     const clean = await upgradeFrom(1, records)
 
-    storage = createFakeStorageAreasApi()
+    storage = installFakePlatform().storage
     const stored = await upgradeFrom(1, [
       records[0],
       null,

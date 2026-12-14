@@ -11,13 +11,11 @@ import {
   OPTION_STORES,
   OptionStoreDescriptors,
 } from '@/common/options/optionStores'
-import { bindPlatformApis } from '@/common/platform/bindPlatformApis'
 import { Logger } from './backgroundLogger'
 
 export const backgroundContainerModule = new ContainerModule((options) => {
   const { bind } = options
   bindOptionStores(options)
-  bindPlatformApis(options)
   bind(OptionStoreDescriptors).toConstantValue(OPTION_STORES)
 
   bind<IOptionsServiceFactory>(OptionsServiceFactory).toFactory(

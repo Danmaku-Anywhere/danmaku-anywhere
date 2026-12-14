@@ -1,15 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { LoggerSymbol } from '@/common/Logger'
-import { AlarmsApiSymbol } from '@/common/platform/AlarmsApi'
-import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
-import {
-  type ManagementApi,
-  ManagementApiSymbol,
-} from '@/common/platform/ManagementApi'
-import { ScriptingApiSymbol } from '@/common/platform/ScriptingApi'
-import { StorageAreasApiSymbol } from '@/common/platform/StorageAreasApi'
-import { TabsApiSymbol } from '@/common/platform/TabsApi'
+import type { ManagementApi } from '@/common/platform/ManagementApi'
 import { createTestContainer } from '@/tests/createTestContainer'
 import {
   createFakeAlarmsApi,
@@ -19,6 +11,7 @@ import {
   createFakeExtensionRuntimeApi,
   type FakeExtensionRuntimeApi,
 } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import {
   createFakeScriptingApi,
   type FakeScriptingApi,
@@ -61,17 +54,10 @@ function setInstallType(type: chrome.management.ExtensionInfo['installType']) {
 }
 
 function createReloader() {
+  installFakePlatform({ alarms, tabs, scripting, runtime, management, storage })
   return createTestContainer(
     [backgroundContainerModule],
-    [
-      { identifier: LoggerSymbol, value: silentLogger },
-      { identifier: AlarmsApiSymbol, value: alarms },
-      { identifier: TabsApiSymbol, value: tabs },
-      { identifier: ScriptingApiSymbol, value: scripting },
-      { identifier: ExtensionRuntimeApiSymbol, value: runtime },
-      { identifier: ManagementApiSymbol, value: management },
-      { identifier: StorageAreasApiSymbol, value: storage },
-    ]
+    [{ identifier: LoggerSymbol, value: silentLogger }]
   ).get(BuildSwapReloader)
 }
 

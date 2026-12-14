@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
-import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
-import { NetRequestApiSymbol } from '@/common/platform/NetRequestApi'
-import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
 import {
   createFakeNetRequestApi,
   type FakeNetRequestApi,
 } from '@/tests/platform/createFakeNetRequestApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { container } from '../ioc'
 import { setSessionHeader } from './setSessionHeader'
 
@@ -21,10 +19,7 @@ describe('setSessionHeader', () => {
 
   beforeEach(() => {
     netRequest = createFakeNetRequestApi()
-    container.rebind(NetRequestApiSymbol).toConstantValue(netRequest)
-    container
-      .rebind(ExtensionRuntimeApiSymbol)
-      .toConstantValue(createFakeExtensionRuntimeApi())
+    installFakePlatform({ declarativeNetRequest: netRequest })
     useExtensionOptions({})
   })
 

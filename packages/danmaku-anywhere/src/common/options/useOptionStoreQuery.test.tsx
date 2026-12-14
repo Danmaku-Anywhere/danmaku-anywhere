@@ -1,12 +1,21 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { Suspense } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
+import {
+  type FakePlatform,
+  installFakePlatform,
+} from '@/tests/platform/createFakePlatform'
 import type { ProviderConfig } from './providerConfig/schema'
 import { useProviderConfig } from './providerConfig/useProviderConfig'
 import { OptionsUpgradeService } from './upgrade/OptionsUpgradeService'
+
+let fake: FakePlatform
+
+beforeEach(() => {
+  fake = installFakePlatform()
+})
 
 /**
  * An option hook suspends until every option store is upgraded, wherever it
@@ -37,7 +46,7 @@ afterEach(() => {
 })
 
 it('suspends an option hook rendered outside the gate until the stores are upgraded', async () => {
-  await fakeBrowser.storage.sync.set({
+  await fake.storage.sync.set({
     providerConfig: { data: [config('stored config')], version: 4 },
   })
   const element = document.createElement('div')

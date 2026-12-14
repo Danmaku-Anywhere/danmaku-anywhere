@@ -4,11 +4,8 @@ import type { BackupData } from '@/common/backup/dto'
 import type { IStoreService } from '@/common/options/IStoreService'
 import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import type { ReadinessGate } from '@/common/options/readinessService/ReadinessService'
-import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { ConfigStateService } from './ConfigStateService'
 
@@ -24,7 +21,7 @@ import { ConfigStateService } from './ConfigStateService'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 describe('ConfigStateService', () => {
@@ -74,8 +71,7 @@ describe('ConfigStateService', () => {
         mockProviderConfigService,
         mockIntegrationPolicyService,
       ],
-      mockLogger,
-      createFakeExtensionRuntimeApi({ version: '1.0.0' })
+      mockLogger
     )
   })
 
@@ -541,8 +537,7 @@ describe('ConfigStateService', () => {
           mockIntegrationPolicyService,
           mockUserAuthService,
         ],
-        mockLogger,
-        createFakeExtensionRuntimeApi({ version: '1.0.0' })
+        mockLogger
       )
 
       const maliciousBackup: BackupData = {
@@ -573,7 +568,7 @@ describe('ConfigStateService over chrome.storage', () => {
       name,
       { value: 'default' },
       silentLogger,
-      storage.sync
+      'sync'
     ).version(1, { upgrade: (data) => data })
     return {
       name,
@@ -593,11 +588,7 @@ describe('ConfigStateService over chrome.storage', () => {
       await createStore(readiness, 'alpha'),
       await createStore(readiness, 'beta'),
     ]
-    return new ConfigStateService(
-      stores,
-      silentLogger,
-      createFakeExtensionRuntimeApi({ version: '1.0.0' })
-    )
+    return new ConfigStateService(stores, silentLogger)
   }
 
   const backup: BackupData = {

@@ -16,10 +16,7 @@ import type {
   DeferredWrite,
   StoreSnapshot,
 } from '@/common/options/optionsService/types'
-import {
-  type ExtensionRuntimeApi,
-  ExtensionRuntimeApiSymbol,
-} from '@/common/platform/ExtensionRuntimeApi'
+import { platform } from '@/common/platform/platform'
 
 type ServiceBackup = ParsedBackupData['services'][string]
 
@@ -47,9 +44,7 @@ export class ConfigStateService {
   constructor(
     @multiInject(StoreServiceSymbol)
     private services: IStoreService[],
-    @inject(LoggerSymbol) logger: ILogger,
-    @inject(ExtensionRuntimeApiSymbol)
-    private readonly runtime: ExtensionRuntimeApi
+    @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[ConfigStateService]')
   }
@@ -77,7 +72,7 @@ export class ConfigStateService {
       meta: {
         version: BACKUP_FORMAT_VERSION,
         timestamp: Date.now(),
-        extensionVersion: this.runtime.getManifest().version,
+        extensionVersion: platform.runtime.getManifest().version,
       },
       services: services.reduce(
         (acc, { name, data }) => {

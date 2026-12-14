@@ -1,5 +1,6 @@
 import type {
   TabActivatedListener,
+  TabRemovedListener,
   TabsApi,
   TabUpdatedListener,
 } from '@/common/platform/TabsApi'
@@ -15,6 +16,7 @@ export interface FakeTabsApi extends TabsApi {
   sent: { tabId: number; message: unknown }[]
   onUpdated: FakeEvent<TabUpdatedListener>
   onActivated: FakeEvent<TabActivatedListener>
+  onRemoved: FakeEvent<TabRemovedListener>
 }
 
 function matchesQuery(
@@ -97,6 +99,19 @@ export function createFakeTabsApi(
     reload: async (tabId) => {
       fake.reloaded.push(tabId)
     },
+    update: async (tabId, updateProperties) => {
+      const tab = await fake.get(tabId)
+      Object.assign(tab, updateProperties)
+      return tab
+    },
+    remove: async (tabId) => {
+      const tab = await fake.get(tabId)
+      fake.tabs = fake.tabs.filter((candidate) => candidate !== tab)
+      await fake.onRemoved.dispatch(tabId, {
+        windowId: tab.windowId,
+        isWindowClosing: false,
+      })
+    },
     sendMessage: async (tabId, message) => {
       await fake.get(tabId)
       fake.sent.push({ tabId, message })
@@ -104,6 +119,7 @@ export function createFakeTabsApi(
     },
     onUpdated: createFakeEvent<TabUpdatedListener>(),
     onActivated: createFakeEvent<TabActivatedListener>(),
+    onRemoved: createFakeEvent<TabRemovedListener>(),
   }
   return fake
 }

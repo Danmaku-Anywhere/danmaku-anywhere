@@ -7,10 +7,8 @@ import {
   type ManifestChange,
   subscribeDataChange,
 } from '@/common/messaging/dataChangeChannel'
-import {
-  type ExtStorageType,
-  getStorageArea,
-} from '@/common/storage/getStorageArea'
+import { platform } from '@/common/platform/platform'
+import type { ExtStorageType } from '@/common/platform/StorageAreasApi'
 import { toArray } from '@/common/utils/utils'
 import { sourceQueryKeys, storageQueryKeys } from './queryKeys'
 
@@ -121,7 +119,7 @@ function followStorageArea(
   invalidator: Invalidator,
   storageType: ExtStorageType
 ): () => void {
-  const area = getStorageArea(storageType)
+  const area = platform.storage[storageType]
   const listener = (changes: StorageChanges) => {
     const changed = new Set(Object.keys(changes))
     const sourceKey = SOURCE_STORAGE_KEYS[storageType]

@@ -3,6 +3,7 @@ import {
   createFakeNetRequestApi,
   type FakeNetRequestApi,
 } from '@/tests/platform/createFakeNetRequestApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { addSessionRule } from './sessionRules'
 import { setMediaCorsRule } from './setMediaCorsRule'
 
@@ -19,13 +20,11 @@ describe('setMediaCorsRule', () => {
 
   beforeEach(() => {
     netRequest = createFakeNetRequestApi()
+    installFakePlatform({ declarativeNetRequest: netRequest })
   })
 
   it('adds a media ACAO response-header rule with no initiator restriction', async () => {
-    const handle = await setMediaCorsRule(
-      netRequest,
-      'https://cdn.example.com/video.mp4'
-    )
+    const handle = await setMediaCorsRule('https://cdn.example.com/video.mp4')
     expect(netRequest.sessionRules).toHaveLength(1)
     const rule = netRequest.sessionRules[0]
     expect(rule.action.type).toBe('modifyHeaders')
@@ -45,17 +44,14 @@ describe('setMediaCorsRule', () => {
   })
 
   it('scopes the rule to the requesting tab when one is known', async () => {
-    await setMediaCorsRule(netRequest, 'https://cdn.example.com/video.mp4', 42)
+    await setMediaCorsRule('https://cdn.example.com/video.mp4', 42)
 
     expect(netRequest.sessionRules[0].condition.tabIds).toEqual([42])
   })
 
   it('removes the rule when the handle goes out of scope', async () => {
     {
-      await using _ = await setMediaCorsRule(
-        netRequest,
-        'https://cdn.example.com/a.mp4'
-      )
+      await using _ = await setMediaCorsRule('https://cdn.example.com/a.mp4')
       expect(netRequest.sessionRules).toHaveLength(1)
     }
     expect(netRequest.sessionRules).toHaveLength(0)
@@ -63,13 +59,13 @@ describe('setMediaCorsRule', () => {
 
   it('draws collision-free ids from the shared allocator under concurrency', async () => {
     const handles = await Promise.all([
-      setMediaCorsRule(netRequest, 'https://cdn.example.com/1.mp4'),
-      addSessionRule(netRequest, (id) => ({
+      setMediaCorsRule('https://cdn.example.com/1.mp4'),
+      addSessionRule((id) => ({
         id,
         action: { type: 'modifyHeaders', requestHeaders: [] },
         condition: { urlFilter: '|https://api.example.com/2' },
       })),
-      setMediaCorsRule(netRequest, 'https://cdn.example.com/3.mp4'),
+      setMediaCorsRule('https://cdn.example.com/3.mp4'),
     ])
     const ids = netRequest.sessionRules.map((r) => r.id)
     expect(new Set(ids).size).toBe(3)

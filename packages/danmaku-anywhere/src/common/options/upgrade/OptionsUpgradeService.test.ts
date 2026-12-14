@@ -10,11 +10,8 @@ import {
 import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { OptionStoreDescriptors } from '@/common/options/optionStores'
 import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
-import { StorageAreasApiSymbol } from '@/common/platform/StorageAreasApi'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { OptionsUpgradeService } from './OptionsUpgradeService'
 import { UPGRADE_RUN_KEY, type UpgradeRun } from './upgradeRun'
@@ -32,7 +29,7 @@ import { UPGRADE_RUN_KEY, type UpgradeRun } from './upgradeRun'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 interface Counter {
@@ -45,7 +42,6 @@ function setup(keys: string[]) {
   const migrations: Record<string, number> = {}
   const container = new Container({ defaultScope: 'Singleton' })
   container.bind(LoggerSymbol).toConstantValue(silentLogger)
-  container.bind(StorageAreasApiSymbol).toConstantValue(storage)
   container.bind(ReadinessService).toSelf()
   container.bind(OptionsUpgradeService).toSelf()
   const descriptors = keys.map((key) => {
@@ -60,7 +56,7 @@ function setup(keys: string[]) {
       key,
       { count: 0 },
       silentLogger,
-      storage.local
+      'local'
     )
       .version(1, { upgrade: (data) => data })
       .version(2, {

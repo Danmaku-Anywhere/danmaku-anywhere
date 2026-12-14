@@ -1,12 +1,4 @@
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
-import {
-  type ExtensionRuntimeApi,
-  ExtensionRuntimeApiSymbol,
-} from '@/common/platform/ExtensionRuntimeApi'
-import {
-  type NetRequestApi,
-  NetRequestApiSymbol,
-} from '@/common/platform/NetRequestApi'
 import { container } from '../ioc'
 import { getSelfDomain } from './getSelfDomain'
 import { addSessionRule, type SessionRuleHandle } from './sessionRules'
@@ -17,10 +9,8 @@ export async function setSessionHeader(
 ): Promise<SessionRuleHandle> {
   const extensionOptionsService = container.get(ExtensionOptionsService)
   const options = await extensionOptionsService.get()
-  const netRequest = container.get<NetRequestApi>(NetRequestApiSymbol)
-  const runtime = container.get<ExtensionRuntimeApi>(ExtensionRuntimeApiSymbol)
 
-  return addSessionRule(netRequest, (id) => ({
+  return addSessionRule((id) => ({
     id,
     action: {
       type: 'modifyHeaders',
@@ -35,7 +25,7 @@ export async function setSessionHeader(
       resourceTypes: ['xmlhttprequest'],
       initiatorDomains:
         options.restrictInitiatorDomain !== false
-          ? [getSelfDomain(runtime)]
+          ? [getSelfDomain()]
           : undefined,
     },
   }))

@@ -1,14 +1,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { Suspense, use } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { followBackgroundChanges } from '@/common/queries/followBackgroundChanges'
 import { storageQueryKeys } from '@/common/queries/queryKeys'
+import {
+  type FakePlatform,
+  installFakePlatform,
+} from '@/tests/platform/createFakePlatform'
 import { OPTION_STORES } from '../optionStores'
 import type { ProviderConfig } from './schema'
 import { useProviderConfig } from './useProviderConfig'
 import { LATEST_PROVIDER_CONFIG_VERSION } from './version'
+
+let fake: FakePlatform
+
+beforeEach(() => {
+  fake = installFakePlatform()
+})
 
 /**
  * Configs the background writes to the provider store during or after
@@ -35,7 +44,7 @@ function ConfigNames() {
 async function seedUpgradedStores(providers: ProviderConfig[]) {
   for (const store of OPTION_STORES) {
     const data = store.key === 'providerConfig' ? providers : {}
-    await fakeBrowser.storage[store.area].set({
+    await fake.storage[store.area].set({
       [store.key]: { data, version: store.latestVersion },
     })
   }
@@ -88,7 +97,7 @@ it('shows configs written after the first read but before the page mounts', asyn
   await vi.waitFor(() => {
     expect(client.getQueryState(PROVIDER_CONFIG_KEY)?.status).toBe('success')
   })
-  await fakeBrowser.storage.sync.set({
+  await fake.storage.sync.set({
     providerConfig: {
       data: [config('written later')],
       version: LATEST_PROVIDER_CONFIG_VERSION,
@@ -103,19 +112,17 @@ it('shows configs written after the first read but before the page mounts', asyn
 
 it('shows configs written while the first read was resolving', async () => {
   await seedUpgradedStores([config('first read')])
-  const get = fakeBrowser.storage.sync.get.bind(fakeBrowser.storage.sync)
-  vi.spyOn(fakeBrowser.storage.sync, 'get').mockImplementationOnce(
-    async (keys) => {
-      const result = await get(keys)
-      await fakeBrowser.storage.sync.set({
-        providerConfig: {
-          data: [config('written later')],
-          version: LATEST_PROVIDER_CONFIG_VERSION,
-        },
-      })
-      return result
-    }
-  )
+  const get = fake.storage.sync.get.bind(fake.storage.sync)
+  vi.spyOn(fake.storage.sync, 'get').mockImplementationOnce(async (keys) => {
+    const result = await get(keys)
+    await fake.storage.sync.set({
+      providerConfig: {
+        data: [config('written later')],
+        version: LATEST_PROVIDER_CONFIG_VERSION,
+      },
+    })
+    return result
+  })
   const client = new QueryClient()
   stopFollowing = followBackgroundChanges(client)
 

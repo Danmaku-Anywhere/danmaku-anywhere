@@ -1,4 +1,4 @@
-import { inject, injectable } from 'inversify'
+import { injectable } from 'inversify'
 import {
   failedOnThisBuild,
   STALE_RUN_MS,
@@ -6,14 +6,8 @@ import {
   UPGRADE_RUN_KEY,
   type UpgradeRun,
 } from '@/common/options/upgrade/upgradeRun'
-import { type ActionApi, ActionApiSymbol } from '@/common/platform/ActionApi'
-import {
-  type StorageAreasApi,
-  StorageAreasApiSymbol,
-} from '@/common/platform/StorageAreasApi'
-import { type TabsApi, TabsApiSymbol } from '@/common/platform/TabsApi'
+import { platform } from '@/common/platform/platform'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
-import { selectStorageArea } from '@/common/storage/getStorageArea'
 
 const BADGE_TEXT = '!'
 
@@ -26,15 +20,10 @@ export class UpgradeFailureBadge {
   private showing = false
   private staleTimer?: ReturnType<typeof setTimeout>
 
-  constructor(
-    @inject(TabsApiSymbol) private tabs: TabsApi,
-    @inject(ActionApiSymbol) private readonly action: ActionApi,
-    @inject(StorageAreasApiSymbol) storage: StorageAreasApi
-  ) {
-    this.run = new ExtStorageService<UpgradeRun>(
-      UPGRADE_RUN_KEY,
-      selectStorageArea(storage, 'local')
-    )
+  constructor() {
+    this.run = new ExtStorageService<UpgradeRun>(UPGRADE_RUN_KEY, {
+      storageType: 'local',
+    })
   }
 
   setup() {
@@ -75,24 +64,24 @@ export class UpgradeFailureBadge {
     const wasShowing = this.showing
     this.showing = failed
     if (failed) {
-      await this.action.setBadgeBackgroundColor({ color: '#d32f2f' })
+      await platform.action.setBadgeBackgroundColor({ color: '#d32f2f' })
       await this.setText(BADGE_TEXT)
     } else if (wasShowing) {
       await this.setText('')
     } else {
-      await this.action.setBadgeText({ text: '' })
+      await platform.action.setBadgeText({ text: '' })
     }
   }
 
   private async setText(text: string) {
-    await this.action.setBadgeText({ text })
-    const tabs = await this.tabs.query({})
+    await platform.action.setBadgeText({ text })
+    const tabs = await platform.tabs.query({})
     await Promise.all(
       tabs.map((tab) => {
         if (tab.id === undefined) {
           return undefined
         }
-        return this.action.setBadgeText({ text, tabId: tab.id })
+        return platform.action.setBadgeText({ text, tabId: tab.id })
       })
     )
   }

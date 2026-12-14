@@ -22,12 +22,9 @@ import type { IOptionsServiceFactory } from '@/common/options/optionsService/Opt
 import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import type { OptionsSchema } from '@/common/options/optionsService/types'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
-import {
-  type ExtStorageType,
-  selectStorageArea,
-} from '@/common/storage/getStorageArea'
+import type { ExtStorageType } from '@/common/platform/StorageAreasApi'
 import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
-import { createFakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { silentLogger } from '@/tests/silentLogger'
 import { ConfigStateService } from './ConfigStateService'
 
@@ -52,7 +49,9 @@ describe('backup round trip', () => {
   beforeEach(async () => {
     const logger = silentLogger
     const readinessService = { waitUntilReady: () => Promise.resolve() }
-    const storage = createFakeStorageAreasApi()
+    installFakePlatform({
+      runtime: createFakeExtensionRuntimeApi({ version: '1.5.0' }),
+    })
 
     const factory: IOptionsServiceFactory = <T extends OptionsSchema>(
       key: string,
@@ -65,11 +64,11 @@ describe('backup round trip', () => {
         key,
         defaultOptions,
         optionsLogger,
-        selectStorageArea(storage, storageType)
+        storageType
       )
     }
 
-    providerConfigService = new ProviderConfigService(logger, factory, storage)
+    providerConfigService = new ProviderConfigService(logger, factory)
     extensionOptionsService = new ExtensionOptionsService(
       logger,
       providerConfigService,
@@ -93,11 +92,7 @@ describe('backup round trip', () => {
 
     await Promise.all(stores.map((store) => store.options.upgrade()))
 
-    configStateService = new ConfigStateService(
-      stores,
-      logger,
-      createFakeExtensionRuntimeApi({ version: '1.5.0' })
-    )
+    configStateService = new ConfigStateService(stores, logger)
   })
 
   function readLegacyBackup(): unknown {

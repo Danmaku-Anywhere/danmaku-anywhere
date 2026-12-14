@@ -13,9 +13,9 @@ export interface StorageAreaApi {
 }
 
 export interface StorageAreasApi {
-  readonly local?: StorageAreaApi
-  readonly sync?: StorageAreaApi
-  readonly session?: StorageAreaApi
+  readonly local: StorageAreaApi
+  readonly sync: StorageAreaApi
+  readonly session: StorageAreaApi
 }
 
-export const StorageAreasApiSymbol = Symbol.for('StorageAreasApi')
+export type ExtStorageType = keyof StorageAreasApi

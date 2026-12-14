@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
-import { TabsApiSymbol } from '@/common/platform/TabsApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { createFakeTab } from '@/tests/platform/createFakeTab'
 import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
 import { silentLogger } from '@/tests/silentLogger'
@@ -47,9 +47,9 @@ async function setup(stored: ConfigInput[]) {
   const tabs = createFakeTabsApi([...TABS])
   const reloaded = tabs.reloaded
 
+  installFakePlatform({ tabs })
   const container = new Container({ autobind: true })
   container.bind(LoggerSymbol).toConstantValue(silentLogger)
-  container.bind(TabsApiSymbol).toConstantValue(tabs)
   container
     .bind<unknown>(MountConfigService)
     .toConstantValue(mountConfigService)

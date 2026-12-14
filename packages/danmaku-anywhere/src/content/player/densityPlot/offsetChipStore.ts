@@ -1,4 +1,3 @@
-import type { StorageAreaApi } from '@/common/platform/StorageAreasApi'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
 import type { ChipPosition } from '@/content/player/densityPlot/chipPosition'
 
@@ -13,15 +12,13 @@ interface OffsetChipState {
  * stays out of its start-up reads.
  */
 export class OffsetChipStore {
-  private readonly storage: ExtStorageService<OffsetChipState>
+  private readonly storage = new ExtStorageService<OffsetChipState>(
+    'offsetChip',
+    { storageType: 'local' }
+  )
   private state: Promise<OffsetChipState> | null = null
 
-  constructor(
-    private readonly site: string,
-    storage: StorageAreaApi
-  ) {
-    this.storage = new ExtStorageService<OffsetChipState>('offsetChip', storage)
-  }
+  constructor(private readonly site: string) {}
 
   /** Where the chip was last dropped on this site, if it ever was. */
   async position(): Promise<ChipPosition | null> {

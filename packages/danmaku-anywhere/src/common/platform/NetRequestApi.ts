@@ -6,5 +6,3 @@ export interface NetRequestApi extends SessionRulesApi {
   ): Promise<void>
   getEnabledRulesets(): Promise<string[]>
 }
-
-export const NetRequestApiSymbol = Symbol.for('NetRequestApi')

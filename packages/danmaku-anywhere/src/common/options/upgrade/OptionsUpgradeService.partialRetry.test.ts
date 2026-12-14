@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { OptionsUpgradeService } from './OptionsUpgradeService'
 
 /**
@@ -16,7 +14,7 @@ import { OptionsUpgradeService } from './OptionsUpgradeService'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 const aiPolicy = {
@@ -67,7 +65,7 @@ describe('retrying a partial options upgrade', () => {
       })
 
     await expect(
-      createUpgradeContainer({ ready: false, storage })
+      createUpgradeContainer({ ready: false })
         .get(OptionsUpgradeService)
         .upgrade()
     ).rejects.toThrow(/mountConfig/)
@@ -76,7 +74,7 @@ describe('retrying a partial options upgrade', () => {
     })
     failing.mockRestore()
 
-    await createUpgradeContainer({ ready: false, storage })
+    await createUpgradeContainer({ ready: false })
       .get(OptionsUpgradeService)
       .upgrade()
 

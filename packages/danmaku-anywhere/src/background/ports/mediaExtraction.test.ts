@@ -1,11 +1,12 @@
 import { extractMedia } from '@danmaku-anywhere/web-scraper'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { scraperBrowser } from '@/common/platform/scraperBrowser'
 import { portNames } from '@/common/ports/portNames'
 import {
-  createFakeExtensionRuntimeApi,
+  createPortPair,
   type FakeExtensionRuntimeApi,
 } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import { createFakeTab } from '@/tests/platform/createFakeTab'
 import { setupExtractMedia } from './mediaExtraction'
 
 vi.mock('@danmaku-anywhere/web-scraper', () => ({
@@ -27,48 +28,19 @@ const mockExtractMedia = vi.mocked(extractMedia)
  * cleanup invoked exactly once when its port disconnects.
  */
 
-interface FakePort {
-  port: chrome.runtime.Port
-  emitMessage(msg: unknown): void
-  simulateDisconnect(): void
+function connectFromTab(tabId: number) {
+  const { local, remote } = createPortPair(portNames.extractMedia, {
+    tab: createFakeTab({ id: tabId }),
+  })
+  void runtime.onConnect.dispatch(remote)
+  return { contentEnd: local, backgroundEnd: remote }
 }
 
-function createFakePort(name: string, tabId: number): FakePort {
-  const messageListeners: ((msg: unknown) => void)[] = []
-  const disconnectListeners: ((port: chrome.runtime.Port) => void)[] = []
-  const port = {
-    name,
-    sender: { tab: { id: tabId } },
-    postMessage: vi.fn(),
-    disconnect: vi.fn(),
-    onMessage: {
-      addListener: vi.fn((cb: (msg: unknown) => void) =>
-        messageListeners.push(cb)
-      ),
-    },
-    onDisconnect: {
-      addListener: vi.fn((cb: (port: chrome.runtime.Port) => void) =>
-        disconnectListeners.push(cb)
-      ),
-    },
-  } as unknown as chrome.runtime.Port // lint-specs-allow-cast: partial fake of a stable external browser API type
-
-  return {
-    port,
-    emitMessage(msg) {
-      messageListeners.forEach((l) => l(msg))
-    },
-    simulateDisconnect() {
-      disconnectListeners.forEach((l) => l(port))
-    },
-  }
-}
+let runtime: FakeExtensionRuntimeApi
 
 describe('setupExtractMedia', () => {
-  let runtime: FakeExtensionRuntimeApi
-
   beforeEach(() => {
-    runtime = createFakeExtensionRuntimeApi()
+    runtime = installFakePlatform().runtime
   })
 
   afterEach(() => {
@@ -80,16 +52,15 @@ describe('setupExtractMedia', () => {
     const { promise, resolve } = Promise.withResolvers<() => void>()
     mockExtractMedia.mockReturnValue(promise)
 
-    setupExtractMedia(runtime, scraperBrowser)
-    const fake = createFakePort(portNames.extractMedia, 42)
-    await runtime.onConnect.dispatch(fake.port)
-    fake.emitMessage({
+    setupExtractMedia()
+    const fake = connectFromTab(42)
+    fake.contentEnd.postMessage({
       action: 'extractMedia',
       data: { url: 'https://example.com' },
     })
 
     await Promise.resolve()
-    fake.simulateDisconnect()
+    fake.contentEnd.disconnect()
 
     resolve(cleanup)
     await vi.waitFor(() => {
@@ -102,17 +73,15 @@ describe('setupExtractMedia', () => {
     let callIndex = 0
     mockExtractMedia.mockImplementation(async () => cleanups[callIndex++])
 
-    setupExtractMedia(runtime, scraperBrowser)
-    const portA = createFakePort(portNames.extractMedia, 42)
-    const portB = createFakePort(portNames.extractMedia, 42)
-    await runtime.onConnect.dispatch(portA.port)
-    await runtime.onConnect.dispatch(portB.port)
+    setupExtractMedia()
+    const portA = connectFromTab(42)
+    const portB = connectFromTab(42)
 
-    portA.emitMessage({
+    portA.contentEnd.postMessage({
       action: 'extractMedia',
       data: { url: 'https://a.example' },
     })
-    portB.emitMessage({
+    portB.contentEnd.postMessage({
       action: 'extractMedia',
       data: { url: 'https://b.example' },
     })
@@ -121,11 +90,11 @@ describe('setupExtractMedia', () => {
       expect(mockExtractMedia).toHaveBeenCalledTimes(2)
     })
 
-    portA.simulateDisconnect()
+    portA.contentEnd.disconnect()
     expect(cleanups[0]).toHaveBeenCalledTimes(1)
     expect(cleanups[1]).not.toHaveBeenCalled()
 
-    portB.simulateDisconnect()
+    portB.contentEnd.disconnect()
     expect(cleanups[1]).toHaveBeenCalledTimes(1)
   })
 
@@ -136,10 +105,9 @@ describe('setupExtractMedia', () => {
       return () => {}
     })
 
-    setupExtractMedia(runtime, scraperBrowser)
-    const fake = createFakePort(portNames.extractMedia, 42)
-    await runtime.onConnect.dispatch(fake.port)
-    fake.emitMessage({
+    setupExtractMedia()
+    const fake = connectFromTab(42)
+    fake.contentEnd.postMessage({
       action: 'extractMedia',
       data: { url: 'https://example.com' },
     })
@@ -148,10 +116,11 @@ describe('setupExtractMedia', () => {
       expect(capturedOnComplete).toBeDefined()
     })
 
-    fake.simulateDisconnect()
-    expect(fake.port.disconnect).not.toHaveBeenCalled()
+    const disconnect = vi.spyOn(fake.backgroundEnd, 'disconnect')
+    fake.contentEnd.disconnect()
+    expect(disconnect).not.toHaveBeenCalled()
 
     capturedOnComplete?.()
-    expect(fake.port.disconnect).not.toHaveBeenCalled()
+    expect(disconnect).not.toHaveBeenCalled()
   })
 })

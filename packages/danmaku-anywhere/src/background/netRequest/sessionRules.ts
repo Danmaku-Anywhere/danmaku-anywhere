@@ -1,5 +1,5 @@
 import { nextSessionRuleId } from '@danmaku-anywhere/web-scraper'
-import type { NetRequestApi } from '@/common/platform/NetRequestApi'
+import { platform } from '@/common/platform/platform'
 
 export interface SessionRuleHandle {
   ruleId: number
@@ -7,29 +7,25 @@ export interface SessionRuleHandle {
   [Symbol.asyncDispose](): Promise<void>
 }
 
-export async function removeSessionRule(
-  netRequest: NetRequestApi,
-  ruleId: number
-): Promise<void> {
-  await netRequest.updateSessionRules({
+export async function removeSessionRule(ruleId: number): Promise<void> {
+  await platform.declarativeNetRequest.updateSessionRules({
     removeRuleIds: [ruleId],
   })
 }
 
 export async function addSessionRule(
-  netRequest: NetRequestApi,
   buildRule: (id: number) => chrome.declarativeNetRequest.Rule
 ): Promise<SessionRuleHandle> {
-  const ruleId = await nextSessionRuleId(netRequest)
-  await netRequest.updateSessionRules({
+  const ruleId = await nextSessionRuleId(platform.declarativeNetRequest)
+  await platform.declarativeNetRequest.updateSessionRules({
     addRules: [buildRule(ruleId)],
   })
 
   return {
     ruleId,
-    removeRule: () => removeSessionRule(netRequest, ruleId),
+    removeRule: () => removeSessionRule(ruleId),
     async [Symbol.asyncDispose]() {
-      await removeSessionRule(netRequest, ruleId)
+      await removeSessionRule(ruleId)
     },
   }
 }

@@ -22,11 +22,9 @@ import {
   OptionsUpgraderSymbol,
 } from '../options/upgrade/OptionsUpgrader'
 import { RpcOptionsUpgrader } from '../options/upgrade/RpcOptionsUpgrader'
-import { bindPlatformApis } from '../platform/bindPlatformApis'
 
 const uiContainerModule = new ContainerModule((options) => {
   const { bind } = options
-  bindPlatformApis(options)
   bind(OptionStoreDescriptors).toConstantValue(OPTION_STORES)
 
   bind<IOptionsServiceFactory>(OptionsServiceFactory).toFactory(

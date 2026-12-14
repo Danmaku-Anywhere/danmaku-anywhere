@@ -1,4 +1,3 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import type { Newable } from 'inversify'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoggerSymbol } from '@/common/Logger'
@@ -10,6 +9,10 @@ import { OptionsUpgraderSymbol } from '@/common/options/upgrade/OptionsUpgrader'
 import { FrameRegistry } from '@/content/controller/danmaku/frame/FrameRegistry'
 import { MaskProviderFactory } from '@/content/player/occlusion/maskProviderFactory'
 import { PlayerScript } from '@/content/player/PlayerScript'
+import {
+  createFakePlatform,
+  type FakePlatform,
+} from '@/tests/platform/createFakePlatform'
 
 /**
  * UI IoC wiring must be constructible independently of its default export.
@@ -19,12 +22,19 @@ import { PlayerScript } from '@/content/player/PlayerScript'
  * where the background runs in a worker.
  */
 describe('createUiContainer', () => {
-  beforeEach(() => {
+  let fake: FakePlatform
+
+  // resetModules reloads the platform module too, so the fake goes into the
+  // fresh copy the imports below will see.
+  beforeEach(async () => {
     vi.resetModules()
+    fake = createFakePlatform()
+    const { installPlatform } = await import('@/common/platform/platform')
+    installPlatform(fake)
   })
 
   it('does not access storage when the module is imported', async () => {
-    const get = vi.spyOn(fakeBrowser.storage.local, 'get')
+    const get = vi.spyOn(fake.storage.local, 'get')
 
     await import('./uiIoc')
 
@@ -86,7 +96,7 @@ describe('createUiContainer', () => {
   })
 
   it('applies the stored language before the options are upgraded', async () => {
-    await fakeBrowser.storage.sync.set({
+    await fake.storage.sync.set({
       extensionOptions: { data: { lang: 'en' }, version: 1 },
     })
     const { i18n } = await import('@/common/localization/i18n')

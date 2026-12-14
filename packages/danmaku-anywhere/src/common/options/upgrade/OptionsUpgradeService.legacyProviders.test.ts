@@ -5,10 +5,8 @@ import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import {
   failNextProviderWrite,
   holdProviderWrites,
@@ -31,7 +29,7 @@ import { OptionsUpgradeService } from './OptionsUpgradeService'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 function createDanmakuSources(custom: Record<string, unknown>) {
@@ -95,7 +93,7 @@ async function seedLegacyProfile(custom: Record<string, unknown>) {
 
 async function upgradeLegacyProfile(custom: Record<string, unknown>) {
   await seedLegacyProfile(custom)
-  const container = createUpgradeContainer({ ready: false, storage })
+  const container = createUpgradeContainer({ ready: false })
   await container.get(OptionsUpgradeService).upgrade()
   return container.get(ProviderConfigService)
 }
@@ -166,7 +164,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
       'aiProviderConfig',
       'integrationPolicy',
     ]) {
-      await seedV150Store(storage, name)
+      await seedV150Store(name)
     }
     const fixture = readV150Store<Record<string, unknown>>('extensionOptions')
     await storage.sync.set({
@@ -188,7 +186,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
       return set(items)
     })
 
-    await createUpgradeContainer({ ready: false, storage })
+    await createUpgradeContainer({ ready: false })
       .get(OptionsUpgradeService)
       .upgrade()
 
@@ -202,7 +200,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
     await seedLegacyProfile(unconfiguredCustom)
     const release = holdProviderWrites(storage.sync)
 
-    const pending = createUpgradeContainer({ ready: false, storage })
+    const pending = createUpgradeContainer({ ready: false })
       .get(OptionsUpgradeService)
       .upgrade()
 
@@ -217,7 +215,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
     failNextProviderWrite(storage.sync, new Error('QUOTA_BYTES quota exceeded'))
 
     await expect(
-      createUpgradeContainer({ ready: false, storage })
+      createUpgradeContainer({ ready: false })
         .get(OptionsUpgradeService)
         .upgrade()
     ).rejects.toThrow(/extensionOptions/)
@@ -233,7 +231,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
       vi.spyOn(OptionsService.prototype, 'setUnblocked').mockRejectedValueOnce(
         new Error('QUOTA_BYTES quota exceeded')
       )
-      const container = createUpgradeContainer({ ready: false, storage })
+      const container = createUpgradeContainer({ ready: false })
       const upgrade = container.get(OptionsUpgradeService).upgrade()
       return { readiness: container.get(ReadinessService), upgrade }
     }
@@ -265,7 +263,7 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
       const { upgrade } = await failFirstUpgrade()
       await upgrade.catch(() => {})
 
-      await createUpgradeContainer({ ready: false, storage })
+      await createUpgradeContainer({ ready: false })
         .get(OptionsUpgradeService)
         .upgrade()
 

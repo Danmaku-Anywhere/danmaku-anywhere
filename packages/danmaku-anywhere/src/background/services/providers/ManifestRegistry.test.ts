@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createLogger, type LogEntry } from '@/common/Logger'
 import { publishDataChange } from '@/common/messaging/dataChangeChannel'
-import { createFakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { silentLogger } from '@/tests/silentLogger'
 import { bundledCatalogIndex, bundledManifestRaw } from './bundledCatalog'
 import { ManifestIncompatibleError, ManifestRegistry } from './ManifestRegistry'
@@ -1108,7 +1108,7 @@ describe('ManifestRegistry storage failures', () => {
       manifest: makeManifest('mine:one'),
       kind: 'user',
     }
-    const storage = createFakeStorageAreasApi()
+    const storage = installFakePlatform().storage
     await storage.local.set({
       manifests: { 'mine:one': userEntry },
     })
@@ -1116,10 +1116,7 @@ describe('ManifestRegistry storage failures', () => {
       .spyOn(storage.local, 'get')
       .mockRejectedValue(new Error('IO error'))
 
-    const registry = new ManifestRegistry(
-      silentLogger,
-      new ManifestStore(storage)
-    )
+    const registry = new ManifestRegistry(silentLogger, new ManifestStore())
 
     await expect(registry.listManifests()).rejects.toThrow('IO error')
     get.mockRestore()

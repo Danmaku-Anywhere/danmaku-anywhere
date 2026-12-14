@@ -1,15 +1,24 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { Suspense } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { EXTENSION_VERSION } from '@/common/constants'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { useProviderConfig } from '@/common/options/providerConfig/useProviderConfig'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
 import { UPGRADE_RUN_KEY } from '@/common/options/upgrade/upgradeRun'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
+import {
+  type FakePlatform,
+  installFakePlatform,
+} from '@/tests/platform/createFakePlatform'
 import { OptionsReadinessGate } from './OptionsReadinessGate'
+
+let fake: FakePlatform
+
+beforeEach(() => {
+  fake = installFakePlatform()
+})
 
 /**
  * OptionsReadinessGate shows the upgrade's state in place of the UI. A popup
@@ -41,7 +50,7 @@ afterEach(() => {
 })
 
 it('shows pending, then the failure, then the upgraded configs after a retry', async () => {
-  await fakeBrowser.storage.sync.set({
+  await fake.storage.sync.set({
     providerConfig: { data: [config('stored config')], version: 4 },
   })
   const element = document.createElement('div')
@@ -62,7 +71,7 @@ it('shows pending, then the failure, then the upgraded configs after a retry', a
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(element.textContent).toBe('pending')
 
-  await fakeBrowser.storage.local.set({
+  await fake.storage.local.set({
     [UPGRADE_RUN_KEY]: {
       status: 'failed',
       build: EXTENSION_VERSION,
@@ -82,6 +91,6 @@ it('shows pending, then the failure, then the upgraded configs after a retry', a
   await vi.waitFor(() => {
     expect(element.textContent).toBe('stored config')
   })
-  const stored = await fakeBrowser.storage.sync.get('providerConfig')
+  const stored = await fake.storage.sync.get('providerConfig')
   expect(stored.providerConfig).toMatchObject({ version: 7 })
 })

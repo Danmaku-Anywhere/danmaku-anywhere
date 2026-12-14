@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { createFakeContextMenusApi } from '@/tests/platform/createFakeContextMenusApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { createFakeTab } from '@/tests/platform/createFakeTab'
 import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
 import { ContextMenuId } from './contextMenuId'
@@ -33,13 +34,13 @@ function setup(configs: MountConfig[]) {
     createFakeTab({ id: 1, url: 'https://video.example/watch', active: true }),
   ])
   const contextMenus = createFakeContextMenusApi()
-  const deps = {
-    mountConfigService: { getAll: async () => configs },
+  installFakePlatform({
     tabs,
     contextMenus,
     i18n: { getMessage: (name: string) => `[${name}]` },
-  }
-  return { deps, contextMenus }
+  })
+  const mountConfigService = { getAll: async () => configs }
+  return { mountConfigService, contextMenus }
 }
 
 function toggleItem(
@@ -50,11 +51,11 @@ function toggleItem(
 
 describe('rebuildDynamicMenus', () => {
   it('checks the toggle for an enabled site in the focused window', async () => {
-    const { deps, contextMenus } = setup([
+    const { mountConfigService, contextMenus } = setup([
       config(true, 'https://video.example/*'),
     ])
 
-    await rebuildDynamicMenus(deps)
+    await rebuildDynamicMenus(mountConfigService)
 
     expect(toggleItem(contextMenus)).toMatchObject({
       checked: true,
@@ -63,20 +64,20 @@ describe('rebuildDynamicMenus', () => {
   })
 
   it('ignores the active tab of another window', async () => {
-    const { deps, contextMenus } = setup([
+    const { mountConfigService, contextMenus } = setup([
       config(true, 'https://other.example/*'),
     ])
 
-    await rebuildDynamicMenus(deps)
+    await rebuildDynamicMenus(mountConfigService)
 
     expect(toggleItem(contextMenus)?.checked).toBe(false)
   })
 
   it('replaces the toggle when redrawn', async () => {
-    const { deps, contextMenus } = setup([])
+    const { mountConfigService, contextMenus } = setup([])
 
-    await rebuildDynamicMenus(deps)
-    await rebuildDynamicMenus(deps)
+    await rebuildDynamicMenus(mountConfigService)
+    await rebuildDynamicMenus(mountConfigService)
 
     expect([...contextMenus.items.keys()]).toEqual([ContextMenuId.TOGGLE_SITE])
   })

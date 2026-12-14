@@ -167,7 +167,7 @@ export default defineConfig({
   test: {
     clearMocks: true,
     restoreMocks: true,
-    setupFiles: ['src/tests/mockChromeApis.ts', 'src/tests/mockI18n.ts'],
+    setupFiles: ['src/tests/setupTestPlatform.ts', 'src/tests/mockI18n.ts'],
     unstubEnvs: true,
     unstubGlobals: true,
     environment: 'jsdom',

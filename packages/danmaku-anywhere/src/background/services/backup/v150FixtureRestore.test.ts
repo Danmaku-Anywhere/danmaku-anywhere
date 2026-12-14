@@ -9,6 +9,7 @@ import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import {
   createFakeStorageAreasApi,
   type FakeStorageAreasApi,
@@ -51,16 +52,18 @@ async function readStores(container: Container) {
 }
 
 async function upgradeAtStartup() {
+  installFakePlatform({ storage, runtime })
   for (const name of FIXTURE_STORES) {
-    await seedV150Store(storage, name)
+    await seedV150Store(name)
   }
-  const container = createUpgradeContainer({ ready: false, storage, runtime })
+  const container = createUpgradeContainer({ ready: false })
   await container.get(OptionsUpgradeService).upgrade()
   return readStores(container)
 }
 
 async function restoreFile() {
-  const container = createUpgradeContainer({ storage, runtime })
+  installFakePlatform({ storage, runtime })
+  const container = createUpgradeContainer()
   const configState = container.get(ConfigStateService)
   const result = await configState.restoreState(readV150Backup())
   return { container, configState, result }

@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  createFakeStorageAreasApi,
-  type FakeStorageAreasApi,
-} from '@/tests/platform/createFakeStorageAreasApi'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
+import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import type { IStoreService } from './IStoreService'
 import { OptionsService } from './optionsService/OptionsService'
@@ -19,7 +17,7 @@ import { upgradeStores } from './upgradeStores'
 let storage: FakeStorageAreasApi
 
 beforeEach(() => {
-  storage = createFakeStorageAreasApi()
+  storage = installFakePlatform().storage
 })
 
 interface Value {
@@ -32,7 +30,7 @@ function createStore(key: string, onMigrate?: (stores: StoreSnapshot) => void) {
     key,
     { value: 'default' },
     silentLogger,
-    storage.local
+    'local'
   )
     .version(1, { upgrade: (data) => data })
     .version(2, {

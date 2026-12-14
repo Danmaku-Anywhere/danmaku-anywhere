@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { DomApi } from '@/common/platform/DomApi'
 import { SHADOW_ROOT_ATTACHED_EVENT } from '@/content/common/shadowDom/shadowRootAttachedEvent'
 import { PLAYER_ROOT_ID } from '@/content/player/constants/rootId'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { VideoNodeObserverService } from './VideoNodeObserverService'
 
 // MutationObserver callbacks are microtasks in jsdom
@@ -10,10 +10,6 @@ const flush = () => Promise.resolve()
 const REMOVE_DEBOUNCE_MS = 500
 
 const closedRoots = new WeakMap<Element, ShadowRoot>()
-
-const dom: DomApi = {
-  openOrClosedShadowRoot: (element) => closedRoots.get(element) ?? null,
-}
 
 // jsdom doesn't drive media playback or layout, so stub paused and checkVisibility
 function makeVideo(
@@ -33,10 +29,15 @@ describe('VideoNodeObserverService', () => {
   let container: HTMLDivElement
 
   beforeEach(() => {
+    installFakePlatform({
+      dom: {
+        openOrClosedShadowRoot: (element) => closedRoots.get(element) ?? null,
+      },
+    })
     vi.useFakeTimers()
     container = document.createElement('div')
     document.body.appendChild(container)
-    service = new VideoNodeObserverService(dom)
+    service = new VideoNodeObserverService()
   })
 
   afterEach(() => {

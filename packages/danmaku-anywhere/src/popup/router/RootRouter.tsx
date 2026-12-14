@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { RouterProvider } from 'react-router/dom'
-import { getStorageArea } from '@/common/storage/getStorageArea'
+import { platform } from '@/common/platform/platform'
 import {
   getPageState,
   replacePageState,
@@ -25,7 +25,7 @@ async function restoreRoute(
   openGate: () => void
 ): Promise<void> {
   try {
-    const data = await getStorageArea('session')
+    const data = await platform.storage.session
       .get(POPUP_ROUTE_STORAGE_KEY)
       .catch(() => null)
     if (signal.aborted) {
@@ -78,7 +78,7 @@ function persistSnapshot(): void {
     lastSeenAt: Date.now(),
     state: getPageState(),
   }
-  void getStorageArea('session')
+  void platform.storage.session
     .set({ [POPUP_ROUTE_STORAGE_KEY]: value })
     .catch(() => undefined)
 }
