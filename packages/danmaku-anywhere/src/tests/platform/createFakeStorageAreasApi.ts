@@ -54,10 +54,50 @@ function toStoredValue(value: unknown, ancestors: object[] = []): unknown {
   for (const [key, item] of Object.entries(value)) {
     const stored = toStoredValue(item, inner)
     if (stored !== DROPPED) {
-      result[key] = stored
+      // Plain assignment would treat an own "__proto__" key as the prototype.
+      Object.defineProperty(result, key, {
+        value: stored,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
     }
   }
   return result
+}
+
+function fromArgument(value: unknown): unknown {
+  const stored = toStoredValue(value)
+  return stored === DROPPED ? undefined : stored
+}
+
+// chrome.storage.sync limits, which Chrome measures as the key's length plus
+// the JSON of its value.
+const SYNC_QUOTA = {
+  QUOTA_BYTES: 102_400,
+  QUOTA_BYTES_PER_ITEM: 8_192,
+  MAX_ITEMS: 512,
+}
+
+function itemBytes(key: string, value: unknown) {
+  return key.length + JSON.stringify(value).length
+}
+
+function checkSyncQuota(next: Map<string, unknown>) {
+  let total = 0
+  for (const [key, value] of next) {
+    const bytes = itemBytes(key, value)
+    if (bytes > SYNC_QUOTA.QUOTA_BYTES_PER_ITEM) {
+      throw new Error('QUOTA_BYTES_PER_ITEM quota exceeded')
+    }
+    total += bytes
+  }
+  if (total > SYNC_QUOTA.QUOTA_BYTES) {
+    throw new Error('QUOTA_BYTES quota exceeded')
+  }
+  if (next.size > SYNC_QUOTA.MAX_ITEMS) {
+    throw new Error('MAX_ITEMS quota exceeded')
+  }
 }
 
 function pick(items: Map<string, unknown>, keys?: StorageKeys) {
@@ -77,20 +117,33 @@ function pick(items: Map<string, unknown>, keys?: StorageKeys) {
     return result
   }
   for (const [key, fallback] of Object.entries(keys)) {
-    result[key] = items.has(key) ? structuredClone(items.get(key)) : fallback
+    result[key] = items.has(key)
+      ? structuredClone(items.get(key))
+      : fromArgument(fallback)
   }
   return result
 }
 
 // Values are cloned on the way in and out, and onChanged only reports keys
 // whose stored value really changed, the way Chrome does.
-function createFakeStorageArea(): FakeStorageArea {
+function createFakeStorageArea(quota?: typeof SYNC_QUOTA): FakeStorageArea {
   const items = new Map<string, unknown>()
   const onChanged = createFakeEvent<(changes: StorageChanges) => void>()
 
+  // Each listener gets its own copy, so one cannot change what is stored or
+  // what the next listener sees.
   function emit(changes: StorageChanges) {
     if (Object.keys(changes).length > 0) {
-      void onChanged.dispatch(changes)
+      for (const listener of onChanged.listeners()) {
+        try {
+          listener(structuredClone(changes))
+        } catch (error) {
+          // Chrome reports a listener's error without failing the write.
+          queueMicrotask(() => {
+            throw error
+          })
+        }
+      }
     }
   }
 
@@ -111,17 +164,23 @@ function createFakeStorageArea(): FakeStorageArea {
     get: async (keys) => pick(items, keys),
     set: async (values) => {
       const changes: StorageChanges = {}
+      const next = new Map(items)
       for (const [key, value] of Object.entries(values)) {
         const oldValue = items.get(key)
         const newValue = toStoredValue(value)
         if (newValue === DROPPED) {
           continue
         }
-        if (JSON.stringify(oldValue) === JSON.stringify(newValue)) {
-          continue
+        next.set(key, newValue)
+        if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+          changes[key] = { oldValue, newValue }
         }
-        items.set(key, newValue)
-        changes[key] = { oldValue, newValue }
+      }
+      if (quota) {
+        checkSyncQuota(next)
+      }
+      for (const key of Object.keys(changes)) {
+        items.set(key, next.get(key))
       }
       emit(changes)
     },
@@ -137,7 +196,7 @@ function createFakeStorageArea(): FakeStorageArea {
 export function createFakeStorageAreasApi(): FakeStorageAreasApi {
   return {
     local: createFakeStorageArea(),
-    sync: createFakeStorageArea(),
+    sync: createFakeStorageArea(SYNC_QUOTA),
     session: createFakeStorageArea(),
   }
 }

@@ -30,6 +30,9 @@ function matchesQuery(
   if (query.windowId !== undefined && tab.windowId !== query.windowId) {
     return false
   }
+  if (query.discarded !== undefined && tab.discarded !== query.discarded) {
+    return false
+  }
   const inCurrentWindow = tab.windowId === currentWindowId
   if (
     query.currentWindow !== undefined &&

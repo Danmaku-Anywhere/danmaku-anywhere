@@ -98,4 +98,64 @@ describe('createChromeShim', () => {
     await expect(first.content.runtime.sendMessage('hi')).resolves.toBe('first')
     expect(heard).not.toHaveBeenCalled()
   })
+
+  it('connects a page port to the background and carries messages both ways', async () => {
+    const { background, content } = createPair(crypto.randomUUID())
+    const atBackground: unknown[] = []
+    let tabId: number | undefined
+    background.runtime.onConnect.addListener((port) => {
+      tabId = port.sender?.tab?.id
+      port.onMessage.addListener((message) => {
+        atBackground.push(message)
+        port.postMessage({ echo: message })
+      })
+    })
+    const atPage: unknown[] = []
+
+    const port = content.runtime.connect({ name: 'extractMedia' })
+    port.onMessage.addListener((message) => atPage.push(message))
+    port.postMessage('hello')
+
+    await vi.waitFor(() => {
+      expect(atPage).toEqual([{ echo: 'hello' }])
+    })
+    expect(atBackground).toEqual(['hello'])
+    expect(tabId).toBe(1)
+  })
+
+  it('tells the other end when a port disconnects', async () => {
+    const { background, content } = createPair(crypto.randomUUID())
+    let disconnected = false
+    background.runtime.onConnect.addListener((port) => {
+      port.onDisconnect.addListener(() => {
+        disconnected = true
+      })
+      port.postMessage('ready')
+    })
+    const port = content.runtime.connect({ name: 'contentPing' })
+    await new Promise<void>((resolve) => {
+      port.onMessage.addListener(() => resolve())
+    })
+
+    port.disconnect()
+
+    await vi.waitFor(() => {
+      expect(disconnected).toBe(true)
+    })
+    expect(() => port.postMessage('late')).toThrow('disconnected')
+  })
+
+  it('disconnects a page port when the background is not listening', async () => {
+    const { content } = createPair(crypto.randomUUID())
+    let disconnected = false
+
+    const port = content.runtime.connect({ name: 'unheard' })
+    port.onDisconnect.addListener(() => {
+      disconnected = true
+    })
+
+    await vi.waitFor(() => {
+      expect(disconnected).toBe(true)
+    })
+  })
 })

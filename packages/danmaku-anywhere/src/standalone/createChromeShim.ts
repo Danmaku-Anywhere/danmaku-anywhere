@@ -1,4 +1,7 @@
-import type { ExtensionRuntimeApi } from '@/common/platform/ExtensionRuntimeApi'
+import type {
+  ExtensionRuntimeApi,
+  PlatformPort,
+} from '@/common/platform/ExtensionRuntimeApi'
 import type { I18nApi } from '@/common/platform/I18nApi'
 import type { NetRequestApi } from '@/common/platform/NetRequestApi'
 import type {
@@ -43,6 +46,21 @@ interface MessageEnvelope {
   message: unknown
   sender: chrome.runtime.MessageSender
   frameId?: number
+}
+
+type PortMessageListener = Parameters<
+  PlatformPort['onMessage']['addListener']
+>[0]
+
+interface ShimPort extends PlatformPort {
+  readonly onMessage: FakeEvent<PortMessageListener>
+  readonly onDisconnect: FakeEvent<(port: PlatformPort) => void>
+}
+
+interface PortEnvelope {
+  portId: string
+  name?: string
+  message?: unknown
 }
 
 interface ShimOptions {
@@ -174,6 +192,66 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
 
   const storage = createStorage(role, bus, onStorageChanged)
 
+  // A runtime port is one id shared by its two ends, one in each context, so
+  // a context acts only on the ids it holds.
+  const onConnect = createFakeEvent<(port: PlatformPort) => void>()
+  const ports = new Map<string, ShimPort>()
+
+  function openPort(
+    portId: string,
+    name: string,
+    sender?: chrome.runtime.MessageSender
+  ): ShimPort {
+    const port: ShimPort = {
+      name,
+      sender,
+      postMessage: (message) => {
+        if (!ports.has(portId)) {
+          throw new Error('Attempting to use a disconnected port object')
+        }
+        bus.emit('portMessage', { portId, message })
+      },
+      disconnect: () => {
+        if (ports.delete(portId)) {
+          bus.emit('portDisconnect', { portId })
+        }
+      },
+      onMessage: createFakeEvent(),
+      onDisconnect: createFakeEvent(),
+    }
+    ports.set(portId, port)
+    return port
+  }
+
+  function closePort(portId: string) {
+    const port = ports.get(portId)
+    if (port && ports.delete(portId)) {
+      void port.onDisconnect.dispatch(port)
+    }
+  }
+
+  bus.on('portMessage', (payload) => {
+    const { portId, message } = payload as PortEnvelope
+    const port = ports.get(portId)
+    if (port) {
+      void port.onMessage.dispatch(message, port)
+    }
+  })
+  bus.on('portDisconnect', (payload) => {
+    closePort((payload as PortEnvelope).portId)
+  })
+  if (role === 'background') {
+    bus.on('portConnect', (payload, from) => {
+      const { portId, name = '' } = payload as PortEnvelope
+      const port = openPort(portId, name, senderFor(from))
+      if (!onConnect.hasListeners()) {
+        port.disconnect()
+        return
+      }
+      void onConnect.dispatch(port)
+    })
+  }
+
   if (role === 'content') {
     bus.handle('tabs', async (payload) => {
       const call = payload as TabsCall
@@ -234,16 +312,20 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     sendMessage: sendRuntimeMessage,
     onMessage,
     onMessageExternal: createFakeEvent(),
-    onConnect: createFakeEvent(),
+    onConnect,
     onInstalled,
     onStartup,
-    connect: () => ({
-      name: '',
-      postMessage: () => undefined,
-      disconnect: () => undefined,
-      onMessage: createFakeEvent(),
-      onDisconnect: createFakeEvent(),
-    }),
+    connect: ({ name = '' } = {}) => {
+      const portId = crypto.randomUUID()
+      const port = openPort(portId, name)
+      if (role === 'background') {
+        // No other extension page listens for the background's ports here.
+        setTimeout(() => closePort(portId))
+      } else {
+        bus.emit('portConnect', { portId, name })
+      }
+      return port
+    },
     reload: () => {
       if (role !== 'background') {
         location.reload()

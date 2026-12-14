@@ -36,6 +36,14 @@ function connectFromTab(tabId: number) {
   return { contentEnd: local, backgroundEnd: remote }
 }
 
+async function disconnectFromTab(port: ReturnType<typeof connectFromTab>) {
+  const delivered = new Promise<void>((resolve) => {
+    port.backgroundEnd.onDisconnect.addListener(() => resolve())
+  })
+  port.contentEnd.disconnect()
+  await delivered
+}
+
 let runtime: FakeExtensionRuntimeApi
 
 describe('setupExtractMedia', () => {
@@ -90,11 +98,11 @@ describe('setupExtractMedia', () => {
       expect(mockExtractMedia).toHaveBeenCalledTimes(2)
     })
 
-    portA.contentEnd.disconnect()
+    await disconnectFromTab(portA)
     expect(cleanups[0]).toHaveBeenCalledTimes(1)
     expect(cleanups[1]).not.toHaveBeenCalled()
 
-    portB.contentEnd.disconnect()
+    await disconnectFromTab(portB)
     expect(cleanups[1]).toHaveBeenCalledTimes(1)
   })
 
@@ -117,8 +125,7 @@ describe('setupExtractMedia', () => {
     })
 
     const disconnect = vi.spyOn(fake.backgroundEnd, 'disconnect')
-    fake.contentEnd.disconnect()
-    expect(disconnect).not.toHaveBeenCalled()
+    await disconnectFromTab(fake)
 
     capturedOnComplete?.()
     expect(disconnect).not.toHaveBeenCalled()

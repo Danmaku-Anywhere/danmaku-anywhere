@@ -23,6 +23,21 @@ export interface FakePort extends PlatformPort {
   connected: boolean
 }
 
+// Extension messaging carries JSON, so the receiver gets a copy and loses
+// anything JSON cannot hold.
+function asMessage(value: unknown): unknown {
+  const json = JSON.stringify(value)
+  if (json === undefined) {
+    return undefined
+  }
+  return JSON.parse(json)
+}
+
+// Chrome delivers port messages and disconnects in a later task.
+function later(deliver: () => void) {
+  setTimeout(deliver, 0)
+}
+
 export function createPortPair(
   name: string,
   sender?: chrome.runtime.MessageSender
@@ -32,13 +47,17 @@ export function createPortPair(
     const peer = () => ends[1 - index]
     const port: FakePort = {
       name,
-      sender,
+      // Only the end handed to onConnect knows who connected.
+      sender: index === 1 ? sender : undefined,
       connected: true,
       postMessage: (message) => {
         if (!port.connected) {
           throw new Error('Attempting to use a disconnected port object')
         }
-        void peer().onMessage.dispatch(message, peer())
+        const copy = asMessage(message)
+        later(() => {
+          void peer().onMessage.dispatch(copy, peer())
+        })
       },
       disconnect: () => {
         if (!port.connected) {
@@ -46,7 +65,9 @@ export function createPortPair(
         }
         port.connected = false
         peer().connected = false
-        void peer().onDisconnect.dispatch(peer())
+        later(() => {
+          void peer().onDisconnect.dispatch(peer())
+        })
       },
       onMessage: createFakeEvent(),
       onDisconnect: createFakeEvent(),
@@ -73,9 +94,9 @@ function deliverMessage(
     let waiting = false
     for (const listener of listeners) {
       const result: unknown = listener(
-        message,
+        asMessage(message),
         { id: 'test-extension-id' },
-        resolve
+        (response) => resolve(asMessage(response))
       )
       if (result === true) {
         waiting = true
@@ -106,7 +127,11 @@ export function createFakeExtensionRuntimeApi(
     sendMessage: (message) => deliverMessage(fake.onMessage, message),
     connect: ({ name = '' } = {}) => {
       const { local, remote } = createPortPair(name, { id: fake.id })
-      void fake.onConnect.dispatch(remote)
+      if (fake.onConnect.hasListeners()) {
+        void fake.onConnect.dispatch(remote)
+      } else {
+        remote.disconnect()
+      }
       return local
     },
     reload: () => {

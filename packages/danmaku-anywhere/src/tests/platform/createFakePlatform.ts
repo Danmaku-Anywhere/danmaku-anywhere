@@ -21,6 +21,7 @@ import {
   createFakeNetRequestApi,
   type FakeNetRequestApi,
 } from './createFakeNetRequestApi'
+import { createFakePermissionsApi } from './createFakePermissionsApi'
 import {
   createFakeScriptingApi,
   type FakeScriptingApi,
@@ -100,7 +101,7 @@ export function createFakePlatform(
       onErrorOccurred: createFakeEvent(),
     },
     webRequest: createFakeWebRequestApi(),
-    permissions: { contains: async () => true },
+    permissions: createFakePermissionsApi(),
     dom: { openOrClosedShadowRoot: (element) => element.shadowRoot },
     ...overrides,
   }
