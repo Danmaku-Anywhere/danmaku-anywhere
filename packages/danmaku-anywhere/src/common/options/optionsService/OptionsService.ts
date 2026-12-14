@@ -184,15 +184,6 @@ export class OptionsService<T extends OptionsSchema> {
     })
   }
 
-  destroy() {
-    this.storageService.destroy()
-    // Clear the queue and reject any pending operations
-    this.operationQueue.forEach((operation) => {
-      operation.promise.reject(new Error('OptionsService was destroyed'))
-    })
-    this.operationQueue = []
-  }
-
   // Read without waiting for readiness
   async readUnblocked(): Promise<T> {
     const options = await this.storageService.read()

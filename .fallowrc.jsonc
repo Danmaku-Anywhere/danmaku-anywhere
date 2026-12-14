@@ -26,8 +26,10 @@
     }
   ],
   // Services start through container.get(Service).setup(), a call fallow
-  // cannot trace through the Inversify container.
-  "usedClassMembers": ["setup"],
+  // cannot trace through the Inversify container. ConfigStateService reads the
+  // backup schemas through the IStoreService interface, which fallow does not
+  // map back to the classes.
+  "usedClassMembers": ["setup", "backupSchema", "backupItemSchema"],
   // Specs reach POM methods through the composed Popup (popup.appBar.x()),
   // a property chain fallow does not resolve, so every member reads as unused.
   "overrides": [

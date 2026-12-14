@@ -49,7 +49,9 @@ export const useEditProviderConfig = () => {
   const queryKey = storageQueryKeys.external('sync', ['providerConfig'])
   const meta = { invalidates: [queryKey] }
 
-  const providerConfigService = useInjectService(ProviderConfigService)
+  const providerConfigService: ProviderConfigService = useInjectService(
+    ProviderConfigService
+  )
 
   const createMutation = useMutation({
     mutationFn: providerConfigService.create.bind(providerConfigService),
