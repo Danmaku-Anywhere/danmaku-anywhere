@@ -14,7 +14,7 @@ enableMapSet()
 
 export type { VideoInfo }
 
-export interface DanmakuContent {
+interface DanmakuContent {
   episodes: GenericEpisode[]
   frameId: number
 }
