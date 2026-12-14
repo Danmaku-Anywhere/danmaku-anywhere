@@ -85,6 +85,8 @@ interface StoreState {
   }
 
   seekToTime: (time: number) => void
+  /** Shows the danmaku at `offset` ms in the active frame without saving it. */
+  previewOffset: (offset: number) => void
   debugShowSkipButton: (frameId: number) => void
 
   /**
@@ -212,6 +214,17 @@ const useStoreBase = create<StoreState>()(
       void playerRpcClient.player['relay:command:seek']({
         frameId: activeFrame.frameId,
         data: time,
+      })
+    },
+
+    previewOffset: (offset) => {
+      const activeFrame = get().frame.getActiveFrame()
+      if (!activeFrame) {
+        return
+      }
+      void playerRpcClient.player['relay:command:previewOffset']({
+        frameId: activeFrame.frameId,
+        data: offset,
       })
     },
 

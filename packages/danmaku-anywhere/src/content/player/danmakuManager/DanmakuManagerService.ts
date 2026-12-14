@@ -39,7 +39,9 @@ export class DanmakuManagerService {
 
   private readonly renderer = new DanmakuRenderer((node, props) => {
     recordRenderedComment(props.text)
-    ReactDOM.createRoot(node).render(createElement(DanmakuComponent, props))
+    const root = ReactDOM.createRoot(node)
+    root.render(createElement(DanmakuComponent, props))
+    return () => root.unmount()
   })
   private readonly nodes: {
     wrapper: HTMLElement
@@ -259,16 +261,8 @@ export class DanmakuManagerService {
     this.updateOcclusion()
   }
 
-  beginOffsetScrub() {
-    this.renderer.beginOffsetScrub()
-  }
-
-  scrubOffset(offset: number) {
-    this.renderer.scrubOffset(offset)
-  }
-
-  endOffsetScrub(offset: number) {
-    this.renderer.endOffsetScrub(offset)
+  setOffset(offset: number) {
+    this.renderer.setOffset(offset)
   }
 
   seek(time: number) {
