@@ -12,6 +12,7 @@ export interface FakeTabsApi extends TabsApi {
   currentWindowId: number
   reloaded: number[]
   created: chrome.tabs.CreateProperties[]
+  sent: { tabId: number; message: unknown }[]
   onUpdated: FakeEvent<TabUpdatedListener>
   onActivated: FakeEvent<TabActivatedListener>
 }
@@ -61,6 +62,7 @@ export function createFakeTabsApi(
     currentWindowId,
     reloaded: [],
     created: [],
+    sent: [],
     get: async (tabId) => {
       const tab = fake.tabs.find((candidate) => candidate.id === tabId)
       if (!tab) {
@@ -94,6 +96,11 @@ export function createFakeTabsApi(
     },
     reload: async (tabId) => {
       fake.reloaded.push(tabId)
+    },
+    sendMessage: async (tabId, message) => {
+      await fake.get(tabId)
+      fake.sent.push({ tabId, message })
+      return undefined
     },
     onUpdated: createFakeEvent<TabUpdatedListener>(),
     onActivated: createFakeEvent<TabActivatedListener>(),

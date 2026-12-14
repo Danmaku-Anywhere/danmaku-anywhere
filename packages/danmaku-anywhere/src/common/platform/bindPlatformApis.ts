@@ -3,6 +3,7 @@ import type { ContainerModuleLoadOptions } from 'inversify'
 import { type ActionApi, ActionApiSymbol } from './ActionApi'
 import { type AlarmsApi, AlarmsApiSymbol } from './AlarmsApi'
 import { type ContextMenusApi, ContextMenusApiSymbol } from './ContextMenusApi'
+import { type DomApi, DomApiSymbol } from './DomApi'
 import {
   type ExtensionRuntimeApi,
   ExtensionRuntimeApiSymbol,
@@ -38,6 +39,7 @@ export function bindPlatformApis({ bind }: ContainerModuleLoadOptions): void {
   bind<FontSettingsApi>(FontSettingsApiSymbol).toDynamicValue(
     () => platform.fontSettings
   )
+  bind<DomApi>(DomApiSymbol).toDynamicValue(() => platform.dom ?? {})
   bind<I18nApi>(I18nApiSymbol).toDynamicValue(() => platform.i18n)
   bind<ManagementApi>(ManagementApiSymbol).toDynamicValue(
     () => platform.management

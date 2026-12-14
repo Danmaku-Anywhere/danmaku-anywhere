@@ -1,27 +1,33 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
-import { describe, expect, it, vi } from 'vitest'
-import { shadowRootOf } from './shadowRootOf'
+import { describe, expect, it } from 'vitest'
+import type { DomApi } from '@/common/platform/DomApi'
+import { openShadowRoot } from './shadowRootOf'
 
-describe('shadowRootOf', () => {
+describe('openShadowRoot', () => {
   it('returns an open root directly', () => {
     const host = document.createElement('div')
     const root = host.attachShadow({ mode: 'open' })
-    expect(shadowRootOf(host)).toBe(root)
+    expect(openShadowRoot(undefined, host)).toBe(root)
   })
 
   it('returns null for an element without a root', () => {
-    expect(shadowRootOf(document.createElement('div'))).toBeNull()
+    expect(openShadowRoot(undefined, document.createElement('div'))).toBeNull()
   })
 
   it('opens a closed root through chrome.dom', () => {
     const host = document.createElement('div')
     const root = host.attachShadow({ mode: 'closed' })
-    const open = vi
-      .spyOn(fakeBrowser.dom, 'openOrClosedShadowRoot')
-      .mockReturnValue(root)
+    const dom: DomApi = {
+      openOrClosedShadowRoot: (element) => (element === host ? root : null),
+    }
 
-    expect(shadowRootOf(host)).toBe(root)
-    expect(open).toHaveBeenCalledWith(host)
+    expect(openShadowRoot(dom, host)).toBe(root)
+  })
+
+  it('sees only open roots without chrome.dom', () => {
+    const host = document.createElement('div')
+    host.attachShadow({ mode: 'closed' })
+
+    expect(openShadowRoot({}, host)).toBeNull()
   })
 
   it("reads Firefox's openOrClosedShadowRoot property when the element has it", () => {
@@ -31,7 +37,7 @@ describe('shadowRootOf', () => {
       get: () => root,
     })
 
-    expect(shadowRootOf(host)).toBe(root)
+    expect(openShadowRoot(undefined, host)).toBe(root)
   })
 
   it('returns null when the Firefox property says there is no root', () => {
@@ -40,6 +46,6 @@ describe('shadowRootOf', () => {
       get: () => null,
     })
 
-    expect(shadowRootOf(host)).toBeNull()
+    expect(openShadowRoot(undefined, host)).toBeNull()
   })
 })

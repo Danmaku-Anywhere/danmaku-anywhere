@@ -6,6 +6,10 @@ import {
   ReadinessService,
 } from '@/common/options/readinessService/ReadinessService'
 import {
+  type ExtensionRuntimeApi,
+  ExtensionRuntimeApiSymbol,
+} from '@/common/platform/ExtensionRuntimeApi'
+import {
   type StorageAreasApi,
   StorageAreasApiSymbol,
 } from '@/common/platform/StorageAreasApi'
@@ -18,6 +22,7 @@ import { silentLogger } from './silentLogger'
 interface UpgradeContainerOptions {
   ready?: boolean
   storage?: StorageAreasApi
+  runtime?: ExtensionRuntimeApi
 }
 
 // With ready, store reads and writes go through without every other store
@@ -25,12 +30,16 @@ interface UpgradeContainerOptions {
 export function createUpgradeContainer({
   ready = true,
   storage,
+  runtime,
 }: UpgradeContainerOptions = {}): Container {
   const overrides: TestContainerOverride<unknown>[] = [
     { identifier: LoggerSymbol, value: silentLogger },
   ]
   if (storage) {
     overrides.push({ identifier: StorageAreasApiSymbol, value: storage })
+  }
+  if (runtime) {
+    overrides.push({ identifier: ExtensionRuntimeApiSymbol, value: runtime })
   }
   if (ready) {
     const alwaysReady: ReadinessGate = {

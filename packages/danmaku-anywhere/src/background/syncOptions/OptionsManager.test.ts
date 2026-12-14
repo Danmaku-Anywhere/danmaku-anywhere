@@ -1,11 +1,21 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createBackgroundContainer } from '@/background/ioc'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { backgroundContainerModule } from '@/background/ioc'
 import { defaultDanmakuOptions } from '@/common/options/danmakuOptions/constant'
 import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
+import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
+import { StorageAreasApiSymbol } from '@/common/platform/StorageAreasApi'
+import { createTestContainer } from '@/tests/createTestContainer'
+import {
+  createFakeExtensionRuntimeApi,
+  type FakeExtensionRuntimeApi,
+} from '@/tests/platform/createFakeExtensionRuntimeApi'
+import {
+  createFakeStorageAreasApi,
+  type FakeStorageAreasApi,
+} from '@/tests/platform/createFakeStorageAreasApi'
 import { OptionsManager } from './OptionsManager'
 
 /**
@@ -17,6 +27,24 @@ import { OptionsManager } from './OptionsManager'
  * upgrade gets through, even in a later worker.
  */
 
+let storage: FakeStorageAreasApi
+let runtime: FakeExtensionRuntimeApi
+
+beforeEach(() => {
+  storage = createFakeStorageAreasApi()
+  runtime = createFakeExtensionRuntimeApi()
+})
+
+function createWorker() {
+  return createTestContainer(
+    [backgroundContainerModule],
+    [
+      { identifier: StorageAreasApiSymbol, value: storage },
+      { identifier: ExtensionRuntimeApiSymbol, value: runtime },
+    ]
+  )
+}
+
 afterEach(() => {
   vi.useRealTimers()
 })
@@ -24,20 +52,21 @@ afterEach(() => {
 // Drops every listener the worker registered, the way Chrome does when it
 // stops a worker, and keeps what it stored.
 async function stopWorker() {
-  const local = await fakeBrowser.storage.local.get(null)
-  const sync = await fakeBrowser.storage.sync.get(null)
-  fakeBrowser.reset()
-  await fakeBrowser.storage.local.set(local)
-  await fakeBrowser.storage.sync.set(sync)
+  const local = await storage.local.get(null)
+  const sync = await storage.sync.get(null)
+  storage = createFakeStorageAreasApi()
+  runtime = createFakeExtensionRuntimeApi()
+  await storage.local.set(local)
+  await storage.sync.set(sync)
 }
 
 describe('OptionsManager', () => {
   it('resumes an interrupted upgrade when the worker wakes without an install or startup event', async () => {
-    await fakeBrowser.storage.sync.set({
+    await storage.sync.set({
       danmakuOptions: { data: defaultDanmakuOptions, version: 1 },
     })
 
-    const container = createBackgroundContainer()
+    const container = createWorker()
     container.get(OptionsManager).setup()
 
     const danmakuOptions = container.get(DanmakuOptionsService)
@@ -48,13 +77,13 @@ describe('OptionsManager', () => {
   })
 
   it('writes nothing on a wake when every store is current', async () => {
-    const first = createBackgroundContainer()
+    const first = createWorker()
     first.get(OptionsManager).setup()
     await first.get(ReadinessService).waitUntilReady()
-    const syncSet = vi.spyOn(fakeBrowser.storage.sync, 'set')
-    const localSet = vi.spyOn(fakeBrowser.storage.local, 'set')
+    const syncSet = vi.spyOn(storage.sync, 'set')
+    const localSet = vi.spyOn(storage.local, 'set')
 
-    const second = createBackgroundContainer()
+    const second = createWorker()
     second.get(OptionsManager).setup()
     await second.get(ReadinessService).waitUntilReady()
     await second.get(DanmakuOptionsService).get()
@@ -64,20 +93,20 @@ describe('OptionsManager', () => {
   })
 
   it('runs one upgrade when install, startup and the wake all ask for it', async () => {
-    await fakeBrowser.storage.sync.set({
+    await storage.sync.set({
       danmakuOptions: { data: defaultDanmakuOptions, version: 1 },
     })
-    const container = createBackgroundContainer()
+    const container = createWorker()
     const upgrade = vi.spyOn(
       container.get(DanmakuOptionsService).options,
       'upgrade'
     )
 
     container.get(OptionsManager).setup()
-    await fakeBrowser.runtime.onInstalled.trigger({
+    await runtime.onInstalled.dispatch({
       reason: 'install',
     })
-    await fakeBrowser.runtime.onStartup.trigger()
+    await runtime.onStartup.dispatch()
     await container.get(DanmakuOptionsService).get()
 
     expect(upgrade).toHaveBeenCalledTimes(1)
@@ -86,13 +115,13 @@ describe('OptionsManager', () => {
   it('reports a failed upgrade and retries on startup once the delay has passed', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(0)
-    await fakeBrowser.storage.sync.set({
+    await storage.sync.set({
       danmakuOptions: { data: defaultDanmakuOptions, version: 1 },
     })
-    vi.spyOn(fakeBrowser.storage.sync, 'set').mockRejectedValueOnce(
+    vi.spyOn(storage.sync, 'set').mockRejectedValueOnce(
       new Error('QUOTA_BYTES quota exceeded')
     )
-    const container = createBackgroundContainer()
+    const container = createWorker()
     const readiness = container.get(ReadinessService)
     const danmakuOptions = container.get(DanmakuOptionsService)
     readiness.subscribe(() => undefined)
@@ -102,25 +131,25 @@ describe('OptionsManager', () => {
       expect(readiness.getState()).toMatchObject({ status: 'failed' })
     })
 
-    await fakeBrowser.runtime.onStartup.trigger()
+    await runtime.onStartup.dispatch()
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(readiness.getState()).toMatchObject({ status: 'failed' })
 
     vi.setSystemTime(10 * 60_000)
-    await fakeBrowser.runtime.onStartup.trigger()
+    await runtime.onStartup.dispatch()
 
     await expect(danmakuOptions.get()).resolves.toBeDefined()
     expect(readiness.getState()).toEqual({ status: 'ready' })
   })
 
   it('retries a failed upgrade at once when the extension is updated', async () => {
-    await fakeBrowser.storage.sync.set({
+    await storage.sync.set({
       danmakuOptions: { data: defaultDanmakuOptions, version: 1 },
     })
-    vi.spyOn(fakeBrowser.storage.sync, 'set').mockRejectedValueOnce(
+    vi.spyOn(storage.sync, 'set').mockRejectedValueOnce(
       new Error('QUOTA_BYTES quota exceeded')
     )
-    const container = createBackgroundContainer()
+    const container = createWorker()
     const readiness = container.get(ReadinessService)
     readiness.subscribe(() => undefined)
 
@@ -128,7 +157,7 @@ describe('OptionsManager', () => {
     await vi.waitFor(() => {
       expect(readiness.getState()).toMatchObject({ status: 'failed' })
     })
-    await fakeBrowser.runtime.onInstalled.trigger({
+    await runtime.onInstalled.dispatch({
       reason: 'update',
       previousVersion: '1.5.0',
     })
@@ -138,17 +167,17 @@ describe('OptionsManager', () => {
 
   it('shows the release notes of an update once a later worker gets the upgrade through', async () => {
     vi.stubEnv('DEV', false)
-    await fakeBrowser.storage.sync.set({
+    await storage.sync.set({
       danmakuOptions: { data: defaultDanmakuOptions, version: 1 },
     })
-    vi.spyOn(fakeBrowser.storage.sync, 'set').mockRejectedValueOnce(
+    vi.spyOn(storage.sync, 'set').mockRejectedValueOnce(
       new Error('QUOTA_BYTES quota exceeded')
     )
-    const first = createBackgroundContainer()
+    const first = createWorker()
     const firstReadiness = first.get(ReadinessService)
     firstReadiness.subscribe(() => undefined)
     first.get(OptionsManager).setup()
-    await fakeBrowser.runtime.onInstalled.trigger({
+    await runtime.onInstalled.dispatch({
       reason: 'update',
       previousVersion: '1.5.0',
     })
@@ -158,7 +187,7 @@ describe('OptionsManager', () => {
 
     await stopWorker()
     await stopWorker()
-    const second = createBackgroundContainer()
+    const second = createWorker()
     second.get(OptionsManager).setup()
     await second.get(OptionsUpgradeService).upgrade()
 

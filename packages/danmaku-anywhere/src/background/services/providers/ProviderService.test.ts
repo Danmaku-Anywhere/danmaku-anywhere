@@ -6,7 +6,6 @@ import {
   type EpisodeMeta,
   type WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
-import { fakeBrowser } from '@webext-core/fake-browser'
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
@@ -19,6 +18,7 @@ import { LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
+import { ExtensionRuntimeApiSymbol } from '@/common/platform/ExtensionRuntimeApi'
 import {
   capabilitiesFromManifest,
   type SourceCapabilities,
@@ -30,6 +30,11 @@ import {
 } from '@/tests/createTestContainer'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
 import { makeSeason, makeSeasonInsert } from '@/tests/factories'
+import {
+  createFakeExtensionRuntimeApi,
+  type FakeExtensionRuntimeApi,
+} from '@/tests/platform/createFakeExtensionRuntimeApi'
+import { createFakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { silentLogger } from '@/tests/silentLogger'
 import type { SourceProvider } from './IDanmakuProvider'
 import { MANIFEST_RUN_OPTIONS } from './ManifestProviderService'
@@ -117,6 +122,12 @@ function runBatch<T>(run: () => Promise<T>): Promise<T> {
   return run()
 }
 
+let runtime: FakeExtensionRuntimeApi
+
+beforeEach(() => {
+  runtime = createFakeExtensionRuntimeApi()
+})
+
 function buildService(doubles: ServiceDoubles = {}) {
   const overrides: TestContainerOverride<unknown>[] = [
     { identifier: DanmakuService, value: doubles.danmakuService ?? {} },
@@ -135,6 +146,7 @@ function buildService(doubles: ServiceDoubles = {}) {
     },
     { identifier: BookmarkService, value: doubles.bookmarkService ?? {} },
     { identifier: LoggerSymbol, value: doubles.logger ?? silentLogger },
+    { identifier: ExtensionRuntimeApiSymbol, value: runtime },
     {
       identifier: ExtensionOptionsService,
       value: doubles.extensionOptions ?? silentExtensionOptions,
@@ -1000,7 +1012,7 @@ describe('ProviderService.setup', () => {
 
     service.setup()
 
-    expect(fakeBrowser.runtime.onInstalled.hasListeners()).toBe(true)
+    expect(runtime.onInstalled.hasListeners()).toBe(true)
   })
 })
 
@@ -1120,24 +1132,23 @@ describe('ProviderService.seedDefaultProviders', () => {
   })
 
   it('leaves the seed flag unset when the config write fails', async () => {
-    const providerConfigService = createUpgradeContainer().get(
+    const storage = createFakeStorageAreasApi()
+    const providerConfigService = createUpgradeContainer({ storage }).get(
       ProviderConfigService
     )
-    await fakeBrowser.storage.sync.set({
+    await storage.sync.set({
       providerConfig: {
         data: [],
         version: providerConfigService.options.latestVersion,
       },
     })
-    const syncSet = fakeBrowser.storage.sync.set.bind(fakeBrowser.storage.sync)
-    vi.spyOn(fakeBrowser.storage.sync, 'set').mockImplementation(
-      async (items) => {
-        if ('providerConfig' in items) {
-          throw new Error('QUOTA_BYTES quota exceeded')
-        }
-        return syncSet(items)
+    const syncSet = storage.sync.set.bind(storage.sync)
+    vi.spyOn(storage.sync, 'set').mockImplementation(async (items) => {
+      if ('providerConfig' in items) {
+        throw new Error('QUOTA_BYTES quota exceeded')
       }
-    )
+      return syncSet(items)
+    })
     const { service } = buildForSeed({ providerConfigService })
 
     await expect(service.seedDefaultProviders()).rejects.toThrow(
@@ -1173,7 +1184,7 @@ describe('ProviderService.seedDefaultProviders', () => {
     })
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({
+    await runtime.onInstalled.dispatch({
       reason: 'update',
       previousVersion: '1.5.0',
     })
@@ -1187,7 +1198,7 @@ describe('ProviderService.seedDefaultProviders', () => {
     const { service, set, markSeeded } = buildForSeed({})
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' })
+    await runtime.onInstalled.dispatch({ reason: 'install' })
 
     expect(set).toHaveBeenCalledTimes(1)
     expect(markSeeded).toHaveBeenCalledTimes(1)
@@ -1245,7 +1256,7 @@ describe('ProviderService.seedDefaultProviders', () => {
     const { service, set, markSeeded } = buildForSeed({})
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({
+    await runtime.onInstalled.dispatch({
       reason: 'update',
       previousVersion: '1.5.0',
     })
@@ -1258,7 +1269,7 @@ describe('ProviderService.seedDefaultProviders', () => {
     const { service, set, hasSeeded } = buildForSeed({ seeded: true })
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({
+    await runtime.onInstalled.dispatch({
       reason: 'update',
       previousVersion: '1.5.0',
     })
@@ -1293,7 +1304,7 @@ describe('ProviderService.seedDefaultProviders', () => {
     })
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({
+    await runtime.onInstalled.dispatch({
       reason: 'update',
       previousVersion: '1.5.0',
     })
@@ -1313,7 +1324,7 @@ describe('ProviderService.seedDefaultProviders', () => {
     vi.spyOn(service, 'syncCatalog').mockRejectedValue(new Error('boom'))
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({
+    await runtime.onInstalled.dispatch({
       reason: 'update',
       previousVersion: '1.5.0',
     })
@@ -1331,7 +1342,7 @@ describe('ProviderService.seedDefaultProviders', () => {
     })
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' })
+    await runtime.onInstalled.dispatch({ reason: 'install' })
 
     expect(set).not.toHaveBeenCalled()
   })
@@ -1343,7 +1354,7 @@ describe('ProviderService.seedDefaultProviders', () => {
     })
 
     service.setup()
-    await fakeBrowser.runtime.onInstalled.trigger({
+    await runtime.onInstalled.dispatch({
       reason: 'update',
       previousVersion: '1.5.0',
     })

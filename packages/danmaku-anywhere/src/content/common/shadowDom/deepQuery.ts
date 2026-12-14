@@ -1,4 +1,4 @@
-import { shadowRootOf } from './shadowRootOf'
+import { shadowRootOf, type ShadowRootOpener } from './shadowRootOf'
 
 export type ShadowHostFilter = (host: Element) => boolean
 
@@ -21,6 +21,7 @@ function collectFrom<T extends Element>(
   scope: QueryScope,
   selector: string,
   skipHost: ShadowHostFilter,
+  openRoot: ShadowRootOpener,
   result: DeepQueryResult<T>
 ): void {
   const hosts: Element[] = []
@@ -41,18 +42,18 @@ function collectFrom<T extends Element>(
   }
 
   for (const host of hosts) {
-    const root = shadowRootOf(host)
+    const root = openRoot(host)
     if (!root || skipHost(host)) {
       continue
     }
     result.shadowRoots.push(root)
-    collectFrom(root, selector, skipHost, result)
+    collectFrom(root, selector, skipHost, openRoot, result)
   }
 }
 
 /**
  * Like querySelectorAll, but also searches every shadow root under `scope`
- * that shadowRootOf can reach, at any depth. The selector is matched inside
+ * that `openRoot` can reach, at any depth. The selector is matched inside
  * each root on its own, so it cannot span a shadow boundary. An element scope
  * is matched against the selector itself as well, and its own shadow root is
  * searched.
@@ -60,10 +61,11 @@ function collectFrom<T extends Element>(
 export function queryAllDeep<T extends Element>(
   scope: QueryScope,
   selector: string,
-  skipHost: ShadowHostFilter = () => false
+  skipHost: ShadowHostFilter = () => false,
+  openRoot: ShadowRootOpener = shadowRootOf
 ): DeepQueryResult<T> {
   const result: DeepQueryResult<T> = { matches: [], shadowRoots: [] }
-  collectFrom(scope, selector, skipHost, result)
+  collectFrom(scope, selector, skipHost, openRoot, result)
   return result
 }
 

@@ -1,5 +1,4 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { getDeepFullscreenElement } from './deepFullscreenElement'
 
 function stubFullscreen(
@@ -49,15 +48,13 @@ describe('getDeepFullscreenElement', () => {
     const root = host.attachShadow({ mode: 'closed' })
     const player = document.createElement('div')
     root.append(player)
-    vi.spyOn(fakeBrowser.dom, 'openOrClosedShadowRoot').mockImplementation(
-      (element) => {
-        return element === host ? root : null
-      }
-    )
 
     stubFullscreen(document, host)
     stubFullscreen(root, player)
 
-    expect(getDeepFullscreenElement(document)).toBe(player)
+    const openRoot = (element: Element) => {
+      return element === host ? root : null
+    }
+    expect(getDeepFullscreenElement(document, openRoot)).toBe(player)
   })
 })

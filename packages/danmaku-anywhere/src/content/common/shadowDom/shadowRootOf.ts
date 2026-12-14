@@ -1,7 +1,11 @@
+import type { DomApi } from '@/common/platform/DomApi'
 import { platform } from '@/common/platform/platform'
+
 type FirefoxElement = Element & {
   openOrClosedShadowRoot?: ShadowRoot | null
 }
+
+export type ShadowRootOpener = (host: Element) => ShadowRoot | null
 
 /**
  * The host's shadow root, open or closed. Closed roots are only reachable from
@@ -9,7 +13,10 @@ type FirefoxElement = Element & {
  * Element.openOrClosedShadowRoot in Firefox. Anywhere else this only sees open
  * roots, the same as host.shadowRoot.
  */
-export function shadowRootOf(host: Element): ShadowRoot | null {
+export function openShadowRoot(
+  dom: DomApi | undefined,
+  host: Element
+): ShadowRoot | null {
   if (host.shadowRoot) {
     return host.shadowRoot
   }
@@ -17,11 +24,12 @@ export function shadowRootOf(host: Element): ShadowRoot | null {
   if ('openOrClosedShadowRoot' in firefoxHost) {
     return firefoxHost.openOrClosedShadowRoot ?? null
   }
-  if (
-    typeof platform.dom?.openOrClosedShadowRoot === 'function' &&
-    host instanceof HTMLElement
-  ) {
-    return platform.dom.openOrClosedShadowRoot(host)
+  if (dom?.openOrClosedShadowRoot && host instanceof HTMLElement) {
+    return dom.openOrClosedShadowRoot(host)
   }
   return null
+}
+
+export function shadowRootOf(host: Element): ShadowRoot | null {
+  return openShadowRoot(platform.dom, host)
 }

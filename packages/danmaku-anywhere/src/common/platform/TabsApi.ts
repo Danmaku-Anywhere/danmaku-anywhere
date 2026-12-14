@@ -17,6 +17,7 @@ export interface TabsApi {
     createProperties: chrome.tabs.CreateProperties
   ): Promise<chrome.tabs.Tab>
   reload(tabId: number): Promise<void>
+  sendMessage(tabId: number, message: unknown): Promise<unknown>
   readonly onUpdated: PlatformEvent<TabUpdatedListener>
   readonly onActivated: PlatformEvent<TabActivatedListener>
 }

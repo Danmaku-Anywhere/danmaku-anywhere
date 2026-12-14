@@ -17,14 +17,21 @@ export function readTargetTabId(search: string): number | undefined {
 
 // A popup page opened in its own window or tab is itself the active tab of
 // the current window, so it is told which tab it was opened from instead.
+export function targetTabIdAt(
+  runtime: Pick<ExtensionRuntimeApi, 'getURL'>,
+  href: string
+): number | undefined {
+  if (!href.startsWith(runtime.getURL(''))) {
+    return undefined
+  }
+  return readTargetTabId(new URL(href).search)
+}
+
 export function getTargetTabId(): number | undefined {
   if (typeof location === 'undefined' || !hasExtensionRuntime()) {
     return undefined
   }
-  if (!location.href.startsWith(platform.runtime.getURL(''))) {
-    return undefined
-  }
-  return readTargetTabId(location.search)
+  return targetTabIdAt(platform.runtime, location.href)
 }
 
 export async function findTargetTab(

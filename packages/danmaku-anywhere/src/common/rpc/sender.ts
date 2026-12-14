@@ -1,4 +1,5 @@
 import { platform } from '@/common/platform/platform'
+import type { TabsApi } from '@/common/platform/TabsApi'
 import { resolveTargetTab } from '@/common/rpc/targetTab'
 import type { RPCPayload, RPCResponse } from '@/common/rpc/types'
 import { RpcException } from '@/common/rpc/types'
@@ -23,38 +24,40 @@ export const chromeSender: ChromeSender = async <TInput, TOutput>(
   return res
 }
 
+type TabMessenger = Pick<TabsApi, 'query' | 'sendMessage'>
+
+type ResolveTargetTab = () => Promise<chrome.tabs.Tab | undefined>
+
 async function findTab(
+  tabs: TabMessenger,
+  resolveTarget: ResolveTargetTab,
   tabInfo?: chrome.tabs.QueryInfo,
   getTab?: (tabs: chrome.tabs.Tab[]) => chrome.tabs.Tab
 ): Promise<chrome.tabs.Tab | undefined> {
   if (!tabInfo && !getTab) {
-    return resolveTargetTab()
+    return resolveTarget()
   }
-  const tabs = await platform.tabs.query(
+  const found = await tabs.query(
     tabInfo ?? { active: true, currentWindow: true }
   )
-  return getTab ? getTab(tabs) : tabs[0]
+  return getTab ? getTab(found) : found[0]
 }
 
-type TabSender = <TInput, TOutput>(
+export async function sendToTab<TInput, TOutput>(
+  tabs: TabMessenger,
+  resolveTarget: ResolveTargetTab,
   payload: RPCPayload<TInput>,
-  tabInfoParam?: chrome.tabs.QueryInfo,
+  tabInfo?: chrome.tabs.QueryInfo,
   getTab?: (tabs: chrome.tabs.Tab[]) => chrome.tabs.Tab
-) => Promise<RPCResponse<TOutput>>
-
-export const tabSender: TabSender = async <TInput, TOutput>(
-  payload: RPCPayload<TInput>,
-  tabInfoParam?: chrome.tabs.QueryInfo,
-  getTab?: (tabs: chrome.tabs.Tab[]) => chrome.tabs.Tab
-) => {
-  const tab = await findTab(tabInfoParam, getTab)
+): Promise<RPCResponse<TOutput>> {
+  const tab = await findTab(tabs, resolveTarget, tabInfo, getTab)
 
   if (!tab) {
     throw new RpcException('No matching tab found')
   }
 
   try {
-    return (await platform.tabs.sendMessage(
+    return (await tabs.sendMessage(
       tab.id as number,
       payload
     )) as RPCResponse<TOutput>
@@ -64,4 +67,20 @@ export const tabSender: TabSender = async <TInput, TOutput>(
     }
     throw new RpcException('Unknown error occurred when sending message to tab')
   }
+}
+
+type TabSender = <TInput, TOutput>(
+  payload: RPCPayload<TInput>,
+  tabInfoParam?: chrome.tabs.QueryInfo,
+  getTab?: (tabs: chrome.tabs.Tab[]) => chrome.tabs.Tab
+) => Promise<RPCResponse<TOutput>>
+
+export const tabSender: TabSender = (payload, tabInfoParam, getTab) => {
+  return sendToTab(
+    platform.tabs,
+    resolveTargetTab,
+    payload,
+    tabInfoParam,
+    getTab
+  )
 }

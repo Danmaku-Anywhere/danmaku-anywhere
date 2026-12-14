@@ -1,9 +1,10 @@
-import { injectable } from 'inversify'
+import { inject, injectable } from 'inversify'
+import { type DomApi, DomApiSymbol } from '@/common/platform/DomApi'
 import { tryCatchSync } from '@/common/utils/tryCatch'
 import { waitForBody } from '@/content/common/host/waitForBody'
 import { queryAllDeep } from '@/content/common/shadowDom/deepQuery'
 import { SHADOW_ROOT_ATTACHED_EVENT } from '@/content/common/shadowDom/shadowRootAttachedEvent'
-import { shadowRootOf } from '@/content/common/shadowDom/shadowRootOf'
+import { openShadowRoot } from '@/content/common/shadowDom/shadowRootOf'
 import { CONTROLLER_ROOT_ID } from '@/content/controller/common/constants/rootId'
 import { PLAYER_ROOT_ID } from '@/content/player/constants/rootId'
 import { VideoSrcObserver } from './VideoSrcObserver'
@@ -61,7 +62,7 @@ export class VideoNodeObserverService {
     Set<VideoChangeListener>
   >()
 
-  constructor() {
+  constructor(@inject(DomApiSymbol) private readonly dom: DomApi) {
     this.rootObs = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         for (const node of mutation.addedNodes) {
@@ -135,6 +136,10 @@ export class VideoNodeObserverService {
     this.state = { type: 'inactive' }
   }
 
+  private openRoot = (host: Element): ShadowRoot | null => {
+    return openShadowRoot(this.dom, host)
+  }
+
   private observeRoot(root: Node): void {
     this.rootObs.observe(root, { childList: true, subtree: true })
   }
@@ -143,7 +148,8 @@ export class VideoNodeObserverService {
     const { matches, shadowRoots } = queryAllDeep<HTMLVideoElement>(
       scope,
       this.selector,
-      isExtensionRoot
+      isExtensionRoot,
+      this.openRoot
     )
     for (const root of shadowRoots) {
       this.observeShadowRoot(root)
@@ -177,7 +183,7 @@ export class VideoNodeObserverService {
     if (!(host instanceof Node) || !isElement(host) || isExtensionRoot(host)) {
       return
     }
-    const root = shadowRootOf(host)
+    const root = this.openRoot(host)
     if (!root || this.observedShadowRoots.has(root)) {
       return
     }

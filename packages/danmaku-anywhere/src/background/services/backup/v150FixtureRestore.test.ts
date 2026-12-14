@@ -1,4 +1,3 @@
-import { fakeBrowser } from '@webext-core/fake-browser'
 import type { Container } from 'inversify'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -9,6 +8,7 @@ import { PROXY_DDP_BASE_URL } from '@/common/options/providerConfig/constant'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { OptionsUpgradeService } from '@/common/options/upgrade/OptionsUpgradeService'
 import { createUpgradeContainer } from '@/tests/createUpgradeContainer'
+import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
 import {
   createFakeStorageAreasApi,
   type FakeStorageAreasApi,
@@ -29,6 +29,7 @@ import { ConfigStateService } from './ConfigStateService'
  */
 
 let storage: FakeStorageAreasApi
+const runtime = createFakeExtensionRuntimeApi({ version: '1.6.0' })
 
 const FIXTURE_STORES = [
   'extensionOptions',
@@ -53,13 +54,13 @@ async function upgradeAtStartup() {
   for (const name of FIXTURE_STORES) {
     await seedV150Store(storage, name)
   }
-  const container = createUpgradeContainer({ ready: false, storage })
+  const container = createUpgradeContainer({ ready: false, storage, runtime })
   await container.get(OptionsUpgradeService).upgrade()
   return readStores(container)
 }
 
 async function restoreFile() {
-  const container = createUpgradeContainer({ storage })
+  const container = createUpgradeContainer({ storage, runtime })
   const configState = container.get(ConfigStateService)
   const result = await configState.restoreState(readV150Backup())
   return { container, configState, result }
@@ -68,11 +69,6 @@ async function restoreFile() {
 describe('restoring the v1.5.0 backup fixture', () => {
   beforeEach(() => {
     storage = createFakeStorageAreasApi()
-    vi.spyOn(fakeBrowser.runtime, 'getManifest').mockReturnValue({
-      manifest_version: 3,
-      name: 'Test extension',
-      version: '1.6.0',
-    })
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
 
