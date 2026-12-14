@@ -3,11 +3,6 @@ import { LoggerSymbol } from '@/common/Logger'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { MountConfigService } from '@/common/options/mountConfig/service'
 import { createTestContainer } from '@/tests/createTestContainer'
-import { createFakeContextMenusApi } from '@/tests/platform/createFakeContextMenusApi'
-import { createFakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
-import { installFakePlatform } from '@/tests/platform/createFakePlatform'
-import { createFakeTabsApi } from '@/tests/platform/createFakeTabsApi'
-import { createFakeWindowsApi } from '@/tests/platform/createFakeWindowsApi'
 import { silentLogger } from '@/tests/silentLogger'
 import { ContextMenuManager } from './ContextMenuManager'
 
@@ -37,13 +32,6 @@ function setup(initial: MountConfig[]) {
       configs[index] = { ...configs[index], ...partial }
     },
   }
-  installFakePlatform({
-    tabs: createFakeTabsApi(),
-    runtime: createFakeExtensionRuntimeApi(),
-    windows: createFakeWindowsApi(),
-    contextMenus: createFakeContextMenusApi(),
-    i18n: { getMessage: () => '' },
-  })
   const manager = createTestContainer(
     [],
     [

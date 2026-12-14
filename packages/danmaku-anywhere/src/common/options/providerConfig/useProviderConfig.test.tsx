@@ -113,14 +113,18 @@ it('shows configs written after the first read but before the page mounts', asyn
 it('shows configs written while the first read was resolving', async () => {
   await seedUpgradedStores([config('first read')])
   const get = fake.storage.sync.get.bind(fake.storage.sync)
-  vi.spyOn(fake.storage.sync, 'get').mockImplementationOnce(async (keys) => {
+  let intercepted = false
+  vi.spyOn(fake.storage.sync, 'get').mockImplementation(async (keys) => {
     const result = await get(keys)
-    await fake.storage.sync.set({
-      providerConfig: {
-        data: [config('written later')],
-        version: LATEST_PROVIDER_CONFIG_VERSION,
-      },
-    })
+    if (keys === 'providerConfig' && !intercepted) {
+      intercepted = true
+      await fake.storage.sync.set({
+        providerConfig: {
+          data: [config('written later')],
+          version: LATEST_PROVIDER_CONFIG_VERSION,
+        },
+      })
+    }
     return result
   })
   const client = new QueryClient()

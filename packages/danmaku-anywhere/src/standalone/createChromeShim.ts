@@ -329,8 +329,8 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     },
     {
       get(target, key) {
-        // NetRequestApi is bound to this object, and Inversify treats a bound
-        // value with a `then` as a promise.
+        // Anything that awaits this object, or returns it from an async
+        // function, would treat a `then` member as a promise.
         if (typeof key !== 'string' || key === 'then') {
           return undefined
         }

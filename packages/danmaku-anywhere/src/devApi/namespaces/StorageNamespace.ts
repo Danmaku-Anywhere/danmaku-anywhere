@@ -16,7 +16,13 @@ function getArea(area: StorageArea): StorageAreaApi {
   if (!ALLOWED_AREAS.includes(area)) {
     throw new DevApiError(`Unknown storage area: ${area}`)
   }
-  return platform.storage[area]
+  const handle: StorageAreaApi | undefined = platform.storage[area]
+  if (!handle) {
+    throw new DevApiError(
+      `chrome.storage.${area} is unavailable in this browser/runtime`
+    )
+  }
+  return handle
 }
 
 export interface StorageApi {
