@@ -179,6 +179,31 @@
       }
     },
     {
+      "files": [
+        "packages/danmaku-anywhere/src/content/**",
+        "packages/danmaku-anywhere/src/common/environment/**",
+        "packages/danmaku-anywhere/src/common/options/**",
+        "packages/danmaku-anywhere/src/common/queries/**",
+        "packages/danmaku-anywhere/src/common/storage/**",
+        "packages/danmaku-anywhere/src/common/utils/**",
+        "packages/danmaku-anywhere/src/common/fonts.ts"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@/common/platform/platform",
+                "importNames": ["platform"],
+                "message": "Content scripts load this code. Use contentPlatform, which only promises what content scripts get."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.test.ts"],
       "rules": {
         "typescript/no-explicit-any": "off",

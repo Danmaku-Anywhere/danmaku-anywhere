@@ -18,4 +18,13 @@ export interface StorageAreasApi {
   readonly session: StorageAreaApi
 }
 
+// Content scripts only get storage.session after setAccessLevel opens it.
+// Chrome still defines the property there and rejects calls; Firefox leaves it
+// undefined.
+export interface ContentStorageAreasApi {
+  readonly local: StorageAreaApi
+  readonly sync: StorageAreaApi
+  readonly session?: StorageAreaApi
+}
+
 export type ExtStorageType = keyof StorageAreasApi

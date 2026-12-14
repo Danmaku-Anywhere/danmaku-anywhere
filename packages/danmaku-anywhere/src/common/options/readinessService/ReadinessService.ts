@@ -1,6 +1,6 @@
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import { platform } from '@/common/platform/platform'
+import { contentPlatform } from '@/common/platform/platform'
 import type { StorageChanges } from '@/common/platform/StorageAreasApi'
 import { tryCatch } from '@/common/utils/tryCatch'
 import {
@@ -94,7 +94,7 @@ export class ReadinessService implements ReadinessGate {
         this.scheduleEvaluation()
       }
     }
-    const areas = [platform.storage.sync, platform.storage.local]
+    const areas = [contentPlatform.storage.sync, contentPlatform.storage.local]
     for (const area of areas) {
       area.onChanged.addListener(onChanged)
     }

@@ -1,4 +1,4 @@
-import { platform } from '@/common/platform/platform'
+import { contentPlatform } from '@/common/platform/platform'
 import { isStoredAtVersion } from '../optionsService/storedVersion'
 import type { OptionStoreDescriptor } from '../optionStores'
 import { UPGRADE_RUN_KEY, type UpgradeRun } from '../upgrade/upgradeRun'
@@ -44,5 +44,5 @@ async function readArea(
   if (keys.length === 0) {
     return {}
   }
-  return platform.storage[area].get(keys)
+  return contentPlatform.storage[area].get(keys)
 }

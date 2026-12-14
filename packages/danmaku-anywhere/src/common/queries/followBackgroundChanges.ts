@@ -7,7 +7,7 @@ import {
   type ManifestChange,
   subscribeDataChange,
 } from '@/common/messaging/dataChangeChannel'
-import { platform } from '@/common/platform/platform'
+import { contentPlatform } from '@/common/platform/platform'
 import type {
   ExtStorageType,
   StorageAreaApi,
@@ -48,7 +48,8 @@ export function followBackgroundChanges(client: QueryClient): () => void {
     ...STORAGE_TYPES.flatMap((storageType) => {
       // Content scripts can't use storage.session unless setAccessLevel opens
       // it, and a browser may leave the property undefined there.
-      const area: StorageAreaApi | undefined = platform.storage[storageType]
+      const area: StorageAreaApi | undefined =
+        contentPlatform.storage[storageType]
       if (!area) {
         return []
       }

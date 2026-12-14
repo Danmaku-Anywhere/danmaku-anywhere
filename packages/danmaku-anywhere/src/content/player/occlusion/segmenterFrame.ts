@@ -7,7 +7,7 @@ import {
   type ModelPreprocessing,
 } from '@/common/models/schema'
 import { hasWebGpuAdapter } from '@/common/models/webgpu'
-import { platform } from '@/common/platform/platform'
+import { contentPlatform } from '@/common/platform/platform'
 import { fetchAndCacheFile } from '@/common/storage/opfsFileCache'
 
 /**
@@ -56,8 +56,8 @@ async function initMediapipe() {
   if (segmenter) {
     return
   }
-  const wasmBase = platform.runtime.getURL('mediapipe/wasm')
-  const modelPath = platform.runtime.getURL(
+  const wasmBase = contentPlatform.runtime.getURL('mediapipe/wasm')
+  const modelPath = contentPlatform.runtime.getURL(
     'mediapipe/models/selfie_segmenter.tflite'
   )
   const fileset = await FilesetResolver.forVisionTasks(wasmBase)
@@ -90,7 +90,7 @@ async function initOrt(
   }
   const ort = await import('onnxruntime-web/webgpu')
   ortRef = ort
-  ort.env.wasm.wasmPaths = platform.runtime.getURL('ort/')
+  ort.env.wasm.wasmPaths = contentPlatform.runtime.getURL('ort/')
   const bytes = await fetchAndCacheFile({
     id: model.id,
     url,

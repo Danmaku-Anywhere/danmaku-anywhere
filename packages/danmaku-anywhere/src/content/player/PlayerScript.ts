@@ -1,7 +1,7 @@
 import { inject, injectable } from 'inversify'
 import { uiContainer } from '@/common/ioc/uiIoc'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import { platform } from '@/common/platform/platform'
+import { contentPlatform } from '@/common/platform/platform'
 import { createRpcServer } from '@/common/rpc/server'
 import { playerRpcClient } from '@/common/rpcClient/background/client'
 import type {
@@ -62,7 +62,7 @@ export class PlayerScript {
         'relay:command:start': async ({ data: { query, session } }) => {
           this.logger.debug('Received start, transitioning to full handler')
           await this.createCommandHandler(query, session)
-          liteServer.unlisten(platform.runtime.onMessage)
+          liteServer.unlisten(contentPlatform.runtime.onMessage)
         },
       },
       {
@@ -80,7 +80,7 @@ export class PlayerScript {
       }
     )
 
-    liteServer.listen(platform.runtime.onMessage)
+    liteServer.listen(contentPlatform.runtime.onMessage)
   }
 
   private async createCommandHandler(

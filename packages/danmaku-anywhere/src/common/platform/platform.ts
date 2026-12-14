@@ -10,7 +10,7 @@ import type { ManagementApi } from './ManagementApi'
 import type { NetRequestApi } from './NetRequestApi'
 import type { PermissionsApi } from './PermissionsApi'
 import type { ScriptingApi } from './ScriptingApi'
-import type { StorageAreasApi } from './StorageAreasApi'
+import type { ContentStorageAreasApi, StorageAreasApi } from './StorageAreasApi'
 import type { TabsApi } from './TabsApi'
 import type { WebRequestApi } from './WebRequestApi'
 import type { WindowsApi } from './WindowsApi'
@@ -37,11 +37,15 @@ export interface Platform {
   readonly dom?: DomApi
 }
 
-// What a content script gets, in Chrome and in the standalone preview.
-export type ContentScriptPlatform = Pick<
-  Platform,
-  'runtime' | 'storage' | 'i18n' | 'dom'
->
+// What a content script can rely on in every supported browser. Code that runs
+// in content scripts, or in shared modules they import, reads contentPlatform.
+export interface ContentScriptPlatform {
+  readonly runtime: ExtensionRuntimeApi
+  readonly storage: ContentStorageAreasApi
+  readonly i18n: I18nApi
+  readonly permissions?: PermissionsApi
+  readonly dom?: DomApi
+}
 
 let installed: Platform | ContentScriptPlatform | undefined
 
@@ -53,8 +57,8 @@ export function installPlatform(api: Platform | ContentScriptPlatform): void {
 
 function source(): Platform | undefined {
   if (installed) {
-    // Like chrome's own types, Platform does not model the smaller API a
-    // content script gets, so code that runs there checks before it reads.
+    // A content script may install only the content-script API. Code that runs
+    // there reads contentPlatform, whose type doesn't promise the rest.
     return installed as Platform
   }
   if (typeof chrome === 'undefined') {
@@ -118,6 +122,24 @@ export const platform: Platform = {
   },
   get webRequest() {
     return source()?.webRequest
+  },
+  get permissions() {
+    return source()?.permissions
+  },
+  get dom() {
+    return source()?.dom
+  },
+}
+
+export const contentPlatform: ContentScriptPlatform = {
+  get runtime() {
+    return api().runtime
+  },
+  get storage() {
+    return api().storage
+  },
+  get i18n() {
+    return api().i18n
   },
   get permissions() {
     return source()?.permissions

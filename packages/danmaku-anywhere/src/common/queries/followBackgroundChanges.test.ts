@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installFakeContentScriptPlatform } from '@/tests/platform/createFakeContentScriptPlatform'
 import {
   type FakePlatform,
   installFakePlatform,
@@ -217,20 +218,6 @@ describe('followBackgroundChanges', () => {
     expect(isInvalidated(otherArea)).toBe(false)
   })
 
-  it('still follows the other areas when storage.session is missing', async () => {
-    stopFollowing()
-    Reflect.deleteProperty(fake.storage, 'session')
-    stopFollowing = followBackgroundChanges(client)
-    const queryKey = storageQueryKeys.external('sync', ['providerConfig'])
-    client.setQueryData(queryKey, {})
-
-    await fake.storage.sync.set({ providerConfig: { data: [] } })
-
-    await vi.waitFor(() => {
-      expect(isInvalidated(queryKey)).toBe(true)
-    })
-  })
-
   it('stops invalidating once unsubscribed', async () => {
     const queryKey = storageQueryKeys.external('sync', ['providerConfig'])
     client.setQueryData(queryKey, {})
@@ -242,3 +229,22 @@ describe('followBackgroundChanges', () => {
     expect(isInvalidated(queryKey)).toBe(false)
   })
 })
+
+describe.each(['chrome', 'firefox'] as const)(
+  'followBackgroundChanges in a %s content script',
+  (browser) => {
+    it('follows local and sync without session access', async () => {
+      stopFollowing()
+      const content = installFakeContentScriptPlatform(browser)
+      stopFollowing = followBackgroundChanges(client)
+      const queryKey = storageQueryKeys.external('sync', ['providerConfig'])
+      client.setQueryData(queryKey, {})
+
+      await content.storage.sync.set({ providerConfig: { data: [] } })
+
+      await vi.waitFor(() => {
+        expect(isInvalidated(queryKey)).toBe(true)
+      })
+    })
+  }
+)

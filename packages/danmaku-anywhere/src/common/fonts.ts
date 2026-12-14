@@ -5,7 +5,7 @@ import plusJakartaSansCssUrl from '@fontsource-variable/plus-jakarta-sans/wght.c
 import { IS_DA_DEV } from '@/common/constants'
 import { IS_STANDALONE_RUNTIME } from '@/common/environment/isStandalone'
 import { Logger } from '@/common/Logger'
-import { platform } from '@/common/platform/platform'
+import { contentPlatform } from '@/common/platform/platform'
 
 const FONT_CSS_URLS = [
   plusJakartaSansCssUrl,
@@ -23,7 +23,7 @@ function toFontUrl(url: string): string {
   if (IS_DA_DEV) {
     return `${import.meta.env.VITE_DEV_SERVER_URL}${url}`
   }
-  return platform.runtime.getURL(url.slice(1))
+  return contentPlatform.runtime.getURL(url.slice(1))
 }
 
 const FONT_LINK_MARKER = 'data-da-font'

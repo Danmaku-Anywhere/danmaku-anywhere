@@ -1,6 +1,6 @@
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import { platform } from '@/common/platform/platform'
+import { contentPlatform } from '@/common/platform/platform'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
 import { tryCatch } from '@/common/utils/tryCatch'
 import { type IStoreService, UpgradableOptionStores } from '../IStoreService'
@@ -125,7 +125,7 @@ export class OptionsUpgradeService implements OptionsUpgrader {
 
   private async clearRunState() {
     const [, error] = await tryCatch(() => {
-      return platform.storage.local.remove([
+      return contentPlatform.storage.local.remove([
         UPGRADE_RUN_KEY,
         LEGACY_VERSION_KEY,
       ])

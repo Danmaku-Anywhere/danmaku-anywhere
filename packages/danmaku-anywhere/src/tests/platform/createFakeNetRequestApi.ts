@@ -1,4 +1,5 @@
 import type { NetRequestApi } from '@/common/platform/NetRequestApi'
+import type { FakeBrowser } from './fakeBrowser'
 
 type Rule = chrome.declarativeNetRequest.Rule
 
@@ -6,6 +7,30 @@ export interface FakeNetRequestApi extends NetRequestApi {
   sessionRules: Rule[]
   dynamicRules: Rule[]
   sessionUpdates: number
+}
+
+const FIREFOX_MISSING_RESOURCE_TYPES = ['webtransport', 'webbundle']
+
+// Firefox validates against its own ResourceType enum and rejects the whole
+// update when a rule lists a type it lacks.
+function checkResourceTypes(
+  browser: FakeBrowser,
+  options: chrome.declarativeNetRequest.UpdateRuleOptions
+) {
+  if (browser !== 'firefox') {
+    return
+  }
+  for (const [index, rule] of (options.addRules ?? []).entries()) {
+    const types: string[] = rule.condition.resourceTypes ?? []
+    const missing = types.find((type) => {
+      return FIREFOX_MISSING_RESOURCE_TYPES.includes(type)
+    })
+    if (missing) {
+      throw new Error(
+        `Type error for parameter options (Error processing addRules.${index}.condition.resourceTypes: Invalid enumeration value "${missing}")`
+      )
+    }
+  }
 }
 
 function applyUpdate(
@@ -25,7 +50,9 @@ function applyUpdate(
 
 // Every call yields a macrotask first, so concurrent callers interleave the
 // way they can against the real API.
-export function createFakeNetRequestApi(): FakeNetRequestApi {
+export function createFakeNetRequestApi(
+  browser: FakeBrowser = 'chrome'
+): FakeNetRequestApi {
   const fake: FakeNetRequestApi = {
     sessionRules: [],
     dynamicRules: [],
@@ -36,11 +63,13 @@ export function createFakeNetRequestApi(): FakeNetRequestApi {
     },
     updateSessionRules: async (options) => {
       await yieldTask()
+      checkResourceTypes(browser, options)
       fake.sessionUpdates += 1
       fake.sessionRules = applyUpdate(fake.sessionRules, options)
     },
     updateDynamicRules: async (options) => {
       await yieldTask()
+      checkResourceTypes(browser, options)
       fake.dynamicRules = applyUpdate(fake.dynamicRules, options)
     },
     getEnabledRulesets: async () => [],

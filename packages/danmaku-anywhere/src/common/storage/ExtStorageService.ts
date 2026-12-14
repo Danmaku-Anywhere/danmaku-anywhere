@@ -1,4 +1,4 @@
-import { platform } from '@/common/platform/platform'
+import { contentPlatform } from '@/common/platform/platform'
 import type {
   ExtStorageType,
   StorageAreaApi,
@@ -23,7 +23,12 @@ export class ExtStorageService<T> {
     private key: string | string[] | null,
     options: ExtStorageServiceOptions
   ) {
-    this.storage = platform.storage[options.storageType ?? 'local']
+    const storageType = options.storageType ?? 'local'
+    const storage = contentPlatform.storage[storageType]
+    if (!storage) {
+      throw new Error(`storage.${storageType} is not available in this context`)
+    }
+    this.storage = storage
   }
 
   setup() {

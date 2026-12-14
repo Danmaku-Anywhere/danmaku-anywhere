@@ -2,7 +2,7 @@ import type { PopoverVirtualElement } from '@mui/material'
 import JSZip from 'jszip'
 import * as OpenCC from 'opencc-js'
 import { match as matchPinyin } from 'pinyin-pro'
-import { platform } from '@/common/platform/platform'
+import { contentPlatform } from '@/common/platform/platform'
 
 export const toArray = <T>(value: T | T[]): T[] => {
   return Array.isArray(value) ? value : [value]
@@ -10,10 +10,10 @@ export const toArray = <T>(value: T | T[]): T[] => {
 
 export const validateOrigin = async (origin: string) => {
   try {
-    if (!platform.permissions) {
+    if (!contentPlatform.permissions) {
       return
     }
-    await platform.permissions.contains({
+    await contentPlatform.permissions.contains({
       origins: [origin],
     })
   } catch (e: unknown) {
@@ -36,7 +36,7 @@ export function invariant(
 export const isServiceWorker = () => {
   // getBackgroundPage is not available in service worker, also not available in Firefox
   if (import.meta.env.DEV) {
-    return platform.runtime.getBackgroundPage === undefined
+    return contentPlatform.runtime.getBackgroundPage === undefined
   }
   return true
 }
@@ -184,20 +184,6 @@ const hkToCn = OpenCC.Converter({ from: 'hk', to: 'cn' })
 
 export const toSimplified = (str: string) => {
   return twToCn(hkToCn(str))
-}
-
-export const zip = <T, K, R>(
-  a: T[],
-  b: K[],
-  combinator: (a: T, b: K) => R
-): R[] => {
-  if (a.length !== b.length) {
-    throw new Error('cannot zip 2 arrays of different sizes')
-  }
-
-  return a.map((item, i) => {
-    return combinator(item, b[i])
-  })
 }
 
 export const concatArr = <T>(a: T[], b: T[]): T[] => {

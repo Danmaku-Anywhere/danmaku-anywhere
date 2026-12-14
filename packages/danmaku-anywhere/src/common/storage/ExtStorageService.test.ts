@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { installFakeContentScriptPlatform } from '@/tests/platform/createFakeContentScriptPlatform'
 import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { ExtStorageService } from './ExtStorageService'
@@ -179,5 +180,15 @@ describe('ExtStorageService', () => {
       await expect(service.clearStorage()).rejects.toThrow('IO error')
       expect(listener).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('ExtStorageService in a Firefox content script', () => {
+  test('names the missing area instead of failing on first use', () => {
+    installFakeContentScriptPlatform('firefox')
+
+    expect(() => {
+      return new ExtStorageService('testKey', { storageType: 'session' })
+    }).toThrow('storage.session is not available in this context')
   })
 })

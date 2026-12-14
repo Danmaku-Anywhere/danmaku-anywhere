@@ -134,3 +134,27 @@ describe('session rule ids', () => {
     expect(netRequest.sessionRules).toHaveLength(1)
   })
 })
+
+describe('header rules on Firefox', () => {
+  const rule = {
+    url: 'https://cdn.example.com',
+    referer: 'https://source.example.com',
+  }
+
+  it('installs when told it runs on Firefox', async () => {
+    const netRequest = createFakeNetRequestApi('firefox')
+
+    await setRequestHeaderRule(netRequest, rule, 1, 'firefox')
+
+    expect(netRequest.sessionRules).toHaveLength(1)
+  })
+
+  it('is rejected with the Chrome resource types, as Firefox does', async () => {
+    const netRequest = createFakeNetRequestApi('firefox')
+
+    await expect(
+      setRequestHeaderRule(netRequest, rule, 1, 'chrome')
+    ).rejects.toThrow('Invalid enumeration value "webtransport"')
+    expect(netRequest.sessionRules).toEqual([])
+  })
+})
