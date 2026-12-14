@@ -10,7 +10,7 @@ export function bannerDismissalKey(kind: string, site: string): string {
   return `${kind}@${site}`
 }
 
-export function parseDismissals(value: unknown): string[] {
+function parseDismissals(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return []
   }
