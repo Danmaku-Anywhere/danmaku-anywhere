@@ -500,6 +500,69 @@ describe('VideoNodeObserverService', () => {
       expect(service.activeVideo).toBe(v1)
     })
 
+    describe('muted looping video', () => {
+      function makeLoop(opts: { paused?: boolean; visible?: boolean } = {}) {
+        const video = makeVideo({ paused: false, ...opts })
+        video.muted = true
+        video.loop = true
+        return video
+      }
+
+      it('prefers a playing video over a muted loop added before it', async () => {
+        service.start('video')
+        container.appendChild(makeLoop())
+        const main = makeVideo({ paused: false, visible: true })
+        container.appendChild(main)
+        await flush()
+        expect(service.activeVideo).toBe(main)
+      })
+
+      it('keeps a paused video over a playing muted loop', async () => {
+        service.start('video')
+        container.appendChild(makeLoop())
+        const main = makeVideo({ paused: true, visible: true })
+        container.appendChild(main)
+        await flush()
+        expect(service.activeVideo).toBe(main)
+      })
+
+      it('does not switch to the loop when the main video pauses', async () => {
+        service.start('video')
+        container.appendChild(makeLoop())
+        const main = makeVideo({ paused: false, visible: true })
+        container.appendChild(main)
+        await flush()
+        const onChange = vi.fn()
+        service.addEventListener('videoNodeChange', onChange)
+        Object.defineProperty(main, 'paused', {
+          get: () => true,
+          configurable: true,
+        })
+        main.dispatchEvent(new Event('pause'))
+        await flush()
+        expect(service.activeVideo).toBe(main)
+        expect(onChange).not.toHaveBeenCalled()
+      })
+
+      it('picks a muted loop when it is the only video', async () => {
+        service.start('video')
+        const loop = makeLoop()
+        container.appendChild(loop)
+        await flush()
+        expect(service.activeVideo).toBe(loop)
+      })
+
+      it('treats a muted video without loop as a normal candidate', async () => {
+        service.start('video')
+        const muted = makeVideo({ paused: false, visible: true })
+        muted.muted = true
+        container.appendChild(muted)
+        container.appendChild(makeVideo({ paused: true, visible: true }))
+        await flush()
+        expect(service.activeVideo).toBe(muted)
+      })
+    })
+
     it('re-evaluates active video when a play event fires', async () => {
       service.start('video')
       const v1 = makeVideo({ paused: true, visible: true })

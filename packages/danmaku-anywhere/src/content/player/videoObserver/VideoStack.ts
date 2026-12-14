@@ -60,26 +60,15 @@ export class VideoStack {
    * 2. Playing (any visibility)
    * 3. Visible (any play state)
    * 4. First in stack (FIFO)
+   *
+   * A muted, looping video is only chosen when there is no other video.
    */
   selectBest(): HTMLVideoElement | undefined {
-    let playing: HTMLVideoElement | undefined
-    let visible: HTMLVideoElement | undefined
-
-    for (const v of this.videos) {
-      const isPlaying = !v.paused
-      const isVisible = v.checkVisibility()
-      if (isPlaying && isVisible) {
-        return v
-      }
-      if (isPlaying && !playing) {
-        playing = v
-      }
-      if (isVisible && !visible) {
-        visible = v
-      }
+    const foreground = this.videos.filter((v) => !isBackgroundLoop(v))
+    if (foreground.length > 0) {
+      return selectByPriority(foreground)
     }
-
-    return playing ?? visible ?? this.videos[0]
+    return selectByPriority(this.videos)
   }
 
   /** Remove all tracked videos and detach their listeners. */
@@ -93,4 +82,34 @@ export class VideoStack {
     }
     this.videos = []
   }
+}
+
+// Sites keep ads and decorative clips playing muted on a loop, sometimes
+// stacked behind the real player where checkVisibility still reports them as
+// visible.
+function isBackgroundLoop(video: HTMLVideoElement): boolean {
+  return video.muted && video.loop
+}
+
+function selectByPriority(
+  videos: HTMLVideoElement[]
+): HTMLVideoElement | undefined {
+  let playing: HTMLVideoElement | undefined
+  let visible: HTMLVideoElement | undefined
+
+  for (const v of videos) {
+    const isPlaying = !v.paused
+    const isVisible = v.checkVisibility()
+    if (isPlaying && isVisible) {
+      return v
+    }
+    if (isPlaying && !playing) {
+      playing = v
+    }
+    if (isVisible && !visible) {
+      visible = v
+    }
+  }
+
+  return playing ?? visible ?? videos[0]
 }

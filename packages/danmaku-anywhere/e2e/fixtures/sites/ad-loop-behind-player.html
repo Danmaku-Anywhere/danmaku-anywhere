@@ -1,0 +1,49 @@
+<!--
+  A player with an ad video stacked behind it, the way Baidu Netdisk serves
+  non-SVIP users. The ad comes first in the DOM, plays muted on a loop and sits
+  at z-index -1 under the real video, so it still counts as visible. The real
+  video has no src; the spec sets its time and dispatches the media events.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DA Harness - ad loop behind player</title>
+    <style>
+      .player {
+        position: relative;
+        width: 640px;
+        height: 360px;
+      }
+      .player video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .ad {
+        z-index: -1;
+      }
+      .main {
+        z-index: 1;
+        background: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 data-testid="da-title">DA Integration Test</h1>
+    <span data-testid="da-episode">Episode 1</span>
+    <div class="player">
+      <video
+        class="ad"
+        data-testid="da-ad-video"
+        src="/media/sample-motion.webm"
+        autoplay
+        muted
+        loop
+        playsinline
+      ></video>
+      <video class="main" data-testid="da-video" playsinline></video>
+    </div>
+  </body>
+</html>
