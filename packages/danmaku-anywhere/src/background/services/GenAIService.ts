@@ -1,6 +1,6 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import type { ExtractTitleResponse } from '@danmaku-anywhere/backend-sdk/genAi'
-import { extractTitle } from '@danmaku-anywhere/backend-sdk/genAi'
+import { runTask } from '@danmaku-anywhere/backend-sdk/genAi'
 import { generateText, NoObjectGeneratedError, Output } from 'ai'
 import { inject, injectable } from 'inversify'
 import { z } from 'zod'
@@ -37,9 +37,12 @@ export class GenAIService {
     const activeProviderId = providerId
 
     if (activeProviderId === BUILT_IN_AI_PROVIDER_ID) {
-      const result = await extractTitle(input)
+      const result = await runTask('extractTitle', input)
       if (!result.success) {
         throw result.error
+      }
+      if (result.data.title.trim().length === 0) {
+        throw new Error('No title found')
       }
       return result.data
     }
