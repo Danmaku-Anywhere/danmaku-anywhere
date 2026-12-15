@@ -1,27 +1,28 @@
-import { DevApiError, type Registry, SILENT_KEYS } from '../devApi/registry'
+import { type Registry, SILENT_KEYS } from '../devApi/registry'
 import type { StandaloneBus } from './bus'
 
 interface DevApiCall {
   path: string[]
   args: unknown[]
+  // The bus carries JSON, which turns an undefined argument into null. Methods
+  // take undefined to mean "use the default", such as the active tab, so the
+  // positions are sent alongside and restored.
+  undefinedAt: number[]
 }
 
 const TOP_LEVEL = new Set(['describe', 'help'])
 
-// Methods such as mount.waitForMount take their own timeout, which may well be
-// longer than the bus's default for a message.
-const DEV_API_TIMEOUT_MS = 10 * 60_000
-
 export function serveDevApi(bus: StandaloneBus, registry: Registry) {
   bus.handle('devApi', async (payload) => {
-    const { path, args } = payload as DevApiCall
-    if (path.length === 1 && TOP_LEVEL.has(path[0])) {
+    const { path, args, undefinedAt } = payload as DevApiCall
+    for (const i of undefinedAt) {
+      args[i] = undefined
+    }
+    const [namespace, method] = path
+    if (TOP_LEVEL.has(namespace)) {
       return registry.describe()
     }
-    if (path.length !== 2) {
-      throw new DevApiError(`Unknown dev API path: ${path.join('.')}`)
-    }
-    return registry.dispatch(path[0], path[1], args)
+    return registry.dispatch(namespace, method, args)
   })
 }
 
@@ -30,15 +31,12 @@ export function serveDevApi(bus: StandaloneBus, registry: Registry) {
 // carried to the worker over the bus.
 export function createDevApiForwarder(bus: StandaloneBus): unknown {
   const call = (path: string[], args: unknown[]) => {
-    return bus.request(
-      'background',
-      'devApi',
-      { path, args } satisfies DevApiCall,
-      {
-        timeoutMs: DEV_API_TIMEOUT_MS,
-        raw: true,
-      }
-    )
+    const undefinedAt = args.flatMap((arg, i) => (arg === undefined ? [i] : []))
+    return bus.request('background', 'devApi', {
+      path,
+      args,
+      undefinedAt,
+    } satisfies DevApiCall)
   }
 
   return new Proxy(Object.create(null), {

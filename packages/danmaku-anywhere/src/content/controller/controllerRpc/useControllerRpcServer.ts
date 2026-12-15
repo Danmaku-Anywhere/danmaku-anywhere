@@ -29,7 +29,7 @@ export const useControllerRpcServer = () => {
         }
       },
       danmakuUnmount: async () => {
-        const success = await handleUnsetDanmaku()
+        const success = handleUnsetDanmaku()
         if (!success) {
           throw new Error('Failed to unmount danmaku')
         }

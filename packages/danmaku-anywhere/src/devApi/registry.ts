@@ -133,8 +133,8 @@ function makeProxy(
   const topLevel: Record<TopLevelKey, unknown> = Object.assign(
     Object.create(null),
     {
-      describe: async () => describe(),
-      help: async () => describe(),
+      describe: () => describe(),
+      help: () => describe(),
     }
   )
   return new Proxy(Object.create(null), {

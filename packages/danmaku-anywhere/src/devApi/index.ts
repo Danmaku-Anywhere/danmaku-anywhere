@@ -50,8 +50,8 @@ const NAMESPACE_TOKENS: readonly Newable<DevNamespace>[] = [
 ]
 
 interface DaApi {
-  describe(): Promise<NamespaceDescription[]>
-  help(): Promise<NamespaceDescription[]>
+  describe(): NamespaceDescription[]
+  help(): NamespaceDescription[]
   providerConfig: ProviderConfigApi
   storage: StorageApi
   extensionOptions: ExtensionOptionsApi
