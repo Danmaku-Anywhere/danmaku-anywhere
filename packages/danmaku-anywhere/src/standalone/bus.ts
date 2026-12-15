@@ -9,6 +9,7 @@ interface BusRequest {
   to: ContextRole
   kind: RequestKind
   payload: unknown
+  raw?: boolean
 }
 
 interface BusResponse {
@@ -18,6 +19,8 @@ interface BusResponse {
   ok: boolean
   value?: unknown
   error?: string
+  errorName?: string
+  raw?: boolean
 }
 
 interface BusEvent {
@@ -28,6 +31,13 @@ interface BusEvent {
 }
 
 type BusMessage = BusRequest | BusResponse | BusEvent
+
+interface RequestOptions {
+  timeoutMs?: number
+  // Skips the JSON round trip that emulates chrome messaging, so the payload
+  // and reply keep undefined fields, Dates and the like.
+  raw?: boolean
+}
 
 type RequestHandler = (payload: unknown, from: ContextRole) => Promise<unknown>
 type EventHandler = (payload: unknown, from: ContextRole) => void
@@ -80,7 +90,7 @@ export class StandaloneBus {
     to: ContextRole,
     kind: RequestKind,
     payload: unknown,
-    timeoutMs = DEFAULT_TIMEOUT_MS
+    { timeoutMs = DEFAULT_TIMEOUT_MS, raw = false }: RequestOptions = {}
   ): Promise<unknown> {
     const id = crypto.randomUUID()
     return new Promise((resolve, reject) => {
@@ -98,11 +108,23 @@ export class StandaloneBus {
           reject(error)
         },
       })
-      this.post({ type: 'request', id, from: this.role, to, kind, payload })
+      this.post({
+        type: 'request',
+        id,
+        from: this.role,
+        to,
+        kind,
+        payload,
+        raw,
+      })
     })
   }
 
   private post(message: BusMessage) {
+    if (message.type !== 'event' && message.raw) {
+      this.channel.postMessage(message)
+      return
+    }
     // chrome.runtime messaging serializes to JSON, so values such as Dates and
     // class instances arrive the same way they would in the extension.
     this.channel.postMessage(JSON.parse(JSON.stringify(message)))
@@ -126,7 +148,11 @@ export class StandaloneBus {
         pending.reject(new NoReceiverError())
         return
       }
-      pending.reject(new Error(message.error))
+      const error = new Error(message.error)
+      if (message.errorName) {
+        error.name = message.errorName
+      }
+      pending.reject(error)
       return
     }
 
@@ -147,29 +173,44 @@ export class StandaloneBus {
     }
     handler(message.payload, message.from).then(
       (value) => this.respond(message, true, value),
-      (error: unknown) =>
-        this.respond(
-          message,
-          false,
-          undefined,
-          error instanceof Error ? error.message : String(error)
-        )
+      (error: unknown) => this.respondError(message, error)
     )
+  }
+
+  private respondError(request: BusRequest, error: unknown) {
+    if (error instanceof Error) {
+      this.respond(request, false, undefined, error.message, error.name)
+      return
+    }
+    this.respond(request, false, undefined, String(error))
   }
 
   private respond(
     request: BusRequest,
     ok: boolean,
     value?: unknown,
-    error?: string
+    error?: string,
+    errorName?: string
   ) {
-    this.post({
+    const response: BusResponse = {
       type: 'response',
       id: request.id,
       to: request.from,
       ok,
       value,
       error,
-    })
+      errorName,
+      raw: request.raw,
+    }
+    try {
+      this.post(response)
+    } catch (postError) {
+      if (!ok) {
+        throw postError
+      }
+      // The reply could not be serialized; without this the caller would only
+      // see a timeout.
+      this.respondError(request, postError)
+    }
   }
 }

@@ -19,7 +19,8 @@ vi.mock('@/content/shadowHook/index.iife?script', () => {
 
 /**
  * The dev API mounts a custom episode and unmounts danmaku by sending the
- * controller the same RPC the popup sends, to the given tab or the active one.
+ * controller the same RPC the popup sends, to the given tab or the active one,
+ * once the controller answers. Only "not listening yet" errors are waited out.
  * An unknown episode id is refused without messaging the tab, and the writes
  * stay gated out of preview builds.
  */
@@ -102,6 +103,36 @@ describe('MountNamespace writes', () => {
       { method: 'ping' },
       { method: 'danmakuMount', input: [episode] },
     ])
+  })
+
+  it('fails at once on an error that waiting will not fix', async () => {
+    const { tabs, registry } = setup()
+    let attempts = 0
+    tabs.sendMessage = async () => {
+      attempts += 1
+      throw new Error('No tab with id: 1.')
+    }
+
+    await expect(
+      registry.dispatch('mount', 'mountCustom', [7])
+    ).rejects.toThrow('No tab with id: 1.')
+    expect(attempts).toBe(1)
+  })
+
+  it('gives up on a controller that never answers, saying why', async () => {
+    vi.useFakeTimers()
+    const { tabs, registry } = setup()
+    tabs.sendMessage = async () => {
+      throw new Error('Receiving end does not exist.')
+    }
+
+    const mounting = registry.dispatch('mount', 'mountCustom', [7])
+    const settled = expect(mounting).rejects.toThrow(
+      'the controller on tab 1 did not answer: Receiving end does not exist.'
+    )
+    await vi.advanceTimersByTimeAsync(11_000)
+    await settled
+    vi.useRealTimers()
   })
 
   it('refuses an unknown episode without messaging the tab', async () => {

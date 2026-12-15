@@ -54,6 +54,16 @@ function controllerOn(tabId: number) {
   })
 }
 
+// Until the controller registers its handlers, the tab either has no listener
+// at all or has only listeners that leave the method unanswered.
+function isControllerNotReady(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err)
+  return (
+    message.includes('Receiving end does not exist') ||
+    message.includes('returned undefined')
+  )
+}
+
 // The controller registers its RPC handlers once its UI has mounted, a moment
 // after the page loads, so a call made right after a navigation waits for it.
 async function waitForController(
@@ -71,9 +81,13 @@ async function waitForController(
       await controller.ping()
       return target
     } catch (err) {
+      if (!isControllerNotReady(err)) {
+        throw err
+      }
       if (Date.now() >= deadline) {
+        const reason = err instanceof Error ? err.message : String(err)
         throw new Error(
-          `mount.${method}: the controller on tab ${target} did not answer`,
+          `mount.${method}: the controller on tab ${target} did not answer: ${reason}`,
           { cause: err }
         )
       }

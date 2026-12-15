@@ -275,7 +275,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     if (role === 'background') {
       // Extension pages are the only other receivers of runtime messages
       // sent from the background.
-      return bus.request('popup', 'message', { message }, 2_000)
+      return bus.request('popup', 'message', { message }, { timeoutMs: 2_000 })
     }
     return bus.request('background', 'message', { message })
   }
