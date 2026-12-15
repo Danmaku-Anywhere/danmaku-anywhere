@@ -2,6 +2,7 @@ import { current } from 'immer'
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { MatchingStrategyType } from '@/common/anime/MatchingStrategyType'
+import type { ParserKind } from '@/content/controller/danmaku/integration/parsing/TitleParser'
 
 export type TraceStage =
   | 'capture'
@@ -51,6 +52,7 @@ export type TraceMode = 'xpath' | 'ai'
 // watching. They are shown in the panel but never leave it.
 export interface StageDetail {
   source?: TraceMode
+  parser?: ParserKind
   strategy?: MatchingStrategyType
   seasonCount?: number
   commentCount?: number

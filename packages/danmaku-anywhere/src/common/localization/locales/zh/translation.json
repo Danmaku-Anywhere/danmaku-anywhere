@@ -445,6 +445,10 @@
       "copyLabel": "复制运行记录",
       "droppedAttempts_other": "更早的 {{count}} 次尝试未显示",
       "latest": "最新",
+      "parser": {
+        "ai": "AI",
+        "rules": "规则"
+      },
       "reason": {
         "cancelled": "已停止，页面已切换",
         "captureFailed": "无法读取页面：{{error}}",

@@ -1,5 +1,6 @@
 import { chineseToNumber } from '@danmaku-anywhere/media-title'
 import { i18n } from '@/common/localization/i18n'
+import type { ParsedMedia } from '@/content/controller/danmaku/integration/parsing/TitleParser'
 
 export interface MediaInfoDto {
   /**
@@ -30,6 +31,16 @@ export class MediaInfo {
   public readonly seasonDecorator?: string
   public readonly episodeTitle?: string
   public readonly originalTitle?: string
+
+  static fromParsed(parsed: ParsedMedia) {
+    return new MediaInfo({
+      title: parsed.title,
+      episode: parsed.episode,
+      seasonDecorator: parsed.season,
+      episodeTitle: parsed.episodeTitle,
+      originalTitle: parsed.originalTitle,
+    })
+  }
 
   constructor(data: MediaInfoDto) {
     this.title = data.title

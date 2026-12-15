@@ -460,6 +460,10 @@
       "droppedAttempts_one": "{{count}} earlier attempt is not shown",
       "droppedAttempts_other": "{{count}} earlier attempts are not shown",
       "latest": "Latest",
+      "parser": {
+        "ai": "AI",
+        "rules": "Rules"
+      },
       "reason": {
         "cancelled": "Stopped, the page moved on",
         "captureFailed": "Could not read the page: {{error}}",

@@ -1,13 +1,5 @@
 import { Logger } from '@/common/Logger'
-import {
-  DEFAULT_MOUNT_CONFIG_AI_CONFIG,
-  type MountConfig,
-} from '@/common/options/mountConfig/schema'
-import { queryClient } from '@/common/queries/queryClient'
-import { genAIQueryKeys } from '@/common/queries/queryKeys'
-import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { sleep } from '@/common/utils/utils'
-import { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
 import { MediaObserver } from '@/content/controller/danmaku/integration/observers/MediaObserver'
 
 const truncateString = (value: string, maxLength: number) => {
@@ -78,7 +70,7 @@ export class AiIntegrationObserver extends MediaObserver {
 
   private logger = Logger.sub('[AiIntegrationObserver]')
 
-  constructor(private readonly config: MountConfig | null) {
+  constructor() {
     super()
   }
 
@@ -91,53 +83,7 @@ export class AiIntegrationObserver extends MediaObserver {
       return
     }
 
-    const pageMeta = getPageMeta()
-    this.logger.debug('Extracting title from', {
-      pageMeta,
-    })
-    this.emit('parsingChange', true)
-    try {
-      const { data } = await queryClient.fetchQuery({
-        queryKey: genAIQueryKeys.extractTitle(pageMeta),
-        queryFn: () =>
-          chromeRpcClient.extractTitle({
-            text: pageMeta,
-            options: this.config?.ai ?? DEFAULT_MOUNT_CONFIG_AI_CONFIG,
-          }),
-      })
-
-      if (signal.aborted) {
-        this.logger.debug('Aborted AI handling')
-        return
-      }
-
-      this.logger.debug('Matched result:', {
-        result: data,
-      })
-
-      if (!data.isShow) {
-        return
-      }
-
-      const mediaInfo = new MediaInfo({
-        title: data.title,
-        episode: data.episode,
-      })
-      this.updateMediaInfo(mediaInfo)
-    } catch (err) {
-      if (signal.aborted) {
-        this.logger.debug('Aborted AI handling after an error:', err)
-        return
-      }
-      if (err instanceof Error) {
-        this.emit('error', err)
-      }
-      this.logger.debug('Error while extracting title:', err)
-    } finally {
-      if (!signal.aborted) {
-        this.emit('parsingChange', false)
-      }
-    }
+    this.emit('rawMediaChange', { kind: 'pageMeta', html: getPageMeta() })
   }
 
   setup() {
