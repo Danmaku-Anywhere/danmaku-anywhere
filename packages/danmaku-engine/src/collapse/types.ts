@@ -35,7 +35,6 @@ export interface GroupSnapshot {
   count: number
 }
 
-/** `setCount` is monotonic — order-insensitive, idempotent. */
 export interface GroupStore {
   subscribe: (listener: () => void) => () => void
   getSnapshot: () => GroupSnapshot

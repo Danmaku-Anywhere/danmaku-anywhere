@@ -179,7 +179,7 @@ describe('DanmakuRenderer', () => {
     expect(onScreen()).toHaveLength(40)
   })
 
-  it('gives a collapse pill the count at the shown time', () => {
+  it('gives a collapse pill the count at the shown time, also after seeking back', () => {
     const repeats = [10, 10.5, 11, 11.5, 12].map((time) => comment(time, 'lol'))
     renderer.create(parent, video.element, repeats, {
       collapse: {
@@ -204,6 +204,10 @@ describe('DanmakuRenderer', () => {
     video.time = 12.5
     video.element.dispatchEvent(new Event('timeupdate'))
     expect(pill?.collapse?.store.getSnapshot().count).toBe(5)
+
+    video.time = 11.2
+    video.element.dispatchEvent(new Event('seeked'))
+    expect(pill?.collapse?.store.getSnapshot().count).toBe(3)
   })
 
   it('keeps a hide across a destroy and create', () => {

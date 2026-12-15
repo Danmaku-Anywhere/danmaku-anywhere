@@ -31,8 +31,11 @@ function getGradientClass(gradient: DanmakuComponentProps['gradient']) {
 
 function CollapseCounter({ count, pulse }: { count: number; pulse: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
+  const shownCount = useRef(count)
   useEffect(() => {
-    if (!pulse || count < 2) {
+    const grew = count > shownCount.current
+    shownCount.current = count
+    if (!pulse || !grew) {
       return
     }
     const el = ref.current

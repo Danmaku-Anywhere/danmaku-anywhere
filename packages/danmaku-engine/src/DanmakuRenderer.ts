@@ -77,7 +77,7 @@ function latestCountAt(headBumps: BumpEvent[], t: number): number {
       hi = mid
     }
   }
-  return lo > 0 ? headBumps[lo - 1].count : 0
+  return lo > 0 ? headBumps[lo - 1].count : 1
 }
 
 function scrolling(
@@ -443,7 +443,7 @@ export class DanmakuRenderer {
       return
     }
     const headBumps = this.bumpsByHead.get(headIndex)
-    annotation.store.setCount(headBumps ? latestCountAt(headBumps, time) : 0)
+    annotation.store.setCount(headBumps ? latestCountAt(headBumps, time) : 1)
   }
 
   private syncCounts = () => {

@@ -190,7 +190,7 @@ export function createGroupStore(): GroupStore {
       return state
     },
     setCount(n) {
-      if (n <= state.count) {
+      if (n === state.count) {
         return
       }
       state = { count: n }
