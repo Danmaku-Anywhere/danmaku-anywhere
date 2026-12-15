@@ -378,18 +378,40 @@
 .da-alignment-strip-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 0 8px 4px 10px;
 }
 
+.da-alignment-strip-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .da-alignment-strip-head b {
-  margin-right: auto;
+  min-width: 4.5em;
   color: var(--da-text);
+  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.da-alignment-strip-nudge {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--da-divider);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--da-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
 
 .da-alignment-strip-done {
   min-height: 32px;
+  margin-left: 4px;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
@@ -400,26 +422,61 @@
   cursor: pointer;
 }
 
+.da-alignment-strip-zoom {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--da-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.da-alignment-strip-track {
+  position: relative;
+}
+
 .da-alignment-strip-plot {
   display: block;
   width: 100%;
   overflow: hidden;
 }
 
+.da-alignment-strip-edge {
+  position: absolute;
+  top: 0;
+  bottom: 22px;
+  width: 64px;
+  padding: 1px 6px;
+  font-size: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.da-alignment-strip-edge-start {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--da-surface) 92%, transparent),
+    transparent
+  );
+}
+
+.da-alignment-strip-edge-end {
+  right: 0;
+  text-align: right;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--da-surface) 92%, transparent),
+    transparent
+  );
+}
+
 .da-alignment-strip-curve {
   fill: color-mix(in srgb, var(--da-primary) 60%, transparent);
-}
-
-.da-alignment-strip-ghost {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.45);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-
-.da-alignment-strip-links {
-  stroke: rgba(255, 255, 255, 0.8);
-  stroke-width: 1;
 }
 
 .da-alignment-strip-ruler {
@@ -455,5 +512,11 @@
 
   .da-offset-chip-menu-item {
     padding: 10px 12px;
+  }
+
+  .da-alignment-strip-zoom,
+  .da-alignment-strip-nudge,
+  .da-alignment-strip-done {
+    min-height: 40px;
   }
 }

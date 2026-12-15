@@ -301,8 +301,14 @@
     "menuReset": "重置偏移",
     "menuResetPosition": "重置位置",
     "playhead": "播放位置",
+    "stripAfter": "之后还有 {{time}} ›",
+    "stripBefore": "‹ 之前 {{time}}",
     "stripDone": "完成",
-    "stripTitle": "拖动时间轴，让弹幕和画面对上"
+    "stripEarlier": "弹幕提前 0.5 秒",
+    "stripLater": "弹幕延后 0.5 秒",
+    "stripReset": "重置",
+    "stripTitle": "拖动时间轴，让弹幕和画面对上",
+    "stripWholeVideo": "整个视频"
   },
   "error": {
     "unknown": "出错啦！"

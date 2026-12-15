@@ -309,8 +309,14 @@
     "menuReset": "Reset offset",
     "menuResetPosition": "Reset position",
     "playhead": "Video position",
+    "stripAfter": "{{time}} after ›",
+    "stripBefore": "‹ {{time}} before",
     "stripDone": "Done",
-    "stripTitle": "Drag the timeline to line up the danmaku"
+    "stripEarlier": "Show danmaku 0.5s earlier",
+    "stripLater": "Show danmaku 0.5s later",
+    "stripReset": "Reset",
+    "stripTitle": "Drag the timeline to line up the danmaku",
+    "stripWholeVideo": "Whole video"
   },
   "error": {
     "unknown": "Something went wrong."

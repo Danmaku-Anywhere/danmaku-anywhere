@@ -419,6 +419,10 @@ export class IntegrationPage {
     return this.inPlayer('[data-testid="danmaku-alignment-strip-value"]')
   }
 
+  alignmentStripLater(): Locator {
+    return this.inPlayer('[data-testid="danmaku-alignment-strip-later"]')
+  }
+
   alignmentStripDone(): Locator {
     return this.inPlayer('[data-testid="danmaku-alignment-strip-done"]')
   }

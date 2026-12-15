@@ -13,8 +13,10 @@ import { applyProfile } from '../../setup/profile'
  * The touch mode of the offset chip. A mouse click on the chip leaves it a
  * plain drag control, but a finger tap opens the alignment strip in its
  * place. Dragging the strip a fifth of its width on a 5 s video moves the
- * danmaku about a second later, shown in the strip and kept in the danmaku
- * options; Done closes the strip and the chip shows the new offset.
+ * danmaku about a second later, tapping +0.5s half a second more, and a
+ * sideways trackpad swipe of the same fifth another second, each shown in
+ * the strip and kept in the danmaku options; Done closes the strip and the
+ * chip shows the new offset.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -106,8 +108,24 @@ test('lines up the danmaku with the alignment strip on a touch screen', async ({
   )
   await expect(strip).toBeVisible()
 
+  const nudged = dragged + 500
+  await integrationPage.touchTap(integrationPage.alignmentStripLater())
+  await expect(integrationPage.alignmentStripValue()).toHaveText(
+    `+${nudged / 1000}s`
+  )
+  await expect.poll(() => storedOffset(context)).toBe(nudged)
+
+  await page.mouse.move(x, y)
+  await page.mouse.wheel(-box.width / 5, 0)
+  await expect.poll(() => storedOffset(context)).toBeGreaterThan(nudged + 850)
+  const swiped = await storedOffset(context)
+  expect(swiped).toBeLessThan(nudged + 1150)
+  await expect(integrationPage.alignmentStripValue()).toHaveText(
+    `+${swiped / 1000}s`
+  )
+
   await integrationPage.touchTap(integrationPage.alignmentStripDone())
   await expect(strip).toBeHidden()
   await expect(chip).toBeVisible()
-  await expect(value).toHaveText(`+${dragged / 1000}s`)
+  await expect(value).toHaveText(`+${swiped / 1000}s`)
 })

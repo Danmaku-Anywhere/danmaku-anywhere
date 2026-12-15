@@ -117,6 +117,8 @@ export class DanmakuDensityService {
       this.layoutService.uiLayer,
       {
         getOffset: () => this.offsetMs,
+        getCurrentTime: () => this.currentVideo?.currentTime ?? 0,
+        isPlaying: () => this.isVideoPlaying(),
         preview: (offsetMs) => this.previewOffset(offsetMs),
         commit: (offsetMs) => this.offsetHandlers?.commit(offsetMs),
         close: () => {
@@ -129,6 +131,17 @@ export class DanmakuDensityService {
           'Drag the timeline to line up the danmaku'
         ),
         done: i18n.t('densityPlot.stripDone', 'Done'),
+        earlier: i18n.t(
+          'densityPlot.stripEarlier',
+          'Show danmaku 0.5s earlier'
+        ),
+        later: i18n.t('densityPlot.stripLater', 'Show danmaku 0.5s later'),
+        reset: i18n.t('densityPlot.stripReset', 'Reset'),
+        wholeVideo: i18n.t('densityPlot.stripWholeVideo', 'Whole video'),
+        before: (time) =>
+          i18n.t('densityPlot.stripBefore', '‹ {{time}} before', { time }),
+        after: (time) =>
+          i18n.t('densityPlot.stripAfter', '{{time}} after ›', { time }),
         formatOffset: (offsetMs) => this.chipText(offsetMs),
       }
     )
@@ -480,6 +493,14 @@ export class DanmakuDensityService {
       video.currentTime
     )
     this.syncVisibility()
+  }
+
+  private isVideoPlaying() {
+    const video = this.currentVideo
+    if (!video) {
+      return false
+    }
+    return !video.paused && !video.ended
   }
 
   private stripData(duration: number) {
