@@ -1,5 +1,5 @@
 // Includes simplified, traditional, and formal (大写数字) variants — keep in sync with `chineseToNumber.ts`
-const CN_NUMERAL_CLASS =
+export const CN_NUMERAL_CLASS =
   '[零一二三四五六七八九十百千万萬两兩壹贰貳叁參弎肆伍陆陸柒捌玖拾佰仟]'
 
 export const PATTERNS = {
