@@ -8,14 +8,17 @@ The player frame mounts the danmaku overlay in a shadow root (`#danmaku-anywhere
 
 The standalone build (`vite.standalone.config.ts`) runs the real extension in a web page, so a PR can be tried without installing it. `src/standalone/createChromeShim.ts` gives each context a fake `chrome`, installed with `installPlatform` rather than as the global: the background runs in a Web Worker, the popup in an iframe, and the controller and player on the preview page, all talking over a `BroadcastChannel` scoped to the tab. Storage lives in the page's localStorage. The first run seeds a local episode and an integration for the page (`seedStandalone.ts`), so danmaku mounts the way it does on a configured site. Cloudflare Workers Builds deploys it for every branch, and the preview link on a PR runs that branch. Make standalone work by extending the shim, not with `IS_STANDALONE_RUNTIME` branches in shared code. The preview has no backend and cannot reach provider sites, so the worker answers the background's requests itself (`mockNetwork.ts`): the source catalog from the bundled manifests and DanDanPlay from the e2e fixtures. Other sources fail on purpose.
 
-A script on the preview page can load and mount danmaku without the popup through `window.danmakuAnywherePreview` (`src/standalone/previewApi.ts`, standalone build only). `addEpisode({ title, comments })` saves the comments as a local episode through the background's `episodeImport` RPC and resolves to its id; adding the same title and comments again resolves to the saved id. Comments are `CommentEntity` objects, `{ p: 'time,mode,color,uid', m: text }`, as for `__da.episode.addCustom`. `mount(id)` and `unmount()` call the controller RPC the popup uses, after waiting for `ready`, which resolves once the controller answers. The page has no tabs API, so these reach its own content listeners through the shim's `sendToPage`. The danmaku nodes (`.da-danmaku`) live in a closed shadow root on `#danmaku-anywhere-player`, so `document.querySelectorAll` finds none and the host's `shadowRoot` is null; `playerRoot()` returns that root, captured as the player attaches it.
+The dev API (`__da`, `src/devApi/`) works on the preview page as it does in an extension's service worker: `contentEntry.ts` sets a `__da` that carries every call to the worker's registry over the bus (`devApiForwarder.ts`). The preview's storage is a throwaway, so `backgroundEntry.ts` attaches the registry as `dev` and its write methods work there, while an installed preview build stays read-only. A script can load a test set and mount it without the popup:
 
 ```js
-const api = window.danmakuAnywherePreview
 const comments = Array.from({ length: 400 }, (_, i) => ({ p: `${(i * 0.1).toFixed(1)},1,16777215`, m: `comment ${i}` }))
-await api.mount(await api.addEpisode({ title: 'Dense', comments }))
-api.playerRoot().querySelectorAll('.da-danmaku')
+const { id } = await __da.episode.addCustom({ title: 'Dense', comments, commentCount: comments.length, schemaVersion: 4 })
+await __da.mount.mountCustom(id)
+await __da.mount.waitForMount()
+await __da.danmakuRender.rendered() // texts rendered so far, oldest first
 ```
+
+The player's danmaku nodes (`.da-danmaku`) sit in a closed shadow root on `#danmaku-anywhere-player`, open only in e2e builds, so `document.querySelectorAll` from the page finds none. Ask `__da.danmakuRender` what was rendered instead; nodes are removed once they scroll off, so the DOM could not answer that anyway.
 
 Season identity is `(providerConfigId, indexedId)`, enforced by a unique Dexie index. A season belongs to the provider config instance that fetched it; the row's `manifestId` only names the source type for chips and filters. Built-in configs have `id === manifestId` (`isBuiltinConfig`), so deleting and re-adding one reattaches its seasons. A re-created custom instance gets a new uuid, so the old seasons stay orphans: viewable, not refetchable, bookmarks dropped with the config. There is no relink action yet. Never derive season identity from config values such as `baseUrl`; editing a config must not detach its seasons, which is also why the form hides a built-in's server fields.
 

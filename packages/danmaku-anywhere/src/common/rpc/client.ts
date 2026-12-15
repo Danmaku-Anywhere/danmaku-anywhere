@@ -105,7 +105,7 @@ const handleRpcResponse = <TRecords extends RPCRecord>(
   } satisfies RPCClientResponse<TRecords[string]>
 }
 
-export type RpcMessageSender = (
+type RpcMessageSender = (
   payload: RPCPayload<unknown>
 ) => Promise<RPCResponse<unknown>>
 

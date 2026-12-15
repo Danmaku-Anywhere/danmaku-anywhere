@@ -1,3 +1,4 @@
+import { serveDevApi } from './devApiForwarder'
 import { installStandalonePlatform } from './installStandalonePlatform'
 import { installMockNetwork } from './mockNetwork'
 import {
@@ -18,6 +19,11 @@ installMockNetwork(import.meta.env.VITE_PROXY_URL)
 async function start() {
   // The shim has to be installed before any background module reads the platform.
   await import('@/background/index')
+  const { container } = await import('@/background/ioc')
+  const { attachDevApi } = await import('@/devApi')
+  // The preview's storage is a throwaway localStorage, so unlike an installed
+  // preview build it lets the dev API write.
+  serveDevApi(bus, attachDevApi(container, 'dev'))
   const { isSeeded, markSeeded, seedStandalone } =
     await import('./seedStandalone')
 

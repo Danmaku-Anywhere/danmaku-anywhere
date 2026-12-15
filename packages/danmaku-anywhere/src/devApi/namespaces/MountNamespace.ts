@@ -1,6 +1,10 @@
-import { injectable } from 'inversify'
+import { inject, injectable } from 'inversify'
 import { MAIN_CONTENT_SCRIPT_ID } from '@/background/scripting/ScriptingManager'
+import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { platform } from '@/common/platform/platform'
+import { createRpcClient } from '@/common/rpc/client'
+import type { RPCResponse } from '@/common/rpc/types'
+import type { ControllerMethods } from '@/common/rpcClient/controller/types'
 import type { MountMirror } from '@/content/controller/common/devMountMirror'
 import { MOUNT_MIRROR_GLOBAL } from '@/content/controller/common/devMountMirror'
 import { isUnreachableTabError } from '../isUnreachableTabError'
@@ -13,6 +17,8 @@ export interface MountApi {
   current(tabId?: number): Promise<MountMirror | undefined>
   waitForMount(tabId?: number, timeoutMs?: number): Promise<MountMirror>
   waitForRegistration(pattern: string, timeoutMs?: number): Promise<void>
+  mountCustom(episodeId: number, tabId?: number): Promise<void>
+  unmount(tabId?: number): Promise<void>
 }
 
 const DEFAULT_WAIT_TIMEOUT_MS = 10_000
@@ -39,6 +45,43 @@ async function readMirror(tabId: number): Promise<MountMirror | undefined> {
   }
 }
 
+function controllerOn(tabId: number) {
+  return createRpcClient<ControllerMethods>(async (payload) => {
+    return (await platform.tabs.sendMessage(
+      tabId,
+      payload
+    )) as RPCResponse<unknown>
+  })
+}
+
+// The controller registers its RPC handlers once its UI has mounted, a moment
+// after the page loads, so a call made right after a navigation waits for it.
+async function waitForController(
+  method: string,
+  tabId?: number
+): Promise<number> {
+  const target = await resolveTabId(tabId)
+  if (target === undefined) {
+    throw new Error(`mount.${method}: no tab to mount on`)
+  }
+  const controller = controllerOn(target)
+  const deadline = Date.now() + DEFAULT_WAIT_TIMEOUT_MS
+  for (;;) {
+    try {
+      await controller.ping()
+      return target
+    } catch (err) {
+      if (Date.now() >= deadline) {
+        throw new Error(
+          `mount.${method}: the controller on tab ${target} did not answer`,
+          { cause: err }
+        )
+      }
+    }
+    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS))
+  }
+}
+
 @injectable('Singleton')
 export class MountNamespace implements DevNamespace {
   readonly name = 'mount'
@@ -46,7 +89,10 @@ export class MountNamespace implements DevNamespace {
     'Inspect what danmaku is currently mounted on a tab (read from the controller content script)'
   readonly methods: readonly AnyMethodDef[]
 
-  constructor() {
+  constructor(
+    @inject(DanmakuService)
+    private readonly danmakuService: DanmakuService
+  ) {
     this.methods = [
       defineMethod({
         name: 'current',
@@ -113,6 +159,37 @@ export class MountNamespace implements DevNamespace {
           throw new Error(
             `mount.waitForRegistration: pattern '${pattern}' was not registered within ${timeoutMs ?? DEFAULT_WAIT_TIMEOUT_MS}ms`
           )
+        },
+      }),
+      defineMethod({
+        name: 'mountCustom',
+        description:
+          'Mount a custom (local) episode on a tab through the controller, as the popup does. Defaults to the active tab.',
+        kind: 'write',
+        args: [
+          { name: 'episodeId', type: 'number' },
+          { name: 'tabId', type: 'number', optional: true },
+        ],
+        handler: async (episodeId: number, tabId?: number) => {
+          const [episode] = await this.danmakuService.filterCustomLite({
+            ids: [episodeId],
+          })
+          if (!episode) {
+            throw new Error(`mount.mountCustom: no custom episode ${episodeId}`)
+          }
+          const target = await waitForController('mountCustom', tabId)
+          await controllerOn(target).danmakuMount([episode])
+        },
+      }),
+      defineMethod({
+        name: 'unmount',
+        description:
+          'Unmount whatever danmaku the controller has mounted on a tab. Defaults to the active tab.',
+        kind: 'write',
+        args: [{ name: 'tabId', type: 'number', optional: true }],
+        handler: async (tabId?: number) => {
+          const target = await waitForController('unmount', tabId)
+          await controllerOn(target).danmakuUnmount()
         },
       }),
     ]

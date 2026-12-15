@@ -1,6 +1,6 @@
 export type ContextRole = 'background' | 'content' | 'popup'
 
-type RequestKind = 'message' | 'storage' | 'tabs'
+type RequestKind = 'message' | 'storage' | 'tabs' | 'devApi'
 
 interface BusRequest {
   type: 'request'

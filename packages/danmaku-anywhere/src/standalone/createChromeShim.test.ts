@@ -59,26 +59,6 @@ describe('createChromeShim', () => {
     )
   })
 
-  it('lets a script on the page message its own content listeners like a tab message', async () => {
-    const shim = createChromeShim({
-      role: 'content',
-      sessionId: crypto.randomUUID(),
-      tabUrl,
-      manifest,
-    })
-    let senderTab: number | undefined = -1
-    shim.platform.runtime.onMessage.addListener(
-      (message, sender, sendResponse) => {
-        senderTab = sender.tab?.id
-        setTimeout(() => sendResponse(`page got ${String(message)}`))
-        return true
-      }
-    )
-
-    await expect(shim.sendToPage('ping')).resolves.toBe('page got ping')
-    expect(senderTab).toBeUndefined()
-  })
-
   it('rejects a message no context listens for', async () => {
     const { content } = createPair(crypto.randomUUID())
 

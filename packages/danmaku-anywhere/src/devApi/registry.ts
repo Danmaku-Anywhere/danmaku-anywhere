@@ -109,7 +109,7 @@ type TopLevelKey = 'describe' | 'help'
 // Keys returned undefined without throwing, so `console.log(__da)`,
 // `await __da` thenable probing, JSON.stringify, jest matchers, and React
 // devtools don't trip the unknown-namespace error path.
-const SILENT_KEYS = new Set<string | symbol>([
+export const SILENT_KEYS = new Set<string | symbol>([
   'then',
   'toJSON',
   'toString',
