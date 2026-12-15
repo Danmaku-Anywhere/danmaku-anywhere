@@ -15,7 +15,10 @@ import { ExtensionOptionsService } from '@/common/options/extensionOptions/servi
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import type { SegmentationStats } from '@/common/rpcClient/background/types'
 import { injectCss } from '@/content/common/injectCss'
-import { DanmakuComponent } from '@/content/player/components/DanmakuComponent'
+import {
+  createDanmakuProbe,
+  DanmakuComponent,
+} from '@/content/player/components/DanmakuComponent'
 import { DanmakuLayoutService } from '@/content/player/danmakuLayout/DanmakuLayoutService'
 import { RectObserver } from '@/content/player/danmakuManager/RectObserver'
 import { DanmakuDebugOverlayService } from '@/content/player/debugOverlay/DanmakuDebugOverlayService'
@@ -39,8 +42,10 @@ export class DanmakuManagerService {
 
   private readonly renderer = new DanmakuRenderer((node, props) => {
     recordRenderedComment(props.text)
-    ReactDOM.createRoot(node).render(createElement(DanmakuComponent, props))
-  })
+    const root = ReactDOM.createRoot(node)
+    root.render(createElement(DanmakuComponent, props))
+    return () => root.unmount()
+  }, createDanmakuProbe)
   private readonly nodes: {
     wrapper: HTMLElement
     container: HTMLElement
@@ -259,16 +264,8 @@ export class DanmakuManagerService {
     this.updateOcclusion()
   }
 
-  beginOffsetScrub() {
-    this.renderer.beginOffsetScrub()
-  }
-
-  scrubOffset(offset: number) {
-    this.renderer.scrubOffset(offset)
-  }
-
-  endOffsetScrub(offset: number) {
-    this.renderer.endOffsetScrub(offset)
+  setOffset(offset: number) {
+    this.renderer.setOffset(offset)
   }
 
   seek(time: number) {

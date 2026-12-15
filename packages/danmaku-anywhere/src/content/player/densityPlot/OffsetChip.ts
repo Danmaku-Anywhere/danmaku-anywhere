@@ -12,7 +12,7 @@ const PULL_MAX_PX = 28
 const DOCK_SPRING = { type: 'spring', stiffness: 420, damping: 26 } as const
 const RELEASE_SPRING = { type: 'spring', stiffness: 520, damping: 18 } as const
 const LIFT_SPRING = { type: 'spring', stiffness: 600, damping: 30 } as const
-const HINT_DELAY_MS = 500
+const HINT_DELAY_MS = 200
 
 function icon(paths: string[], width: number, height: number): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg')

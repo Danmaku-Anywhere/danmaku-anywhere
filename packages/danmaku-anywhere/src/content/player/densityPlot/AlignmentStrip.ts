@@ -21,9 +21,6 @@ export interface AlignmentStripHost {
   getOffset: () => number
   preview: (offsetMs: number) => void
   commit: (offsetMs: number) => void
-  /** The danmaku on screen follow the previews from here until `endDrag`. */
-  beginDrag: () => void
-  endDrag: (offsetMs: number) => void
   close: () => void
 }
 
@@ -261,7 +258,6 @@ export class AlignmentStrip {
     }
     event.preventDefault()
     this.node.setPointerCapture(event.pointerId)
-    this.host.beginDrag()
     this.drag = {
       pointerId: event.pointerId,
       startOffset: this.host.getOffset(),
@@ -304,7 +300,6 @@ export class AlignmentStrip {
       this.node.releasePointerCapture(drag.pointerId)
     }
     const offset = this.host.getOffset()
-    this.host.endDrag(offset)
     if (offset !== drag.startOffset) {
       this.host.commit(offset)
     }

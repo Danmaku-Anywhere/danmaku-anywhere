@@ -22,7 +22,14 @@ import { SaveStatusIndicator } from './SaveStatusIndicator'
 
 type Segment = 'style' | 'block' | 'collapse'
 
-export function DanmakuSettingsPageCore() {
+export type DanmakuSettingsPageCoreProps = {
+  /** Called on every change of the time offset, before it is saved. */
+  onOffsetChange?: (offsetMs: number) => void
+}
+
+export function DanmakuSettingsPageCore({
+  onOffsetChange,
+}: DanmakuSettingsPageCoreProps = {}) {
   const { t } = useTranslation()
   const { data: config, partialUpdate } = useDanmakuOptions()
   const [segment, setSegment] = useState<Segment>('style')
@@ -97,7 +104,10 @@ export function DanmakuSettingsPageCore() {
       </TabBody>
       <TabBody sx={{ pt: 0.5, pb: 2 }}>
         {segment === 'style' && (
-          <DanmakuStylesForm onSaveStatusChange={setSaveStatus} />
+          <DanmakuStylesForm
+            onSaveStatusChange={setSaveStatus}
+            onOffsetChange={onOffsetChange}
+          />
         )}
         {segment === 'block' && (
           <BlockTab

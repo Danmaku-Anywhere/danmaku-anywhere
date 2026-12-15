@@ -2,14 +2,15 @@ import type { DanmakuRenderer } from '@danmaku-anywhere/danmaku-engine'
 import { inject, injectable } from 'inversify'
 import { DanmakuLayoutService } from '../danmakuLayout/DanmakuLayoutService'
 
+const STATS_INTERVAL_MS = 500
+
 @injectable('Singleton')
 export class DanmakuDebugOverlayService {
-  private readonly DEBUG_PLUGIN_NAME = 'danmaku-stats'
-
   private isDebugEnabled = false
   private isMounted = false
   private statsNode?: HTMLElement
   private renderer?: DanmakuRenderer
+  private statsTimer?: ReturnType<typeof setInterval>
 
   constructor(
     @inject(DanmakuLayoutService)
@@ -45,11 +46,8 @@ export class DanmakuDebugOverlayService {
       this.unmount()
     }
 
-    if (!this.renderer) {
-      return
-    }
-    const manager = this.renderer.manager
-    if (!manager || !this.isDebugEnabled) {
+    const renderer = this.renderer
+    if (!renderer || !this.isDebugEnabled) {
       return
     }
 
@@ -67,43 +65,24 @@ export class DanmakuDebugOverlayService {
 
     this.layoutManager.wrapper.appendChild(stats)
 
-    const updateDebugStats = (all: number, stash: number, view: number) => {
+    const update = () => {
+      const { total, dropped, onScreen } = renderer.stats()
       stats.innerHTML = `
-      <div>All: ${all}</div>
-      <div>Stash: ${stash}</div>
-      <div>View: ${view}</div>
+      <div>All: ${total}</div>
+      <div>Dropped: ${dropped}</div>
+      <div>View: ${onScreen}</div>
     `
     }
 
-    const update = () => {
-      const { all, view, stash } = manager.len()
-      updateDebugStats(all, stash, view)
-    }
-
-    // Register plugin to track danmaku changes
-    manager.use({
-      name: this.DEBUG_PLUGIN_NAME,
-      push: () => update(),
-      clear: () => update(),
-      $destroyed: () => update(),
-      $beforeMove: () => update(),
-    })
-
     update()
+    this.statsTimer = setInterval(update, STATS_INTERVAL_MS)
     this.isMounted = true
   }
 
   unmount() {
-    // Remove plugin from manager
-    if (!this.renderer) {
-      return
-    }
-    const manager = this.renderer.manager
-    if (manager) {
-      manager.remove(this.DEBUG_PLUGIN_NAME)
-    }
+    clearInterval(this.statsTimer)
+    this.statsTimer = undefined
 
-    // Remove stats node from DOM
     if (this.statsNode) {
       this.statsNode.remove()
       this.statsNode = undefined

@@ -40,10 +40,7 @@ function altKeyName() {
 }
 
 export interface DensityOffsetHandlers {
-  /** The danmaku on screen follow `preview` from here until `endScrub`. */
-  beginScrub: () => void
   preview: (offsetMs: number) => void
-  endScrub: (offsetMs: number) => void
   commit: (offsetMs: number) => void
   hideChip: () => void
 }
@@ -122,8 +119,6 @@ export class DanmakuDensityService {
         getOffset: () => this.offsetMs,
         preview: (offsetMs) => this.previewOffset(offsetMs),
         commit: (offsetMs) => this.offsetHandlers?.commit(offsetMs),
-        beginDrag: () => this.offsetHandlers?.beginScrub(),
-        endDrag: (offsetMs) => this.offsetHandlers?.endScrub(offsetMs),
         close: () => {
           this.syncVisibility()
         },
@@ -158,13 +153,7 @@ export class DanmakuDensityService {
     })
     this.chip.moveHandle.addEventListener('pointerleave', () => this.endHint())
     this.chip.optionsButton.addEventListener('pointerenter', (event) => {
-      this.hint(
-        event,
-        i18n.t(
-          'densityPlot.chipOptionsTip',
-          'More options · Right-click also opens them'
-        )
-      )
+      this.hint(event, i18n.t('densityPlot.chipOptionsTip', 'More options'))
     })
     this.chip.optionsButton.addEventListener('pointerleave', () =>
       this.endHint()
@@ -384,14 +373,10 @@ export class DanmakuDensityService {
     if (mode === 'move') {
       this.hovering = false
     }
-    if (mode === 'sync') {
-      this.offsetHandlers?.beginScrub()
-      if (pointerType === 'mouse') {
-        this.showDragHint(false)
-      }
+    if (mode === 'sync' && pointerType === 'mouse') {
+      this.showDragHint(false)
     }
     if (previous === 'sync' && mode === null) {
-      this.offsetHandlers?.endScrub(this.offsetMs)
       this.chip.hideBubble()
     }
     this.chip.setDragging(mode)
@@ -553,10 +538,7 @@ export class DanmakuDensityService {
           'densityPlot.chipHintTouch',
           'Tap to line up the danmaku · ⋮ for more'
         )
-      : i18n.t(
-          'densityPlot.chipHint',
-          'Drag sideways to line up the danmaku · Right-click to hide'
-        )
+      : i18n.t('densityPlot.chipHint', 'Drag sideways to line up the danmaku')
     this.chip.flash(hint, HINT_MS)
     void this.chipStore.markHintSeen()
   }

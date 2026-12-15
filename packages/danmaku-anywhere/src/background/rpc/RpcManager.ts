@@ -468,6 +468,9 @@ export class RpcManager {
         'relay:command:seek': relayPassThrough(
           relayFrameClient['relay:command:seek']
         ),
+        'relay:command:previewOffset': relayPassThrough(
+          relayFrameClient['relay:command:previewOffset']
+        ),
         'relay:command:enterPip': relayPassThrough(
           relayFrameClient['relay:command:enterPip']
         ),

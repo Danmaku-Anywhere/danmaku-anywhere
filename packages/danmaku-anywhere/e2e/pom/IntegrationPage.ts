@@ -371,6 +371,14 @@ export class IntegrationPage {
     return this.inPlayer('.da-density-chart')
   }
 
+  densityPlayhead(): Locator {
+    return this.inPlayer('.da-density-playhead')
+  }
+
+  densityPlayheadLabel(): Locator {
+    return this.inPlayer('.da-density-playhead-label')
+  }
+
   densityCurve(): Locator {
     return this.inPlayer('.da-density-chart g path').first()
   }

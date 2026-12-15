@@ -19,9 +19,10 @@
   },
   "dependencies": {
     "@danmaku-anywhere/danmaku-model": "workspace:*",
-    "@mr-quin/danmu": "0.20.0-rc.5"
+    "@mr-quin/danmu": "0.21.0-rc.2"
   },
   "devDependencies": {
+    "jsdom": "^31.0.1",
     "vitest": "^5.1.2"
   }
 }

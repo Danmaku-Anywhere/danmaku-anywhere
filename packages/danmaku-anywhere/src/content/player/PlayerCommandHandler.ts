@@ -171,14 +171,8 @@ export class PlayerCommandHandler {
       this.density.setOffset(options.offset)
     })
     this.density.setOffsetHandlers({
-      beginScrub: () => {
-        this.manager.beginOffsetScrub()
-      },
       preview: (offset) => {
-        this.manager.scrubOffset(offset)
-      },
-      endScrub: (offset) => {
-        this.manager.endOffsetScrub(offset)
+        this.manager.setOffset(offset)
       },
       commit: (offset) => {
         void this.danmakuOptions.update({ offset })
@@ -311,6 +305,10 @@ export class PlayerCommandHandler {
         },
         'relay:command:seek': async ({ data: time }) => {
           this.manager.seek(time)
+        },
+        'relay:command:previewOffset': async ({ data: offset }) => {
+          this.manager.setOffset(offset)
+          this.density.setOffset(offset)
         },
         'relay:command:controllerReady': async ({ data: { session } }) => {
           if (!this.danmakuState.adopt(session)) {

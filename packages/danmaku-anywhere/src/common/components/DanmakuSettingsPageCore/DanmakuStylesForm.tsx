@@ -206,10 +206,13 @@ export type SaveStatus = 'idle' | 'saving' | 'saved'
 
 export type DanmakuStylesFormProps = {
   onSaveStatusChange?: (status: SaveStatus) => void
+  /** Called on every change of the time offset, before it is saved. */
+  onOffsetChange?: (offsetMs: number) => void
 }
 
 export const DanmakuStylesForm = ({
   onSaveStatusChange,
+  onOffsetChange,
 }: DanmakuStylesFormProps) => {
   const { t } = useTranslation()
   const { data: config, partialUpdate } = useDanmakuOptions()
@@ -410,8 +413,14 @@ export const DanmakuStylesForm = ({
                   'Drag horizontally or use the scroll wheel to adjust, or double-click to type a value. Positive values make danmaku appear later, negative values make danmaku appear earlier.'
                 )}
                 value={field.value}
-                onChange={(newValue) => field.onChange(newValue)}
-                onReset={() => field.onChange(0)}
+                onChange={(newValue) => {
+                  field.onChange(newValue)
+                  onOffsetChange?.(newValue)
+                }}
+                onReset={() => {
+                  field.onChange(0)
+                  onOffsetChange?.(0)
+                }}
                 step={OFFSET_STEPS.step}
                 fastStep={OFFSET_STEPS.fastStep}
                 slowStep={OFFSET_STEPS.slowStep}
