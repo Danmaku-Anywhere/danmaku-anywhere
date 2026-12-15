@@ -15,6 +15,7 @@ import { EpisodeToast } from '@/content/controller/danmaku/integration/episodeTo
 import type { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
 import type { MediaObserver } from '@/content/controller/danmaku/integration/observers/MediaObserver'
 import { ObserverFactory } from '@/content/controller/danmaku/integration/observers/ObserverFactory'
+import { useMatchingTrace } from '@/content/controller/danmaku/integration/trace/useMatchingTrace'
 import { onPreemptAutomatic } from '@/content/controller/store/automaticPreemption'
 import { usePopup } from '@/content/controller/store/popupStore'
 import { useStore } from '@/content/controller/store/store'
@@ -41,10 +42,10 @@ export const useIntegrationPolicy = () => {
     setErrorMessage,
     activate,
     deactivate,
-    setFoundElements,
     resetIntegration,
   } = useStore.use.integration()
 
+  const trace = useMatchingTrace.getState()
   const [runs] = useState(() => new EpisodeRuns())
   const [episodeToast] = useState(() => new EpisodeToast())
   const matchEpisode = useEpisodeMatching(episodeToast)
@@ -73,6 +74,7 @@ export const useIntegrationPolicy = () => {
           'Destroying integration observer because manual mode or config is incomplete'
         )
         observer.destroy()
+        trace.stopObserving()
         setObserver(null)
         deactivate()
         resetIntegration()
@@ -103,6 +105,14 @@ export const useIntegrationPolicy = () => {
     newObserver.on({
       parsingChange: (parsing: boolean) => {
         if (parsing) {
+          trace.recordObservation('capture', {
+            status: 'ok',
+            reason: 'pageRead',
+          })
+          trace.recordObservation('parse', {
+            status: 'running',
+            reason: 'parsing',
+          })
           parsingRun = runs.begin()
           episodeToast.progress(
             parsingRun,
@@ -111,6 +121,10 @@ export const useIntegrationPolicy = () => {
           return
         }
         if (parsingRun?.isCurrent()) {
+          trace.recordObservation('parse', {
+            status: 'failed',
+            reason: 'noMedia',
+          })
           runs.end()
         }
         parsingRun = undefined
@@ -123,11 +137,24 @@ export const useIntegrationPolicy = () => {
           return
         }
         parsingRun = undefined
+        trace.recordObservation('parse', {
+          status: 'ok',
+          reason: 'parsed',
+          detail: { media: state.toString() },
+        })
         getTrackingService().track('integrationPolicyMediaChange', {
           mediaInfo: state.toJSON(),
           policy: integrationPolicy,
         })
         const run = runs.begin()
+        trace.beginRun(run.id)
+        run.signal.addEventListener(
+          'abort',
+          () => {
+            trace.cancelRun(run.id)
+          },
+          { once: true }
+        )
         if (useStore.getState().danmaku.isMounted) {
           void unmountQuietly()
         }
@@ -144,7 +171,10 @@ export const useIntegrationPolicy = () => {
         void matchEpisode(run, state)
       },
       mediaElementsChange: () => {
-        setFoundElements(true)
+        trace.recordObservation('capture', {
+          status: 'ok',
+          reason: 'nodesFound',
+        })
       },
       mediaCleared: () => {
         runs.end()
@@ -155,6 +185,7 @@ export const useIntegrationPolicy = () => {
           parsingRun = undefined
           return
         }
+        trace.recordObservationError(error.message)
         // The error does not invalidate work in flight: if the page recovers
         // to the same media, that run is still the right one.
         const run = runs.current() ?? runs.begin()
@@ -168,6 +199,7 @@ export const useIntegrationPolicy = () => {
 
     return () => {
       runs.end()
+      trace.stopObserving()
       newObserver.destroy()
       setObserver(null)
     }
@@ -180,8 +212,10 @@ export const useIntegrationPolicy = () => {
     // Whatever the integration was doing belonged to the previous video.
     runs.end()
     if (activeFrameVideoKey !== undefined) {
+      trace.observe(activeConfig.mode === 'ai' ? 'ai' : 'xpath')
       observer.run()
     } else {
+      trace.stopObserving()
       observer.reset()
       resetIntegration()
     }

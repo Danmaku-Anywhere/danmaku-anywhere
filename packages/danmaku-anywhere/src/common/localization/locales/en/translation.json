@@ -438,8 +438,6 @@
       }
     },
     "steps": {
-      "aiRequest": "AI Request",
-      "aiRequestPass": "AI request is successful",
       "checkMountConfigPermissive": "Check URL Pattern",
       "checkMountConfigPermissiveFail": "The URL pattern is too broad. Narrow it down to the video pages.",
       "checkVideo": "Check Video",
@@ -452,13 +450,50 @@
       "enableAiPass": "AI is enabled",
       "integrationEnabled": "Automation On",
       "integrationEnabledFail": "Automation is off",
-      "integrationEnabledPass": "Automation is on",
-      "matchNodes": "Match Nodes",
-      "matchNodesFail": "Nodes matching failed",
-      "matchNodesPass": "Nodes matching is successful",
-      "mediaInfo": "Media Info",
-      "parseMediaInfo": "Parse Media Info",
-      "parseMediaInfoPass": "Media info parsing is successful"
+      "integrationEnabledPass": "Automation is on"
+    },
+    "trace": {
+      "attempt": "Attempt {{n}}",
+      "copied": "Trace copied without titles",
+      "copy": "Copy this run for a bug report. Titles and errors are left out.",
+      "copyLabel": "Copy trace",
+      "droppedAttempts_one": "{{count}} earlier attempt is not shown",
+      "droppedAttempts_other": "{{count}} earlier attempts are not shown",
+      "latest": "Latest",
+      "reason": {
+        "cancelled": "Stopped, the page moved on",
+        "captureFailed": "Could not read the page: {{error}}",
+        "fetched_one": "{{count}} comment",
+        "fetched_other": "{{count}} comments",
+        "fetchFailed": "Fetching failed: {{error}}",
+        "fetching": "Fetching comments",
+        "localEpisode": "Local file, nothing to fetch",
+        "matchFailed": "The lookup failed: {{error}}",
+        "matching": "Looking up the episode",
+        "mounted": "Comments are showing",
+        "mountFailed": "The player did not take the comments: {{error}}",
+        "mounting": "Sending comments to the player",
+        "needsSelection_one": "{{count}} season could match, pick it",
+        "needsSelection_other": "{{count}} seasons could match, pick one",
+        "nodesFound": "Found the title elements",
+        "noMedia": "No show found on the page",
+        "notFound": "No matching episode found",
+        "pageRead": "Read the page",
+        "parseFailed": "Could not parse the title: {{error}}",
+        "parsing": "AI is reading the title",
+        "unchanged": "Stored comments are already the latest",
+        "waitingForNodes": "Waiting for the title elements to appear",
+        "waitingForPage": "Waiting for the page to settle"
+      },
+      "run": "Run",
+      "stage": {
+        "capture": "Read page",
+        "fetch": "Fetch comments",
+        "match": "Find episode",
+        "mount": "Show comments",
+        "parse": "Parse title",
+        "selection": "Pick season"
+      }
     }
   },
   "integrationPolicyPage": {

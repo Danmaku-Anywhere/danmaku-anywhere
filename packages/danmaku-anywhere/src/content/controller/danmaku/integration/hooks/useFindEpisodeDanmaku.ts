@@ -6,6 +6,8 @@ import type { EpisodeOutcome } from '@/content/controller/common/outcomes'
 import type { EpisodeRun } from '@/content/controller/danmaku/integration/episodeRuns'
 import { matchEpisode } from '@/content/controller/danmaku/integration/matchEpisode'
 import type { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
+import { recordLoadOutcome } from '@/content/controller/danmaku/integration/trace/recordLoadOutcome'
+import { useMatchingTrace } from '@/content/controller/danmaku/integration/trace/useMatchingTrace'
 
 export type FindOutcome =
   | EpisodeOutcome
@@ -25,6 +27,10 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
       media: MediaInfo,
       season?: Season
     ): Promise<FindOutcome> => {
+      const { beginAttempt, recordStage } = useMatchingTrace.getState()
+      beginAttempt(run.id, season ? { season: season.title } : undefined)
+      recordStage(run.id, 'match', { status: 'running', reason: 'matching' })
+
       const title = season?.title ?? media.title
       const matched = await matchEpisode({
         mapKey: media.getKey(),
@@ -40,18 +46,57 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
 
       switch (matched.status) {
         case 'failed':
+          recordStage(run.id, 'match', {
+            status: 'failed',
+            reason: 'matchFailed',
+            detail: {
+              error:
+                matched.error instanceof Error
+                  ? matched.error.message
+                  : String(matched.error),
+            },
+          })
           return { status: 'matchFailed', error: matched.error }
         case 'notFound':
+          recordStage(run.id, 'match', { status: 'failed', reason: 'notFound' })
           return { status: 'notFound', title }
         case 'ambiguous':
+          recordStage(run.id, 'match', {
+            status: 'waiting',
+            reason: 'needsSelection',
+            detail: {
+              strategy: matched.strategy,
+              seasonCount: matched.seasons.length,
+            },
+          })
           return { status: 'ambiguous', seasons: matched.seasons }
         case 'matched':
           break
       }
 
       const { episode } = matched
-      if (!isCustomEpisode(episode)) {
-        return loadMutation.mutateAsync({
+      const local = isCustomEpisode(episode)
+      recordStage(run.id, 'match', {
+        status: 'ok',
+        reason: 'resolved',
+        detail: {
+          strategy: matched.strategy,
+          season: local ? undefined : episode.season.title,
+          episode: episode.title,
+        },
+      })
+
+      let outcome: EpisodeOutcome
+      if (local) {
+        recordStage(run.id, 'fetch', {
+          status: 'skipped',
+          reason: 'localEpisode',
+        })
+        recordStage(run.id, 'mount', { status: 'running', reason: 'mounting' })
+        outcome = await mountOutcome(episode, run.signal)
+      } else {
+        recordStage(run.id, 'fetch', { status: 'running', reason: 'fetching' })
+        outcome = await loadMutation.mutateAsync({
           request: {
             type: 'by-meta',
             meta: episode,
@@ -63,7 +108,8 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
           signal: run.signal,
         })
       }
-      return mountOutcome(episode, run.signal)
+      recordLoadOutcome(run.id, outcome, local)
+      return outcome
     }
   )
 }
