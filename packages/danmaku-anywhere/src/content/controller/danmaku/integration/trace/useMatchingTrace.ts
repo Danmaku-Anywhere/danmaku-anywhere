@@ -75,7 +75,7 @@ export interface TraceAttempt {
   stages: StageRecord[]
 }
 
-export interface Observation {
+interface Observation {
   startedAt: number
   stages: StageRecord[]
 }
@@ -89,7 +89,7 @@ export interface TraceRun {
   droppedAttempts: number
 }
 
-export interface StageUpdate {
+interface StageUpdate {
   status: StageStatus
   reason: ReasonCode
   detail?: StageDetail
