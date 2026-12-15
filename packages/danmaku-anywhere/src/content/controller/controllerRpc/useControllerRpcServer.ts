@@ -23,9 +23,12 @@ export const useControllerRpcServer = () => {
     const tabRpcServer = createRpcServer<ControllerMethods>({
       ping: async () => true,
       danmakuMount: async (episodes) => {
-        const success = await handleSetDanmaku(episodes)
-        if (!success) {
-          throw new Error('Failed to mount danmaku')
+        const result = await handleSetDanmaku(episodes)
+        if (result.status === 'failed') {
+          throw result.error
+        }
+        if (result.status === 'cancelled') {
+          throw new Error('Another mount replaced this one')
         }
       },
       danmakuUnmount: async () => {

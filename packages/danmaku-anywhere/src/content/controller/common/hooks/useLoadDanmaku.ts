@@ -23,6 +23,10 @@ const REFRESH_TOAST_ID = 'refresh-danmaku'
 let lastRefresh = 0
 const LOAD_MUTATION_KEY = ['danmaku', 'load']
 
+export type ChosenMountResult =
+  | MountResult
+  | { status: 'failed'; error: unknown }
+
 interface LoadDanmakuInput {
   request: DanmakuFetchDto
   signal?: AbortSignal
@@ -183,33 +187,40 @@ export const useLoadDanmaku = () => {
     })
   }
 
-  const mountChosen = useEventCallback(async (episodes: GenericEpisode[]) => {
-    preemptAutomatic()
-    let result: MountResult
-    try {
-      result = await mount(episodes)
-    } catch (error) {
-      toast.error(describeMountError(error))
-      return
-    }
-    if (result.status !== 'mounted') {
-      return
-    }
-    if (episodes.length === 1) {
-      show(
-        describeOutcome(
-          { status: 'mounted', episode: episodes[0] },
-          { onRefresh: refreshFromToast }
+  const mountChosen = useEventCallback(
+    async (episodes: GenericEpisode[]): Promise<ChosenMountResult> => {
+      preemptAutomatic()
+      let result: MountResult
+      try {
+        result = await mount(episodes)
+      } catch (error) {
+        toast.error(describeMountError(error))
+        return { status: 'failed', error }
+      }
+      if (result.status !== 'mounted') {
+        return result
+      }
+      if (episodes.length === 1) {
+        show(
+          describeOutcome(
+            { status: 'mounted', episode: episodes[0] },
+            { onRefresh: refreshFromToast }
+          )
+        )
+        return result
+      }
+      toast.success(
+        t(
+          'danmaku.alert.mountedMultiple',
+          'Mounted {{count}} selected danmaku',
+          {
+            count: episodes.length,
+          }
         )
       )
-      return
+      return result
     }
-    toast.success(
-      t('danmaku.alert.mountedMultiple', 'Mounted {{count}} selected danmaku', {
-        count: episodes.length,
-      })
-    )
-  })
+  )
 
   const load = useEventCallback(async (request: DanmakuFetchDto) => {
     preemptAutomatic()

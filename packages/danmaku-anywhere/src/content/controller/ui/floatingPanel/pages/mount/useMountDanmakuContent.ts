@@ -13,7 +13,10 @@ import {
 } from '@/common/queries/queryKeys'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { concatArr } from '@/common/utils/utils'
-import { useLoadDanmaku } from '@/content/controller/common/hooks/useLoadDanmaku'
+import {
+  type ChosenMountResult,
+  useLoadDanmaku,
+} from '@/content/controller/common/hooks/useLoadDanmaku'
 import { useStore } from '@/content/controller/store/store'
 
 export const useMountDanmakuContent = () => {
@@ -28,7 +31,7 @@ export const useMountDanmakuContent = () => {
   return useMutation({
     mutationFn: async (
       episodesLite: GenericEpisodeLite[]
-    ): Promise<GenericEpisode[]> => {
+    ): Promise<ChosenMountResult> => {
       const partition = Object.groupBy(episodesLite, (e) => {
         if (isCustomEpisode(e)) {
           return 'custom'
@@ -66,11 +69,8 @@ export const useMountDanmakuContent = () => {
         throw new Error('No danmaku found')
       }
 
-      return episodes
-    },
-    onSuccess: (data) => {
       toggleManualMode(true)
-      void mountChosen(data)
+      return mountChosen(episodes)
     },
     onError: (e) => {
       toast.error(

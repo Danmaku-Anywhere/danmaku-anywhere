@@ -12,7 +12,10 @@ import type { IntegrationPolicy } from '@/common/options/integrationPolicyStore/
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { capabilitiesFromManifest } from '@/common/providers/sourceCapabilities'
 import { queryClient as sharedQueryClient } from '@/common/queries/queryClient'
-import { useLoadDanmaku } from '@/content/controller/common/hooks/useLoadDanmaku'
+import {
+  type ChosenMountResult,
+  useLoadDanmaku,
+} from '@/content/controller/common/hooks/useLoadDanmaku'
 import { useUnmountDanmaku } from '@/content/controller/common/hooks/useUnmountDanmaku'
 import { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
 import { MediaObserver } from '@/content/controller/danmaku/integration/observers/MediaObserver'
@@ -238,7 +241,7 @@ async function waitForProgressDelay() {
 }
 
 const user: {
-  mountChosen?: (episodes: GenericEpisode[]) => Promise<void>
+  mountChosen?: (episodes: GenericEpisode[]) => Promise<ChosenMountResult>
   refresh?: () => Promise<void>
   unmount?: () => Promise<boolean>
 } = {}
@@ -810,7 +813,7 @@ describe('useIntegrationPolicy', () => {
     })
     const mountPicked = deferred<{ data: boolean }>()
     rpc.mount.mockReturnValueOnce(mountPicked.promise)
-    let picking: Promise<void> | undefined
+    let picking: Promise<ChosenMountResult> | undefined
     act(() => {
       picking = user.mountChosen?.([localEpisode('Picked') as never])
     })
@@ -841,7 +844,7 @@ describe('useIntegrationPolicy', () => {
     start()
     const mountPicked = deferred<{ data: boolean }>()
     rpc.mount.mockReturnValueOnce(mountPicked.promise)
-    let picking: Promise<void> | undefined
+    let picking: Promise<ChosenMountResult> | undefined
     act(() => {
       picking = user.mountChosen?.([localEpisode('Picked') as never])
     })
@@ -886,7 +889,10 @@ describe('useIntegrationPolicy', () => {
     await act(async () => {
       await expect(
         user.mountChosen?.([localEpisode('Picked') as never])
-      ).resolves.toBeUndefined()
+      ).resolves.toEqual({
+        status: 'failed',
+        error: expect.objectContaining({ message: 'The player went away' }),
+      })
     })
 
     expect(mountedState().isMounted).toBe(false)
