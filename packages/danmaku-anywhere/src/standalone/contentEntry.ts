@@ -1,5 +1,5 @@
 import { installStandalonePlatform } from './installStandalonePlatform'
-import previewVideoUrl from './media/preview.webm?url'
+import { findPreviewVideo, PREVIEW_VIDEOS } from './previewVideos'
 import {
   BACKGROUND_FAILED_EVENT,
   BACKGROUND_READY_EVENT,
@@ -67,9 +67,43 @@ document
   ?.addEventListener('click', () => void resetPreview())
 
 const video = document.querySelector<HTMLVideoElement>('video')
-if (video) {
-  video.src = previewVideoUrl
+const videoPicker = document.querySelector<HTMLSelectElement>('#preview-video')
+
+function showVideo(id: string | null) {
+  const choice = findPreviewVideo(id)
+  if (videoPicker) {
+    videoPicker.value = choice.id
+  }
+  if (!video) {
+    return
+  }
+  const time = video.currentTime
+  const wasPlaying = !video.paused
+  video.addEventListener(
+    'loadedmetadata',
+    () => {
+      video.currentTime = time
+      if (wasPlaying) {
+        void video.play()
+      }
+    },
+    { once: true }
+  )
+  video.src = choice.url
 }
+
+if (videoPicker) {
+  videoPicker.replaceChildren(
+    ...PREVIEW_VIDEOS.map(({ id, label }) => new Option(label, id))
+  )
+  videoPicker.addEventListener('change', () => {
+    const url = new URL(location.href)
+    url.searchParams.set('video', videoPicker.value)
+    history.replaceState(null, '', url)
+    showVideo(videoPicker.value)
+  })
+}
+showVideo(new URLSearchParams(location.search).get('video'))
 
 try {
   await backgroundReady
