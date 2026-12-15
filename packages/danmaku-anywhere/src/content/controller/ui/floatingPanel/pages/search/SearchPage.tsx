@@ -6,8 +6,8 @@ import { useUpsertSeason } from '@/common/anime/queries/useUpsertSeason'
 import { Center } from '@/common/components/Center'
 import { SearchPageCore } from '@/common/components/SearchPageCore/SearchPageCore'
 import { useProviderConfig } from '@/common/options/providerConfig/useProviderConfig'
-import { useAllSeasonMap } from '@/common/seasonMap/queries/useAllSeasonMap'
-import { SeasonMap } from '@/common/seasonMap/SeasonMap'
+import { useTitleMappings } from '@/common/titleMapping/queries/useTitleMappings'
+import { TitleMapping } from '@/common/titleMapping/TitleMapping'
 import { useLoadDanmaku } from '@/content/controller/common/hooks/useLoadDanmaku'
 import { usePopup } from '@/content/controller/store/popupStore'
 import { useStore } from '@/content/controller/store/store'
@@ -28,7 +28,7 @@ function SearchPageContent(): React.ReactElement | null {
   const { mediaInfo } = useStore.use.integration()
   const { enabledProviders } = useProviderConfig()
   const { mountChosen } = useLoadDanmaku()
-  const { data: seasonMaps } = useAllSeasonMap()
+  const { data: mappings } = useTitleMappings()
   const upsertSeason = useUpsertSeason()
 
   const [selectedSeason, setSelectedSeason] = useState<Season | undefined>()
@@ -41,8 +41,8 @@ function SearchPageContent(): React.ReactElement | null {
       onSuccess: (persisted) => {
         if (
           mediaInfo &&
-          !SeasonMap.hasMapping(
-            seasonMaps,
+          !TitleMapping.hasMapping(
+            mappings,
             mediaInfo.getKey(),
             persisted.providerConfigId,
             persisted.id
@@ -50,7 +50,7 @@ function SearchPageContent(): React.ReactElement | null {
         ) {
           showAddSeasonMapDialog({
             season: persisted,
-            mapKey: mediaInfo.getKey(),
+            media: mediaInfo,
             onProceed: (s) => {
               setSelectedSeason(s)
             },

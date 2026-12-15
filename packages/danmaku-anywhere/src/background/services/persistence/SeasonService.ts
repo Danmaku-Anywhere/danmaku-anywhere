@@ -2,7 +2,7 @@ import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-model'
 import { inject, injectable } from 'inversify'
 import type { SeasonGetAllRequest, SeasonQueryFilter } from '@/common/anime/dto'
 import { DanmakuAnywhereDb } from '@/common/db/db'
-import { SeasonMap } from '@/common/seasonMap/SeasonMap'
+import { TitleMapping } from '@/common/titleMapping/TitleMapping'
 import type { DbEntity } from '@/common/types/dbEntity'
 
 @injectable('Singleton')
@@ -117,7 +117,7 @@ export class SeasonService {
       'rw',
       this.db.episode,
       this.db.season,
-      this.db.seasonMap,
+      this.db.titleMapping,
       this.db.bookmark,
       async () => {
         await this.db.bookmark.where({ seasonId: id }).delete()
@@ -127,14 +127,14 @@ export class SeasonService {
           })
           .delete()
         await this.db.season.delete(id)
-        await this.db.seasonMap
+        const now = Date.now()
+        await this.db.titleMapping
           .where('seasonIds')
           .equals(id)
-          .modify((val) => {
-            const updated = SeasonMap.fromSnapshot(val).withoutSeasonId(id)
-            const snapshot = updated.toSnapshot()
-            val.seasonIds = snapshot.seasonIds
-            val.seasons = snapshot.seasons
+          .modify((row, ref) => {
+            ref.value = TitleMapping.fromRow(row)
+              .withoutSeasonId(id, now)
+              .toRow()
           })
       }
     )

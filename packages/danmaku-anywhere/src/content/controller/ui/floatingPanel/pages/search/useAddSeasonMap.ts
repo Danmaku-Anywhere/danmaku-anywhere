@@ -1,20 +1,20 @@
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/common/components/Toast/toastStore'
-import { seasonMapQueryKeys } from '@/common/queries/queryKeys'
+import { titleMappingQueryKeys } from '@/common/queries/queryKeys'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
-import type { SeasonMap } from '@/common/seasonMap/SeasonMap'
+import type { ManualLink } from '@/common/titleMapping/commit'
 
 export const useAddSeasonMap = () => {
   const { t } = useTranslation()
   const toast = useToast.use.toast()
 
   return useMutation({
-    mutationFn: (seasonMap: SeasonMap) => {
-      return chromeRpcClient.seasonMapAdd(seasonMap.toSnapshot())
+    mutationFn: (link: ManualLink) => {
+      return chromeRpcClient.titleMappingSaveManual(link)
     },
     meta: {
-      invalidates: [seasonMapQueryKeys.all()],
+      invalidates: [titleMappingQueryKeys.all()],
     },
     onSuccess: () => {
       toast.success(

@@ -3,6 +3,7 @@ import { useEventCallback } from '@mui/material'
 import { isCustomEpisode } from '@/common/danmaku/utils'
 import type { useLoadDanmaku } from '@/content/controller/common/hooks/useLoadDanmaku'
 import type { EpisodeOutcome } from '@/content/controller/common/outcomes'
+import { commitMapping } from '@/content/controller/danmaku/integration/commitMapping'
 import type { EpisodeRun } from '@/content/controller/danmaku/integration/episodeRuns'
 import { matchEpisode } from '@/content/controller/danmaku/integration/matchEpisode'
 import type { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
@@ -34,11 +35,11 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
 
       const title = season?.title ?? media.title
       const matched = await matchEpisode({
-        mapKey: media.getKey(),
-        title,
+        identity: media.identity,
+        title: media.title,
+        originalTitle: media.originalTitle,
         episodeNumber: media.episode,
-        originalTitle: season ? undefined : media.originalTitle,
-        seasonDecorator: season ? undefined : media.seasonDecorator,
+        year: media.year,
         seasonId: season?.id,
       })
       if (!run.isCurrent()) {
@@ -105,6 +106,17 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
         })
       }
       recordLoadOutcome(run.id, outcome, local)
+      const showing =
+        outcome.status === 'mounted' || outcome.status === 'unchanged'
+      const worthSaving = matched.proposal || matched.strategy === 'mapping'
+      if (showing && worthSaving && run.isCurrent()) {
+        await commitMapping(
+          run.id,
+          media,
+          matched.proposal,
+          matched.mappingVersion
+        )
+      }
       return outcome
     }
   )

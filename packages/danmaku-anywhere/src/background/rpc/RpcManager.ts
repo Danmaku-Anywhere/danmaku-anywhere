@@ -46,7 +46,6 @@ import type {
   PlayerRelayEvents,
 } from '@/common/rpcClient/background/types'
 import { relayFrameClient } from '@/common/rpcClient/controller/client'
-import { SeasonMap } from '@/common/seasonMap/SeasonMap'
 import { DebugFileService } from '../services/debugFile/DebugFileService'
 import { EpisodeMatchingService } from '../services/matching/EpisodeMatchingService'
 import { ProviderService } from '../services/providers/ProviderService'
@@ -132,6 +131,10 @@ export class RpcManager {
         return this.providerService.fetchEpisodesBySeason(input.seasonId)
       },
       episodeMatch: async (data) => {
+        // A content script from before the reset sends no identity.
+        if (!data.identity) {
+          throw new Error('Match requests need a media identity')
+        }
         return this.episodeMatchingService.findMatchingEpisodes(data)
       },
       providerProbeLogin: async ({ manifestId }) => {
@@ -218,22 +221,32 @@ export class RpcManager {
       seasonRefresh: async (data) => {
         return this.providerService.refreshSeason(data)
       },
-      seasonMapAdd: async (data) => {
-        return this.titleMappingService.add(SeasonMap.from(data))
+      titleMappingCommit: async (data) => {
+        return this.titleMappingService.commit(data)
       },
-      seasonMapPut: async (data) => {
-        return this.titleMappingService.put(SeasonMap.from(data))
+      titleMappingSaveManual: async (data) => {
+        return this.titleMappingService.saveManual(data)
       },
-      seasonMapDelete: async (data) => {
-        return this.titleMappingService.remove(data.key)
+      titleMappingSetProvider: async (data) => {
+        return this.titleMappingService.setProvider(
+          data.id,
+          data.providerConfigId,
+          data.seasonId
+        )
       },
-      seasonMapDeleteMany: async (data) => {
-        return this.titleMappingService.removeMany(data.keys)
+      titleMappingSetLocal: async (data) => {
+        return this.titleMappingService.setLocal(data.id, data.folderPath)
+      },
+      titleMappingDelete: async (data) => {
+        return this.titleMappingService.remove(data.id)
+      },
+      titleMappingDeleteMany: async (data) => {
+        return this.titleMappingService.removeMany(data.ids)
       },
 
-      seasonMapGetAll: async () => {
-        const seasonMaps = await this.titleMappingService.getAll()
-        return seasonMaps.map((map) => map.toSnapshot())
+      titleMappingGetAll: async () => {
+        const mappings = await this.titleMappingService.getAll()
+        return mappings.map((mapping) => mapping.toRow())
       },
       episodeFetch: async (data, sender) => {
         const result = await this.providerService.getDanmaku(data)

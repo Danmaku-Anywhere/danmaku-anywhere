@@ -3,9 +3,10 @@ import type { IntegrationPolicy } from '@/common/options/integrationPolicyStore/
 import { extractMediaInfo } from './extractMediaInfo'
 
 /**
- * Media info built from matched page elements keeps the show title bare and
- * carries the season as its own decorator. The mapping key still reads as the
- * title with the season appended, exactly as earlier versions produced it.
+ * Media info built from matched page elements keeps the show title bare,
+ * carries the season as written as its own decorator, and reads the season
+ * into the identity the title mappings are keyed by. A page that names no
+ * episode has none.
  */
 
 function mockElement(text: string | undefined): Node | null {
@@ -53,6 +54,15 @@ function mockPolicy(
   }
 }
 
+function identity(title: string, season?: number) {
+  return {
+    title,
+    season: season === undefined ? null : { kind: 'number', n: season },
+    part: null,
+    installment: null,
+  }
+}
+
 function extract(elements: ReturnType<typeof createMediaElements>) {
   const result = extractMediaInfo(elements, mockPolicy())
   if (!result.success) {
@@ -70,7 +80,7 @@ describe('extractMediaInfo', () => {
     expect(mediaInfo.title).toBe('My Show')
     expect(mediaInfo.seasonDecorator).toBe('S2')
     expect(mediaInfo.episode).toBe(5)
-    expect(mediaInfo.getKey()).toBe('My Show S2')
+    expect(mediaInfo.identity).toEqual(identity('my show', 2))
   })
 
   it('strips a season that is already in the title', () => {
@@ -80,7 +90,7 @@ describe('extractMediaInfo', () => {
 
     expect(mediaInfo.title).toBe('My Show')
     expect(mediaInfo.seasonDecorator).toBe('S2')
-    expect(mediaInfo.getKey()).toBe('My Show S2')
+    expect(mediaInfo.identity).toEqual(identity('my show', 2))
   })
 
   it('handles a Chinese season', () => {
@@ -90,7 +100,7 @@ describe('extractMediaInfo', () => {
 
     expect(mediaInfo.title).toBe('我的动画')
     expect(mediaInfo.seasonDecorator).toBe('第二季')
-    expect(mediaInfo.getKey()).toBe('我的动画 第二季')
+    expect(mediaInfo.identity).toEqual(identity('我的动画', 2))
   })
 
   it('leaves the decorator unset for a show without a season', () => {
@@ -101,7 +111,7 @@ describe('extractMediaInfo', () => {
     expect(mediaInfo.title).toBe('Show')
     expect(mediaInfo.seasonDecorator).toBe(undefined)
     expect(mediaInfo.episode).toBe(12)
-    expect(mediaInfo.getKey()).toBe('Show')
+    expect(mediaInfo.identity).toEqual(identity('show'))
   })
 
   it('reads the title, season and episode out of a release file name', () => {
@@ -115,22 +125,34 @@ describe('extractMediaInfo', () => {
     expect(mediaInfo.title).toBe('Slow Horses')
     expect(mediaInfo.seasonDecorator).toBe('S05')
     expect(mediaInfo.episode).toBe(2)
-    expect(mediaInfo.getKey()).toBe('Slow Horses S05')
+    expect(mediaInfo.identity).toEqual(identity('slow horses', 5))
   })
 
   it.each([
-    ['Die.Hard.2.1990.1080p.BluRay.REMUX.mkv', 'Die Hard 2', 1],
-    ['Firefly.1x05.Safe.mkv', 'Firefly S1', 5],
-    ['Blade.Runner.2049.1080p.mkv', 'Blade Runner 2049', 1],
-    ['[Group] Show [2021] [1080p].mp4', 'Show', 1],
-    ['[Group] Overlord S4 - 02 [1080p].mkv', 'Overlord S4', 2],
-    ['[Group] 葬送的芙莉莲 第05话 [1080p].mp4', '葬送的芙莉莲', 5],
-    ['某剧 第二季 第十二集', '某剧 第二季', 12],
-    ['Breaking Bad S05E14 Ozymandias', 'Breaking Bad S05', 14],
-  ])('keys %s as %s, episode %i', (title, key, episode) => {
+    [
+      'Die.Hard.2.1990.1080p.BluRay.REMUX.mkv',
+      identity('die hard 2'),
+      undefined,
+    ],
+    ['Firefly.1x05.Safe.mkv', identity('firefly', 1), 5],
+    ['Blade.Runner.2049.1080p.mkv', identity('blade runner 2049'), undefined],
+    ['[Group] Show [2021] [1080p].mp4', identity('show'), undefined],
+    ['[Group] Overlord S4 - 02 [1080p].mkv', identity('overlord', 4), 2],
+    ['[Group] 葬送的芙莉莲 第05话 [1080p].mp4', identity('葬送的芙莉莲'), 5],
+    ['某剧 第二季 第十二集', identity('某剧', 2), 12],
+    ['Breaking Bad S05E14 Ozymandias', identity('breaking bad', 5), 14],
+  ])('reads %s as %o, episode %s', (title, expected, episode) => {
     const mediaInfo = extract(createMediaElements({ title }))
 
-    expect(mediaInfo.getKey()).toBe(key)
+    expect(mediaInfo.identity).toEqual(expected)
     expect(mediaInfo.episode).toBe(episode)
+  })
+
+  it('keeps the release year apart from the identity', () => {
+    const mediaInfo = extract(
+      createMediaElements({ title: 'Die.Hard.2.1990.1080p.BluRay.REMUX.mkv' })
+    )
+
+    expect(mediaInfo.year).toBe(1990)
   })
 })

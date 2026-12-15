@@ -49,6 +49,7 @@ const rpc = vi.hoisted(() => ({
   episodeMatch: vi.fn(),
   episodeFetch: vi.fn(),
   extractTitle: vi.fn(),
+  titleMappingCommit: vi.fn(),
   mount: vi.fn(),
   unmount: vi.fn(),
 }))
@@ -58,6 +59,7 @@ vi.mock('@/common/rpcClient/background/client', () => ({
     episodeMatch: rpc.episodeMatch,
     episodeFetch: rpc.episodeFetch,
     extractTitle: rpc.extractTitle,
+    titleMappingCommit: rpc.titleMappingCommit,
     providerGetCapabilities: () =>
       Promise.resolve({
         data: {
@@ -354,6 +356,9 @@ beforeEach(() => {
   rpc.episodeMatch.mockReset()
   rpc.episodeFetch.mockReset()
   rpc.extractTitle.mockReset()
+  rpc.titleMappingCommit
+    .mockReset()
+    .mockResolvedValue({ data: { status: 'sightingRecorded' } })
   rpc.mount.mockReset().mockResolvedValue({ data: true })
   rpc.unmount.mockReset().mockResolvedValue({ data: true })
 
@@ -1152,6 +1157,91 @@ describe('parsing what the observer reads', () => {
   })
 })
 
+describe('saving the mapping after a mount', () => {
+  const proposal = { providerConfigId: 'p1', seasonId: 7, via: 'auto-search' }
+
+  function proposed(episode: object, mappingVersion: number | null = null) {
+    return {
+      data: {
+        status: 'success',
+        data: episode,
+        metadata: { strategy: 'search', proposal, mappingVersion },
+      },
+    }
+  }
+
+  function commitStage() {
+    const stages = useMatchingTrace
+      .getState()
+      .runs.at(-1)
+      ?.attempts.at(-1)?.stages
+    const commit = stages?.find((stage) => stage.stage === 'commit')
+    return commit && { status: commit.status, reason: commit.reason }
+  }
+
+  it('commits the proposed link against the version it matched with', async () => {
+    start()
+    rpc.titleMappingCommit.mockResolvedValueOnce({
+      data: { status: 'committed' },
+    })
+    rpc.episodeMatch.mockResolvedValueOnce(
+      proposed(sourceEpisode('Show A'), 42)
+    )
+    rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
+    await showEpisode('Show A')
+    await settle()
+
+    expect(rpc.titleMappingCommit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        identity: expect.objectContaining({ title: 'show a' }),
+        displayTitle: 'Show A',
+        link: proposal,
+        expectedVersion: 42,
+        sighting: expect.objectContaining({ parsedBy: 'rules' }),
+      })
+    )
+    expect(commitStage()).toEqual({ status: 'ok', reason: 'committed' })
+  })
+
+  it('records a kept manual mapping as skipped', async () => {
+    start()
+    rpc.titleMappingCommit.mockResolvedValueOnce({
+      data: { status: 'kept', reason: 'manual' },
+    })
+    rpc.episodeMatch.mockResolvedValueOnce(proposed(sourceEpisode('Show A')))
+    rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
+    await showEpisode('Show A')
+    await settle()
+
+    expect(commitStage()).toEqual({
+      status: 'skipped',
+      reason: 'mappingKeptManual',
+    })
+  })
+
+  it('keeps the comments up when the commit fails', async () => {
+    start()
+    rpc.titleMappingCommit.mockRejectedValueOnce(new Error('db closed'))
+    rpc.episodeMatch.mockResolvedValueOnce(proposed(sourceEpisode('Show A')))
+    rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
+    await showEpisode('Show A')
+    await settle()
+
+    expect(mountedState().titles).toEqual(['Episode 1'])
+    expect(commitStage()).toEqual({ status: 'failed', reason: 'commitFailed' })
+  })
+
+  it('saves nothing for a local episode matched by title', async () => {
+    start()
+    rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show A')))
+    await showEpisode('Show A')
+    await settle()
+
+    expect(mountedState().titles).toEqual(['Show A'])
+    expect(commitStage()).toBeUndefined()
+  })
+})
+
 describe('matching trace', () => {
   function rows(stages: StageRecord[]) {
     return stages.map(({ stage, status, reason }) => ({
@@ -1194,10 +1284,12 @@ describe('matching trace', () => {
       { stage: 'match', status: 'ok', reason: 'resolved' },
       { stage: 'fetch', status: 'ok', reason: 'fetched' },
       { stage: 'mount', status: 'ok', reason: 'mounted' },
+      { stage: 'commit', status: 'ok', reason: 'sightingRecorded' },
     ])
     expect(run?.attempts[0].stages.map((s) => s.detail)).toEqual([
       { strategy: 'mapping', season: 'Show A', episode: 'Episode 1' },
       { commentCount: 5 },
+      {},
       {},
     ])
   })

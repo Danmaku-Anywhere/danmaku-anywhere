@@ -28,7 +28,12 @@ export class AiTitleParser implements TitleParser {
       }
       return {
         success: true,
-        data: { title: data.title, episode: data.episode, source: 'ai' },
+        data: {
+          title: data.title,
+          episode: data.episode,
+          source: 'ai',
+          raw: { title: data.title },
+        },
       }
     } catch (error) {
       return { success: false, error: messageOf(error) }

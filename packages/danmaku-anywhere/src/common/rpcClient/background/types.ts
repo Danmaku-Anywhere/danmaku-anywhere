@@ -69,7 +69,12 @@ import type {
   SourceCapabilityAnswer,
   UrlSourceAnswer,
 } from '@/common/providers/sourceCapabilities'
-import type { SeasonMapSnapshot } from '@/common/seasonMap/SeasonMap'
+import type {
+  CommitResult,
+  ManualLink,
+  MappingCommit,
+} from '@/common/titleMapping/commit'
+import type { TitleMappingRow } from '@/common/titleMapping/TitleMapping'
 import type { OcclusionStatus } from '@/content/player/occlusion/types'
 import type { RPCDef } from '../../rpc/types'
 
@@ -232,12 +237,16 @@ export type BackgroundMethods = {
   episodeFilterCustomLite: RPCDef<CustomEpisodeQueryFilter, CustomEpisodeLite[]>
   episodeDeleteCustom: RPCDef<CustomEpisodeQueryFilter, void>
   episodeImport: RPCDef<DanmakuImportData[], DanmakuImportResult>
-  seasonMapAdd: RPCDef<SeasonMapSnapshot, void>
-  seasonMapPut: RPCDef<SeasonMapSnapshot, void>
-  seasonMapDelete: RPCDef<{ key: string }, void>
-  seasonMapDeleteMany: RPCDef<{ keys: string[] }, void>
-
-  seasonMapGetAll: RPCDef<void, SeasonMapSnapshot[]>
+  titleMappingCommit: RPCDef<MappingCommit, CommitResult>
+  titleMappingSaveManual: RPCDef<ManualLink, void>
+  titleMappingSetProvider: RPCDef<
+    { id: string; providerConfigId: string; seasonId: number | null },
+    void
+  >
+  titleMappingSetLocal: RPCDef<{ id: string; folderPath: string | null }, void>
+  titleMappingDelete: RPCDef<{ id: string }, void>
+  titleMappingDeleteMany: RPCDef<{ ids: string[] }, void>
+  titleMappingGetAll: RPCDef<void, TitleMappingRow[]>
   danmakuCountPurgeable: RPCDef<number, number>
   danmakuPurgeCache: RPCDef<number, number>
   providerProbeLogin: RPCDef<{ manifestId: string }, ProviderLoginStatus>

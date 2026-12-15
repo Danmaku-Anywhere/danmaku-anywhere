@@ -16,7 +16,7 @@ import {
 } from '@danmaku-anywhere/danmaku-model'
 import { Dexie } from 'dexie'
 import { injectable } from 'inversify'
-import type { SeasonMapSnapshot } from '@/common/seasonMap/SeasonMap'
+import type { TitleMappingRow } from '@/common/titleMapping/TitleMapping'
 
 export const DANMAKU_DB_NAME = 'danmaku-anywhere'
 
@@ -97,12 +97,8 @@ export class DanmakuAnywhereDb extends Dexie {
   episode!: Dexie.Table<Episode, number, WithoutId<Episode>>
   customEpisode!: Dexie.Table<CustomEpisode, number, WithoutId<CustomEpisode>>
   season!: Dexie.Table<Season, number, WithoutId<Season>>
-  seasonMap!: Dexie.Table<SeasonMapSnapshot, string>
+  titleMapping!: Dexie.Table<TitleMappingRow, string>
   bookmark!: Dexie.Table<Bookmark, number, WithoutId<Bookmark>>
-
-  isReady = new Promise<boolean>((resolve) => {
-    this.on('ready', () => resolve(true))
-  })
 
   constructor() {
     super(DANMAKU_DB_NAME)
@@ -587,6 +583,13 @@ export class DanmakuAnywhereDb extends Dexie {
             delete season.namespaceKey
           })
       })
+
+    // Old title mappings were keyed by a lossy string that can't be turned
+    // into an identity without guessing, so they are dropped, not migrated.
+    this.version(17).stores({
+      seasonMap: null,
+      titleMapping: 'id, identity.title, *seasonIds',
+    })
 
     this.open()
   }

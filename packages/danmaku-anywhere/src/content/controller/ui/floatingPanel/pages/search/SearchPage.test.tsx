@@ -56,8 +56,8 @@ vi.mock('@/content/controller/common/hooks/useLoadDanmaku', () => ({
   useLoadDanmaku: () => ({ mountChosen: vi.fn() }),
 }))
 
-vi.mock('@/common/seasonMap/queries/useAllSeasonMap', () => ({
-  useAllSeasonMap: () => ({ data: [] }),
+vi.mock('@/common/titleMapping/queries/useTitleMappings', () => ({
+  useTitleMappings: () => ({ data: [] }),
 }))
 
 vi.mock('@/common/anime/queries/useUpsertSeason', () => ({

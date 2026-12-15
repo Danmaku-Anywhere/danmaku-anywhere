@@ -1,6 +1,23 @@
-import { chineseToNumber } from '@danmaku-anywhere/media-title'
+import {
+  identityKey,
+  type MediaIdentity,
+  parseSeasonField,
+  type Season,
+  toIdentity,
+} from '@danmaku-anywhere/media-title'
 import { i18n } from '@/common/localization/i18n'
-import type { ParsedMedia } from '@/content/controller/danmaku/integration/parsing/TitleParser'
+import type { SightingRaw } from '@/common/titleMapping/TitleMapping'
+import type {
+  ParsedMedia,
+  ParserKind,
+} from '@/content/controller/danmaku/integration/parsing/TitleParser'
+
+function seasonFromDecorator(decorator: string | undefined) {
+  if (decorator === undefined) {
+    return undefined
+  }
+  return parseSeasonField(decorator) ?? undefined
+}
 
 export interface MediaInfoDto {
   /**
@@ -8,13 +25,18 @@ export interface MediaInfoDto {
    */
   title: string
   /**
-   * The numeric episode within the season (1-indexed)
+   * The numeric episode within the season (1-indexed), when the page names one
    */
   episode?: number
   /**
    * Any text that decorates the season, for example, S2, 2nd Season, etc.
    */
   seasonDecorator?: string
+  /**
+   * The season the decorator names; read from the decorator when not given
+   */
+  season?: Season
+  year?: number
   /**
    * The title of the episode
    */
@@ -23,89 +45,85 @@ export interface MediaInfoDto {
    * The original title of the media as it was extracted from the page
    */
   originalTitle?: string
+  source?: ParserKind
+  raw?: SightingRaw
 }
 
 export class MediaInfo {
   public readonly title: string
-  public readonly episode: number
+  public readonly episode?: number
   public readonly seasonDecorator?: string
+  public readonly season?: Season
+  public readonly year?: number
   public readonly episodeTitle?: string
   public readonly originalTitle?: string
+  public readonly source?: ParserKind
+  public readonly raw?: SightingRaw
+  public readonly identity: MediaIdentity
 
   static fromParsed(parsed: ParsedMedia) {
     return new MediaInfo({
       title: parsed.title,
       episode: parsed.episode,
-      seasonDecorator: parsed.season,
+      seasonDecorator: parsed.seasonText,
+      season: parsed.season,
+      year: parsed.year,
       episodeTitle: parsed.episodeTitle,
       originalTitle: parsed.originalTitle,
+      source: parsed.source,
+      raw: parsed.raw,
     })
   }
 
   constructor(data: MediaInfoDto) {
     this.title = data.title
-    this.episode = data.episode ?? 1
+    this.episode = data.episode
     this.seasonDecorator = data.seasonDecorator
+    this.season = data.season ?? seasonFromDecorator(data.seasonDecorator)
+    this.year = data.year
     this.episodeTitle = data.episodeTitle
     this.originalTitle = data.originalTitle
-  }
-
-  private isNumber(value: string) {
-    return !Number.isNaN(Number.parseInt(value))
+    this.source = data.source
+    this.raw = data.raw
+    this.identity = toIdentity({ title: data.title, season: this.season })
   }
 
   private formatSeason() {
-    if (this.seasonDecorator === undefined) {
-      return undefined
-    }
-    // If season is a number, add an 'S' prefix
-    // Otherwise, use the season as is
-    if (this.isNumber(this.seasonDecorator)) {
+    if (this.season?.kind === 'number') {
       return i18n.t('anime.numericSeason', 'Season {{season}}', {
-        season: this.seasonDecorator,
+        season: this.season.n,
       })
     }
     return this.seasonDecorator
   }
 
-  /**
-   * The key is used to map a season to an id in the db.
-   * The key only includes the season title (and related information like numeric season number)
-   * We assume that the same key represents the same season even on different sites.
-   *
-   * Older versions searched with the season appended to the title and keyed
-   * mappings on that string, so the key keeps that shape: a numeric season
-   * becomes "S<n>", any other decorator is appended as written.
-   */
-  getKey() {
-    const title = this.title.trim()
-    if (this.seasonDecorator === undefined) {
-      return title
+  label() {
+    const season = this.formatSeason()
+    if (season === undefined) {
+      return this.title
     }
+    return `${this.title} ${season}`
+  }
 
-    const numericSeason = chineseToNumber(this.seasonDecorator)
-    const suffix =
-      numericSeason === null ? this.seasonDecorator.trim() : `S${numericSeason}`
-    return `${title} ${suffix}`
+  getKey() {
+    return identityKey(this.identity)
   }
 
   toString() {
+    if (this.episode === undefined) {
+      return this.label()
+    }
     const episode = i18n.t('anime.numericEpisode', 'Episode {{episode}}', {
       episode: this.episode,
     })
-
-    if (this.seasonDecorator === undefined) {
-      return `${this.title} ${episode}`
-    }
-
-    return `${this.title} ${this.formatSeason()} ${episode}`
+    return `${this.label()} ${episode}`
   }
 
   equals(other: MediaInfo) {
     return (
-      this.title === other.title &&
+      this.getKey() === other.getKey() &&
       this.episode === other.episode &&
-      this.seasonDecorator === other.seasonDecorator
+      this.year === other.year
     )
   }
 

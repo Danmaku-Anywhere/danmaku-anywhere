@@ -28,8 +28,8 @@ import {
   alarmQueryKeys,
   customEpisodeQueryKeys,
   episodeQueryKeys,
-  seasonMapQueryKeys,
   seasonQueryKeys,
+  titleMappingQueryKeys,
 } from '@/common/queries/queryKeys'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
@@ -53,7 +53,7 @@ function useWipeDanmakuStorage() {
       invalidates: [
         episodeQueryKeys.all(),
         seasonQueryKeys.all(),
-        seasonMapQueryKeys.all(),
+        titleMappingQueryKeys.all(),
         customEpisodeQueryKeys.all(),
       ],
     },

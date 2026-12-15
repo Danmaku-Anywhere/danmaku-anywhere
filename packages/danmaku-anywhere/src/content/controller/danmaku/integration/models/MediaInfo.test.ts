@@ -1,30 +1,70 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+import '@/common/localization/i18n'
+
 import { MediaInfo } from './MediaInfo'
 
 /**
- * The title mapping key stays what it was when the season was still appended
- * to the title: the bare title followed by the season as S<n> for a numeric
- * decorator and verbatim otherwise, so mappings saved by earlier versions keep
- * resolving.
+ * The title mapping key is the media identity: the normalized title and the
+ * season the decorator names. Every spelling of a numbered season gives one
+ * key, a page with no season is not season 1, and a named season keeps its
+ * own key.
  */
 
+vi.unmock('@/common/localization/i18n')
+
+function keyOf(title: string, seasonDecorator?: string) {
+  return new MediaInfo({ title, seasonDecorator }).getKey()
+}
+
 describe('MediaInfo.getKey', () => {
-  it('is the trimmed title when there is no season', () => {
-    expect(new MediaInfo({ title: ' Just A Movie ' }).getKey()).toBe(
-      'Just A Movie'
-    )
+  it.each([
+    '2',
+    '02',
+    'S2',
+    'S02',
+    'Season 2',
+    '2nd Season',
+    '第二季',
+    '第2季',
+  ])('gives season %s the same key', (seasonDecorator) => {
+    expect(keyOf('Show', seasonDecorator)).toBe(keyOf(' show ', 'S2'))
   })
 
-  it.each([
-    ['Attack on Titan', '4', 'Attack on Titan S4'],
-    ['Some Show', '04', 'Some Show S4'],
-    ['Stranger Things', 'S3', 'Stranger Things S3'],
-    ['Breaking Bad', 'S05', 'Breaking Bad S05'],
-    ['The Office', 'Season 2', 'The Office Season 2'],
-    ['进击的巨人', '第四季', '进击的巨人 第四季'],
-    ['鬼灭之刃', '第3季', '鬼灭之刃 第3季'],
-    ['我的动画', ' 第二季 ', '我的动画 第二季'],
-  ])('keys %s with season %s as %s', (title, seasonDecorator, key) => {
-    expect(new MediaInfo({ title, seasonDecorator }).getKey()).toBe(key)
+  it('keeps a page with no season apart from season 1', () => {
+    expect(keyOf('Show')).not.toBe(keyOf('Show', '1'))
+  })
+
+  it('keys a named season by its name', () => {
+    expect(keyOf('Bleach', 'Thousand-Year Blood War')).not.toBe(keyOf('Bleach'))
+    expect(
+      new MediaInfo({
+        title: 'Bleach',
+        seasonDecorator: 'Thousand-Year Blood War',
+      }).identity.season
+    ).toEqual({ kind: 'named', label: 'thousand-year blood war' })
+  })
+})
+
+describe('MediaInfo.toString', () => {
+  it('leaves out the episode when the page names none', () => {
+    expect(
+      new MediaInfo({ title: 'Show', seasonDecorator: 'S2' }).toString()
+    ).toBe('Show Season 2')
+    expect(new MediaInfo({ title: 'Show', episode: 3 }).toString()).toBe(
+      'Show Episode 3'
+    )
+  })
+})
+
+describe('MediaInfo.equals', () => {
+  it('tells two years of one title apart', () => {
+    const a = new MediaInfo({ title: 'Show', episode: 1, year: 1999 })
+    const b = new MediaInfo({ title: 'Show', episode: 1, year: 2011 })
+
+    expect(a.equals(b)).toBe(false)
+    expect(
+      a.equals(new MediaInfo({ title: 'Show', episode: 1, year: 1999 }))
+    ).toBe(true)
   })
 })
