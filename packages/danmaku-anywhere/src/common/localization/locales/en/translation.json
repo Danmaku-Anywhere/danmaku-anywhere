@@ -481,6 +481,8 @@
         "pageRead": "Read the page",
         "parseFailed": "Could not parse the title: {{error}}",
         "parsing": "AI is reading the title",
+        "seasonsOffered_one": "{{count}} season could match",
+        "seasonsOffered_other": "{{count}} seasons could match",
         "unchanged": "Stored comments are already the latest",
         "waitingForNodes": "Waiting for the title elements to appear",
         "waitingForPage": "Waiting for the page to settle"

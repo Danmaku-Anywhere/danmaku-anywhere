@@ -18,19 +18,17 @@ function redactStage(record: StageRecord) {
 }
 
 /**
- * The part of a run that is safe to paste into a bug report: what happened
+ * The part of a trace that is safe to paste into a bug report: what happened
  * and how long it took, without titles, episode names or error messages.
  */
-export function redactTrace(run: TraceRun) {
+export function redactTrace(observation: StageRecord[], run?: TraceRun) {
   return {
-    schema: 1,
-    mode: run.mode,
-    observation: run.observation.map(redactStage),
-    attempts: run.attempts.map((attempt) => ({
+    observation: observation.map(redactStage),
+    attempts: run?.attempts.map((attempt) => ({
       n: attempt.n,
       trigger: attempt.trigger,
       stages: attempt.stages.map(redactStage),
     })),
-    droppedAttempts: run.droppedAttempts,
+    droppedAttempts: run?.droppedAttempts,
   }
 }

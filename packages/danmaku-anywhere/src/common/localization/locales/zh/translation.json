@@ -464,6 +464,7 @@
         "pageRead": "已读取页面",
         "parseFailed": "无法解析标题：{{error}}",
         "parsing": "AI 正在读取标题",
+        "seasonsOffered_other": "有 {{count}} 季可能匹配",
         "unchanged": "已保存的弹幕已是最新",
         "waitingForNodes": "正在等待标题元素出现",
         "waitingForPage": "正在等待页面加载完成"

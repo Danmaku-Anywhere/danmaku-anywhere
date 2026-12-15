@@ -1173,7 +1173,7 @@ describe('matching trace', () => {
       {
         n: 1,
         trigger: 'initial',
-        stages: [{ stage: 'match', status: 'ok', reason: 'needsSelection' }],
+        stages: [{ stage: 'match', status: 'ok', reason: 'seasonsOffered' }],
       },
       {
         n: 2,
@@ -1250,6 +1250,21 @@ describe('matching trace', () => {
     expect(latestRun()?.attempts[0].stages.at(-1)).toMatchObject({
       stage: 'mount',
       status: 'ok',
+    })
+  })
+
+  it('keeps the error of an AI parse that failed', () => {
+    start()
+    reportParsing(true)
+    reportError('quota exceeded')
+    reportParsing(false)
+
+    const parse = useMatchingTrace.getState().observation?.stages.at(-1)
+    expect(parse).toMatchObject({
+      stage: 'parse',
+      status: 'failed',
+      reason: 'parseFailed',
+      detail: { error: 'quota exceeded' },
     })
   })
 

@@ -111,6 +111,12 @@ function summaryOf(t: TFunction, record: StageRecord) {
         '{{count}} seasons could match, pick one',
         { count: detail.seasonCount }
       )
+    case 'seasonsOffered':
+      return t(
+        'integration.trace.reason.seasonsOffered',
+        '{{count}} seasons could match',
+        { count: detail.seasonCount }
+      )
     case 'notFound':
       return t('integration.trace.reason.notFound', 'No matching episode found')
     case 'matchFailed':
@@ -362,10 +368,9 @@ export function MatchingTrace() {
   }
 
   async function copyTrace() {
-    if (!shownRun) {
-      return
-    }
-    await copyToClipboard(JSON.stringify(redactTrace(shownRun), null, 2))
+    await copyToClipboard(
+      JSON.stringify(redactTrace(shownObservation, shownRun), null, 2)
+    )
     toast.success(t('integration.trace.copied', 'Trace copied without titles'))
   }
 
@@ -401,7 +406,7 @@ export function MatchingTrace() {
           <span>
             <IconButton
               size="small"
-              disabled={!shownRun}
+              disabled={!shownRun && shownObservation.length === 0}
               onClick={() => void copyTrace()}
               aria-label={t('integration.trace.copyLabel', 'Copy trace')}
             >

@@ -33,6 +33,7 @@ export type ReasonCode =
   | 'matching'
   | 'resolved'
   | 'needsSelection'
+  | 'seasonsOffered'
   | 'notFound'
   | 'matchFailed'
   | 'fetching'
@@ -75,15 +76,14 @@ export interface TraceAttempt {
 }
 
 export interface Observation {
-  mode: TraceMode
   startedAt: number
   stages: StageRecord[]
 }
 
 export interface TraceRun {
   id: number
-  mode: TraceMode
   startedAt: number
+  cancelled: boolean
   observation: StageRecord[]
   attempts: TraceAttempt[]
   droppedAttempts: number
@@ -161,8 +161,12 @@ function writeObservation(
 ) {
   const index = stages.findIndex((record) => record.stage === stage)
   if (index !== -1) {
-    const inProgress = !isFinished(stages[index].status)
-    stages.splice(inProgress ? index + 1 : index)
+    const existing = stages[index]
+    // XPath discovery reports the same error on every poll.
+    const sameFailure =
+      existing.status === 'failed' && existing.reason === update.reason
+    const keep = !isFinished(existing.status) || sameFailure
+    stages.splice(keep ? index + 1 : index)
   }
   writeStage(stages, stage, update, now)
 }
@@ -184,6 +188,7 @@ interface MatchingTraceState {
   stopObserving: () => void
   recordObservation: (stage: 'capture' | 'parse', update: StageUpdate) => void
   recordObservationError: (message: string) => void
+  endParsing: () => void
   beginRun: (runId: number) => void
   beginAttempt: (runId: number, picked?: { season: string }) => void
   recordStage: (runId: number, stage: TraceStage, update: StageUpdate) => void
@@ -191,11 +196,7 @@ interface MatchingTraceState {
   reset: () => void
 }
 
-/**
- * What the integration did for each episode, kept for the floating panel.
- * It only records: EpisodeRuns and the integration hooks decide what runs and
- * when it is cancelled. Nothing here is persisted or sent anywhere.
- */
+/** What the integration did for each episode, shown in the floating panel. */
 export const useMatchingTrace = create<MatchingTraceState>()(
   immer((set) => ({
     observation: undefined,
@@ -204,7 +205,7 @@ export const useMatchingTrace = create<MatchingTraceState>()(
     observe: (mode) =>
       set((state) => {
         const now = Date.now()
-        const observation: Observation = { mode, startedAt: now, stages: [] }
+        const observation: Observation = { startedAt: now, stages: [] }
         writeStage(
           observation.stages,
           'capture',
@@ -252,6 +253,18 @@ export const useMatchingTrace = create<MatchingTraceState>()(
         )
       }),
 
+    endParsing: () =>
+      set((state) => {
+        const parse = state.observation?.stages.find(
+          (record) => record.stage === 'parse'
+        )
+        if (parse?.status === 'running') {
+          parse.status = 'failed'
+          parse.reason = 'noMedia'
+          parse.endedAt = Date.now()
+        }
+      }),
+
     beginRun: (runId) =>
       set((state) => {
         const observation = state.observation
@@ -260,8 +273,8 @@ export const useMatchingTrace = create<MatchingTraceState>()(
         }
         state.runs.push({
           id: runId,
-          mode: observation.mode,
           startedAt: Date.now(),
+          cancelled: false,
           observation: current(observation.stages),
           attempts: [],
           droppedAttempts: 0,
@@ -274,14 +287,15 @@ export const useMatchingTrace = create<MatchingTraceState>()(
     beginAttempt: (runId, picked) =>
       set((state) => {
         const run = state.runs.find((r) => r.id === runId)
-        if (!run) {
+        if (!run || run.cancelled) {
           return
         }
         const now = Date.now()
         const previous = run.attempts.at(-1)
         for (const record of previous?.stages ?? []) {
-          if (record.status === 'waiting') {
+          if (record.reason === 'needsSelection') {
             record.status = 'ok'
+            record.reason = 'seasonsOffered'
             record.endedAt = now
           }
         }
@@ -311,8 +325,9 @@ export const useMatchingTrace = create<MatchingTraceState>()(
 
     recordStage: (runId, stage, update) =>
       set((state) => {
-        const attempt = state.runs.find((r) => r.id === runId)?.attempts.at(-1)
-        if (!attempt) {
+        const run = state.runs.find((r) => r.id === runId)
+        const attempt = run?.attempts.at(-1)
+        if (!attempt || run?.cancelled) {
           return
         }
         writeStage(attempt.stages, stage, update, Date.now())
@@ -324,6 +339,7 @@ export const useMatchingTrace = create<MatchingTraceState>()(
         if (!run) {
           return
         }
+        run.cancelled = true
         const now = Date.now()
         for (const attempt of run.attempts) {
           cancelUnfinished(attempt.stages, now)

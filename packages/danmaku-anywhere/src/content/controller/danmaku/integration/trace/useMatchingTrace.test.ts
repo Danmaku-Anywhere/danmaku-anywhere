@@ -72,6 +72,35 @@ describe('useMatchingTrace', () => {
     expect(run?.droppedAttempts).toBe(3)
   })
 
+  it('keeps one row for an error the page reports on every poll', () => {
+    trace().observe('xpath')
+    trace().recordObservationError('bad xpath')
+    const first = trace().observation?.stages[0]
+    trace().recordObservationError('bad xpath')
+
+    expect(trace().observation?.stages).toHaveLength(1)
+    expect(trace().observation?.stages[0]).toMatchObject({
+      startedAt: first?.startedAt,
+      detail: { source: 'xpath', error: 'bad xpath' },
+    })
+  })
+
+  it('ignores writes to a run once it is cancelled', () => {
+    trace().observe('xpath')
+    trace().beginRun(1)
+    trace().beginAttempt(1)
+    trace().recordStage(1, 'fetch', { status: 'running', reason: 'fetching' })
+    trace().cancelRun(1)
+    trace().recordStage(1, 'fetch', { status: 'ok', reason: 'fetched' })
+    trace().recordStage(1, 'mount', { status: 'ok', reason: 'mounted' })
+    trace().beginAttempt(1, { season: 'Season 2' })
+
+    expect(trace().runs[0].attempts).toHaveLength(1)
+    expect(rows(trace().runs[0].attempts[0].stages)).toEqual([
+      { stage: 'fetch', status: 'cancelled', reason: 'fetching' },
+    ])
+  })
+
   it('shortens long text before keeping it', () => {
     trace().observe('xpath')
     trace().recordObservation('parse', {
@@ -102,7 +131,9 @@ describe('useMatchingTrace', () => {
       detail: { error: 'SECRET-ERROR' },
     })
 
-    const copied = JSON.stringify(redactTrace(trace().runs[0]))
+    const copied = JSON.stringify(
+      redactTrace(trace().observation?.stages ?? [], trace().runs[0])
+    )
     expect(copied).not.toMatch(/SECRET/)
     expect(copied).toContain('"strategy":"search"')
     expect(copied).toContain('"reason":"fetchFailed"')

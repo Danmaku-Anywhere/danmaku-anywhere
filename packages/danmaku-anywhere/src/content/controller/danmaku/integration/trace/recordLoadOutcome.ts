@@ -1,29 +1,39 @@
 import type { LoadOutcome } from '@/content/controller/common/outcomes'
+import { messageOf } from './messageOf'
 import { useMatchingTrace } from './useMatchingTrace'
 
-function messageOf(error: unknown) {
-  return error instanceof Error ? error.message : String(error)
+function recordLocal(runId: number, outcome: LoadOutcome) {
+  const { recordStage, cancelRun } = useMatchingTrace.getState()
+  switch (outcome.status) {
+    case 'mounted':
+    case 'unchanged':
+      recordStage(runId, 'mount', { status: 'ok', reason: 'mounted' })
+      return
+    case 'cancelled':
+      cancelRun(runId)
+      return
+    case 'fetchFailed':
+    case 'mountFailed':
+      recordStage(runId, 'mount', {
+        status: 'failed',
+        reason: 'mountFailed',
+        detail: { error: messageOf(outcome.error) },
+      })
+      return
+  }
 }
 
 // Fetch and mount happen in one call, so both rows are written once it
-// settles. A local episode has no fetch: its row was already written as
-// skipped.
-export function recordLoadOutcome(
-  runId: number,
-  outcome: LoadOutcome,
-  local: boolean
-) {
+// settles.
+function recordRemote(runId: number, outcome: LoadOutcome) {
   const { recordStage, cancelRun } = useMatchingTrace.getState()
-
-  function fetched(detail = {}) {
-    if (!local) {
-      recordStage(runId, 'fetch', { status: 'ok', reason: 'fetched', detail })
-    }
-  }
-
   switch (outcome.status) {
     case 'mounted':
-      fetched({ commentCount: outcome.episode.commentCount })
+      recordStage(runId, 'fetch', {
+        status: 'ok',
+        reason: 'fetched',
+        detail: { commentCount: outcome.episode.commentCount },
+      })
       recordStage(runId, 'mount', { status: 'ok', reason: 'mounted' })
       return
     case 'unchanged':
@@ -41,7 +51,7 @@ export function recordLoadOutcome(
       })
       return
     case 'mountFailed':
-      fetched()
+      recordStage(runId, 'fetch', { status: 'ok', reason: 'fetched' })
       recordStage(runId, 'mount', {
         status: 'failed',
         reason: 'mountFailed',
@@ -49,4 +59,16 @@ export function recordLoadOutcome(
       })
       return
   }
+}
+
+export function recordLoadOutcome(
+  runId: number,
+  outcome: LoadOutcome,
+  local: boolean
+) {
+  if (local) {
+    recordLocal(runId, outcome)
+    return
+  }
+  recordRemote(runId, outcome)
 }

@@ -6,6 +6,7 @@ import type { EpisodeOutcome } from '@/content/controller/common/outcomes'
 import type { EpisodeRun } from '@/content/controller/danmaku/integration/episodeRuns'
 import { matchEpisode } from '@/content/controller/danmaku/integration/matchEpisode'
 import type { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
+import { messageOf } from '@/content/controller/danmaku/integration/trace/messageOf'
 import { recordLoadOutcome } from '@/content/controller/danmaku/integration/trace/recordLoadOutcome'
 import { useMatchingTrace } from '@/content/controller/danmaku/integration/trace/useMatchingTrace'
 
@@ -49,12 +50,7 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
           recordStage(run.id, 'match', {
             status: 'failed',
             reason: 'matchFailed',
-            detail: {
-              error:
-                matched.error instanceof Error
-                  ? matched.error.message
-                  : String(matched.error),
-            },
+            detail: { error: messageOf(matched.error) },
           })
           return { status: 'matchFailed', error: matched.error }
         case 'notFound':

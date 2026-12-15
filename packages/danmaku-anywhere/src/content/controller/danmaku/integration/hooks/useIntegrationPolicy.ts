@@ -121,10 +121,7 @@ export const useIntegrationPolicy = () => {
           return
         }
         if (parsingRun?.isCurrent()) {
-          trace.recordObservation('parse', {
-            status: 'failed',
-            reason: 'noMedia',
-          })
+          trace.endParsing()
           runs.end()
         }
         parsingRun = undefined
