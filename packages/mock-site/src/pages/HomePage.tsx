@@ -27,8 +27,7 @@ export function HomePage() {
           </span>
           <h1>{show.title[lang]}</h1>
           <p className="ms-hero-meta">
-            {show.studio[lang]} · {show.year} ·{' '}
-            {t.episodeCount(episodeTotal(show))}
+            {show.year} · {t.episodeCount(episodeTotal(show))}
           </p>
           <p className="ms-synopsis">{show.synopsis[lang]}</p>
           <div className="ms-hero-actions">
@@ -124,7 +123,7 @@ export function HomePage() {
               <Poster show={item} shape="portrait" />
               <strong>{item.title[lang]}</strong>
               <span className="ms-muted">
-                {item.studio[lang]} · {t.episodeCount(episodeTotal(item))}
+                {t.episodeCount(episodeTotal(item))}
               </span>
             </Link>
           ))}

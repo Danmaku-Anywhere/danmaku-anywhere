@@ -23,7 +23,7 @@ describe('catalog', () => {
 
   it('names a real video, a poster scene, a weekday and text in both languages for every show', () => {
     for (const show of catalog.shows) {
-      for (const text of [show.title, show.synopsis, show.studio]) {
+      for (const text of [show.title, show.synopsis]) {
         expect(text.zh.trim()).not.toBe('')
         expect(text.en.trim()).not.toBe('')
       }

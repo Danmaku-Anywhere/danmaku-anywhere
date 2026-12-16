@@ -75,7 +75,6 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
             </div>
           </div>
           <p className="ms-meta">
-            <span>{show.studio[lang]}</span>
             <span>{show.year}</span>
             <span>{t.airs(t.days[show.airDay], show.airTime)}</span>
           </p>
@@ -115,7 +114,6 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
               </span>
               <span className="ms-recommended-text">
                 <strong>{other.title[lang]}</strong>
-                <span className="ms-muted">{other.studio[lang]}</span>
                 <span className="ms-muted">
                   {t.episodeCount(episodeTotal(other))}
                 </span>

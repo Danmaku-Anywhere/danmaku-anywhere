@@ -28,7 +28,6 @@ export function SeriesPage({ show }: { show: Show }) {
             </span>
             <h1>{show.title[lang]}</h1>
             <p className="ms-meta">
-              <span>{show.studio[lang]}</span>
               <span>{show.year}</span>
               <span>{t.episodeCount(episodeTotal(show))}</span>
             </p>

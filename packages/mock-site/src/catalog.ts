@@ -33,7 +33,6 @@ export interface Show {
   id: string
   title: Localized
   synopsis: Localized
-  studio: Localized
   year: number
   airDay: number
   airTime: string
