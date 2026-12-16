@@ -180,6 +180,11 @@ function cancelUnfinished(stages: StageRecord[], now: number) {
   }
 }
 
+function runningParse(observation: Observation | undefined) {
+  const parse = observation?.stages.find((record) => record.stage === 'parse')
+  return parse?.status === 'running' ? parse : undefined
+}
+
 interface MatchingTraceState {
   observation?: Observation
   runs: TraceRun[]
@@ -256,10 +261,8 @@ export const useMatchingTrace = create<MatchingTraceState>()(
 
     endParsing: () =>
       set((state) => {
-        const parse = state.observation?.stages.find(
-          (record) => record.stage === 'parse'
-        )
-        if (parse?.status === 'running') {
+        const parse = runningParse(state.observation)
+        if (parse) {
           parse.status = 'failed'
           parse.reason = 'noMedia'
           parse.endedAt = Date.now()
@@ -268,10 +271,8 @@ export const useMatchingTrace = create<MatchingTraceState>()(
 
     cancelParsing: () =>
       set((state) => {
-        const parse = state.observation?.stages.find(
-          (record) => record.stage === 'parse'
-        )
-        if (parse?.status === 'running') {
+        const parse = runningParse(state.observation)
+        if (parse) {
           parse.status = 'cancelled'
           parse.endedAt = Date.now()
         }
