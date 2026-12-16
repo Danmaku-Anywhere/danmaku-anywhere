@@ -262,46 +262,53 @@
       ]
     },
     {
-      "id": "free-tier",
+      "id": "oshi-no-neko",
       "title": {
-        "zh": "香格里拉白嫖异境",
-        "en": "Shangri-La Free Tier"
+        "zh": "我推的猫",
+        "en": "Oshi no Neko"
       },
       "synopsis": {
-        "zh": "顶级玩家发誓一分钱不花通关最难的网游，靠的是每日签到、试用期和看广告复活。",
-        "en": "A top player vows to clear the hardest online game without spending a cent, living on daily bonuses, free trials and ad-supported revives."
+        "zh": "邻居家的橘猫一出门，整栋楼都安静了。高中生星野把它当成偶像来推：做应援扇、开粉丝号、排练握爪会，唯独没问过猫本人愿不愿意。",
+        "en": "When the neighbour's ginger cat steps outside, the whole building goes quiet. High schooler Hoshino promotes it like an idol: fan banners, a fan account, a paw-shake event. Nobody asked the cat."
       },
-      "year": 2025,
-      "airDay": 0,
-      "airTime": "17:00",
+      "year": 2026,
+      "airDay": 1,
+      "airTime": "23:30",
       "colors": {
-        "sky": "#1C2E5A",
-        "sun": "#7FE3FF",
-        "ground": "#3B6B3A"
+        "sky": "#FFD6E0",
+        "sun": "#FFB703",
+        "ground": "#5B2A86"
       },
-      "poster": "peaks",
+      "poster": "rings",
       "seasons": [
         {
           "number": 1,
           "episodes": [
             {
               "title": {
-                "zh": "每日签到",
-                "en": "Daily Login Bonus"
+                "zh": "出道",
+                "en": "Debut"
               },
-              "video": "sea"
+              "video": "lanterns"
             },
             {
               "title": {
-                "zh": "试用期还剩七天",
-                "en": "Seven Days Left on the Trial"
+                "zh": "第一次握爪会",
+                "en": "The First Paw-Shake Event"
               },
               "video": "dusk"
             },
             {
               "title": {
-                "zh": "看广告复活",
-                "en": "Watch an Ad to Revive"
+                "zh": "对家是隔壁的布偶",
+                "en": "Our Rival Is the Ragdoll Next Door"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "猫不想营业",
+                "en": "The Cat Is Off Duty"
               },
               "video": "lanterns"
             }
@@ -310,22 +317,132 @@
       ]
     },
     {
-      "id": "dad-da-dad",
+      "id": "rascal-morning-class",
       "title": {
-        "zh": "当爸党",
-        "en": "Dad Da Dad"
+        "zh": "青春猪头少年不会梦到早八",
+        "en": "Rascal Does Not Dream of Morning Classes"
       },
       "synopsis": {
-        "zh": "两个新手爸爸互相看不上对方的育儿方法，直到凌晨三点的哭声把他们逼成了战友。",
-        "en": "Two new dads scoff at each other's parenting, until the 3 a.m. crying turns them into allies."
+        "zh": "大学生梓川发现，只要闹钟响过三次，时间就会回到昨晚十一点。他决定用这个能力做一件事：永远不去上早课。",
+        "en": "College student Azusagawa finds that if his alarm rings three times, time rewinds to eleven the night before. He decides to use it for one thing only: never attending a morning class."
+      },
+      "year": 2026,
+      "airDay": 2,
+      "airTime": "00:30",
+      "colors": {
+        "sky": "#2B2D42",
+        "sun": "#EDF2F4",
+        "ground": "#8D99AE"
+      },
+      "poster": "city",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "闹钟第三次响起",
+                "en": "The Alarm Rings a Third Time"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "点名的教授",
+                "en": "The Professor Takes Attendance"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "食堂的早餐只卖到八点",
+                "en": "Breakfast Ends at Eight"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "期末周",
+                "en": "Finals Week"
+              },
+              "video": "lanterns"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "teasing-grandma-takagi",
+      "title": {
+        "zh": "擅长捉弄人的高木奶奶",
+        "en": "Teasing Grandma Takagi-san"
+      },
+      "synopsis": {
+        "zh": "暑假回到乡下的西片，每天都被奶奶捉弄：西瓜猜大小、象棋让一车、晚饭吃什么都要打赌。他发誓这个夏天一定要赢一次。",
+        "en": "Back in the countryside for summer, Nishikata gets teased by his grandmother every single day: guessing watermelons, chess with a rook spotted, bets on what's for dinner. This summer he swears he'll win once."
+      },
+      "year": 2026,
+      "airDay": 3,
+      "airTime": "18:00",
+      "colors": {
+        "sky": "#A8DADC",
+        "sun": "#F1FAEE",
+        "ground": "#457B9D"
+      },
+      "poster": "hills",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "西瓜猜大小",
+                "en": "Guess the Watermelon"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "让你一个车",
+                "en": "I'll Spot You a Rook"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "晚饭吃饺子",
+                "en": "Dumplings for Dinner"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "最后一天的烟花",
+                "en": "Fireworks on the Last Day"
+              },
+              "video": "lanterns"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kaguya-split-the-bill",
+      "title": {
+        "zh": "辉夜大小姐想让我拼单",
+        "en": "Kaguya-sama Splitting the Bill Is War"
+      },
+      "synopsis": {
+        "zh": "学生会长和副会长都想喝奶茶，但谁先发起拼单，谁就输了。两个天才在满减规则里展开了一场漫长的心理战。",
+        "en": "The student council president and vice-president both want bubble tea, but whoever proposes the group order first loses. Two geniuses wage a long mind game inside the discount rules."
       },
       "year": 2026,
       "airDay": 4,
-      "airTime": "00:26",
+      "airTime": "23:00",
       "colors": {
-        "sky": "#2B1B4A",
-        "sun": "#FF5FA2",
-        "ground": "#1FB5A8"
+        "sky": "#9D0208",
+        "sun": "#FFBA08",
+        "ground": "#370617"
       },
       "poster": "beam",
       "seasons": [
@@ -334,22 +451,55 @@
           "episodes": [
             {
               "title": {
-                "zh": "凌晨三点的哭声",
-                "en": "Crying at 3 a.m."
-              },
-              "video": "dusk"
-            },
-            {
-              "title": {
-                "zh": "尿布之争",
-                "en": "The Diaper Dispute"
+                "zh": "满三十减五",
+                "en": "Five Off Thirty"
               },
               "video": "lanterns"
             },
             {
               "title": {
-                "zh": "终于睡着了",
-                "en": "Finally Asleep"
+                "zh": "谁先说出口",
+                "en": "Who Says It First"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "配送费之战",
+                "en": "The Delivery Fee War"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "学生会的奶茶会议",
+                "en": "The Student Council Tea Meeting"
+              },
+              "video": "lanterns"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            {
+              "title": {
+                "zh": "第二杯半价",
+                "en": "Second Cup Half Price"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "优惠券过期了",
+                "en": "The Coupon Expired"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "拼单成功",
+                "en": "Order Placed"
               },
               "video": "sea"
             }
@@ -358,39 +508,53 @@
       ]
     },
     {
-      "id": "sun-blocker",
+      "id": "high-pressure-camp",
       "title": {
-        "zh": "防晒少年",
-        "en": "Sun Blocker"
+        "zh": "高压露营",
+        "en": "High-Pressure Camp"
       },
       "synopsis": {
-        "zh": "转学生来到传说中的不良高中，发现这里的帮派每小时都要补一次 SPF50。",
-        "en": "A transfer student arrives at a notorious delinquent school and finds its gang reapplies SPF 50 every hour."
+        "zh": "志摩只想一个人安静地露营，却被拉进了一个把露营当铁人三项的社团：五点起床、精确到分钟的行程表，还有一口全能高压锅。",
+        "en": "Shima just wants to camp alone in peace, but gets pulled into a club that treats camping like a triathlon: up at five, a schedule down to the minute, and one do-everything pressure cooker."
       },
-      "year": 2025,
-      "airDay": 4,
-      "airTime": "23:30",
+      "year": 2026,
+      "airDay": 5,
+      "airTime": "21:00",
       "colors": {
-        "sky": "#9DD3F0",
-        "sun": "#FFE15A",
-        "ground": "#2E3A59"
+        "sky": "#264653",
+        "sun": "#E9C46A",
+        "ground": "#2A9D8F"
       },
-      "poster": "waves",
+      "poster": "peaks",
       "seasons": [
         {
           "number": 1,
           "episodes": [
             {
               "title": {
-                "zh": "转学生与 SPF50",
-                "en": "The Transfer Student and SPF 50"
+                "zh": "五点集合",
+                "en": "Meet at Five"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "行程表第十二页",
+                "en": "Page Twelve of the Itinerary"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "高压锅煮一切",
+                "en": "The Pressure Cooker Cooks Everything"
               },
               "video": "sea"
             },
             {
               "title": {
-                "zh": "每小时补涂一次",
-                "en": "Reapply Every Hour"
+                "zh": "终于可以发呆了",
+                "en": "Finally Time to Do Nothing"
               },
               "video": "lanterns"
             }
@@ -399,22 +563,22 @@
       ]
     },
     {
-      "id": "blue-sock",
+      "id": "oregairu-bug",
       "title": {
-        "zh": "蓝袜监狱",
-        "en": "Blue Sock"
+        "zh": "我的青春恋爱物语果然有bug",
+        "en": "My Youth Romantic Comedy Is Buggy As I Expected"
       },
       "synopsis": {
-        "zh": "三百只落单的袜子被关进洗衣机里的特训营，只有一只能和它的另一半重逢。",
-        "en": "Three hundred single socks are locked in a washing-machine boot camp. Only one gets back to its pair."
+        "zh": "比企谷发现自己的青春是一款恋爱游戏，而且漏洞百出：选项会卡住，好感度会溢出，存档点偏偏设在体育课。",
+        "en": "Hikigaya realises his youth is a dating sim, and a buggy one: choices freeze, affection overflows, and the save point is in gym class."
       },
-      "year": 2025,
+      "year": 2026,
       "airDay": 6,
       "airTime": "23:30",
       "colors": {
-        "sky": "#0F1E3D",
-        "sun": "#3D7BFF",
-        "ground": "#E6ECFF"
+        "sky": "#3A86FF",
+        "sun": "#FFBE0B",
+        "ground": "#1D2D50"
       },
       "poster": "porthole",
       "seasons": [
@@ -423,24 +587,167 @@
           "episodes": [
             {
               "title": {
-                "zh": "三百只落单的袜子",
-                "en": "Three Hundred Single Socks"
+                "zh": "选项卡住了",
+                "en": "The Choice Froze"
               },
               "video": "lanterns"
             },
             {
               "title": {
-                "zh": "甩干淘汰赛",
-                "en": "Spin Cycle Elimination"
+                "zh": "好感度溢出",
+                "en": "Affection Overflow"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "存档点在体育课",
+                "en": "The Save Point Is in Gym Class"
+              },
+              "video": "sea"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            {
+              "title": {
+                "zh": "补丁说明",
+                "en": "Patch Notes"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "回档",
+                "en": "Rollback"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "真结局需要通关两次",
+                "en": "The True Ending Needs Two Playthroughs"
+              },
+              "video": "sea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quintessential-rent",
+      "title": {
+        "zh": "五等分的房租",
+        "en": "The Quintessential Rent Split"
+      },
+      "synopsis": {
+        "zh": "五胞胎姐妹合租一套两居室，每个月最难的不是房租本身，而是怎么把它分成五份：谁住阳台、谁用冰箱第二层、谁该多付水费。",
+        "en": "Quintuplet sisters share a two-bedroom flat. Each month the hard part isn't the rent, it's splitting it five ways: who sleeps on the balcony, who gets the second fridge shelf, who pays more for water."
+      },
+      "year": 2026,
+      "airDay": 0,
+      "airTime": "22:00",
+      "colors": {
+        "sky": "#FFAFCC",
+        "sun": "#FFFFFF",
+        "ground": "#CDB4DB"
+      },
+      "poster": "waves",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "五份合同",
+                "en": "Five Leases"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "冰箱第二层",
+                "en": "The Second Fridge Shelf"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "水费争夺战",
+                "en": "The Water Bill Battle"
               },
               "video": "sea"
             },
             {
               "title": {
-                "zh": "另一只在哪里",
-                "en": "Where Is the Other One"
+                "zh": "谁住阳台",
+                "en": "Who Sleeps on the Balcony"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "房东来访",
+                "en": "The Landlord Visits"
               },
               "video": "dusk"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kobayashi-robot-vacuum",
+      "title": {
+        "zh": "小林家的扫地机器人",
+        "en": "Miss Kobayashi's Robot Vacuum"
+      },
+      "synopsis": {
+        "zh": "小林在打折时买了一台扫地机器人，第二天它就开始自己规划家务、给冰箱排日程，还和邻居家的猫结成了同盟。",
+        "en": "Kobayashi buys a robot vacuum on sale. The next day it starts planning the chores, scheduling the fridge, and forms an alliance with the neighbour's cat."
+      },
+      "year": 2026,
+      "airDay": 0,
+      "airTime": "00:00",
+      "colors": {
+        "sky": "#E0FBFC",
+        "sun": "#EE6C4D",
+        "ground": "#3D5A80"
+      },
+      "poster": "rays",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "开箱",
+                "en": "Unboxing"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "地图建好了",
+                "en": "The Map Is Ready"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "和猫结盟",
+                "en": "An Alliance with the Cat"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "回充失败",
+                "en": "Failed to Return to Dock"
+              },
+              "video": "lanterns"
             }
           ]
         }

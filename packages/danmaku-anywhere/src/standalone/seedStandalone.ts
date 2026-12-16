@@ -26,7 +26,7 @@ interface VersionedList<T> {
   version: number
 }
 
-function previewIntegration(): Integration {
+export function previewIntegration(): Integration {
   const empty = { selector: [], regex: [] }
   return {
     version: zIntegration.shape.version.value,
