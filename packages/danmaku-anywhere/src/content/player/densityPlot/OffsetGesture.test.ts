@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   applyOffset,
   OffsetGesture,
+  offsetScrubRate,
 } from '@/content/player/densityPlot/OffsetGesture'
 
 function target(offset = 0) {
@@ -26,6 +27,19 @@ function target(offset = 0) {
 }
 
 const TIMELINE = () => ({ width: 600, duration: 20 })
+
+function dragged(
+  startOffset: number,
+  dx: number,
+  width: number,
+  duration: number
+) {
+  const { state, target: host } = target(startOffset)
+  const gesture = new OffsetGesture(host, 0, () => ({ width, duration }))
+  gesture.move(dx, 'normal')
+  gesture.finish()
+  return state.offset
+}
 
 describe('OffsetGesture', () => {
   beforeEach(() => {
@@ -68,6 +82,46 @@ describe('OffsetGesture', () => {
     second.cancel()
     expect(state.offset).toBe(2500)
     expect(state.commits).toEqual([2500])
+  })
+
+  it('maps a drag to the video time it covers', () => {
+    expect(dragged(0, 100, 1000, 600)).toBe(60000)
+    expect(dragged(2000, -50, 1000, 600)).toBe(-28000)
+  })
+
+  it('snaps to 10 ms steps', () => {
+    expect(dragged(0, 1, 1000, 1.234)).toBe(0)
+    expect(dragged(0, 10, 1000, 1.234)).toBe(10)
+  })
+
+  it('reaches offsets of several minutes', () => {
+    expect(dragged(0, 1000, 1000, 1000)).toBe(1000000)
+    expect(dragged(0, -1000, 1000, 1000)).toBe(-1000000)
+  })
+
+  it('keeps the offset when the timeline has no size or the video no duration', () => {
+    expect(dragged(500, 100, 0, 600)).toBe(500)
+    expect(dragged(500, 100, 1000, Number.NaN)).toBe(500)
+  })
+
+  it('moves at the style page rate while fine', () => {
+    const { state, target: host } = target()
+    const gesture = new OffsetGesture(host, 0, () => ({
+      width: 1000,
+      duration: 600,
+    }))
+    gesture.move(20, 'fine')
+    gesture.finish()
+    expect(state.offset).toBe(100)
+  })
+})
+
+describe('offsetScrubRate', () => {
+  it('ignores the timeline while fine', () => {
+    expect(offsetScrubRate(0, Number.NaN, 'fine')).toEqual({
+      perPixel: 5,
+      quantum: 10,
+    })
   })
 })
 

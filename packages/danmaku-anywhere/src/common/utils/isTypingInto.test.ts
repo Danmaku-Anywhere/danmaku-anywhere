@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isTypingInto } from './HotkeyBinding'
+import { isTypingInto } from '@/common/utils/isTypingInto'
 
 function typedInto(element: HTMLElement) {
   const host = document.createElement('div')

@@ -1,4 +1,5 @@
 import { scrubSpeed } from '@/common/scrub/ScrubDrag'
+import { isTypingInto } from '@/common/utils/isTypingInto'
 import {
   applyOffset,
   OffsetGesture,
@@ -49,18 +50,6 @@ function formatSpan(seconds: number) {
     return `${Math.round(seconds)}s`
   }
   return formatTime(seconds)
-}
-
-function isEditable(target: EventTarget | undefined) {
-  if (!(target instanceof HTMLElement)) {
-    return false
-  }
-  return (
-    target.isContentEditable ||
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  )
 }
 
 function prefersMotion() {
@@ -535,7 +524,7 @@ export class AlignmentStrip {
 
   private handleKey = (event: KeyboardEvent) => {
     const modified = event.ctrlKey || event.metaKey || event.altKey
-    if (modified || isEditable(event.composedPath()[0])) {
+    if (modified || isTypingInto(event)) {
       return
     }
     const step = event.shiftKey ? KEY_FAST_STEP_MS : KEY_STEP_MS
