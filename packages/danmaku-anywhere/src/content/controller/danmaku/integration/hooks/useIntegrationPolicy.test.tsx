@@ -1205,6 +1205,25 @@ describe('saving the mapping after a mount', () => {
     expect(commitStage()).toEqual({ status: 'ok', reason: 'committed' })
   })
 
+  it('saves nothing for a mount that finishes after the video is replaced', async () => {
+    start()
+    const mount = deferred<unknown>()
+    rpc.mount.mockReturnValueOnce(mount.promise)
+    rpc.episodeMatch.mockResolvedValueOnce(
+      proposed(sourceEpisode('Show A'), 42)
+    )
+    rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
+    await showEpisode('Show A')
+    await settle()
+
+    setVideo(true, 2)
+    mount.resolve({ data: true })
+    await settle()
+
+    expect(rpc.titleMappingCommit).not.toHaveBeenCalled()
+    expect(mountedState()).toEqual(NOTHING_MOUNTED)
+  })
+
   it('records a kept manual mapping as skipped', async () => {
     start()
     rpc.titleMappingCommit.mockResolvedValueOnce({
