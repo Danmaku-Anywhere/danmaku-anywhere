@@ -2,10 +2,12 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 
 export function svgEl<K extends keyof SVGElementTagNameMap>(
   tag: K,
-  className: string
+  className?: string
 ): SVGElementTagNameMap[K] {
   const el = document.createElementNS(SVG_NS, tag)
-  el.setAttribute('class', className)
+  if (className) {
+    el.setAttribute('class', className)
+  }
   return el
 }
 
@@ -23,7 +25,7 @@ function icon(className: string, paths: string[]) {
   svg.setAttribute('viewBox', '0 0 16 16')
   svg.setAttribute('aria-hidden', 'true')
   for (const d of paths) {
-    const path = svgEl('path', '')
+    const path = svgEl('path')
     path.setAttribute('d', d)
     svg.append(path)
   }

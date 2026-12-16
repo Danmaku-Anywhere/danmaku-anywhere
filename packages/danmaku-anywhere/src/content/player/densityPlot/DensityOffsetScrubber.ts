@@ -5,7 +5,7 @@ import {
 import { scrubSpeed } from '@/common/scrub/ScrubDrag'
 import {
   applyOffset,
-  OffsetGesture,
+  OffsetScrub,
   type OffsetTarget,
 } from '@/content/player/densityPlot/OffsetGesture'
 
@@ -46,11 +46,8 @@ type Drag = {
   startX: number
   startY: number
   startTime: number
-  mode: DragMode
   started: boolean
-  offset: OffsetGesture
-  fine: boolean
-}
+} & ({ mode: 'move' } | { mode: 'sync'; offset: OffsetScrub; fine: boolean })
 
 /**
  * Turns input on the offset chip into offset changes, chip moves and its
@@ -98,23 +95,27 @@ export class DensityOffsetScrubber {
       return
     }
     this.host.node.setPointerCapture(event.pointerId)
-    const mode = this.host.isMoveHandle(event.target) ? 'move' : 'sync'
-    this.drag = {
+    const start = {
       pointerId: event.pointerId,
       pointerType: event.pointerType,
       startX: event.clientX,
       startY: event.clientY,
       startTime: event.timeStamp,
-      mode,
       started: false,
-      offset: new OffsetGesture(this.host, event.clientX, () => ({
+    }
+    if (this.host.isMoveHandle(event.target)) {
+      this.drag = { ...start, mode: 'move' }
+      this.host.grabChip()
+      return
+    }
+    this.drag = {
+      ...start,
+      mode: 'sync',
+      offset: new OffsetScrub(this.host, event.clientX, () => ({
         width: this.host.width(),
         duration: this.host.duration(),
       })),
       fine: false,
-    }
-    if (mode === 'move') {
-      this.host.grabChip()
     }
   }
 

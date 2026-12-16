@@ -4,6 +4,7 @@ const ZOOM_STEPS_SEC = [5, 10, 20, 60, 300]
 const ZOOM_MS = 600
 const SEEK_SEC = 1
 const WHOLE_TOLERANCE_SEC = 0.05
+const STEP_MARGIN_SEC = 0.5
 
 type Zoom = { from: number; to: number; startedAt: number }
 
@@ -26,16 +27,17 @@ export class StripView {
   private anchor = 0.5
   private zoom: Zoom | null = null
 
-  /** Starts on the 20 seconds around `currentTime`, zooming in from the whole video when `animate`. */
+  /** Starts zoomed in around `currentTime`, zooming in from the whole video when `animate`. */
   open(duration: number, currentTime: number, animate: boolean) {
     this.duration = duration
     this.currentTime = currentTime
     this.anchor = 0.5
     this.zoom = null
-    this.span = this.zoomedSpan()
-    if (animate) {
+    const zoomed = this.zoomedSpan()
+    this.span = zoomed
+    if (animate && !this.isWhole(zoomed)) {
       this.span = duration
-      this.startZoom(this.zoomedSpan())
+      this.startZoom(zoomed)
     }
   }
 
@@ -117,7 +119,7 @@ export class StripView {
     this.anchor = (this.currentTime - (pinned - at * next)) / next
   }
 
-  /** Switches between 20 seconds and the whole video, around the playhead. */
+  /** Switches between the zoomed span and the whole video, around the playhead. */
   toggle(animate: boolean) {
     const target = this.isWhole(this.settledSpan())
       ? this.zoomedSpan()
@@ -128,14 +130,11 @@ export class StripView {
   /** Steps to the next preset span around the playhead: 1 zooms out, -1 zooms in. */
   step(direction: 1 | -1, animate: boolean) {
     const span = this.settledSpan()
-    const steps = [
-      ...ZOOM_STEPS_SEC.filter((step) => step < this.duration),
-      this.duration,
-    ]
+    const steps = [...this.presets(), this.duration]
     const next =
       direction === 1
-        ? steps.find((step) => step > span + 0.5)
-        : steps.findLast((step) => step < span - 0.5)
+        ? steps.find((step) => step > span + STEP_MARGIN_SEC)
+        : steps.findLast((step) => step < span - STEP_MARGIN_SEC)
     if (next !== undefined) {
       this.zoomTo(next, animate)
     }
@@ -160,7 +159,19 @@ export class StripView {
     this.zoom = { from: this.span, to: span, startedAt: performance.now() }
   }
 
+  /** The preset spans shorter than the video by more than a step's margin. */
+  private presets() {
+    return ZOOM_STEPS_SEC.filter(
+      (step) => step < this.duration - STEP_MARGIN_SEC
+    )
+  }
+
+  /**
+   * 20 seconds, or on a video not much longer than that the longest preset
+   * that still shows less than the whole video.
+   */
   private zoomedSpan() {
-    return Math.min(ZOOMED_SPAN_SEC, this.duration)
+    const presets = this.presets().filter((step) => step <= ZOOMED_SPAN_SEC)
+    return presets.at(-1) ?? this.duration
   }
 }

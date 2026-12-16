@@ -44,30 +44,22 @@ export function offsetScrubRate(
 }
 
 /**
- * One continuous change of the offset, such as a drag or a swipe across a
- * timeline. Moves are previewed at most once a frame, and the result is
- * committed once, when the gesture finishes having changed the offset.
+ * One continuous change of the offset, such as a run of arrow key presses.
+ * Changes are previewed at most once a frame, and the result is committed
+ * once, when the gesture finishes having changed the offset.
  */
 export class OffsetGesture {
-  readonly startOffset: number
-  private readonly scrub: ScrubDrag
+  protected readonly startOffset: number
   private frame: number | undefined
   private next: number | null = null
 
-  constructor(
-    private readonly target: OffsetTarget,
-    startX: number,
-    timeline: Timeline
-  ) {
+  constructor(private readonly target: OffsetTarget) {
     this.startOffset = target.getOffset()
-    this.scrub = new ScrubDrag(startX, this.startOffset, (speed) => {
-      const { width, duration } = timeline()
-      return offsetScrubRate(width, duration, speed)
-    })
   }
 
-  move(x: number, speed: ScrubSpeed) {
-    this.show(this.scrub.move(x, speed))
+  set(offsetMs: number) {
+    this.next = offsetMs
+    this.frame ??= requestAnimationFrame(() => this.flush())
   }
 
   finish() {
@@ -80,13 +72,8 @@ export class OffsetGesture {
 
   /** Puts the offset back where the gesture found it, saving nothing. */
   cancel() {
-    this.show(this.startOffset)
+    this.set(this.startOffset)
     this.flush()
-  }
-
-  private show(offsetMs: number) {
-    this.next = offsetMs
-    this.frame ??= requestAnimationFrame(() => this.flush())
   }
 
   private flush() {
@@ -99,5 +86,22 @@ export class OffsetGesture {
     if (next !== null && next !== this.target.getOffset()) {
       this.target.preview(next)
     }
+  }
+}
+
+/** An offset gesture that follows a pointer or a swipe across a timeline. */
+export class OffsetScrub extends OffsetGesture {
+  private readonly scrub: ScrubDrag
+
+  constructor(target: OffsetTarget, startX: number, timeline: Timeline) {
+    super(target)
+    this.scrub = new ScrubDrag(startX, this.startOffset, (speed) => {
+      const { width, duration } = timeline()
+      return offsetScrubRate(width, duration, speed)
+    })
+  }
+
+  move(x: number, speed: ScrubSpeed) {
+    this.set(this.scrub.move(x, speed))
   }
 }

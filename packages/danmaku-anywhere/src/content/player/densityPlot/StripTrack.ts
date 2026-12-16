@@ -3,6 +3,7 @@ import {
   buildDensityAreaPath,
   buildDensityCrestPath,
 } from '@/content/player/densityPlot/buildDensityAreaPath'
+import { formatTime } from '@/content/player/densityPlot/formatTime'
 import { svgEl } from '@/content/player/densityPlot/stripElements'
 import type { StripWindow } from '@/content/player/densityPlot/StripView'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
@@ -15,6 +16,7 @@ const PLAYHEAD_TOP = CURVE_TOP - 10
 const PLAYHEAD_WIDTH = 2
 const MIN_PEAK = 0.12
 const PEAK_EASE = 0.25
+const FRAME_MS = 1000 / 60
 const LABEL_INSET = 16
 const EDGE_MIN_SEC = 0.5
 
@@ -23,11 +25,6 @@ let gradientCount = 0
 export interface StripTrackText {
   before: (time: string) => string
   after: (time: string) => string
-}
-
-export function formatTime(seconds: number) {
-  const s = Math.max(0, Math.round(seconds))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
 /**
@@ -50,6 +47,7 @@ export class StripTrack {
   private drawnWidth = 0
   private ticksKey = ''
   private peak = 1
+  private peakAt = 0
 
   constructor(private readonly text: StripTrackText) {
     this.node = document.createElement('div')
@@ -102,6 +100,7 @@ export class StripTrack {
     this.drawnWidth = 0
     this.ticksKey = ''
     this.peak = 1
+    this.peakAt = 0
   }
 
   /**
@@ -170,14 +169,19 @@ export class StripTrack {
     return Math.min(1, peak)
   }
 
+  /** Eases by PEAK_EASE of the gap every 60th of a second, whatever the frame rate. */
   private settlePeak(view: StripWindow, offsetMs: number, ease: boolean) {
     const target = this.targetPeak(view, offsetMs)
     const gap = target - this.peak
+    const now = performance.now()
+    const elapsed = this.peakAt === 0 ? FRAME_MS : now - this.peakAt
+    this.peakAt = now
     if (!ease || Math.abs(gap) < 0.005) {
       this.peak = target
       return false
     }
-    this.peak += gap * PEAK_EASE
+    const share = 1 - (1 - PEAK_EASE) ** Math.min(4, elapsed / FRAME_MS)
+    this.peak += gap * share
     return true
   }
 
@@ -223,8 +227,10 @@ export class StripTrack {
     const shown = seconds >= EDGE_MIN_SEC
     this.node.classList.toggle(`da-alignment-strip-more-${side}`, shown)
     node.classList.toggle('da-alignment-strip-edge-shown', shown)
-    if (shown) {
-      node.textContent = label(formatTime(seconds))
+    const time = formatTime(seconds)
+    if (shown && node.dataset.time !== time) {
+      node.dataset.time = time
+      node.textContent = label(time)
     }
   }
 }

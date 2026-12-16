@@ -79,6 +79,14 @@ function pointer(
   target.dispatchEvent(event)
 }
 
+function key(
+  type: 'keydown' | 'keyup',
+  name: string,
+  init: KeyboardEventInit = {}
+) {
+  window.dispatchEvent(new KeyboardEvent(type, { key: name, ...init }))
+}
+
 function find(node: HTMLElement, testId: string) {
   const el = node.querySelector<HTMLElement>(`[data-testid="${testId}"]`)
   if (!el) {
@@ -90,13 +98,19 @@ function find(node: HTMLElement, testId: string) {
 describe('AlignmentStrip', () => {
   beforeEach(() => {
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(WIDTH)
-    vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
-      setTimeout(callback, 16)
-    )
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id))
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'performance',
+      ],
+    })
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     document.body.replaceChildren()
@@ -132,24 +146,24 @@ describe('AlignmentStrip', () => {
     ])
   })
 
-  it('follows the video while it plays', async () => {
+  it('follows the video while it plays', () => {
     const { node, strip, state } = setup()
     state.playing = true
     state.time = 65
     strip.updateProgress(60)
-    await new Promise((resolve) => setTimeout(resolve, 40))
+    vi.advanceTimersByTime(40)
     const start = node.querySelector('.da-alignment-strip-edge-start')
     expect(start?.textContent).toBe('0:55 before')
   })
 
-  it('shifts the danmaku with a sideways trackpad swipe, saved once it stops', async () => {
+  it('shifts the danmaku with a sideways trackpad swipe, saved once it stops', () => {
     const { node, state } = setup()
     node.dispatchEvent(new WheelEvent('wheel', { deltaX: -30, bubbles: true }))
     node.dispatchEvent(new WheelEvent('wheel', { deltaX: -30, bubbles: true }))
-    await new Promise((resolve) => setTimeout(resolve, 40))
+    vi.advanceTimersByTime(40)
     expect(state.offset).toBe(2000)
     expect(state.commits).toEqual([])
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    vi.advanceTimersByTime(300)
     expect(state.commits).toEqual([2000])
   })
 
@@ -176,7 +190,7 @@ describe('AlignmentStrip', () => {
     ])
   })
 
-  it('zooms toward the pointer even when that leaves the playhead off screen', async () => {
+  it('zooms toward the pointer even when that leaves the playhead off screen', () => {
     const { node, strip, state } = setup()
     node.dispatchEvent(
       new WheelEvent('wheel', { deltaY: -2000, clientX: 570, bubbles: true })
@@ -193,7 +207,7 @@ describe('AlignmentStrip', () => {
     expect(playhead?.hidden).toBe(true)
     state.playing = true
     strip.updateProgress(60)
-    await new Promise((resolve) => setTimeout(resolve, 40))
+    vi.advanceTimersByTime(40)
     expect(edges[0].textContent).toBe('1:00 before')
     expect(playhead?.hidden).toBe(false)
   })
@@ -231,12 +245,12 @@ describe('AlignmentStrip', () => {
     expect(state.commits).toEqual([0])
   })
 
-  it('resets the offset on a double tap of the value, not a single one', async () => {
+  it('resets the offset on a double tap of the value, not a single one', () => {
     const { node, state } = setup()
     state.offset = 2500
     const value = find(node, 'danmaku-alignment-strip-value')
     value.click()
-    await new Promise((resolve) => setTimeout(resolve, 400))
+    vi.advanceTimersByTime(400)
     value.click()
     expect(state.commits).toEqual([])
     value.click()
@@ -245,11 +259,52 @@ describe('AlignmentStrip', () => {
 
   it('nudges the danmaku with the arrow keys, a second at a time with Shift', () => {
     const { state } = setup()
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true })
-    )
+    key('keydown', 'ArrowRight')
+    key('keyup', 'ArrowRight')
+    key('keydown', 'ArrowLeft', { shiftKey: true })
+    key('keyup', 'ArrowLeft')
     expect(state.commits).toEqual([100, -900])
+  })
+
+  it('saves a held arrow key once, when it goes up', () => {
+    const { state } = setup()
+    for (let i = 0; i < 5; i++) {
+      key('keydown', 'ArrowRight', { repeat: i > 0 })
+      vi.advanceTimersByTime(30)
+    }
+    expect(state.offset).toBe(500)
+    expect(state.commits).toEqual([])
+    key('keyup', 'ArrowRight')
+    expect(state.commits).toEqual([500])
+  })
+
+  it('saves arrow key presses once they pause', () => {
+    const { state } = setup()
+    key('keydown', 'ArrowRight')
+    key('keydown', 'ArrowRight')
+    vi.advanceTimersByTime(600)
+    expect(state.commits).toEqual([200])
+  })
+
+  it('takes arrow keys and reset while a sideways swipe settles', () => {
+    const { node, state } = setup()
+    node.dispatchEvent(new WheelEvent('wheel', { deltaX: -30, bubbles: true }))
+    key('keydown', 'ArrowRight')
+    key('keyup', 'ArrowRight')
+    expect(state.commits).toEqual([1000, 1100])
+    node.dispatchEvent(new WheelEvent('wheel', { deltaX: -30, bubbles: true }))
+    find(node, 'danmaku-alignment-strip-reset').click()
+    expect(state.commits).toEqual([1000, 1100, 2100, 0])
+  })
+
+  it('ends a sideways swipe before a zoom button changes the scale', () => {
+    const { node, state } = setup()
+    node.dispatchEvent(new WheelEvent('wheel', { deltaX: -30, bubbles: true }))
+    find(node, 'danmaku-alignment-strip-zoom-out').click()
+    expect(state.commits).toEqual([1000])
+    node.dispatchEvent(new WheelEvent('wheel', { deltaX: -1, bubbles: true }))
+    vi.advanceTimersByTime(300)
+    expect(state.commits).toEqual([1000, 1100])
   })
 
   it('turns a drag into a pinch zoom when a second finger lands, undoing the shift', () => {
@@ -265,12 +320,12 @@ describe('AlignmentStrip', () => {
     expect(state.commits).toEqual([])
   })
 
-  it('saves a sideways swipe once when the strip closes during it', async () => {
+  it('saves a sideways swipe once when the strip closes during it', () => {
     const { node, state } = setup()
     node.dispatchEvent(new WheelEvent('wheel', { deltaX: -30, bubbles: true }))
-    await new Promise((resolve) => setTimeout(resolve, 40))
+    vi.advanceTimersByTime(40)
     find(node, 'danmaku-alignment-strip-done').click()
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    vi.advanceTimersByTime(300)
     expect(state.commits).toEqual([1000])
   })
 
@@ -329,14 +384,20 @@ describe('AlignmentStrip', () => {
 describe('AlignmentStrip with motion', () => {
   beforeEach(() => {
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(WIDTH)
-    vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
-      setTimeout(callback, 16)
-    )
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id))
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'performance',
+      ],
+    })
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     document.body.replaceChildren()
@@ -350,11 +411,11 @@ describe('AlignmentStrip with motion', () => {
     expect(state.commits).toEqual([2000])
   })
 
-  it('zooms in from the whole video on its own once opened', async () => {
+  it('zooms in from the whole video on its own once opened', () => {
     const { node } = setup()
     const zoom = find(node, 'danmaku-alignment-strip-zoom')
     expect(zoom.textContent).toBe('whole')
-    await new Promise((resolve) => setTimeout(resolve, 800))
+    vi.advanceTimersByTime(800)
     expect(zoom.textContent).toBe('20s')
   })
 })

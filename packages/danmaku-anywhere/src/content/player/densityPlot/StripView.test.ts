@@ -12,7 +12,7 @@ describe('StripView', () => {
     expect(opened().window()).toEqual({ start: 50, span: 20 })
     expect(opened(120, 3).window()).toEqual({ start: 0, span: 20 })
     expect(opened(120, 118).window()).toEqual({ start: 100, span: 20 })
-    expect(opened(8, 4).window()).toEqual({ start: 0, span: 8 })
+    expect(opened(8, 4).window()).toEqual({ start: 1.5, span: 5 })
   })
 
   it('keeps a pinned moment at the same place across a zoom', () => {
@@ -78,5 +78,33 @@ describe('StripView', () => {
     expect(view.isWhole()).toBe(true)
     view.toggle(false)
     expect(view.window().span).toBe(20)
+  })
+
+  it('zooms out to the whole video from a preset just shorter than it', () => {
+    for (const duration of [20.4, 60.3, 300.4]) {
+      const view = new StripView()
+      view.open(duration, 10, false)
+      for (let i = 0; i < 5; i++) {
+        view.step(1, false)
+      }
+      expect(view.isWhole()).toBe(true)
+    }
+  })
+
+  it('opens a short video on the longest preset shorter than it', () => {
+    const view = new StripView()
+    view.open(12, 6, true)
+    expect(view.isWhole()).toBe(true)
+    view.advance(Number.POSITIVE_INFINITY)
+    expect(view.window().span).toBe(10)
+    view.toggle(false)
+    expect(view.isWhole()).toBe(true)
+  })
+
+  it('does not animate a video too short to zoom', () => {
+    const view = new StripView()
+    view.open(4, 2, true)
+    expect(view.isZooming()).toBe(false)
+    expect(view.window()).toEqual({ start: 0, span: 4 })
   })
 })

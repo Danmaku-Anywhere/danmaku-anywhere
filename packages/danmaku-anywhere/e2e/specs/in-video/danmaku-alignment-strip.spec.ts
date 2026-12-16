@@ -9,13 +9,11 @@ import { routeMedia } from '../../setup/mediaRoute'
 import { applyProfile } from '../../setup/profile'
 
 /**
- * The touch mode of the offset chip. A mouse click on the chip leaves it a
- * plain drag control, but a finger tap opens the alignment strip in its
- * place. Dragging the strip a fifth of its width on a 5 s video moves the
- * danmaku about a second later, a double tap on the value puts it back at
- * zero, and a sideways trackpad swipe of the same fifth moves it a second
- * again, each shown in the strip and kept in the danmaku options; Done
- * closes the strip and the chip shows the new offset.
+ * A finger tap on the offset chip opens the alignment strip; a mouse click
+ * does not. On a 5 s video a drag of a fifth of the strip moves the danmaku
+ * about a second, a double tap on the value resets it, and a sideways swipe
+ * moves it a second again, each saved in the danmaku options. Done closes
+ * the strip and the chip shows the new offset.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -41,7 +39,7 @@ function storedOffset(context: BrowserContext) {
   })
 }
 
-test('lines up the danmaku with the alignment strip on a touch screen', async ({
+test('lines up the danmaku with the alignment strip by drag, double tap and swipe', async ({
   context,
   page,
   da,

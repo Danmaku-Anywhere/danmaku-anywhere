@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   applyOffset,
   OffsetGesture,
+  OffsetScrub,
   offsetScrubRate,
 } from '@/content/player/densityPlot/OffsetGesture'
 
@@ -35,13 +36,13 @@ function dragged(
   duration: number
 ) {
   const { state, target: host } = target(startOffset)
-  const gesture = new OffsetGesture(host, 0, () => ({ width, duration }))
+  const gesture = new OffsetScrub(host, 0, () => ({ width, duration }))
   gesture.move(dx, 'normal')
   gesture.finish()
   return state.offset
 }
 
-describe('OffsetGesture', () => {
+describe('OffsetScrub', () => {
   beforeEach(() => {
     vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
       setTimeout(callback, 16)
@@ -55,7 +56,7 @@ describe('OffsetGesture', () => {
 
   it('previews the latest move once and commits it when finished', () => {
     const { state, target: host } = target()
-    const gesture = new OffsetGesture(host, 100, TIMELINE)
+    const gesture = new OffsetScrub(host, 100, TIMELINE)
     gesture.move(130, 'normal')
     gesture.move(160, 'normal')
     gesture.finish()
@@ -65,7 +66,7 @@ describe('OffsetGesture', () => {
 
   it('commits nothing when it ends where it started', () => {
     const { state, target: host } = target(500)
-    const gesture = new OffsetGesture(host, 100, TIMELINE)
+    const gesture = new OffsetScrub(host, 100, TIMELINE)
     gesture.move(160, 'normal')
     gesture.move(100, 'normal')
     gesture.finish()
@@ -74,10 +75,10 @@ describe('OffsetGesture', () => {
 
   it('puts the offset back without saving when cancelled', () => {
     const { state, target: host } = target(500)
-    const gesture = new OffsetGesture(host, 100, TIMELINE)
+    const gesture = new OffsetScrub(host, 100, TIMELINE)
     gesture.move(160, 'normal')
     gesture.finish()
-    const second = new OffsetGesture(host, 100, TIMELINE)
+    const second = new OffsetScrub(host, 100, TIMELINE)
     second.move(130, 'normal')
     second.cancel()
     expect(state.offset).toBe(2500)
@@ -106,7 +107,7 @@ describe('OffsetGesture', () => {
 
   it('moves at the style page rate while fine', () => {
     const { state, target: host } = target()
-    const gesture = new OffsetGesture(host, 0, () => ({
+    const gesture = new OffsetScrub(host, 0, () => ({
       width: 1000,
       duration: 600,
     }))
@@ -122,6 +123,29 @@ describe('offsetScrubRate', () => {
       perPixel: 5,
       quantum: 10,
     })
+  })
+})
+
+describe('OffsetGesture', () => {
+  beforeEach(() => {
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
+      setTimeout(callback, 16)
+    )
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('saves a run of changes once, at the last value', () => {
+    const { state, target: host } = target(0)
+    const gesture = new OffsetGesture(host)
+    gesture.set(100)
+    gesture.set(200)
+    gesture.finish()
+    expect(state.previews).toEqual([200])
+    expect(state.commits).toEqual([200])
   })
 })
 

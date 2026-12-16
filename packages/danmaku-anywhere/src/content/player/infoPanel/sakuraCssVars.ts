@@ -24,6 +24,7 @@ export function buildSakuraCssVars(mode: 'light' | 'dark' = 'dark'): string {
     '--da-divider': p.divider,
     '--da-primary': p.primary.main,
     '--da-primary-soft': p.primary.soft,
+    '--da-primary-on': p.primary.on,
     '--da-success': p.success.main,
     '--da-success-ink': p.success.ink,
     '--da-info': p.info.main,

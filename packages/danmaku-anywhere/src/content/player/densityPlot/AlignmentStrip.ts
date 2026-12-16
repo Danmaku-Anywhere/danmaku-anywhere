@@ -1,8 +1,10 @@
 import { scrubSpeed } from '@/common/scrub/ScrubDrag'
 import { isTypingInto } from '@/common/utils/isTypingInto'
+import { formatSpan } from '@/content/player/densityPlot/formatTime'
 import {
   applyOffset,
   OffsetGesture,
+  OffsetScrub,
   type OffsetTarget,
 } from '@/content/player/densityPlot/OffsetGesture'
 import {
@@ -11,7 +13,6 @@ import {
   zoomIcon,
 } from '@/content/player/densityPlot/stripElements'
 import {
-  formatTime,
   StripTrack,
   type StripTrackText,
 } from '@/content/player/densityPlot/StripTrack'
@@ -23,6 +24,7 @@ const WHEEL_IDLE_MS = 250
 const WHEEL_LINE_PX = 16
 const WHEEL_ZOOM_RATE = 0.002
 const DOUBLE_TAP_MS = 350
+const KEY_IDLE_MS = 500
 const KEY_STEP_MS = 100
 const KEY_FAST_STEP_MS = 1000
 const EDGE_GAP = 4
@@ -45,11 +47,10 @@ export interface AlignmentStripText extends StripTrackText {
   formatOffset: (offsetMs: number) => string
 }
 
-function formatSpan(seconds: number) {
-  if (seconds < 60) {
-    return `${Math.round(seconds)}s`
+function setText(node: HTMLElement, text: string) {
+  if (node.textContent !== text) {
+    node.textContent = text
   }
-  return formatTime(seconds)
 }
 
 function prefersMotion() {
@@ -59,15 +60,20 @@ function prefersMotion() {
   return window.matchMedia('(prefers-reduced-motion: no-preference)').matches
 }
 
-function iconButton(testId: string, label: string, icon: SVGSVGElement) {
-  const button = textButton('da-alignment-strip-icon', testId, '')
+function iconButton(
+  className: string,
+  testId: string,
+  label: string,
+  icon: SVGSVGElement
+) {
+  const button = textButton(className, testId, '')
   button.setAttribute('aria-label', label)
   button.title = label
   button.append(icon)
   return button
 }
 
-type Drag = { pointerId: number; x: number; offset: OffsetGesture }
+type Drag = { pointerId: number; x: number; offset: OffsetScrub }
 
 type Pinch = {
   points: Map<number, number>
@@ -79,7 +85,13 @@ type Pinch = {
 type WheelGesture = {
   axis: 'offset' | 'zoom'
   scrolled: number
-  offset: OffsetGesture | null
+  offset: OffsetScrub | null
+  idle: ReturnType<typeof setTimeout>
+}
+
+type KeyRun = {
+  offset: OffsetGesture
+  value: number
   idle: ReturnType<typeof setTimeout>
 }
 
@@ -99,11 +111,13 @@ export class AlignmentStrip {
   private readonly track: StripTrack
   private readonly view = new StripView()
 
-  private lastValueTap = 0
+  private lastValueTap = Number.NEGATIVE_INFINITY
   private frame: number | undefined
   private drag: Drag | null = null
   private pinch: Pinch | null = null
   private wheel: WheelGesture | null = null
+  private keys: KeyRun | null = null
+  private motion = false
   private unwatch: (() => void) | null = null
 
   constructor(
@@ -116,6 +130,7 @@ export class AlignmentStrip {
     node.setAttribute('data-testid', 'danmaku-alignment-strip')
 
     this.zoomOutButton = iconButton(
+      'da-alignment-strip-icon',
       'danmaku-alignment-strip-zoom-out',
       text.zoomOut,
       zoomIcon(false)
@@ -127,6 +142,7 @@ export class AlignmentStrip {
     )
     this.zoomLabel.title = text.zoomToggle
     this.zoomInButton = iconButton(
+      'da-alignment-strip-icon',
       'danmaku-alignment-strip-zoom-in',
       text.zoomIn,
       zoomIcon(true)
@@ -146,11 +162,11 @@ export class AlignmentStrip {
     )
     this.value.title = text.resetHint
     this.resetButton = iconButton(
+      'da-alignment-strip-reset',
       'danmaku-alignment-strip-reset',
       text.reset,
       resetIcon()
     )
-    this.resetButton.className = 'da-alignment-strip-reset'
     const offset = document.createElement('div')
     offset.className = 'da-alignment-strip-offset'
     offset.append(this.value, this.resetButton)
@@ -201,8 +217,7 @@ export class AlignmentStrip {
   ) {
     this.close()
     this.parent.appendChild(this.node)
-    const max = this.parent.clientHeight - this.node.offsetHeight - EDGE_GAP
-    this.node.style.bottom = `${Math.max(EDGE_GAP, Math.min(bottom, max))}px`
+    this.place(bottom)
     const stopOutside = watchOutsidePress(
       this.node,
       ['pointerdown'],
@@ -210,12 +225,15 @@ export class AlignmentStrip {
       () => this.close()
     )
     window.addEventListener('keydown', this.handleKey, true)
+    window.addEventListener('keyup', this.handleKeyUp, true)
     this.unwatch = () => {
       stopOutside()
       window.removeEventListener('keydown', this.handleKey, true)
+      window.removeEventListener('keyup', this.handleKeyUp, true)
     }
-    this.lastValueTap = 0
-    this.view.open(duration, currentTime, prefersMotion())
+    this.lastValueTap = Number.NEGATIVE_INFINITY
+    this.motion = prefersMotion()
+    this.view.open(duration, currentTime, this.motion)
     this.updateData(data, duration)
     this.updateProgress(currentTime)
   }
@@ -227,12 +245,22 @@ export class AlignmentStrip {
     this.endDrag()
     this.endPinch()
     this.endWheel()
+    this.endKeys()
     this.stopFrames()
     this.view.finishZoom()
     this.unwatch?.()
     this.unwatch = null
     this.node.remove()
     this.host.close()
+  }
+
+  /**
+   * Puts the bottom edge `bottom` px above the bottom of the player, kept
+   * inside the player.
+   */
+  place(bottom: number) {
+    const max = this.parent.clientHeight - this.node.offsetHeight - EDGE_GAP
+    this.node.style.bottom = `${Math.max(EDGE_GAP, Math.min(bottom, max))}px`
   }
 
   updateData(data: DensityPoint[], duration: number) {
@@ -254,7 +282,7 @@ export class AlignmentStrip {
       return
     }
     const offsetMs = this.host.getOffset()
-    this.value.textContent = this.text.formatOffset(offsetMs)
+    setText(this.value, this.text.formatOffset(offsetMs))
     const shifted = offsetMs !== 0
     this.value.classList.toggle('da-alignment-strip-value-shifted', shifted)
     this.resetButton.classList.toggle('da-alignment-strip-reset-idle', !shifted)
@@ -263,15 +291,16 @@ export class AlignmentStrip {
       view,
       offsetMs,
       this.view.getCurrentTime(),
-      prefersMotion()
+      this.motion
     )
     if (settling || this.view.isZooming()) {
       this.requestFrame()
     }
     const whole = this.view.isWhole(view.span)
-    this.zoomLabel.textContent = whole
-      ? this.text.wholeVideo
-      : formatSpan(view.span)
+    setText(
+      this.zoomLabel,
+      whole ? this.text.wholeVideo : formatSpan(view.span)
+    )
     this.zoomOutButton.disabled = whole
     this.zoomInButton.disabled = view.span <= this.view.minSpan() + 0.01
   }
@@ -287,7 +316,8 @@ export class AlignmentStrip {
     if (this.drag || this.pinch) {
       return
     }
-    change(prefersMotion())
+    this.endWheel()
+    change(this.motion)
     this.render()
   }
 
@@ -319,16 +349,54 @@ export class AlignmentStrip {
   }
 
   private setOffset(offsetMs: number) {
-    if (this.drag || this.wheel?.axis === 'offset') {
+    if (this.drag) {
       return
     }
+    this.endWheel()
+    this.endKeys()
     applyOffset(this.host, offsetMs)
+  }
+
+  /**
+   * Arrow keys shift the offset with every press, auto-repeat included, but
+   * save it once, when the key goes up or the presses pause.
+   */
+  private nudge(stepMs: number) {
+    if (this.drag) {
+      return
+    }
+    this.endWheel()
+    const run = this.keys ?? this.startKeys()
+    clearTimeout(run.idle)
+    run.value += stepMs
+    run.offset.set(run.value)
+    run.idle = setTimeout(() => this.endKeys(), KEY_IDLE_MS)
+  }
+
+  private startKeys() {
+    const run: KeyRun = {
+      offset: new OffsetGesture(this.host),
+      value: this.host.getOffset(),
+      idle: setTimeout(() => this.endKeys(), KEY_IDLE_MS),
+    }
+    this.keys = run
+    return run
+  }
+
+  private endKeys() {
+    const run = this.keys
+    if (!run) {
+      return
+    }
+    clearTimeout(run.idle)
+    this.keys = null
+    run.offset.finish()
   }
 
   private tapValue() {
     const now = performance.now()
     if (now - this.lastValueTap < DOUBLE_TAP_MS) {
-      this.lastValueTap = 0
+      this.lastValueTap = Number.NEGATIVE_INFINITY
       this.setOffset(0)
       return
     }
@@ -337,7 +405,8 @@ export class AlignmentStrip {
 
   private startOffsetGesture(startX: number) {
     this.view.finishZoom()
-    return new OffsetGesture(this.host, startX, () => ({
+    this.endKeys()
+    return new OffsetScrub(this.host, startX, () => ({
       width: this.track.width(),
       duration: this.view.window().span,
     }))
@@ -531,13 +600,19 @@ export class AlignmentStrip {
     if (event.key === 'Escape') {
       this.close()
     } else if (event.key === 'ArrowLeft') {
-      this.setOffset(this.host.getOffset() - step)
+      this.nudge(-step)
     } else if (event.key === 'ArrowRight') {
-      this.setOffset(this.host.getOffset() + step)
+      this.nudge(step)
     } else {
       return
     }
     event.preventDefault()
     event.stopPropagation()
+  }
+
+  private handleKeyUp = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      this.endKeys()
+    }
   }
 }

@@ -491,7 +491,7 @@
 .da-alignment-strip-head .da-alignment-strip-done {
   padding: 0 14px;
   background: var(--da-primary);
-  color: #fff;
+  color: var(--da-primary-on);
   font-weight: 600;
 }
 

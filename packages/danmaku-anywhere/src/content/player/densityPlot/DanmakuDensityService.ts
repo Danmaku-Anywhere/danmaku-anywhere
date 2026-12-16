@@ -672,6 +672,9 @@ export class DanmakuDensityService {
 
   private handleResize() {
     this.chart.redraw()
+    if (this.strip.isOpen()) {
+      this.strip.place(this.chipPosition().bottom)
+    }
     this.strip.render()
     this.applyChipPosition()
     this.syncVisibility()
