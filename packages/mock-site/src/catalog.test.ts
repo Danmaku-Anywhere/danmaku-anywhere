@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalog, findEpisode } from './catalog'
+import { catalog, findEpisode, nextEpisode, posterScenes } from './catalog'
 import { videos } from './videos'
 
 describe('catalog', () => {
@@ -21,12 +21,13 @@ describe('catalog', () => {
     }
   })
 
-  it('names a real video, a weekday and text in both languages for every show', () => {
+  it('names a real video, a poster scene, a weekday and text in both languages for every show', () => {
     for (const show of catalog.shows) {
       for (const text of [show.title, show.synopsis, show.studio]) {
         expect(text.zh.trim()).not.toBe('')
         expect(text.en.trim()).not.toBe('')
       }
+      expect(posterScenes).toContain(show.poster)
       expect(show.airDay).toBeGreaterThanOrEqual(0)
       expect(show.airDay).toBeLessThanOrEqual(6)
       for (const season of show.seasons) {
@@ -44,5 +45,19 @@ describe('catalog', () => {
       'A Meeting That Could Have Been an Email'
     )
     expect(findEpisode('freelancer', 2, 4)).toBeUndefined()
+  })
+
+  it('moves on to the next episode, then the next season, then stops', () => {
+    function after(season: number, episode: number) {
+      const ref = findEpisode('freelancer', season, episode)
+      if (!ref) {
+        throw new Error(`freelancer has no season ${season} episode ${episode}`)
+      }
+      return nextEpisode(ref)
+    }
+
+    expect(after(1, 1)).toMatchObject({ season: { number: 1 }, number: 2 })
+    expect(after(1, 6)).toMatchObject({ season: { number: 2 }, number: 1 })
+    expect(after(2, 3)).toBeUndefined()
   })
 })

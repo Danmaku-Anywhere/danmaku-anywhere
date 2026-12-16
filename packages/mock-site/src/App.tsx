@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { findEpisode, findShow } from './catalog'
 import { Header } from './components/Header'
+import { Logo } from './components/Logo'
 import { HomePage } from './pages/HomePage'
 import { SeriesPage } from './pages/SeriesPage'
 import { WatchPage } from './pages/WatchPage'
@@ -40,7 +41,10 @@ export function App() {
       <Header />
       <Page route={route} />
       <footer className="ms-footer">
-        <div className="ms-container">{t.footer}</div>
+        <div className="ms-container ms-footer-row">
+          <Logo />
+          <p>{t.footer}</p>
+        </div>
       </footer>
     </div>
   )

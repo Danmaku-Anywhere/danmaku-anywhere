@@ -4,7 +4,7 @@ A fake anime streaming site that the extension's standalone preview runs on. `pn
 
 ## Data
 
-Every show, season and episode comes from `src/catalog.json`. Add a show there and the home page, schedule, series page, watch pages and the preview's mock DanDanPlay all pick it up. `featured` names the show `/` redirects to. Episode `video` is one of the keys in `src/videos.ts`.
+Every show, season and episode comes from `src/catalog.json`. Add a show there and the home page, schedule, series page, watch pages and the preview's mock DanDanPlay all pick it up. `featured` names the show `/` redirects to. Episode `video` is one of the keys in `src/videos.ts`. A show's `poster` is one of `posterScenes` in `src/catalog.ts`; each scene is drawn in `src/components/Poster.tsx` from the show's three `colors`.
 
 ## Gotchas
 
@@ -12,3 +12,5 @@ Every show, season and episode comes from `src/catalog.json`. Add a show there a
 - Each episode's video `src` carries a `#show-season-episode` fragment so it differs between episodes that share a file; the extension notices a new episode by the `src` changing.
 - Styles are scoped under `.ms-root` with `ms-` classes, because the site shares a page with the preview frame. Anything the extension injects lives in its own shadow roots.
 - `./catalog` and `./selectors` are separate exports so the preview's Web Worker can import them without pulling in React or CSS.
+- The page scrolls in the element the site is mounted in, not in `.ms-root`. `site.css` themes that scrollbar with `:has(> .ms-root[data-theme])`, and the preview's toolbar in `packages/danmaku-anywhere/index.html` picks its dark variant the same way, so keep `data-theme` on `.ms-root`.
+- The player handles its keyboard shortcuts only while it has focus, so they never compete with the extension's or with typing in the comment box.

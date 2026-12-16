@@ -1,24 +1,22 @@
 import { featuredEpisode, watchPath } from '../catalog'
+import { parseRoute, usePathname } from '../router'
 import { useSettings } from '../SettingsProvider'
 import { Icon } from './Icon'
 import { Link } from './Link'
+import { Logo } from './Logo'
 
 export function Header() {
   const { t, theme, toggleTheme, toggleLang } = useSettings()
+  const onHome = parseRoute(usePathname()).name === 'home'
 
   return (
     <header className="ms-header">
       <div className="ms-container ms-header-row">
-        <Link to="/home" className="ms-logo">
-          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-            <rect width="30" height="30" rx="7" fill="#FFC83D" />
-            <circle cx="19" cy="12" r="5" fill="#0B0D1A" />
-            <rect x="6" y="19" width="18" height="3" rx="1.5" fill="#0B0D1A" />
-          </svg>
-          <span>{t.brand}</span>
-        </Link>
+        <Logo />
         <nav className="ms-nav">
-          <Link to="/home">{t.home}</Link>
+          <Link to="/home" aria-current={onHome ? 'page' : undefined}>
+            {t.home}
+          </Link>
           <Link to={watchPath(featuredEpisode())}>{t.thisSeason}</Link>
         </nav>
         <div className="ms-header-actions">

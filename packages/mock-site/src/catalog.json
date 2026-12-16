@@ -3,30 +3,50 @@
   "shows": [
     {
       "id": "freelancer",
-      "title": { "zh": "葬送的甲方", "en": "Freelancer Beyond Deadline" },
+      "title": {
+        "zh": "葬送的甲方",
+        "en": "Freelancer Beyond Deadline"
+      },
       "synopsis": {
         "zh": "项目结束了，甲方也换了人。活了一千年的精灵自由职业者重新上路，只为弄明白一件事：当年那笔尾款到底去哪了。",
         "en": "The project is over and the client has moved on. A thousand-year-old elf freelancer sets out again to find out one thing: what happened to the final payment."
       },
-      "studio": { "zh": "疯人院动画", "en": "Sadhouse" },
+      "studio": {
+        "zh": "疯人院动画",
+        "en": "Sadhouse"
+      },
       "year": 2026,
       "airDay": 5,
       "airTime": "23:00",
-      "colors": { "sky": "#CFE3DA", "sun": "#FFFFFF", "ground": "#4E8C7A" },
+      "colors": {
+        "sky": "#CFE3DA",
+        "sun": "#FFFFFF",
+        "ground": "#4E8C7A"
+      },
+      "poster": "hills",
       "seasons": [
         {
           "number": 1,
           "episodes": [
             {
-              "title": { "zh": "项目结束了", "en": "The Project Is Over" },
+              "title": {
+                "zh": "项目结束了",
+                "en": "The Project Is Over"
+              },
               "video": "lanterns"
             },
             {
-              "title": { "zh": "尾款没到", "en": "The Invoice Was Never Paid" },
+              "title": {
+                "zh": "尾款没到",
+                "en": "The Invoice Was Never Paid"
+              },
               "video": "dusk"
             },
             {
-              "title": { "zh": "斩杀需求蔓延", "en": "Slaying Scope Creep" },
+              "title": {
+                "zh": "斩杀需求蔓延",
+                "en": "Slaying Scope Creep"
+              },
               "video": "sea"
             },
             {
@@ -44,7 +64,10 @@
               "video": "dusk"
             },
             {
-              "title": { "zh": "开发票的魔法", "en": "The Magic of Invoicing" },
+              "title": {
+                "zh": "开发票的魔法",
+                "en": "The Magic of Invoicing"
+              },
               "video": "sea"
             }
           ]
@@ -53,11 +76,17 @@
           "number": 2,
           "episodes": [
             {
-              "title": { "zh": "新的甲方", "en": "A New Client" },
+              "title": {
+                "zh": "新的甲方",
+                "en": "A New Client"
+              },
               "video": "sea"
             },
             {
-              "title": { "zh": "预付款", "en": "The Retainer" },
+              "title": {
+                "zh": "预付款",
+                "en": "The Retainer"
+              },
               "video": "lanterns"
             },
             {
@@ -73,160 +102,378 @@
     },
     {
       "id": "high-queue",
-      "title": { "zh": "排队少年", "en": "High Queue" },
+      "title": {
+        "zh": "排队少年",
+        "en": "High Queue"
+      },
       "synopsis": {
         "zh": "个子不高的少年加入了全国最强的排队部，目标是在限定拉面开卖前排到第一位。",
         "en": "A short kid joins the country's toughest queueing club, aiming to be first in line before the limited ramen sells out."
       },
-      "studio": { "zh": "制作 I.G.（恶搞）", "en": "Production I.Q." },
+      "studio": {
+        "zh": "制作 I.G.（恶搞）",
+        "en": "Production I.Q."
+      },
       "year": 2026,
       "airDay": 6,
       "airTime": "22:00",
-      "colors": { "sky": "#F26B1D", "sun": "#FFF1DA", "ground": "#1F2A44" },
+      "colors": {
+        "sky": "#F26B1D",
+        "sun": "#FFF1DA",
+        "ground": "#1F2A44"
+      },
+      "poster": "rays",
       "seasons": [
         {
           "number": 1,
           "episodes": [
-            { "video": "dusk" },
-            { "video": "sea" },
-            { "video": "lanterns" },
-            { "video": "dusk" }
+            {
+              "title": {
+                "zh": "排队部招新",
+                "en": "The Queueing Club Is Recruiting"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "不许插队",
+                "en": "No Cutting In"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "凌晨四点的折叠凳",
+                "en": "A Folding Stool at 4 a.m."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "限定拉面，还剩三碗",
+                "en": "Limited Ramen, Three Bowls Left"
+              },
+              "video": "dusk"
+            }
           ]
         }
       ]
     },
     {
       "id": "detective-corgi",
-      "title": { "zh": "名侦探柯基", "en": "Detective Corgi" },
+      "title": {
+        "zh": "名侦探柯基",
+        "en": "Detective Corgi"
+      },
       "synopsis": {
         "zh": "高中生侦探吃下黑衣人的狗粮，变成了一只短腿柯基。真相只有一个，但他够不着门把手。",
         "en": "A teenage detective eats a treat from the men in black and wakes up as a corgi. There is only one truth, and he cannot reach the door handle."
       },
-      "studio": { "zh": "东映狗画", "en": "Toei Doggation" },
+      "studio": {
+        "zh": "东映狗画",
+        "en": "Toei Doggation"
+      },
       "year": 2025,
       "airDay": 6,
       "airTime": "18:00",
-      "colors": { "sky": "#2F4A7A", "sun": "#F2B544", "ground": "#C0392B" },
+      "colors": {
+        "sky": "#2F4A7A",
+        "sun": "#F2B544",
+        "ground": "#C0392B"
+      },
+      "poster": "city",
       "seasons": [
         {
           "number": 1,
           "episodes": [
-            { "video": "sea" },
-            { "video": "lanterns" },
-            { "video": "dusk" },
-            { "video": "sea" },
-            { "video": "lanterns" }
+            {
+              "title": {
+                "zh": "变成柯基的名侦探",
+                "en": "The Detective Who Became a Corgi"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "够不着的门把手",
+                "en": "The Door Handle Out of Reach"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "狗粮失窃事件",
+                "en": "The Case of the Missing Kibble"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "邮递员的不在场证明",
+                "en": "The Mail Carrier's Alibi"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "真相只有一根骨头",
+                "en": "One Truth, One Bone"
+              },
+              "video": "lanterns"
+            }
           ]
         }
       ]
     },
     {
       "id": "bocchi-rocking-chair",
-      "title": { "zh": "孤独摇椅", "en": "Bocchi the Rocking Chair" },
+      "title": {
+        "zh": "孤独摇椅",
+        "en": "Bocchi the Rocking Chair"
+      },
       "synopsis": {
         "zh": "退休的吉他手只想在阳台的摇椅上安静地坐着，可楼下的乐队每天都来敲门。",
         "en": "A retired guitarist only wants to sit quietly in her porch rocking chair, but the band downstairs knocks every day."
       },
-      "studio": { "zh": "CloverOrks", "en": "CloverOrks" },
+      "studio": {
+        "zh": "CloverOrks",
+        "en": "CloverOrks"
+      },
       "year": 2026,
       "airDay": 0,
       "airTime": "00:30",
-      "colors": { "sky": "#F7B6C8", "sun": "#FFF1F5", "ground": "#3F4A8A" },
+      "colors": {
+        "sky": "#F7B6C8",
+        "sun": "#FFF1F5",
+        "ground": "#3F4A8A"
+      },
+      "poster": "rings",
       "seasons": [
         {
           "number": 1,
           "episodes": [
-            { "video": "lanterns" },
-            { "video": "dusk" },
-            { "video": "sea" }
+            {
+              "title": {
+                "zh": "阳台上的摇椅",
+                "en": "The Rocking Chair on the Porch"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "楼下又来敲门了",
+                "en": "Downstairs Is Knocking Again"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "最后一次返场",
+                "en": "One Last Encore"
+              },
+              "video": "sea"
+            }
           ]
         }
       ]
     },
     {
       "id": "free-tier",
-      "title": { "zh": "香格里拉白嫖异境", "en": "Shangri-La Free Tier" },
+      "title": {
+        "zh": "香格里拉白嫖异境",
+        "en": "Shangri-La Free Tier"
+      },
       "synopsis": {
         "zh": "顶级玩家发誓一分钱不花通关最难的网游，靠的是每日签到、试用期和看广告复活。",
         "en": "A top player vows to clear the hardest online game without spending a cent, living on daily bonuses, free trials and ad-supported revives."
       },
-      "studio": { "zh": "C2C（恶搞）", "en": "C2Free" },
+      "studio": {
+        "zh": "C2C（恶搞）",
+        "en": "C2Free"
+      },
       "year": 2025,
       "airDay": 0,
       "airTime": "17:00",
-      "colors": { "sky": "#1C2E5A", "sun": "#7FE3FF", "ground": "#3B6B3A" },
+      "colors": {
+        "sky": "#1C2E5A",
+        "sun": "#7FE3FF",
+        "ground": "#3B6B3A"
+      },
+      "poster": "peaks",
       "seasons": [
         {
           "number": 1,
           "episodes": [
-            { "video": "sea" },
-            { "video": "dusk" },
-            { "video": "lanterns" }
+            {
+              "title": {
+                "zh": "每日签到",
+                "en": "Daily Login Bonus"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "试用期还剩七天",
+                "en": "Seven Days Left on the Trial"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "看广告复活",
+                "en": "Watch an Ad to Revive"
+              },
+              "video": "lanterns"
+            }
           ]
         }
       ]
     },
     {
       "id": "dad-da-dad",
-      "title": { "zh": "当爸党", "en": "Dad Da Dad" },
+      "title": {
+        "zh": "当爸党",
+        "en": "Dad Da Dad"
+      },
       "synopsis": {
         "zh": "两个新手爸爸互相看不上对方的育儿方法，直到凌晨三点的哭声把他们逼成了战友。",
         "en": "Two new dads scoff at each other's parenting, until the 3 a.m. crying turns them into allies."
       },
-      "studio": { "zh": "科学猿", "en": "Science SARU-ish" },
+      "studio": {
+        "zh": "科学猿",
+        "en": "Science SARU-ish"
+      },
       "year": 2026,
       "airDay": 4,
       "airTime": "00:26",
-      "colors": { "sky": "#2B1B4A", "sun": "#FF5FA2", "ground": "#1FB5A8" },
+      "colors": {
+        "sky": "#2B1B4A",
+        "sun": "#FF5FA2",
+        "ground": "#1FB5A8"
+      },
+      "poster": "beam",
       "seasons": [
         {
           "number": 1,
           "episodes": [
-            { "video": "dusk" },
-            { "video": "lanterns" },
-            { "video": "sea" }
+            {
+              "title": {
+                "zh": "凌晨三点的哭声",
+                "en": "Crying at 3 a.m."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "尿布之争",
+                "en": "The Diaper Dispute"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "终于睡着了",
+                "en": "Finally Asleep"
+              },
+              "video": "sea"
+            }
           ]
         }
       ]
     },
     {
       "id": "sun-blocker",
-      "title": { "zh": "防晒少年", "en": "Sun Blocker" },
+      "title": {
+        "zh": "防晒少年",
+        "en": "Sun Blocker"
+      },
       "synopsis": {
         "zh": "转学生来到传说中的不良高中，发现这里的帮派每小时都要补一次 SPF50。",
         "en": "A transfer student arrives at a notorious delinquent school and finds its gang reapplies SPF 50 every hour."
       },
-      "studio": { "zh": "CloverOrks", "en": "CloverOrks" },
+      "studio": {
+        "zh": "CloverOrks",
+        "en": "CloverOrks"
+      },
       "year": 2025,
       "airDay": 4,
       "airTime": "23:30",
-      "colors": { "sky": "#9DD3F0", "sun": "#FFE15A", "ground": "#2E3A59" },
+      "colors": {
+        "sky": "#9DD3F0",
+        "sun": "#FFE15A",
+        "ground": "#2E3A59"
+      },
+      "poster": "waves",
       "seasons": [
         {
           "number": 1,
-          "episodes": [{ "video": "sea" }, { "video": "lanterns" }]
+          "episodes": [
+            {
+              "title": {
+                "zh": "转学生与 SPF50",
+                "en": "The Transfer Student and SPF 50"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "每小时补涂一次",
+                "en": "Reapply Every Hour"
+              },
+              "video": "lanterns"
+            }
+          ]
         }
       ]
     },
     {
       "id": "blue-sock",
-      "title": { "zh": "蓝袜监狱", "en": "Blue Sock" },
+      "title": {
+        "zh": "蓝袜监狱",
+        "en": "Blue Sock"
+      },
       "synopsis": {
         "zh": "三百只落单的袜子被关进洗衣机里的特训营，只有一只能和它的另一半重逢。",
         "en": "Three hundred single socks are locked in a washing-machine boot camp. Only one gets back to its pair."
       },
-      "studio": { "zh": "8 号洗衣房", "en": "8bit Laundry" },
+      "studio": {
+        "zh": "8 号洗衣房",
+        "en": "8bit Laundry"
+      },
       "year": 2025,
       "airDay": 6,
       "airTime": "23:30",
-      "colors": { "sky": "#0F1E3D", "sun": "#3D7BFF", "ground": "#E6ECFF" },
+      "colors": {
+        "sky": "#0F1E3D",
+        "sun": "#3D7BFF",
+        "ground": "#E6ECFF"
+      },
+      "poster": "porthole",
       "seasons": [
         {
           "number": 1,
           "episodes": [
-            { "video": "lanterns" },
-            { "video": "sea" },
-            { "video": "dusk" }
+            {
+              "title": {
+                "zh": "三百只落单的袜子",
+                "en": "Three Hundred Single Socks"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "甩干淘汰赛",
+                "en": "Spin Cycle Elimination"
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "另一只在哪里",
+                "en": "Where Is the Other One"
+              },
+              "video": "dusk"
+            }
           ]
         }
       ]

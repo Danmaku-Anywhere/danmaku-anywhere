@@ -6,6 +6,19 @@ export type Localized = Record<Lang, string>
 
 export type VideoId = 'lanterns' | 'dusk' | 'sea'
 
+export const posterScenes = [
+  'hills',
+  'rays',
+  'city',
+  'rings',
+  'peaks',
+  'beam',
+  'waves',
+  'porthole',
+] as const
+
+export type PosterScene = (typeof posterScenes)[number]
+
 export interface Episode {
   title?: Localized
   video: VideoId
@@ -25,6 +38,7 @@ export interface Show {
   airDay: number
   airTime: string
   colors: { sky: string; sun: string; ground: string }
+  poster: PosterScene
   seasons: Season[]
 }
 
@@ -63,6 +77,34 @@ export function findEpisode(
 export function firstEpisode(show: Show): EpisodeRef {
   const season = show.seasons[0]
   return { show, season, episode: season.episodes[0], number: 1 }
+}
+
+export function nextEpisode(ref: EpisodeRef): EpisodeRef | undefined {
+  const { show, season, number } = ref
+  const episode = season.episodes[number]
+  if (episode) {
+    return { show, season, episode, number: number + 1 }
+  }
+  const nextSeason = show.seasons.find(
+    (item) => item.number === season.number + 1
+  )
+  if (nextSeason) {
+    return {
+      show,
+      season: nextSeason,
+      episode: nextSeason.episodes[0],
+      number: 1,
+    }
+  }
+  return undefined
+}
+
+export function episodeTotal(show: Show): number {
+  let total = 0
+  for (const season of show.seasons) {
+    total += season.episodes.length
+  }
+  return total
 }
 
 export function featuredEpisode(): EpisodeRef {

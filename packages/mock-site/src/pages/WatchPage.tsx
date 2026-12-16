@@ -2,13 +2,18 @@ import { useState } from 'react'
 import {
   catalog,
   type EpisodeRef,
+  episodeTotal,
   firstEpisode,
+  nextEpisode,
   seriesPath,
   watchPath,
 } from '../catalog'
+import { Comments } from '../components/Comments'
+import { Icon } from '../components/Icon'
 import { Link } from '../components/Link'
 import { Player } from '../components/Player'
 import { Poster } from '../components/Poster'
+import { navigate } from '../router'
 import { markers } from '../selectors'
 import { useSettings } from '../SettingsProvider'
 import { videos } from '../videos'
@@ -19,7 +24,16 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
   const { show, season, episode, number } = current
   const episodeTitle = episode.title ? episode.title[lang] : ''
   const src = `${videos[episode.video]}#${show.id}-${season.number}-${number}`
+  const episodeKey = `${show.id}-${season.number}-${number}`
   const others = catalog.shows.filter(({ id }) => id !== show.id).slice(0, 4)
+  const next = nextEpisode(current)
+  const nextPath = next ? watchPath(next) : undefined
+
+  function playNext() {
+    if (nextPath) {
+      navigate(nextPath)
+    }
+  }
 
   return (
     <main
@@ -32,84 +46,122 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
           src={src}
           theater={theater}
           onToggleTheater={() => setTheater(!theater)}
+          onNext={nextPath ? playNext : undefined}
         />
         <div className="ms-watch-info">
-          <h1 className="ms-watch-title">
-            <Link to={seriesPath(show)}>
-              <span {...markers.title}>{show.title[lang]}</span>
-            </Link>
-          </h1>
-          <EpisodeLine
-            season={season.number}
-            episode={number}
-            title={episodeTitle}
-          />
-          <p className="ms-muted">
-            {show.studio[lang]} · {show.year}
+          <div className="ms-watch-heading">
+            <div className="ms-watch-names">
+              <h1 className="ms-watch-title">
+                <Link to={seriesPath(show)}>
+                  <span {...markers.title}>{show.title[lang]}</span>
+                </Link>
+              </h1>
+              <EpisodeLine
+                season={season.number}
+                episode={number}
+                title={episodeTitle}
+              />
+            </div>
+            <div className="ms-watch-actions">
+              {nextPath && (
+                <Link to={nextPath} className="ms-cta">
+                  <Icon name="next" size={18} />
+                  {t.nextEpisode}
+                </Link>
+              )}
+              <Link to={seriesPath(show)} className="ms-button">
+                {t.seriesDetails}
+              </Link>
+            </div>
+          </div>
+          <p className="ms-meta">
+            <span>{show.studio[lang]}</span>
+            <span>{show.year}</span>
+            <span>{t.airs(t.days[show.airDay], show.airTime)}</span>
           </p>
           <p className="ms-synopsis">{show.synopsis[lang]}</p>
         </div>
-        <section className="ms-comments">
-          <h2>{t.comments}</h2>
-          {t.sampleComments.map(([name, text]) => (
-            <div key={name} className="ms-comment">
-              <span className="ms-avatar" aria-hidden="true">
-                {name.slice(0, 1).toUpperCase()}
-              </span>
-              <div>
-                <strong>{name}</strong>
-                <p>{text}</p>
-              </div>
-            </div>
-          ))}
-        </section>
+        <Comments key={episodeKey} />
       </div>
       <aside className="ms-watch-side">
         <section className="ms-panel">
           <div className="ms-panel-head">
             <h2>{t.episodes}</h2>
             <span className="ms-muted">
-              {t.airs(t.days[show.airDay], show.airTime)}
+              {t.episodeCount(season.episodes.length)}
             </span>
           </div>
           <SeasonTabs current={current} />
-          <div className="ms-episode-grid">
+          <div className="ms-episode-list">
             {season.episodes.map((item, index) => (
-              <Link
+              <EpisodeRow
                 key={index}
-                to={watchPath({
-                  show,
-                  season,
-                  episode: item,
-                  number: index + 1,
-                })}
-                className="ms-episode"
-                aria-current={index + 1 === number ? 'page' : undefined}
-                aria-label={t.episodeName(index + 1)}
-              >
-                {index + 1}
-              </Link>
+                target={{ show, season, episode: item, number: index + 1 }}
+                playing={index + 1 === number}
+              />
             ))}
           </div>
         </section>
-        <section className="ms-up-next">
-          <h2>{t.upNext}</h2>
+        <section className="ms-recommended">
+          <h2>{t.recommended}</h2>
           {others.map((other) => (
             <Link
               key={other.id}
               to={watchPath(firstEpisode(other))}
-              className="ms-up-next-item"
+              className="ms-recommended-item"
             >
-              <Poster show={other} shape="landscape" />
-              <span>
+              <span className="ms-thumb">
+                <Poster show={other} shape="landscape" />
+              </span>
+              <span className="ms-recommended-text">
                 <strong>{other.title[lang]}</strong>
-                <span className="ms-muted">{t.seasonTab(1)}</span>
+                <span className="ms-muted">{other.studio[lang]}</span>
+                <span className="ms-muted">
+                  {t.episodeCount(episodeTotal(other))}
+                </span>
               </span>
             </Link>
           ))}
         </section>
       </aside>
     </main>
+  )
+}
+
+function EpisodeRow({
+  target,
+  playing,
+}: {
+  target: EpisodeRef
+  playing: boolean
+}) {
+  const { t, lang } = useSettings()
+  const { episode, number } = target
+  return (
+    <Link
+      to={watchPath(target)}
+      className="ms-episode"
+      aria-current={playing ? 'page' : undefined}
+    >
+      <span className="ms-episode-number">
+        {String(number).padStart(2, '0')}
+      </span>
+      <span className="ms-episode-text">
+        <strong>
+          {episode.title ? episode.title[lang] : t.episodeName(number)}
+        </strong>
+        <span className="ms-muted">
+          {playing ? t.nowPlaying : t.episodeName(number)}
+        </span>
+      </span>
+      {playing && (
+        <span className="ms-bars" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+    </Link>
   )
 }
 

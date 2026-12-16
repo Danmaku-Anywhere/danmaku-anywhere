@@ -121,11 +121,24 @@ document
   .querySelector<HTMLButtonElement>('[data-preview-action="reset"]')
   ?.addEventListener('click', () => void resetPreview())
 
+const browserActions: Record<string, () => void> = {
+  back: () => history.back(),
+  forward: () => history.forward(),
+  reload: () => location.reload(),
+}
+for (const [action, run] of Object.entries(browserActions)) {
+  document
+    .querySelector<HTMLButtonElement>(`[data-preview-action="${action}"]`)
+    ?.addEventListener('click', run)
+}
+
 const address = document.querySelector<HTMLElement>('#preview-address')
 
 function followNavigation() {
   if (address) {
-    address.textContent = location.href
+    const host = document.createElement('strong')
+    host.textContent = location.host
+    address.replaceChildren(host, location.pathname + location.search)
   }
   setTabUrl(location.href)
 }
