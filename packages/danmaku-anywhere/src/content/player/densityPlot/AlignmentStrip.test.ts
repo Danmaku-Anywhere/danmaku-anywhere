@@ -175,6 +175,28 @@ describe('AlignmentStrip', () => {
     ])
   })
 
+  it('zooms toward the pointer even when that leaves the playhead off screen', async () => {
+    const { node, strip, state } = setup()
+    node.dispatchEvent(
+      new WheelEvent('wheel', { deltaY: -2000, clientX: 570, bubbles: true })
+    )
+    expect(find(node, 'danmaku-alignment-strip-zoom').textContent).toBe('5s')
+    const edges = node.querySelectorAll('.da-alignment-strip-edge')
+    expect([...edges].map((edge) => edge.textContent)).toEqual([
+      '1:04 before',
+      '0:51 after',
+    ])
+    const playhead = node.querySelector<HTMLElement>(
+      '.da-alignment-strip-playhead'
+    )
+    expect(playhead?.hidden).toBe(true)
+    state.playing = true
+    strip.updateProgress(60)
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    expect(edges[0].textContent).toBe('0:58 before')
+    expect(playhead?.hidden).toBe(false)
+  })
+
   it('steps through the zoom levels with the buttons', () => {
     const { node } = setup()
     const label = find(node, 'danmaku-alignment-strip-zoom')

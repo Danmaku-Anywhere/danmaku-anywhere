@@ -28,7 +28,6 @@ const PLAYHEAD_WIDTH = 2
 const EDGE_MIN_SEC = 0.5
 const ZOOM_STEPS_SEC = [5, 10, 20, 60, 300]
 const DOUBLE_TAP_MS = 350
-const ANCHOR_EDGE = 0.05
 const KEY_STEP_MS = 100
 const KEY_FAST_STEP_MS = 1000
 const EDGE_GAP = 4
@@ -392,12 +391,11 @@ export class AlignmentStrip {
     const transform = `translate(${(offsetSec - start) * pxPerSec},${RULER_Y - CURVE_HEIGHT * lift}) scale(${stretch},${lift})`
     this.curve.setAttribute('transform', transform)
     this.crest.setAttribute('transform', transform)
+    const rawX = (this.currentTime - start) * pxPerSec
+    this.playhead.hidden = rawX < -1 || rawX > width + 1
     const playheadX = Math.max(
       PLAYHEAD_WIDTH / 2,
-      Math.min(
-        width - PLAYHEAD_WIDTH / 2,
-        (this.currentTime - start) * pxPerSec
-      )
+      Math.min(width - PLAYHEAD_WIDTH / 2, rawX)
     )
     this.playhead.style.transform = `translateX(${playheadX - PLAYHEAD_WIDTH / 2}px)`
     this.drawTimeTicks(start, start + span, pxPerSec)
@@ -427,8 +425,9 @@ export class AlignmentStrip {
   }
 
   /**
-   * The playhead sits at `anchor` (a fraction of the width) unless that would
-   * show time before the start or after the end of the video.
+   * The playhead sits at `anchor`, a fraction of the width, unless that would
+   * show time before the start or after the end of the video. A zoom around
+   * the pointer can leave it outside 0 to 1, with the playhead off screen.
    */
   private view() {
     if (this.duration <= 0) {
@@ -562,6 +561,9 @@ export class AlignmentStrip {
     const playing = this.host.isPlaying()
     if (playing) {
       this.currentTime = this.host.getCurrentTime()
+      if (this.anchor < 0 || this.anchor > 1) {
+        this.anchor = 0.5
+      }
     }
     this.render()
     if (playing || this.zoom || this.peakSettling) {
@@ -749,10 +751,7 @@ export class AlignmentStrip {
     )
     const nextStart = pinned - at * next
     this.span = next
-    this.anchor = Math.max(
-      ANCHOR_EDGE,
-      Math.min(1 - ANCHOR_EDGE, (this.currentTime - nextStart) / next)
-    )
+    this.anchor = (this.currentTime - nextStart) / next
     this.render()
   }
 
