@@ -416,6 +416,16 @@ describe('useIntegrationPolicy', () => {
     ])
   })
 
+  it('does not match a title made only of separators', async () => {
+    start()
+
+    await showEpisode('...')
+    await settle()
+
+    expect(rpc.episodeMatch).not.toHaveBeenCalled()
+    expect(useStore.getState().integration.mediaInfo).toBeUndefined()
+  })
+
   it('takes back a local mount that finishes after the observer is replaced', async () => {
     start()
     const mountA = deferred<{ data: boolean }>()

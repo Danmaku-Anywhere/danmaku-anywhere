@@ -1,3 +1,4 @@
+import { normalizeTitle } from '@danmaku-anywhere/media-title'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/common/components/Toast/toastStore'
@@ -196,7 +197,7 @@ export const useIntegrationPolicy = () => {
       if (parsingRun && !parsingRun.isCurrent()) {
         return
       }
-      if (result.data === null) {
+      if (result.data === null || !normalizeTitle(result.data.title)) {
         trace.endParsing()
         if (parsingRun) {
           runs.end()
