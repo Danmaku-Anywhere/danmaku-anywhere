@@ -196,6 +196,9 @@ describe('AlignmentStrip', () => {
     const zoom = find(node, 'danmaku-alignment-strip-zoom')
     node.dispatchEvent(new WheelEvent('wheel', { deltaY: 5000, bubbles: true }))
     expect(zoom.textContent).toBe('whole')
+    expect(
+      node.querySelectorAll('.da-alignment-strip-edge-shown')
+    ).toHaveLength(0)
   })
 
   it('resets the offset to zero with the reset button', () => {

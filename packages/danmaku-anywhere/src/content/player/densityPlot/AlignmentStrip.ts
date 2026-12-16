@@ -23,6 +23,9 @@ const SVG_HEIGHT = RULER_Y + 20
 const MIN_PEAK = 0.12
 const PEAK_EASE = 0.25
 const LABEL_INSET = 16
+const PLAYHEAD_TOP = CURVE_TOP - 10
+const PLAYHEAD_WIDTH = 2
+const EDGE_MIN_SEC = 0.5
 const ZOOM_STEPS_SEC = [5, 10, 20, 60, 300]
 const DOUBLE_TAP_MS = 350
 const ANCHOR_EDGE = 0.05
@@ -130,7 +133,7 @@ export class AlignmentStrip {
   private readonly curve: SVGPathElement
   private readonly crest: SVGPathElement
   private readonly ticks: SVGGElement
-  private readonly playhead: SVGLineElement
+  private readonly playhead: HTMLElement
   private readonly edgeStart: HTMLElement
   private readonly edgeEnd: HTMLElement
 
@@ -264,24 +267,18 @@ export class AlignmentStrip {
     ruler.setAttribute('y1', String(RULER_Y))
     ruler.setAttribute('y2', String(RULER_Y))
     this.ticks = svgEl('g', 'da-alignment-strip-ticks')
-    this.playhead = svgEl('line', 'da-alignment-strip-playhead')
-    this.playhead.setAttribute('y1', String(CURVE_TOP - 10))
-    this.playhead.setAttribute('y2', String(RULER_Y + 4))
-    this.svg.append(
-      defs,
-      this.curve,
-      this.crest,
-      ruler,
-      this.ticks,
-      this.playhead
-    )
+    this.svg.append(defs, this.curve, this.crest, ruler, this.ticks)
+    this.playhead = document.createElement('div')
+    this.playhead.className = 'da-alignment-strip-playhead'
+    this.playhead.style.top = `${PLAYHEAD_TOP}px`
+    this.playhead.style.height = `${RULER_Y + 4 - PLAYHEAD_TOP}px`
     this.edgeStart = document.createElement('span')
     this.edgeStart.className =
       'da-alignment-strip-edge da-alignment-strip-edge-start'
     this.edgeEnd = document.createElement('span')
     this.edgeEnd.className =
       'da-alignment-strip-edge da-alignment-strip-edge-end'
-    track.append(this.svg, this.edgeStart, this.edgeEnd)
+    track.append(this.svg, this.edgeStart, this.edgeEnd, this.playhead)
 
     node.append(head, track)
     node.addEventListener('pointerdown', this.handlePointerDown)
@@ -395,9 +392,14 @@ export class AlignmentStrip {
     const transform = `translate(${(offsetSec - start) * pxPerSec},${RULER_Y - CURVE_HEIGHT * lift}) scale(${stretch},${lift})`
     this.curve.setAttribute('transform', transform)
     this.crest.setAttribute('transform', transform)
-    const playheadX = (this.currentTime - start) * pxPerSec
-    this.playhead.setAttribute('x1', String(playheadX))
-    this.playhead.setAttribute('x2', String(playheadX))
+    const playheadX = Math.max(
+      PLAYHEAD_WIDTH / 2,
+      Math.min(
+        width - PLAYHEAD_WIDTH / 2,
+        (this.currentTime - start) * pxPerSec
+      )
+    )
+    this.playhead.style.transform = `translateX(${playheadX - PLAYHEAD_WIDTH / 2}px)`
     this.drawTimeTicks(start, start + span, pxPerSec)
     const zoomed = !this.isWhole(span)
     this.zoomLabel.textContent = zoomed
@@ -405,12 +407,22 @@ export class AlignmentStrip {
       : this.text.wholeVideo
     this.zoomOutButton.disabled = !zoomed
     this.zoomInButton.disabled = span <= this.minSpan() + 0.01
-    this.setEdgesVisible(zoomed)
-    if (zoomed) {
-      this.edgeStart.textContent = this.text.before(formatTime(start))
-      this.edgeEnd.textContent = this.text.after(
-        formatTime(this.duration - start - span)
-      )
+    const before = start
+    const after = this.duration - start - span
+    this.showEdge(this.edgeStart, before, this.text.before)
+    this.showEdge(this.edgeEnd, after, this.text.after)
+  }
+
+  /** Fades an edge out, keeping its last text while it fades. */
+  private showEdge(
+    edge: HTMLElement,
+    seconds: number,
+    label: (time: string) => string
+  ) {
+    const shown = seconds >= EDGE_MIN_SEC
+    edge.classList.toggle('da-alignment-strip-edge-shown', shown)
+    if (shown) {
+      edge.textContent = label(formatTime(seconds))
     }
   }
 
@@ -515,11 +527,6 @@ export class AlignmentStrip {
   private zoomTo(span: number) {
     this.zoom = { from: this.span, to: span, startedAt: performance.now() }
     this.requestFrame()
-  }
-
-  private setEdgesVisible(visible: boolean) {
-    this.edgeStart.hidden = !visible
-    this.edgeEnd.hidden = !visible
   }
 
   private requestFrame() {
