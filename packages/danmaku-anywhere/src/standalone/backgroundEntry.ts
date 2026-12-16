@@ -24,7 +24,7 @@ async function start() {
   // The preview's storage is a throwaway localStorage, so unlike an installed
   // preview build it lets the dev API write.
   serveDevApi(bus, attachDevApi(container, 'dev'))
-  const { isSeeded, markSeeded, seedStandalone } =
+  const { markSeeded, seedStandalone, seedState } =
     await import('./seedStandalone')
 
   // Tabs of the same preview share storage. The lock keeps a second tab from
@@ -32,12 +32,17 @@ async function start() {
   await navigator.locks.request(
     'danmaku-anywhere-standalone-seed',
     async () => {
-      if (await isSeeded()) {
+      const state = await seedState()
+      if (state === 'current') {
         await lifecycle.onStartup.dispatch()
         return
       }
       await seedStandalone(tabUrl)
-      await lifecycle.onInstalled.dispatch({ reason: 'install' })
+      if (state === 'outdated') {
+        await lifecycle.onStartup.dispatch()
+      } else {
+        await lifecycle.onInstalled.dispatch({ reason: 'install' })
+      }
       await markSeeded()
     }
   )

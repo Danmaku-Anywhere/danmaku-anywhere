@@ -1,0 +1,53 @@
+import { useSyncExternalStore } from 'react'
+
+export type Route =
+  | { name: 'home' }
+  | { name: 'series'; showId: string }
+  | { name: 'watch'; showId: string; season: number; episode: number }
+  | { name: 'notFound' }
+
+const NAVIGATE_EVENT = 'mock-site:navigate'
+
+export function parseRoute(pathname: string): Route {
+  const parts = pathname.split('/').filter(Boolean)
+  if (parts.length === 0 || (parts[0] === 'home' && parts.length === 1)) {
+    return { name: 'home' }
+  }
+  if (parts[0] === 'series' && parts.length === 2) {
+    return { name: 'series', showId: parts[1] }
+  }
+  if (parts[0] === 'watch' && parts.length === 4) {
+    const season = Number(parts[2])
+    const episode = Number(parts[3])
+    if (Number.isInteger(season) && Number.isInteger(episode)) {
+      return { name: 'watch', showId: parts[1], season, episode }
+    }
+  }
+  return { name: 'notFound' }
+}
+
+export function navigate(path: string) {
+  if (path === location.pathname) {
+    return
+  }
+  history.pushState(null, '', path + location.search)
+  window.dispatchEvent(new Event(NAVIGATE_EVENT))
+  window.scrollTo(0, 0)
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener('popstate', onChange)
+  window.addEventListener(NAVIGATE_EVENT, onChange)
+  return () => {
+    window.removeEventListener('popstate', onChange)
+    window.removeEventListener(NAVIGATE_EVENT, onChange)
+  }
+}
+
+function getPathname() {
+  return location.pathname
+}
+
+export function usePathname(): string {
+  return useSyncExternalStore(subscribe, getPathname)
+}

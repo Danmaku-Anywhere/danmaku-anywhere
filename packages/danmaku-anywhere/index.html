@@ -1,86 +1,108 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh">
   <head>
     <meta charset="UTF-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <link rel="icon" type="image/png" href="./favicon.ico" />
-    <title>Danmaku Anywhere (Standalone)</title>
+    <link rel="icon" type="image/png" href="/favicon.ico" />
+    <title>Danmaku Anywhere preview</title>
     <style>
-      html,
       body {
         margin: 0;
-        background: #111;
-        color: #eee;
-        font-family: system-ui, sans-serif;
-      }
-      .preview-layout {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 24px;
-        padding: 24px;
-        align-items: flex-start;
-      }
-      .preview-player {
-        flex: 1 1 560px;
-        min-width: 0;
-      }
-      .preview-player h1 {
-        margin: 0 0 4px;
-        font-size: 20px;
-      }
-      .preview-player video {
-        display: block;
-        width: 100%;
-        margin-top: 12px;
-        background: #000;
-      }
-      .preview-status {
-        margin-top: 12px;
-        color: #ff8a80;
       }
       .preview-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
         display: flex;
-        gap: 8px;
         align-items: center;
-        margin-top: 12px;
-        font-size: 13px;
-        color: #aaa;
+        gap: 8px;
+        height: 44px;
+        padding: 0 8px 0 12px;
+        background: #dfe1e5;
+        color: #202124;
+        font: 13px system-ui, sans-serif;
+        border-bottom: 1px solid #c4c7cc;
+      }
+      .preview-address {
+        flex: 1;
+        min-width: 0;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        border-radius: 15px;
+        background: #fff;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .preview-toolbar button {
+        height: 32px;
+        border: 0;
+        border-radius: 16px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .preview-toolbar button:hover {
+        background: #c9ccd1;
+      }
+      .preview-extension {
+        width: 36px;
+        display: grid;
+        place-items: center;
+      }
+      .preview-extension[aria-expanded="true"] {
+        background: #c9ccd1;
       }
       .preview-popup {
-        flex: 0 0 500px;
+        inset: 44px 8px auto auto;
+        margin: 0;
+        padding: 0;
+        width: 500px;
         height: 600px;
-        border: 1px solid #333;
+        max-width: calc(100vw - 16px);
+        max-height: calc(100vh - 52px);
+        border: 1px solid #c4c7cc;
         border-radius: 8px;
         overflow: hidden;
         background: #fff;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
       }
       .preview-popup iframe {
         width: 100%;
         height: 100%;
         border: 0;
       }
+      .preview-status {
+        margin: 0;
+        padding: 8px 12px;
+        background: #fce8e6;
+        color: #a50e0e;
+        font: 13px system-ui, sans-serif;
+      }
     </style>
   </head>
   <body>
-    <div class="preview-layout">
-      <main class="preview-player">
-        <h1 data-testid="da-title">Danmaku Anywhere Preview</h1>
-        <span data-testid="da-episode">Episode 1</span>
-        <video controls muted playsinline></video>
-        <div class="preview-toolbar">
-          <label>
-            Video
-            <select id="preview-video"></select>
-          </label>
-          <button data-preview-action="reset" type="button">Reset preview</button>
-          <span>Clears this preview's storage and danmaku, then reloads.</span>
-        </div>
-        <p id="preview-status" class="preview-status" role="alert" hidden></p>
-      </main>
-      <aside class="preview-popup">
-        <iframe id="popup-frame" title="Danmaku Anywhere popup"></iframe>
-      </aside>
+    <div class="preview-toolbar">
+      <span class="preview-address" id="preview-address"></span>
+      <button data-preview-action="reset" type="button" title="Clears this preview's storage and danmaku, then reloads">
+        Reset preview
+      </button>
+      <button
+        class="preview-extension"
+        data-preview-action="popup"
+        type="button"
+        aria-label="Danmaku Anywhere"
+        aria-expanded="false"
+        disabled
+      >
+        <img src="/normal_32.png" alt="" width="20" height="20" />
+      </button>
     </div>
+    <p id="preview-status" class="preview-status" role="alert" hidden></p>
+    <div id="mock-site"></div>
     <script src="/src/standalone/contentEntry.ts" type="module"></script>
   </body>
 </html>

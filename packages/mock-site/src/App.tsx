@@ -1,0 +1,47 @@
+import { useEffect } from 'react'
+import { findEpisode, findShow } from './catalog'
+import { Header } from './components/Header'
+import { HomePage } from './pages/HomePage'
+import { SeriesPage } from './pages/SeriesPage'
+import { WatchPage } from './pages/WatchPage'
+import { parseRoute, type Route, usePathname } from './router'
+import { useSettings } from './settings'
+
+function Page({ route }: { route: Route }) {
+  const { t } = useSettings()
+  if (route.name === 'home') {
+    return <HomePage />
+  }
+  if (route.name === 'series') {
+    const show = findShow(route.showId)
+    if (show) {
+      return <SeriesPage show={show} />
+    }
+  }
+  if (route.name === 'watch') {
+    const current = findEpisode(route.showId, route.season, route.episode)
+    if (current) {
+      return <WatchPage current={current} />
+    }
+  }
+  return <main className="ms-container ms-section">{t.notFound}</main>
+}
+
+export function App() {
+  const { t, theme, lang } = useSettings()
+  const route = parseRoute(usePathname())
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
+  return (
+    <div className="ms-root" data-theme={theme}>
+      <Header />
+      <Page route={route} />
+      <footer className="ms-footer">
+        <div className="ms-container">{t.footer}</div>
+      </footer>
+    </div>
+  )
+}

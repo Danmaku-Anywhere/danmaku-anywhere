@@ -18,15 +18,18 @@ function random(seed: number) {
 // Dense around the bursts so the timeline has peaks to align against, and a
 // comment at every tenth second that names it, to read the offset off the
 // video's clock.
-export function createPreviewComments(): CommentEntity[] {
-  const next = random(42)
+export function createPreviewComments(
+  seed: number,
+  label: string
+): CommentEntity[] {
+  const next = random(seed)
   const comments: CommentEntity[] = []
   const bursts = [18, 47, 83, 105]
 
   for (let second = 0; second < VIDEO_SECONDS; second += 10) {
     comments.push({
       p: `${second},${TOP},${WHITE},preview-mark-${second}`,
-      m: `${second}s`,
+      m: `${label} ${second}s`,
     })
   }
 

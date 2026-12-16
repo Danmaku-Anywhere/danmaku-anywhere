@@ -1,0 +1,137 @@
+import {
+  catalog,
+  type Lang,
+  type Show,
+} from '@danmaku-anywhere/mock-site/catalog'
+import ddpBangumi from '../../e2e/fixtures/ddp-bangumi.json'
+import ddpSearch from '../../e2e/fixtures/ddp-search.json'
+import { createPreviewComments } from './previewComments'
+
+// Ids above the fixture's range, so a catalog season never collides with
+// the e2e show the fixtures describe.
+const FIRST_ANIME_ID = 900_000
+
+interface CatalogSeason {
+  animeId: number
+  show: Show
+  seasonNumber: number
+}
+
+const catalogSeasons: CatalogSeason[] = catalog.shows.flatMap(
+  (show, showIndex) =>
+    show.seasons.map((season) => ({
+      animeId: FIRST_ANIME_ID + showIndex * 10 + season.number,
+      show,
+      seasonNumber: season.number,
+    }))
+)
+
+function seasonTitle({ show, seasonNumber }: CatalogSeason, lang: Lang) {
+  if (seasonNumber === 1) {
+    return show.title[lang]
+  }
+  if (lang === 'zh') {
+    return `${show.title.zh} 第${seasonNumber}季`
+  }
+  return `${show.title.en} Season ${seasonNumber}`
+}
+
+function matchesKeyword(title: string, keyword: string) {
+  const a = title.toLowerCase()
+  const b = keyword.toLowerCase()
+  return a.includes(b) || b.includes(a)
+}
+
+function search(keyword: string) {
+  const animes = []
+  for (const entry of catalogSeasons) {
+    const lang = (['zh', 'en'] as const).find((candidate) =>
+      matchesKeyword(entry.show.title[candidate], keyword)
+    )
+    if (!lang) {
+      continue
+    }
+    const season = entry.show.seasons[entry.seasonNumber - 1]
+    animes.push({
+      animeId: entry.animeId,
+      bangumiId: String(entry.animeId),
+      animeTitle: seasonTitle(entry, lang),
+      type: 'tvseries',
+      typeDescription: 'TV动画',
+      imageUrl: `https://ddp-cdn.invalid/anime/${entry.animeId}.jpg`,
+      startDate: `${entry.show.year}-01-01T00:00:00`,
+      episodeCount: season.episodes.length,
+      rating: 0,
+      isFavorited: false,
+    })
+  }
+  for (const anime of ddpSearch.animes) {
+    if (matchesKeyword(anime.animeTitle, keyword)) {
+      animes.push(anime)
+    }
+  }
+  return { ...ddpSearch, animes }
+}
+
+function bangumi(bangumiId: string) {
+  if (bangumiId === ddpBangumi.bangumi.bangumiId) {
+    return ddpBangumi
+  }
+  const entry = catalogSeasons.find(
+    ({ animeId }) => String(animeId) === bangumiId
+  )
+  if (!entry) {
+    return undefined
+  }
+  const season = entry.show.seasons[entry.seasonNumber - 1]
+  return {
+    ...ddpBangumi,
+    bangumi: {
+      animeId: entry.animeId,
+      bangumiId,
+      animeTitle: seasonTitle(entry, 'zh'),
+      type: 'tvseries',
+      typeDescription: 'TV动画',
+      imageUrl: `https://ddp-cdn.invalid/anime/${entry.animeId}.jpg`,
+      episodes: season.episodes.map((episode, index) => ({
+        episodeId: entry.animeId * 1000 + index + 1,
+        episodeTitle: `第${index + 1}话 ${episode.title?.zh ?? ''}`.trim(),
+        episodeNumber: String(index + 1),
+      })),
+    },
+  }
+}
+
+function comments(episodeId: number) {
+  const entry = catalogSeasons.find(
+    ({ animeId }) => animeId === Math.floor(episodeId / 1000)
+  )
+  const label = entry
+    ? `${entry.show.title.zh} S${entry.seasonNumber}E${episodeId % 1000}`
+    : 'preview'
+  const list = createPreviewComments(episodeId, label).map(
+    (comment, index) => ({ cid: index + 1, ...comment })
+  )
+  return { count: list.length, comments: list }
+}
+
+export function dandanplay(url: URL): Response | undefined {
+  const path = url.pathname.split('/ddp/api/v2/')[1]
+  if (path === undefined) {
+    return undefined
+  }
+  if (path.startsWith('search/anime')) {
+    return Response.json(search(url.searchParams.get('keyword') ?? ''))
+  }
+  if (path.startsWith('bangumi/')) {
+    const body = bangumi(path.slice('bangumi/'.length))
+    if (!body) {
+      return Response.json({ success: false, errorCode: 404 }, { status: 404 })
+    }
+    return Response.json(body)
+  }
+  if (path.startsWith('comment/')) {
+    return Response.json(comments(Number(path.slice('comment/'.length))))
+  }
+  return undefined
+}

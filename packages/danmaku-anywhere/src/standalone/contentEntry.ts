@@ -1,6 +1,6 @@
+import { mountMockSite } from '@danmaku-anywhere/mock-site'
 import { createDevApiForwarder } from './devApiForwarder'
 import { installStandalonePlatform } from './installStandalonePlatform'
-import { findPreviewVideo, PREVIEW_VIDEOS } from './previewVideos'
 import {
   BACKGROUND_FAILED_EVENT,
   BACKGROUND_READY_EVENT,
@@ -9,9 +9,15 @@ import {
 
 const STARTUP_TIMEOUT_MS = 30_000
 
+const siteRoot = document.querySelector<HTMLElement>('#mock-site')
+if (!siteRoot) {
+  throw new Error('The preview page needs a #mock-site element')
+}
+mountMockSite(siteRoot)
+
 const sessionId = crypto.randomUUID()
 const tabUrl = location.href
-const { bus } = installStandalonePlatform({
+const { bus, setTabUrl } = installStandalonePlatform({
   role: 'content',
   sessionId,
   tabUrl,
@@ -35,12 +41,61 @@ const backgroundReady = new Promise<void>((resolve, reject) => {
   }, STARTUP_TIMEOUT_MS)
 })
 
-const popupFrame = document.querySelector<HTMLIFrameElement>('#popup-frame')
+const popupButton = document.querySelector<HTMLButtonElement>(
+  '[data-preview-action="popup"]'
+)
+let popup: HTMLElement | null = null
+
+// Like a toolbar popup, it unloads when it closes, so it saves its route and
+// restores it on the next open.
+function closePopup() {
+  popup?.remove()
+  popup = null
+  popupButton?.setAttribute('aria-expanded', 'false')
+}
+
+function openPopup() {
+  const frame = document.createElement('iframe')
+  frame.title = 'Danmaku Anywhere popup'
+  frame.src = `/standalone-popup.html?session=${encodeURIComponent(sessionId)}`
+  popup = document.createElement('div')
+  popup.className = 'preview-popup'
+  // The extension draws danmaku in the top layer, so the popup has to join
+  // it, after them, to stay above.
+  popup.popover = 'manual'
+  frame.addEventListener('load', () => {
+    frame.contentWindow?.addEventListener('keydown', closeOnEscape)
+  })
+  popup.append(frame)
+  document.body.append(popup)
+  popup.showPopover()
+  popupButton?.setAttribute('aria-expanded', 'true')
+}
+
+popupButton?.addEventListener('click', () => {
+  if (popup) {
+    closePopup()
+  } else {
+    openPopup()
+  }
+})
+document.addEventListener('pointerdown', (event) => {
+  const target = event.target as Node
+  if (popup && !popup.contains(target) && !popupButton?.contains(target)) {
+    closePopup()
+  }
+})
+function closeOnEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    closePopup()
+  }
+}
+document.addEventListener('keydown', closeOnEscape)
 
 async function resetPreview() {
   // The popup saves its route when it unloads, so it has to be gone before
   // storage is cleared or it writes the old state back.
-  popupFrame?.remove()
+  closePopup()
   worker.terminate()
   localStorage.clear()
   sessionStorage.clear()
@@ -67,44 +122,18 @@ document
   .querySelector<HTMLButtonElement>('[data-preview-action="reset"]')
   ?.addEventListener('click', () => void resetPreview())
 
-const video = document.querySelector<HTMLVideoElement>('video')
-const videoPicker = document.querySelector<HTMLSelectElement>('#preview-video')
+const address = document.querySelector<HTMLElement>('#preview-address')
 
-function showVideo(id: string | null) {
-  const choice = findPreviewVideo(id)
-  if (videoPicker) {
-    videoPicker.value = choice.id
+function followNavigation() {
+  if (address) {
+    address.textContent = location.href
   }
-  if (!video) {
-    return
-  }
-  const time = video.currentTime
-  const wasPlaying = !video.paused
-  video.addEventListener(
-    'loadedmetadata',
-    () => {
-      video.currentTime = time
-      if (wasPlaying) {
-        void video.play()
-      }
-    },
-    { once: true }
-  )
-  video.src = choice.url
+  setTabUrl(location.href)
 }
 
-if (videoPicker) {
-  videoPicker.replaceChildren(
-    ...PREVIEW_VIDEOS.map(({ id, label }) => new Option(label, id))
-  )
-  videoPicker.addEventListener('change', () => {
-    const url = new URL(location.href)
-    url.searchParams.set('video', videoPicker.value)
-    history.replaceState(null, '', url)
-    showVideo(videoPicker.value)
-  })
-}
-showVideo(new URLSearchParams(location.search).get('video'))
+followNavigation()
+window.navigation?.addEventListener('currententrychange', followNavigation)
+window.addEventListener('popstate', followNavigation)
 
 try {
   await backgroundReady
@@ -118,8 +147,8 @@ try {
   throw error
 }
 
-if (popupFrame) {
-  popupFrame.src = `/standalone-popup.html?session=${encodeURIComponent(sessionId)}`
+if (popupButton) {
+  popupButton.disabled = false
 }
 
 // The extension injects the player into every frame and the controller into
