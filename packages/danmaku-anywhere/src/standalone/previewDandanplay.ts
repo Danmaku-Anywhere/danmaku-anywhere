@@ -25,6 +25,7 @@ interface CatalogSeason {
   animeId: number
   show: Show
   seasonNumber: number
+  episodes: Show['seasons'][number]['episodes']
 }
 
 export const catalogSeasons: CatalogSeason[] = catalog.shows.flatMap((show) =>
@@ -32,6 +33,7 @@ export const catalogSeasons: CatalogSeason[] = catalog.shows.flatMap((show) =>
     animeId: FIRST_ANIME_ID + showSlot(show.id) * 10 + season.number,
     show,
     seasonNumber: season.number,
+    episodes: season.episodes,
   }))
 )
 
@@ -52,6 +54,9 @@ function matchesKeyword(title: string, keyword: string) {
 }
 
 function search(keyword: string) {
+  if (!keyword.trim()) {
+    return { ...ddpSearch, animes: [] }
+  }
   const animes = []
   for (const entry of catalogSeasons) {
     const lang = (['zh', 'en'] as const).find((candidate) =>
@@ -60,7 +65,6 @@ function search(keyword: string) {
     if (!lang) {
       continue
     }
-    const season = entry.show.seasons[entry.seasonNumber - 1]
     animes.push({
       animeId: entry.animeId,
       bangumiId: String(entry.animeId),
@@ -69,7 +73,7 @@ function search(keyword: string) {
       typeDescription: 'TV动画',
       imageUrl: `https://ddp-cdn.invalid/anime/${entry.animeId}.jpg`,
       startDate: `${entry.show.year}-01-01T00:00:00`,
-      episodeCount: season.episodes.length,
+      episodeCount: entry.episodes.length,
       rating: 0,
       isFavorited: false,
     })
@@ -93,7 +97,6 @@ function bangumi(bangumiId: string) {
   if (!entry) {
     return undefined
   }
-  const season = entry.show.seasons[entry.seasonNumber - 1]
   return {
     ...ddpBangumi,
     bangumi: {
@@ -103,7 +106,7 @@ function bangumi(bangumiId: string) {
       type: 'tvseries',
       typeDescription: 'TV动画',
       imageUrl: `https://ddp-cdn.invalid/anime/${entry.animeId}.jpg`,
-      episodes: season.episodes.map((episode, index) => ({
+      episodes: entry.episodes.map((episode, index) => ({
         episodeId: entry.animeId * 1000 + index + 1,
         episodeTitle: `第${index + 1}话 ${episode.title?.zh ?? ''}`.trim(),
         episodeNumber: String(index + 1),

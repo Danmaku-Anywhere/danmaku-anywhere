@@ -1,5 +1,5 @@
 import { featuredEpisode, watchPath } from '../catalog'
-import { useSettings } from '../settings'
+import { useSettings } from '../SettingsProvider'
 import { Icon } from './Icon'
 import { Link } from './Link'
 

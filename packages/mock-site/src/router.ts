@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { featuredEpisode, watchPath } from './catalog'
 
 export type Route =
   | { name: 'home' }
@@ -7,6 +8,15 @@ export type Route =
   | { name: 'notFound' }
 
 export const NAVIGATE_EVENT = 'mock-site:navigate'
+
+// A preview link opens on an episode, so reviewers land where the extension
+// has something to do.
+export function landingPath(pathname: string): string | undefined {
+  if (pathname === '/') {
+    return watchPath(featuredEpisode())
+  }
+  return undefined
+}
 
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean)

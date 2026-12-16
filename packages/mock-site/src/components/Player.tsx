@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { useSettings } from '../settings'
+import { markers } from '../selectors'
+import { useSettings } from '../SettingsProvider'
 import { Icon } from './Icon'
 
 interface PlayerProps {
@@ -67,7 +68,7 @@ export function Player({ src, theater, onToggleTheater }: PlayerProps) {
     <div ref={frameRef} className="ms-player">
       <video
         ref={videoRef}
-        data-mock-player=""
+        {...markers.player}
         src={src}
         autoPlay
         muted={muted}

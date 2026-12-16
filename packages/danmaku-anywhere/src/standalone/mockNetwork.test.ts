@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { narrowCandidates, rankBySeason } from '@/common/anime/seasonRank'
 import { installMockNetwork } from './mockNetwork'
 import { catalogSeasons } from './previewDandanplay'
 
@@ -58,6 +59,38 @@ describe('installMockNetwork', () => {
       'Freelancer Beyond Deadline',
       'Freelancer Beyond Deadline Season 2',
     ])
+  })
+
+  it.each(
+    catalogSeasons.flatMap((entry) =>
+      (['zh', 'en'] as const).map((lang) => ({
+        title: entry.show.title[lang],
+        seasonNumber: entry.seasonNumber,
+        animeId: entry.animeId,
+      }))
+    )
+  )(
+    'matches $title season $seasonNumber to exactly that season',
+    async ({ title, seasonNumber, animeId }) => {
+      const { animes } = (await ddp(
+        `search/anime?keyword=${encodeURIComponent(title)}`
+      )) as {
+        animes: { animeId: number; animeTitle: string; episodeCount: number }[]
+      }
+      const seasons = animes.map((anime) => ({
+        ...anime,
+        title: anime.animeTitle,
+      }))
+
+      const { matches } = rankBySeason(seasons, seasonNumber)
+      const chosen = narrowCandidates(matches, 1)
+
+      expect(chosen.map((season) => season.animeId)).toEqual([animeId])
+    }
+  )
+
+  it('finds nothing for an empty keyword', async () => {
+    expect(titlesOf(await ddp('search/anime?keyword=%20'))).toEqual([])
   })
 
   it('gives every catalog season its own DanDanPlay id', () => {

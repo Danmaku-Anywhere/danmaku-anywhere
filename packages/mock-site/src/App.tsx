@@ -5,7 +5,7 @@ import { HomePage } from './pages/HomePage'
 import { SeriesPage } from './pages/SeriesPage'
 import { WatchPage } from './pages/WatchPage'
 import { parseRoute, type Route, usePathname } from './router'
-import { useSettings } from './settings'
+import { useSettings } from './SettingsProvider'
 
 function Page({ route }: { route: Route }) {
   const { t } = useSettings()

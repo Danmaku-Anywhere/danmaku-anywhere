@@ -26,6 +26,11 @@ async function start() {
   serveDevApi(bus, attachDevApi(container, 'dev'))
   const { markSeeded, seedStandalone, seedState } =
     await import('./seedStandalone')
+  const { OptionsUpgradeService } =
+    await import('@/common/options/upgrade/OptionsUpgradeService')
+  // The seed writes the option stores directly, so an upgrade that read them
+  // before the seed would write its stale copy over the preview's entries.
+  await container.get(OptionsUpgradeService).ensureUpgraded()
 
   // Tabs of the same preview share storage. The lock keeps a second tab from
   // seeding again while the first is still installing.

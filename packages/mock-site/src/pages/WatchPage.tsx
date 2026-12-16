@@ -9,7 +9,8 @@ import {
 import { Link } from '../components/Link'
 import { Player } from '../components/Player'
 import { Poster } from '../components/Poster'
-import { useSettings } from '../settings'
+import { markers } from '../selectors'
+import { useSettings } from '../SettingsProvider'
 import { videos } from '../videos'
 
 export function WatchPage({ current }: { current: EpisodeRef }) {
@@ -35,7 +36,7 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
         <div className="ms-watch-info">
           <h1 className="ms-watch-title">
             <Link to={seriesPath(show)}>
-              <span data-mock-title="">{show.title[lang]}</span>
+              <span {...markers.title}>{show.title[lang]}</span>
             </Link>
           </h1>
           <EpisodeLine
@@ -119,21 +120,18 @@ interface EpisodeLineProps {
   title: string
 }
 
+// One element shape in both languages, so a language switch only changes
+// text and the extension keeps the season and episode nodes it found.
 function EpisodeLine({ season, episode, title }: EpisodeLineProps) {
-  const { lang } = useSettings()
+  const { t } = useSettings()
   const suffix = title ? ` · ${title}` : ''
-  if (lang === 'zh') {
-    return (
-      <p className="ms-episode-line">
-        第 <span data-mock-season="">{season}</span> 季 · 第{' '}
-        <span data-mock-episode="">{episode}</span> 话{suffix}
-      </p>
-    )
-  }
   return (
     <p className="ms-episode-line">
-      Season <span data-mock-season="">{season}</span> · Episode{' '}
-      <span data-mock-episode="">{episode}</span>
+      {t.seasonPrefix}
+      <span {...markers.season}>{season}</span>
+      {t.seasonSuffix}
+      <span {...markers.episode}>{episode}</span>
+      {t.episodeSuffix}
       {suffix}
     </p>
   )

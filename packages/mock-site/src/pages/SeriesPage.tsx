@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { firstEpisode, type Show, watchPath } from '../catalog'
 import { Link } from '../components/Link'
 import { Poster } from '../components/Poster'
-import { useSettings } from '../settings'
+import { useSettings } from '../SettingsProvider'
 
 export function SeriesPage({ show }: { show: Show }) {
   const { t, lang } = useSettings()

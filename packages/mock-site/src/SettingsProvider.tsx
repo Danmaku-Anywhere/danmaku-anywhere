@@ -7,6 +7,17 @@ type Theme = 'light' | 'dark'
 const THEME_KEY = 'mock-site:theme'
 const LANG_KEY = 'mock-site:lang'
 
+// A ?theme= or ?lang= in the url wins over storage on load and stays in the
+// url across navigation, so a toggle has to rewrite it too.
+function remember(key: string, param: string, value: string) {
+  localStorage.setItem(key, value)
+  const url = new URL(location.href)
+  if (url.searchParams.has(param)) {
+    url.searchParams.set(param, value)
+    history.replaceState(history.state, '', url)
+  }
+}
+
 function initialTheme(): Theme {
   const value =
     new URLSearchParams(location.search).get('theme') ??
@@ -43,13 +54,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark'
-    localStorage.setItem(THEME_KEY, next)
+    remember(THEME_KEY, 'theme', next)
     setTheme(next)
   }
 
   function toggleLang() {
     const next = lang === 'zh' ? 'en' : 'zh'
-    localStorage.setItem(LANG_KEY, next)
+    remember(LANG_KEY, 'lang', next)
     setLang(next)
   }
 

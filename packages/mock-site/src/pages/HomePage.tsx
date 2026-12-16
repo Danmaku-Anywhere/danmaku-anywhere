@@ -7,7 +7,7 @@ import {
 } from '../catalog'
 import { Link } from '../components/Link'
 import { Poster } from '../components/Poster'
-import { useSettings } from '../settings'
+import { useSettings } from '../SettingsProvider'
 
 export function HomePage() {
   const { t, lang } = useSettings()

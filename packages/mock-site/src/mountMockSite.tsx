@@ -1,16 +1,13 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { featuredEpisode, watchPath } from './catalog'
-import { SettingsProvider } from './settings'
+import { landingPath } from './router'
+import { SettingsProvider } from './SettingsProvider'
 import './site.css'
 
 export function mountMockSite(container: HTMLElement) {
-  if (location.pathname === '/') {
-    history.replaceState(
-      null,
-      '',
-      watchPath(featuredEpisode()) + location.search
-    )
+  const landing = landingPath(location.pathname)
+  if (landing) {
+    history.replaceState(null, '', landing + location.search)
   }
   createRoot(container).render(
     <SettingsProvider>

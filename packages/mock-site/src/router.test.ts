@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseRoute } from './router'
+import { catalog } from './catalog'
+import { landingPath, parseRoute } from './router'
 
 describe('parseRoute', () => {
   it.each([
@@ -14,5 +15,13 @@ describe('parseRoute', () => {
     ['/watch/freelancer/1', { name: 'notFound' }],
   ])('reads %s', (pathname, route) => {
     expect(parseRoute(pathname)).toEqual(route)
+  })
+})
+
+describe('landingPath', () => {
+  it('sends the bare root to the featured episode and leaves other paths alone', () => {
+    expect(landingPath('/')).toBe(`/watch/${catalog.featured}/1/1`)
+    expect(landingPath('/home')).toBeUndefined()
+    expect(landingPath('/watch/freelancer/2/3')).toBeUndefined()
   })
 })

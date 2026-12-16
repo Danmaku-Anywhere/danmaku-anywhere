@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { catalog, featuredEpisode, findEpisode, watchPath } from './catalog'
+import { catalog, findEpisode } from './catalog'
+import { videos } from './videos'
 
 describe('catalog', () => {
   it('has unique show ids and a featured show that exists', () => {
@@ -20,6 +21,27 @@ describe('catalog', () => {
     }
   })
 
+  it('names a real video, a weekday and text in both languages for every show', () => {
+    for (const show of catalog.shows) {
+      for (const text of [
+        show.title,
+        show.parodyOf,
+        show.synopsis,
+        show.studio,
+      ]) {
+        expect(text.zh.trim()).not.toBe('')
+        expect(text.en.trim()).not.toBe('')
+      }
+      expect(show.airDay).toBeGreaterThanOrEqual(0)
+      expect(show.airDay).toBeLessThanOrEqual(6)
+      for (const season of show.seasons) {
+        for (const episode of season.episodes) {
+          expect(Object.keys(videos)).toContain(episode.video)
+        }
+      }
+    }
+  })
+
   it('finds an episode by its watch path parts', () => {
     const ref = findEpisode('freelancer', 2, 3)
 
@@ -27,9 +49,5 @@ describe('catalog', () => {
       'A Meeting That Could Have Been an Email'
     )
     expect(findEpisode('freelancer', 2, 4)).toBeUndefined()
-  })
-
-  it('lands on the first episode of the featured show', () => {
-    expect(watchPath(featuredEpisode())).toBe(`/watch/${catalog.featured}/1/1`)
   })
 })

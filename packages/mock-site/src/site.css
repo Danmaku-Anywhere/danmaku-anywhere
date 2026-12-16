@@ -9,7 +9,7 @@
   --ms-accent-text: #ffc83d;
   --ms-on-accent: #0b0d1a;
 
-  min-height: 100vh;
+  min-height: calc(100vh - var(--ms-top-offset, 0px));
   background: var(--ms-bg);
   color: var(--ms-fg);
   font-family: Inter, "Noto Sans SC", system-ui, sans-serif;
