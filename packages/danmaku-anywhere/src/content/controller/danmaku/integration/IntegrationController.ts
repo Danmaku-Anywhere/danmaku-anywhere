@@ -1,13 +1,17 @@
 import { normalizeTitle } from '@danmaku-anywhere/media-title'
+import { inject, injectable } from 'inversify'
 import { useToast } from '@/common/components/Toast/toastStore'
 import { i18n } from '@/common/localization/i18n'
-import { Logger } from '@/common/Logger'
+import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { IntegrationPolicy } from '@/common/options/integrationPolicyStore/schema'
 import { isConfigPermissive } from '@/common/options/mountConfig/isPermissive'
 import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { getTrackingService } from '@/common/telemetry/getTrackingService'
 import { unmountQuietly } from '@/content/controller/common/danmakuCommands'
-import { EpisodeMatcher } from '@/content/controller/danmaku/integration/EpisodeMatcher'
+import {
+  EpisodeMatcher,
+  type EpisodeReporting,
+} from '@/content/controller/danmaku/integration/EpisodeMatcher'
 import {
   type EpisodeRun,
   EpisodeRuns,
@@ -53,20 +57,36 @@ function integration() {
 /**
  * Automatic matching for one controller: watches the page through an
  * observer, parses what it reads, and matches, loads and saves each episode.
- * It lives as long as the controller; `configure` swaps the observer when the
- * mount config or integration changes, and `setVideo` follows the active
- * frame's video.
+ * Each resolve gives a new controller, which lives from `start` to `dispose`;
+ * `configure` swaps the observer when the mount config or integration
+ * changes, and `setVideo` follows the active frame's video.
  */
+@injectable('Transient')
 export class IntegrationController {
   private readonly runs = new EpisodeRuns()
   private readonly toast = new EpisodeToast()
-  private readonly matcher: EpisodeMatcher
-  private readonly stopFollowing: () => void
+  private readonly logger: ILogger
+  private refresh: ((signal: AbortSignal) => void) | undefined
+  private readonly reporting: EpisodeReporting = {
+    toast: this.toast,
+    refresh: (signal) => {
+      this.refresh?.(signal)
+    },
+  }
+  private stopFollowing: (() => void) | undefined
   private session: Session | undefined
   private videoKey: string | undefined
 
-  constructor(refresh: (signal: AbortSignal) => void) {
-    this.matcher = new EpisodeMatcher(this.toast, refresh)
+  constructor(
+    @inject(EpisodeMatcher) private readonly matcher: EpisodeMatcher,
+    @inject(LoggerSymbol) logger: ILogger
+  ) {
+    this.logger = logger.sub('[IntegrationController]')
+  }
+
+  /** `refresh` refetches the mounted episode from the result toast. */
+  start(refresh: (signal: AbortSignal) => void) {
+    this.refresh = refresh
     const unfollow = this.toast.follow(this.runs)
     const unpreempt = onPreemptAutomatic(() => {
       trace().cancelParsing()
@@ -114,12 +134,13 @@ export class IntegrationController {
 
   dispose() {
     this.closeSession()
-    this.stopFollowing()
+    this.stopFollowing?.()
+    this.stopFollowing = undefined
   }
 
   private openSession(config: MountConfig, policy: IntegrationPolicy | null) {
     const observer = ObserverFactory.create(config, policy)
-    Logger.debug('Created integration observer', observer.name)
+    this.logger.debug('Created integration observer', observer.name)
     integration().activate()
 
     const session: Session = {
@@ -288,6 +309,6 @@ export class IntegrationController {
     integration().setMediaInfo(media)
     integration().setErrorMessage()
 
-    void this.matcher.match(run, media)
+    void this.matcher.match(run, media, this.reporting)
   }
 }

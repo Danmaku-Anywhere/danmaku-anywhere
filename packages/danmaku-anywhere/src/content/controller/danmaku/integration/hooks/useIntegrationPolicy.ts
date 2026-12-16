@@ -1,5 +1,6 @@
 import { useEventCallback } from '@mui/material'
 import { useEffect, useState } from 'react'
+import { uiContainer } from '@/common/ioc/uiIoc'
 import { useActiveConfig } from '@/content/controller/common/context/useActiveConfig'
 import { useActiveIntegration } from '@/content/controller/common/context/useActiveIntegration'
 import { useLoadDanmaku } from '@/content/controller/common/hooks/useLoadDanmaku'
@@ -33,7 +34,8 @@ export const useIntegrationPolicy = () => {
   })
 
   useEffect(() => {
-    const created = new IntegrationController(refresh)
+    const created = uiContainer.get(IntegrationController)
+    created.start(refresh)
     setController(created)
     return () => {
       created.dispose()

@@ -5,15 +5,15 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '@/common/components/Toast/toastStore'
 import type { DanmakuFetchDto } from '@/common/danmaku/dto'
 import { isSourceEpisode } from '@/common/danmaku/utils'
+import { useInjectService } from '@/common/hooks/useInjectService'
 import { useCanRefetchDanmaku } from '@/common/providers/useSourceCapabilities'
 import type { MountResult } from '@/content/controller/common/danmakuCommands'
 import {
-  fetchAndMount,
+  DanmakuLoaderService,
   isOnlyMounted,
   LOAD_MUTATION_KEY,
   type LoadInput,
-  mountEpisodes,
-} from '@/content/controller/common/danmakuLoader'
+} from '@/content/controller/common/DanmakuLoaderService'
 import type { OutcomeMessage } from '@/content/controller/common/describeOutcome'
 import { preemptAutomatic } from '@/content/controller/store/automaticPreemption'
 import { useStore } from '@/content/controller/store/store'
@@ -72,6 +72,7 @@ export const useLoadDanmaku = () => {
   const toast = useToast.use.toast()
   const enqueue = useToast.use.enqueue()
   const describeOutcome = useDescribeOutcome()
+  const loader = useInjectService(DanmakuLoaderService)
 
   const { episodes } = useStore.use.danmaku()
 
@@ -85,13 +86,13 @@ export const useLoadDanmaku = () => {
       episodes: GenericEpisode[],
       { signal }: { signal?: AbortSignal } = {}
     ): Promise<MountResult> => {
-      return mountEpisodes(episodes, signal)
+      return loader.mountEpisodes(episodes, signal)
     }
   )
 
   const loadMutation = useMutation({
     mutationKey: LOAD_MUTATION_KEY,
-    mutationFn: (input: LoadInput) => fetchAndMount(input),
+    mutationFn: (input: LoadInput) => loader.fetchAndMount(input),
   })
 
   const show = (

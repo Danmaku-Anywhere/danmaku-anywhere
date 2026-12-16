@@ -118,10 +118,6 @@ vi.mock('@/common/options/providerConfig/useProviderConfig', () => ({
   useProviderConfig: () => ({ configs: [] }),
 }))
 
-vi.mock('@/content/controller/common/sourceConfigs', () => ({
-  sourceConfigs: () => Promise.resolve([]),
-}))
-
 class FakeObserver extends MediaObserver {
   constructor() {
     super()

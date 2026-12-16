@@ -30,10 +30,6 @@ vi.mock('@/common/options/providerConfig/useProviderConfig', () => ({
   useProviderConfig: () => ({ configs: [] }),
 }))
 
-vi.mock('@/content/controller/common/sourceConfigs', () => ({
-  sourceConfigs: () => Promise.resolve([]),
-}))
-
 function deferred<T>() {
   let resolve!: (value: T) => void
   const promise = new Promise<T>((res) => {

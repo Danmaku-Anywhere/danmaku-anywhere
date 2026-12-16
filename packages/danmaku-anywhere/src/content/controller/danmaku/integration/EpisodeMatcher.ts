@@ -1,15 +1,17 @@
 import type { Season } from '@danmaku-anywhere/danmaku-model'
+import { inject, injectable } from 'inversify'
 import { isCustomEpisode } from '@/common/danmaku/utils'
 import { i18n } from '@/common/localization/i18n'
+import { withLocalizedBuiltinNames } from '@/common/options/providerConfig/builtinNames'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
+import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { describeOutcome } from '@/content/controller/common/describeOutcome'
-import { sourceConfigs } from '@/content/controller/common/sourceConfigs'
+import {
+  EpisodePipeline,
+  type FindOutcome,
+} from '@/content/controller/danmaku/integration/EpisodePipeline'
 import type { EpisodeRun } from '@/content/controller/danmaku/integration/episodeRuns'
 import type { EpisodeToast } from '@/content/controller/danmaku/integration/episodeToast'
-import {
-  findEpisodeDanmaku,
-  type FindOutcome,
-} from '@/content/controller/danmaku/integration/findEpisodeDanmaku'
 import type { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
 import { usePopup } from '@/content/controller/store/popupStore'
 
@@ -20,50 +22,65 @@ function pageSeasonOf(media: MediaInfo): number | undefined {
   return media.season.n
 }
 
-// Only a failure can name a source, so the configs are read only then.
-async function sourcesFor(outcome: FindOutcome): Promise<ProviderConfig[]> {
-  if (outcome.status !== 'fetchFailed' && outcome.status !== 'matchFailed') {
-    return []
-  }
-  return sourceConfigs()
+/** What a controller lends the matcher for the toast it shows. */
+export interface EpisodeReporting {
+  toast: EpisodeToast
+  refresh: (signal: AbortSignal) => void
 }
 
 /**
  * Finds the danmaku for one run's episode, reports the outcome in the episode
  * toast, and offers the seasons to pick from when the match is ambiguous.
  */
+@injectable('Singleton')
 export class EpisodeMatcher {
   constructor(
-    private readonly toast: EpisodeToast,
-    private readonly refresh: (signal: AbortSignal) => void
+    @inject(EpisodePipeline) private readonly pipeline: EpisodePipeline,
+    @inject(ProviderConfigService)
+    private readonly providerConfigs: ProviderConfigService
   ) {}
 
-  async match(run: EpisodeRun, media: MediaInfo) {
-    const outcome = await this.work(run, media)
+  async match(run: EpisodeRun, media: MediaInfo, reporting: EpisodeReporting) {
+    const outcome = await this.work(run, media, reporting)
     if (outcome.status === 'ambiguous' && run.isCurrent()) {
-      this.offerSeasons(run, media, outcome.seasons)
+      this.offerSeasons(run, media, outcome.seasons, reporting)
     }
   }
 
-  private async work(run: EpisodeRun, media: MediaInfo, season?: Season) {
-    this.toast.progress(
+  // Only a failure can name a source, so the configs are read only then.
+  private async sourcesFor(outcome: FindOutcome): Promise<ProviderConfig[]> {
+    if (outcome.status !== 'fetchFailed' && outcome.status !== 'matchFailed') {
+      return []
+    }
+    const configs = await this.providerConfigs.getAll()
+    return withLocalizedBuiltinNames(configs, i18n.language)
+  }
+
+  private async work(
+    run: EpisodeRun,
+    media: MediaInfo,
+    reporting: EpisodeReporting,
+    season?: Season
+  ) {
+    reporting.toast.progress(
       run,
       i18n.t('integration.alert.finding', 'Finding danmaku for {{name}}…', {
         name: media.toString(),
       })
     )
-    const outcome = await findEpisodeDanmaku(run, media, season)
-    await this.report(run, media, outcome)
+    const outcome = await this.pipeline.find(run, media, season)
+    await this.report(run, media, outcome, reporting)
     return outcome
   }
 
   private async report(
     run: EpisodeRun,
     media: MediaInfo,
-    outcome: FindOutcome
+    outcome: FindOutcome,
+    { toast, refresh }: EpisodeReporting
   ) {
     if (outcome.status === 'ambiguous') {
-      this.toast.dismiss(run)
+      toast.dismiss(run)
       return
     }
     // A local file's title often names only the show.
@@ -76,24 +93,24 @@ export class EpisodeMatcher {
       {
         name: localName,
         onRefresh: () => {
-          this.refresh(run.signal)
+          refresh(run.signal)
         },
       },
-      await sourcesFor(outcome)
+      await this.sourcesFor(outcome)
     )
     if (!described) {
-      this.toast.dismiss(run)
+      toast.dismiss(run)
       return
     }
-    this.toast.report(
-      run,
-      described.severity,
-      described.message,
-      described.action
-    )
+    toast.report(run, described.severity, described.message, described.action)
   }
 
-  private offerSeasons(run: EpisodeRun, media: MediaInfo, seasons: Season[]) {
+  private offerSeasons(
+    run: EpisodeRun,
+    media: MediaInfo,
+    seasons: Season[],
+    reporting: EpisodeReporting
+  ) {
     let applying = false
     const selection = usePopup.getState().offerSelection({
       label: media.toString(),
@@ -106,7 +123,7 @@ export class EpisodeMatcher {
         }
         applying = true
         try {
-          const outcome = await this.work(run, media, season)
+          const outcome = await this.work(run, media, reporting, season)
           if (outcome.status === 'mounted' || outcome.status === 'unchanged') {
             usePopup.getState().closeSelection(selection)
           }
