@@ -114,18 +114,12 @@ vi.mock('./useWarnIncompleteConfig', () => ({
   useWarnIncompleteConfig: () => false,
 }))
 
-vi.mock('@/content/controller/common/hooks/useDescribeSourceError', () => ({
-  useDescribeSourceError: () => {
-    return ({
-      error,
-      describeFailure,
-    }: {
-      error: unknown
-      describeFailure: (reason: string) => string
-    }) => {
-      return describeFailure(String(error))
-    }
-  },
+vi.mock('@/common/options/providerConfig/useProviderConfig', () => ({
+  useProviderConfig: () => ({ configs: [] }),
+}))
+
+vi.mock('@/content/controller/common/sourceConfigs', () => ({
+  sourceConfigs: () => Promise.resolve([]),
 }))
 
 class FakeObserver extends MediaObserver {
@@ -1161,12 +1155,15 @@ describe('parsing what the observer reads', () => {
 describe('saving the mapping after a mount', () => {
   const proposal = { providerConfigId: 'p1', seasonId: 7, via: 'auto-search' }
 
-  function proposed(episode: object, mappingVersion: number | null = null) {
+  function proposed(episode: object, expectedVersion: number | null = null) {
     return {
       data: {
         status: 'success',
         data: episode,
-        metadata: { strategy: 'search', proposal, mappingVersion },
+        metadata: {
+          strategy: 'search',
+          save: { kind: 'link', link: proposal, expectedVersion },
+        },
       },
     }
   }
@@ -1180,7 +1177,7 @@ describe('saving the mapping after a mount', () => {
     return commit && { status: commit.status, reason: commit.reason }
   }
 
-  it('commits the proposed link against the version it matched with', async () => {
+  it('commits the link the match asked for against the version it matched with', async () => {
     start()
     rpc.titleMappingCommit.mockResolvedValueOnce({
       data: { status: 'committed' },
@@ -1276,9 +1273,9 @@ describe('matching trace', () => {
     return useMatchingTrace.getState().runs.at(-1)
   }
 
-  function matchedBy(strategy: string, episode: object) {
+  function matchedBy(strategy: string, episode: object, save?: object) {
     return {
-      data: { status: 'success', data: episode, metadata: { strategy } },
+      data: { status: 'success', data: episode, metadata: { strategy, save } },
     }
   }
 
@@ -1289,7 +1286,10 @@ describe('matching trace', () => {
     )
 
     rpc.episodeMatch.mockResolvedValueOnce(
-      matchedBy('mapping', sourceEpisode('Show A'))
+      matchedBy('mapping', sourceEpisode('Show A'), {
+        kind: 'sighting',
+        expectedVersion: 1,
+      })
     )
     rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
     await showEpisode('Show A')

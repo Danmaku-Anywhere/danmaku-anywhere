@@ -1,8 +1,13 @@
 import { identityKey } from '@danmaku-anywhere/media-title'
 import { inject, injectable } from 'inversify'
 import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
-import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
+import type {
+  MatchEpisodeInput,
+  MatchEpisodeMetadata,
+  MatchEpisodeResult,
+} from '@/common/anime/dto'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
+import type { MappingSave } from '@/common/titleMapping/commit'
 import type { TitleMapping } from '@/common/titleMapping/TitleMapping'
 import type { IMatchingStrategy } from './strategies/IMatchingStrategy'
 import { LocalMatchingStrategy } from './strategies/LocalMatchingStrategy'
@@ -22,6 +27,27 @@ function usableMapping(mapping: TitleMapping | undefined, year?: number) {
     return undefined
   }
   return mapping
+}
+
+function saveFor(
+  metadata: MatchEpisodeMetadata,
+  mapping: TitleMapping | undefined,
+  usable: TitleMapping | undefined,
+  picked: boolean
+): MappingSave | undefined {
+  const expectedVersion = mapping ? mapping.updatedAt : null
+  if (metadata.proposal) {
+    // The row belongs to another year of this title, so what this page found
+    // must not replace it, unless the user picked the season themselves.
+    if (mapping !== undefined && usable === undefined && !picked) {
+      return undefined
+    }
+    return { kind: 'link', link: metadata.proposal, expectedVersion }
+  }
+  if (metadata.strategy === 'mapping' && usable) {
+    return { kind: 'sighting', expectedVersion: usable.updatedAt }
+  }
+  return undefined
 }
 
 @injectable('Singleton')
@@ -53,18 +79,17 @@ export class EpisodeMatchingService {
     if (result.status !== 'success') {
       return result
     }
-    // The row belongs to another year of this title, so what this page found
-    // must not replace it, unless the user picked the season themselves.
-    const vetoed =
-      mapping !== undefined &&
-      usable === undefined &&
-      input.seasonId === undefined
+    const { proposal: _proposal, ...metadata } = result.metadata
     return {
       ...result,
       metadata: {
-        ...result.metadata,
-        proposal: vetoed ? undefined : result.metadata.proposal,
-        mappingVersion: mapping ? mapping.updatedAt : null,
+        ...metadata,
+        save: saveFor(
+          result.metadata,
+          mapping,
+          usable,
+          input.seasonId !== undefined
+        ),
       },
     }
   }

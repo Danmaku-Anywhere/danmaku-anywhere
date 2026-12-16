@@ -3,7 +3,7 @@ import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
 import type { MatchingStrategyType } from '@/common/anime/MatchingStrategyType'
 import { Logger } from '@/common/Logger'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
-import type { ProposedLink } from '@/common/titleMapping/commit'
+import type { MappingSave } from '@/common/titleMapping/commit'
 
 type MatchedEpisode = Extract<MatchEpisodeResult, { status: 'success' }>['data']
 
@@ -12,8 +12,7 @@ export type EpisodeMatch =
       status: 'matched'
       episode: MatchedEpisode
       strategy: MatchingStrategyType
-      proposal?: ProposedLink
-      mappingVersion: number | null
+      save?: MappingSave
     }
   | { status: 'ambiguous'; seasons: Season[]; strategy: MatchingStrategyType }
   | { status: 'notFound' }
@@ -34,8 +33,7 @@ export async function matchEpisode(
         status: 'matched',
         episode: result.data,
         strategy: result.metadata.strategy,
-        proposal: result.metadata.proposal,
-        mappingVersion: result.metadata.mappingVersion ?? null,
+        save: result.metadata.save,
       }
     case 'disambiguation':
       return {

@@ -6,7 +6,7 @@ import type {
 } from '@danmaku-anywhere/danmaku-model'
 import type { MediaIdentity } from '@danmaku-anywhere/media-title'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
-import type { ProposedLink } from '@/common/titleMapping/commit'
+import type { MappingSave, ProposedLink } from '@/common/titleMapping/commit'
 import type { MatchingStrategyType } from './MatchingStrategyType'
 
 export interface SeasonSearchRequest {
@@ -41,10 +41,9 @@ export interface MatchEpisodeInput {
 export interface MatchEpisodeMetadata {
   providerConfig?: ProviderConfig
   strategy: MatchingStrategyType
-  // A link the content side commits once the episode mounts
+  // The link a strategy found; the matching service turns it into `save`
   proposal?: ProposedLink
-  // The mapping row's updatedAt when the match read it, null for no row
-  mappingVersion?: number | null
+  save?: MappingSave
 }
 
 export type MatchEpisodeResult =

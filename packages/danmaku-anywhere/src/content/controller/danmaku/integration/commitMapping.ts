@@ -1,7 +1,7 @@
 import { queryClient } from '@/common/queries/queryClient'
 import { titleMappingQueryKeys } from '@/common/queries/queryKeys'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
-import type { CommitResult, ProposedLink } from '@/common/titleMapping/commit'
+import type { CommitResult, MappingSave } from '@/common/titleMapping/commit'
 import type { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
 import { messageOf } from '@/content/controller/danmaku/integration/trace/messageOf'
 import {
@@ -26,14 +26,13 @@ function reasonOf(result: CommitResult): ReasonCode {
 }
 
 /**
- * Saves what an automatic match found once its episode is showing. A failed
- * write is recorded and otherwise ignored: the comments are already up.
+ * Saves what the match asked for once its episode is showing. A failed write
+ * is recorded and otherwise ignored: the comments are already up.
  */
 export async function commitMapping(
   runId: number,
   media: MediaInfo,
-  link: ProposedLink | undefined,
-  expectedVersion: number | null
+  save: MappingSave
 ) {
   const { recordStage } = useMatchingTrace.getState()
   recordStage(runId, 'commit', { status: 'running', reason: 'committing' })
@@ -43,8 +42,8 @@ export async function commitMapping(
         identity: media.identity,
         displayTitle: media.title,
         year: media.year,
-        link,
-        expectedVersion,
+        link: save.kind === 'link' ? save.link : undefined,
+        expectedVersion: save.expectedVersion,
         sighting: {
           host: location.hostname,
           raw: media.raw ?? { title: media.originalTitle ?? media.title },

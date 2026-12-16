@@ -47,8 +47,12 @@ const searched: MatchEpisodeResult = {
 }
 
 function build(mapping: TitleMapping | undefined) {
-  const mappingMatch = vi.fn(async () => null)
-  const searchMatch = vi.fn(async () => searched)
+  const mappingMatch = vi.fn(
+    async (): Promise<MatchEpisodeResult | null> => null
+  )
+  const searchMatch = vi.fn(
+    async (): Promise<MatchEpisodeResult | null> => searched
+  )
   const matchPicked = vi.fn(async () => searched)
   const service = createTestContainer(
     [backgroundContainerModule],
@@ -76,17 +80,79 @@ function input(overrides: Partial<MatchEpisodeInput> = {}): MatchEpisodeInput {
   return { identity, title: 'Show', episodeNumber: 3, ...overrides }
 }
 
+const PROPOSED = {
+  providerConfigId: 'p1',
+  seasonId: 8,
+  via: 'auto-search',
+} as const
+
+function saveOf(result: MatchEpisodeResult) {
+  return result.status === 'success' ? result.metadata.save : undefined
+}
+
 describe('EpisodeMatchingService', () => {
-  it('hands the saved mapping to the strategies and reports its version', async () => {
+  it('hands the saved mapping to the strategies', async () => {
     const mapping = saved()
     const { service, mappingMatch } = build(mapping)
 
-    const result = await service.findMatchingEpisodes(input())
+    await service.findMatchingEpisodes(input())
 
     expect(mappingMatch).toHaveBeenCalledWith(input(), mapping)
-    expect(result.status === 'success' && result.metadata.mappingVersion).toBe(
-      mapping.updatedAt
-    )
+  })
+
+  it('asks to save a found link against the version of the row it read', async () => {
+    const mapping = saved()
+    const { service } = build(mapping)
+
+    const result = await service.findMatchingEpisodes(input())
+
+    expect(saveOf(result)).toEqual({
+      kind: 'link',
+      link: PROPOSED,
+      expectedVersion: mapping.updatedAt,
+    })
+  })
+
+  it('asks to save a found link as new when there is no row', async () => {
+    const { service } = build(undefined)
+
+    const result = await service.findMatchingEpisodes(input())
+
+    expect(saveOf(result)).toEqual({
+      kind: 'link',
+      link: PROPOSED,
+      expectedVersion: null,
+    })
+  })
+
+  it('asks only for a sighting when the saved mapping matched', async () => {
+    const mapping = saved()
+    const { service, mappingMatch } = build(mapping)
+    mappingMatch.mockResolvedValue({
+      status: 'success',
+      data: makeEpisode(),
+      metadata: { strategy: 'mapping' },
+    })
+
+    const result = await service.findMatchingEpisodes(input())
+
+    expect(saveOf(result)).toEqual({
+      kind: 'sighting',
+      expectedVersion: mapping.updatedAt,
+    })
+  })
+
+  it('asks to save nothing for a match that found no link', async () => {
+    const { service, searchMatch } = build(undefined)
+    searchMatch.mockResolvedValue({
+      status: 'success',
+      data: makeEpisode(),
+      metadata: { strategy: 'local' },
+    })
+
+    const result = await service.findMatchingEpisodes(input())
+
+    expect(saveOf(result)).toBe(undefined)
   })
 
   it('goes straight to a picked season, whatever is saved', async () => {
@@ -99,38 +165,37 @@ describe('EpisodeMatchingService', () => {
     expect(searchMatch).not.toHaveBeenCalled()
   })
 
-  it('ignores a mapping saved for another year and proposes nothing over it', async () => {
+  it('ignores a mapping saved for another year and saves nothing over it', async () => {
     const { service, mappingMatch } = build(saved(2019))
 
     const result = await service.findMatchingEpisodes(input({ year: 2024 }))
 
     expect(mappingMatch).toHaveBeenCalledWith(input({ year: 2024 }), undefined)
     expect(result.status).toBe('success')
-    expect(result.status === 'success' && result.metadata.proposal).toBe(
-      undefined
-    )
+    expect(saveOf(result)).toBe(undefined)
   })
 
-  it('keeps the proposal for a season picked on another year of the title', async () => {
-    const { service } = build(saved(2019))
+  it('saves a season picked on another year of the title', async () => {
+    const mapping = saved(2019)
+    const { service } = build(mapping)
 
     const result = await service.findMatchingEpisodes(
       input({ year: 2024, seasonId: 42 })
     )
 
-    expect(result.status === 'success' && result.metadata.proposal).toEqual(
-      searched.status === 'success' && searched.metadata.proposal
-    )
+    expect(saveOf(result)).toEqual({
+      kind: 'link',
+      link: PROPOSED,
+      expectedVersion: mapping.updatedAt,
+    })
   })
 
-  it('keeps the proposal when the page names no year', async () => {
+  it('saves the link when the page names no year', async () => {
     const { service } = build(saved(2019))
 
     const result = await service.findMatchingEpisodes(input())
 
-    expect(result.status === 'success' && result.metadata.proposal).toEqual(
-      searched.status === 'success' && searched.metadata.proposal
-    )
+    expect(saveOf(result)).toMatchObject({ kind: 'link', link: PROPOSED })
   })
 })
 

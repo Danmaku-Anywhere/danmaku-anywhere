@@ -7,6 +7,15 @@ export interface ProposedLink {
   via: LinkSource
 }
 
+/**
+ * What the content side saves once the matched episode is showing: a link to
+ * write, or only the sighting of a row the match used. `expectedVersion` is the
+ * row's updatedAt when the match read it, null when there was no row.
+ */
+export type MappingSave =
+  | { kind: 'link'; link: ProposedLink; expectedVersion: number | null }
+  | { kind: 'sighting'; expectedVersion: number }
+
 export type SeenAs = Omit<Sighting, 'firstSeen' | 'lastSeen' | 'count'>
 
 export interface MappingCommit {
@@ -15,7 +24,6 @@ export interface MappingCommit {
   year?: number
   link?: ProposedLink
   sighting: SeenAs
-  // The row's updatedAt when the match read it, null when there was no row
   expectedVersion: number | null
 }
 
