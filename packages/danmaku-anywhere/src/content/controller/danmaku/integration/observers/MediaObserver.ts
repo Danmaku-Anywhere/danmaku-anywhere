@@ -1,4 +1,4 @@
-import type { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
+import type { RawMedia } from '@/content/controller/danmaku/integration/parsing/TitleParser'
 
 export interface MediaElements {
   title: Node
@@ -8,14 +8,9 @@ export interface MediaElements {
 }
 
 interface IntegrationHandlers {
-  titleChange: (title: string) => void
-  seasonChange: (season: number) => void
-  episodeChange: (episode: number) => void
-  mediaChange: (state: MediaInfo) => void
-  mediaElementsChange: (elements: MediaElements) => void
+  rawMediaChange: (raw: RawMedia) => void
   // The observer dropped the media it reported and is starting over.
   mediaCleared: () => void
-  parsingChange: (parsing: boolean) => void
   error: (err: Error) => void
 }
 
@@ -28,7 +23,6 @@ export abstract class MediaObserver {
 
   private subscriptions: Map<IntegrationEventKey, Set<Fn>>
   private runController?: AbortController
-  protected mediaInfo?: MediaInfo
 
   protected constructor() {
     this.subscriptions = new Map()
@@ -54,16 +48,7 @@ export abstract class MediaObserver {
     }
     this.runController.abort()
     this.runController = undefined
-    this.mediaInfo = undefined
     this.emit('mediaCleared')
-  }
-
-  protected updateMediaInfo(mediaInfo: MediaInfo) {
-    if (this.mediaInfo?.equals(mediaInfo)) {
-      return
-    }
-    this.mediaInfo = mediaInfo
-    this.emit('mediaChange', mediaInfo)
   }
 
   on(handlers: Partial<IntegrationHandlers>) {

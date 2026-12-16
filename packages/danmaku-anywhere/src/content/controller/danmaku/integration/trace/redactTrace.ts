@@ -4,7 +4,7 @@ import type { StageRecord, TraceRun } from './useMatchingTrace'
 const TRACE_SCHEMA_VERSION = 1
 
 function redactStage(record: StageRecord) {
-  const { source, strategy, seasonCount, commentCount } = record.detail
+  const { source, parser, strategy, seasonCount, commentCount } = record.detail
   return {
     stage: record.stage,
     status: record.status,
@@ -14,6 +14,7 @@ function redactStage(record: StageRecord) {
         ? undefined
         : record.endedAt - record.startedAt,
     source,
+    parser,
     strategy,
     seasonCount,
     commentCount,

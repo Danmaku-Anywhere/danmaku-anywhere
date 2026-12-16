@@ -1,20 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IntegrationPolicy } from '@/common/options/integrationPolicyStore/schema'
-import { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
 import { XPathIntegrationObserver } from './XPathIntegrationObserver'
 
 /**
  * The XPath observer polls for the policy's elements, then watches them and
- * reports the media they describe. Starting over reports the media as cleared.
- * Discovery that finishes after a reset or a destroy installs no DOM observers
- * and reports nothing else, and a failed extraction lets the same media be
- * reported again once it recovers. Mocks the XPath matching and extraction and
- * records emitted events.
+ * reports their text each time it changes, without parsing it. Starting over
+ * reports the media as cleared. Discovery that finishes after a reset or a
+ * destroy installs no DOM observers and reports nothing else. Mocks the XPath
+ * matching and records emitted events.
  */
 
 const ops = vi.hoisted(() => ({
   match: vi.fn(),
-  extract: vi.fn(),
 }))
 
 vi.mock(
@@ -22,23 +19,11 @@ vi.mock(
   () => ({ matchNodesByXPathPolicy: ops.match })
 )
 
-vi.mock(
-  '@/content/controller/danmaku/integration/xPathPolicyOps/extractMediaInfo',
-  () => ({ extractMediaInfo: ops.extract })
-)
-
-function extracted(title: string) {
-  return { success: true, mediaInfo: new MediaInfo({ title, episode: 1 }) }
-}
-
 function record(observer: XPathIntegrationObserver) {
   const events: string[] = []
   observer.on({
-    mediaElementsChange: () => {
-      events.push('mediaElementsChange')
-    },
-    mediaChange: (media: MediaInfo) => {
-      events.push(`mediaChange ${media.title}`)
+    rawMediaChange: (raw) => {
+      events.push(raw.kind === 'fields' ? `fields ${raw.title}` : raw.kind)
     },
     mediaCleared: () => {
       events.push('mediaCleared')
@@ -59,7 +44,6 @@ describe('XPathIntegrationObserver', () => {
     title = document.createElement('span')
     title.textContent = 'Show A'
     document.body.replaceChildren(title)
-    ops.extract.mockReset().mockReturnValue(extracted('Show A'))
     ops.match.mockReset().mockReturnValue({
       title,
       episode: null,
@@ -74,13 +58,13 @@ describe('XPathIntegrationObserver', () => {
     vi.useRealTimers()
   })
 
-  it('reports the media once the elements are found', async () => {
+  it('reports the text of the elements once they are found', async () => {
     const events = record(observer)
 
     observer.run()
     await vi.advanceTimersByTimeAsync(1000)
 
-    expect(events).toEqual(['mediaElementsChange', 'mediaChange Show A'])
+    expect(events).toEqual(['fields Show A'])
   })
 
   it.each([
@@ -102,23 +86,17 @@ describe('XPathIntegrationObserver', () => {
     }
   )
 
-  it('reports the media again once a failed extraction recovers', async () => {
+  it('reports the text again each time it changes', async () => {
     const events = record(observer)
     observer.run()
     await vi.advanceTimersByTimeAsync(1000)
 
-    ops.extract.mockReturnValueOnce({ success: false, error: 'No title' })
     title.textContent = 'Loading'
     await vi.advanceTimersByTimeAsync(0)
     title.textContent = 'Show A'
     await vi.advanceTimersByTimeAsync(0)
 
-    expect(events).toEqual([
-      'mediaElementsChange',
-      'mediaChange Show A',
-      'error No title',
-      'mediaChange Show A',
-    ])
+    expect(events).toEqual(['fields Show A', 'fields Loading', 'fields Show A'])
   })
 
   it('reports cleared media when it starts over after the title is removed', async () => {
@@ -129,11 +107,7 @@ describe('XPathIntegrationObserver', () => {
     title.remove()
     await vi.advanceTimersByTimeAsync(0)
 
-    expect(events).toEqual([
-      'mediaElementsChange',
-      'mediaChange Show A',
-      'mediaCleared',
-    ])
+    expect(events).toEqual(['fields Show A', 'mediaCleared'])
   })
 
   it('reports an error instead of polling when there is no policy', async () => {

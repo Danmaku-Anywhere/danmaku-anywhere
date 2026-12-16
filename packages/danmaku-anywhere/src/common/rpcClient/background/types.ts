@@ -1,4 +1,3 @@
-import type { ExtractTitleResponse } from '@danmaku-anywhere/backend-sdk/genAi'
 import type {
   ConfigSchema,
   ManifestIncompatibility,
@@ -100,6 +99,13 @@ export type TestAiProviderResponse =
       state: 'error'
       message: string
     }
+
+export interface ExtractedTitle {
+  isShow: boolean
+  title: string
+  episode?: number
+  episodeTitle?: string
+}
 
 export interface ProviderCookieSet {
   url: string
@@ -292,7 +298,7 @@ export type BackgroundMethods = {
       text: string
       options: MountConfigAiConfig
     },
-    ExtractTitleResponse['result']
+    ExtractedTitle
   >
   openPopupInNewWindow: RPCDef<
     { path: string; tabId?: number; width?: number; height?: number },

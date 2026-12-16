@@ -9,7 +9,6 @@ import '@/common/localization/i18n'
 
 import type { GenericEpisode } from '@danmaku-anywhere/danmaku-model'
 import type { IntegrationPolicy } from '@/common/options/integrationPolicyStore/schema'
-import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { capabilitiesFromManifest } from '@/common/providers/sourceCapabilities'
 import { queryClient as sharedQueryClient } from '@/common/queries/queryClient'
 import {
@@ -17,9 +16,9 @@ import {
   useLoadDanmaku,
 } from '@/content/controller/common/hooks/useLoadDanmaku'
 import { useUnmountDanmaku } from '@/content/controller/common/hooks/useUnmountDanmaku'
-import { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
 import { MediaObserver } from '@/content/controller/danmaku/integration/observers/MediaObserver'
 import { ObserverFactory } from '@/content/controller/danmaku/integration/observers/ObserverFactory'
+import type { RawMedia } from '@/content/controller/danmaku/integration/parsing/TitleParser'
 import {
   type StageRecord,
   useMatchingTrace,
@@ -33,8 +32,9 @@ import { useIntegrationPolicy } from './useIntegrationPolicy'
  * observer is replaced, the video is replaced or goes away, a newer episode
  * arrives, or the integration unmounts, work still in flight for the earlier
  * episode must not mount, stay mounted in the player, change the store, open
- * or continue the selector, or touch the episode toast. Drives the hook with a
- * fake observer (or the real AI observer) and controllable match, fetch, mount
+ * or continue the selector, or touch the episode toast. The hook parses what
+ * the observer reads and only starts matching when the media changed. Drives
+ * the hook with a fake observer and controllable title, match, fetch, mount
  * and unmount calls, and asserts the toast, popup and controller stores and the
  * player commands sent.
  */
@@ -192,8 +192,17 @@ function ambiguous(...titles: string[]) {
   }
 }
 
-function media(title: string) {
-  return new MediaInfo({ title, episode: 1 })
+const POLICY: IntegrationPolicy = {
+  version: 3,
+  options: {},
+  title: { regex: [], selector: [] },
+  season: { regex: [], selector: [] },
+  episode: { regex: [], selector: [] },
+  episodeTitle: { regex: [], selector: [] },
+}
+
+function aiShow(title: string) {
+  return { data: { isShow: true, title, episode: 1 } }
 }
 
 function openToasts() {
@@ -259,7 +268,6 @@ function Integration() {
   return null
 }
 
-const createObserver = ObserverFactory.create.bind(ObserverFactory)
 const initialStore = useStore.getState()
 const initialPopup = usePopup.getState()
 
@@ -295,16 +303,24 @@ function currentObserver() {
   return observers[observers.length - 1]
 }
 
-function showEpisode(title: string) {
-  act(() => {
-    currentObserver().emit('mediaChange', media(title))
+async function report(raw: RawMedia) {
+  await act(async () => {
+    currentObserver().emit('rawMediaChange', raw)
+    await Promise.resolve()
   })
 }
 
-function reportParsing(parsing: boolean) {
-  act(() => {
-    currentObserver().emit('parsingChange', parsing)
+async function showEpisode(title: string, episode = 1) {
+  await report({
+    kind: 'fields',
+    title,
+    episode: String(episode),
+    policy: POLICY,
   })
+}
+
+async function readPage() {
+  await report({ kind: 'pageMeta', html: '<title>page</title>' })
 }
 
 function clearMedia() {
@@ -342,16 +358,11 @@ beforeEach(() => {
   rpc.unmount.mockReset().mockResolvedValue({ data: true })
 
   observers = []
-  vi.spyOn(ObserverFactory, 'create').mockImplementation(
-    (config: MountConfig, policy: IntegrationPolicy | null) => {
-      if (config.mode === 'ai') {
-        return createObserver(config, policy)
-      }
-      const observer = new FakeObserver()
-      observers.push(observer)
-      return observer
-    }
-  )
+  vi.spyOn(ObserverFactory, 'create').mockImplementation(() => {
+    const observer = new FakeObserver()
+    observers.push(observer)
+    return observer
+  })
 
   queryClient = new QueryClient()
 })
@@ -368,23 +379,18 @@ describe('useIntegrationPolicy', () => {
   it('puts a new show in the search box, but not another episode of it', async () => {
     start()
     rpc.episodeMatch.mockResolvedValue(matched(localEpisode('Show A')))
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
     expect(usePopup.getState().searchTitle).toBe('Show A')
 
     act(() => {
       usePopup.getState().setSearchTitle('my own search')
     })
-    act(() => {
-      currentObserver().emit(
-        'mediaChange',
-        new MediaInfo({ title: 'Show A', episode: 2 })
-      )
-    })
+    await showEpisode('Show A', 2)
     await settle()
     expect(usePopup.getState().searchTitle).toBe('my own search')
 
-    showEpisode('Show B')
+    await showEpisode('Show B')
     await settle()
     expect(usePopup.getState().searchTitle).toBe('Show B')
   })
@@ -394,7 +400,7 @@ describe('useIntegrationPolicy', () => {
     rpc.episodeMatch.mockResolvedValueOnce(matched(sourceEpisode('Show A')))
     rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
 
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
 
     expect(mountedState()).toEqual({
@@ -410,19 +416,29 @@ describe('useIntegrationPolicy', () => {
     ])
   })
 
+  it('does not match a title made only of separators', async () => {
+    start()
+
+    await showEpisode('...')
+    await settle()
+
+    expect(rpc.episodeMatch).not.toHaveBeenCalled()
+    expect(useStore.getState().integration.mediaInfo).toBeUndefined()
+  })
+
   it('takes back a local mount that finishes after the observer is replaced', async () => {
     start()
     const mountA = deferred<{ data: boolean }>()
     rpc.mount.mockReturnValueOnce(mountA.promise)
     rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show A')))
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
     expect(rpc.mount).toHaveBeenCalledTimes(1)
 
     replaceObserver()
     const matchB = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchB.promise)
-    showEpisode('Show B')
+    await showEpisode('Show B')
     await waitForProgressDelay()
 
     mountA.resolve({ data: true })
@@ -448,7 +464,7 @@ describe('useIntegrationPolicy', () => {
     const mountA = deferred<{ data: boolean }>()
     rpc.mount.mockReturnValueOnce(mountA.promise)
     rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show A')))
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
 
     act(() => {
@@ -468,7 +484,7 @@ describe('useIntegrationPolicy', () => {
     start()
     const matchA = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
-    showEpisode('Show A')
+    await showEpisode('Show A')
 
     setVideo(true, 2)
     matchA.resolve(matched(localEpisode('Show A')))
@@ -484,7 +500,7 @@ describe('useIntegrationPolicy', () => {
     start({ strictMode: true })
     const matchA = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
-    showEpisode('Show A')
+    await showEpisode('Show A')
 
     setVideo(true, 2)
     matchA.resolve(matched(localEpisode('Show A')))
@@ -492,7 +508,7 @@ describe('useIntegrationPolicy', () => {
     expect(rpc.mount).not.toHaveBeenCalled()
 
     rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show B')))
-    showEpisode('Show B')
+    await showEpisode('Show B')
     await settle()
 
     expect(rpc.mount).toHaveBeenCalledTimes(1)
@@ -518,7 +534,7 @@ describe('useIntegrationPolicy', () => {
     const fetchA = deferred<unknown>()
     rpc.episodeFetch.mockReturnValueOnce(fetchA.promise)
     rpc.episodeMatch.mockResolvedValueOnce(matched(sourceEpisode('Show A')))
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
     expect(rpc.episodeFetch).toHaveBeenCalledTimes(1)
 
@@ -526,7 +542,7 @@ describe('useIntegrationPolicy', () => {
     setVideo(true, 2)
     const matchB = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchB.promise)
-    showEpisode('Show B')
+    await showEpisode('Show B')
     await waitForProgressDelay()
 
     finish(fetchA)
@@ -539,14 +555,14 @@ describe('useIntegrationPolicy', () => {
   it('keeps the newer mount when the unmount before it finishes late', async () => {
     start()
     rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show A')))
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
     expect(mountedState().titles).toEqual(['Show A'])
 
     const unmountA = deferred<{ data: boolean }>()
     rpc.unmount.mockReturnValueOnce(unmountA.promise)
     rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show B')))
-    showEpisode('Show B')
+    await showEpisode('Show B')
     await settle()
     unmountA.resolve({ data: true })
     await settle()
@@ -564,7 +580,7 @@ describe('useIntegrationPolicy', () => {
       rpc.episodeMatch.mockResolvedValueOnce(
         ambiguous('Show A', 'Show A Movie')
       )
-      showEpisode('Show A')
+      await showEpisode('Show A')
       await settle()
 
       const { selection, isOpen, tab } = usePopup.getState()
@@ -595,14 +611,14 @@ describe('useIntegrationPolicy', () => {
       rpc.episodeMatch.mockResolvedValueOnce(
         ambiguous('Show A', 'Show A Movie')
       )
-      showEpisode('Show A')
+      await showEpisode('Show A')
       await settle()
       const offered = usePopup.getState().selection
       expect(offered).toBeDefined()
 
       const matchB = deferred<unknown>()
       rpc.episodeMatch.mockReturnValueOnce(matchB.promise)
-      showEpisode('Show B')
+      await showEpisode('Show B')
       await waitForProgressDelay()
       expect(usePopup.getState().selection).toBeUndefined()
 
@@ -619,7 +635,7 @@ describe('useIntegrationPolicy', () => {
       rpc.episodeMatch.mockResolvedValueOnce(
         ambiguous('Show A', 'Show A Movie')
       )
-      showEpisode('Show A')
+      await showEpisode('Show A')
       await settle()
       const offered = usePopup.getState().selection
       expect(offered).toBeDefined()
@@ -651,7 +667,7 @@ describe('useIntegrationPolicy', () => {
       rpc.episodeMatch.mockResolvedValueOnce(
         ambiguous('Show A', 'Show A Movie')
       )
-      showEpisode('Show A')
+      await showEpisode('Show A')
       await settle()
       const offered = usePopup.getState().selection
       act(() => {
@@ -683,7 +699,7 @@ describe('useIntegrationPolicy', () => {
       rpc.episodeMatch.mockResolvedValueOnce(
         ambiguous('Show A', 'Show A Movie')
       )
-      showEpisode('Show A')
+      await showEpisode('Show A')
       await settle()
       const offered = usePopup.getState().selection
 
@@ -709,14 +725,14 @@ describe('useIntegrationPolicy', () => {
       rpc.episodeMatch.mockResolvedValueOnce(
         ambiguous('Show A', 'Show A Movie')
       )
-      showEpisode('Show A')
+      await showEpisode('Show A')
       await settle()
       const first = usePopup.getState().selection
 
       rpc.episodeMatch.mockResolvedValueOnce(
         ambiguous('Show B', 'Show B Movie')
       )
-      showEpisode('Show B')
+      await showEpisode('Show B')
       await settle()
       const second = usePopup.getState().selection
 
@@ -728,9 +744,9 @@ describe('useIntegrationPolicy', () => {
       start()
       const matchA = deferred<unknown>()
       rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
-      showEpisode('Show A')
+      await showEpisode('Show A')
       rpc.episodeMatch.mockReturnValueOnce(deferred<unknown>().promise)
-      showEpisode('Show B')
+      await showEpisode('Show B')
       await waitForProgressDelay()
 
       matchA.resolve(ambiguous('Show A Movie'))
@@ -747,7 +763,7 @@ describe('useIntegrationPolicy', () => {
     start()
     const matchA = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await waitForProgressDelay()
 
     reportError('No title')
@@ -774,7 +790,7 @@ describe('useIntegrationPolicy', () => {
     start()
     const matchA = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
-    showEpisode('Show A')
+    await showEpisode('Show A')
 
     clearMedia()
     matchA.resolve(matched(localEpisode('Show A')))
@@ -788,11 +804,11 @@ describe('useIntegrationPolicy', () => {
   it('stops matching in flight when the user unmounts', async () => {
     start()
     rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show A')))
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
     const matchB = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchB.promise)
-    showEpisode('Show B')
+    await showEpisode('Show B')
     await waitForProgressDelay()
 
     await act(async () => {
@@ -838,7 +854,7 @@ describe('useIntegrationPolicy', () => {
     expect(useStore.getState().danmaku.mountedFrameId).toBe(0)
 
     rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show B')))
-    showEpisode('Show B')
+    await showEpisode('Show B')
     await settle()
 
     expect(rpc.unmount).toHaveBeenCalledWith(
@@ -873,7 +889,7 @@ describe('useIntegrationPolicy', () => {
     start()
     const matchA = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await waitForProgressDelay()
 
     await act(async () => {
@@ -909,33 +925,35 @@ describe('useIntegrationPolicy', () => {
   })
 
   it('drops an AI result that arrives after the user picked danmaku', async () => {
-    start()
-    reportParsing(true)
+    const parse = deferred<unknown>()
+    rpc.extractTitle.mockReturnValueOnce(parse.promise)
+    start({ mode: 'ai' })
+    await readPage()
 
     await act(async () => {
       await user.mountChosen?.([localEpisode('Picked') as never])
     })
-    showEpisode('Show A')
-    reportParsing(false)
+    parse.resolve(aiShow('Show A'))
     await settle()
 
     expect(rpc.episodeMatch).not.toHaveBeenCalled()
     expect(rpc.unmount).not.toHaveBeenCalled()
     expect(mountedState().titles).toEqual(['Picked'])
     const stages = useMatchingTrace.getState().observation?.stages ?? []
-    const parse = stages.find((record) => record.stage === 'parse')
-    expect(parse).toMatchObject({ status: 'cancelled' })
+    const parseRow = stages.find((record) => record.stage === 'parse')
+    expect(parseRow).toMatchObject({ status: 'cancelled' })
   })
 
   it('drops an AI parse error that arrives after the user picked danmaku', async () => {
-    start()
-    reportParsing(true)
+    const parse = deferred<unknown>()
+    rpc.extractTitle.mockReturnValueOnce(parse.promise)
+    start({ mode: 'ai' })
+    await readPage()
 
     await act(async () => {
       await user.mountChosen?.([localEpisode('Picked') as never])
     })
-    reportError('quota exceeded')
-    reportParsing(false)
+    parse.reject(new Error('quota exceeded'))
     await settle()
 
     expect(openToasts().map((toast) => toast.severity)).not.toContain('error')
@@ -1023,14 +1041,17 @@ describe('useIntegrationPolicy', () => {
   })
 
   it('clears AI parsing progress when parsing ends without a show', async () => {
-    start()
-    reportParsing(true)
+    const parse = deferred<unknown>()
+    rpc.extractTitle.mockReturnValueOnce(parse.promise)
+    start({ mode: 'ai' })
+    await readPage()
     await waitForProgressDelay()
     expect(openToasts()).toEqual([
       { severity: 'info', message: 'Using AI to parse show information' },
     ])
 
-    reportParsing(false)
+    parse.resolve({ data: { isShow: false } })
+    await settle()
     expect(openToasts()).toEqual([])
   })
 
@@ -1038,9 +1059,7 @@ describe('useIntegrationPolicy', () => {
     const parseA = deferred<unknown>()
     rpc.extractTitle.mockReturnValueOnce(parseA.promise)
     start({ mode: 'ai' })
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2000)
-    })
+    await readPage()
     expect(rpc.extractTitle).toHaveBeenCalledTimes(1)
 
     setVideo(true, 2)
@@ -1050,18 +1069,86 @@ describe('useIntegrationPolicy', () => {
     expect(openToasts()).toEqual([])
     expect(useStore.getState().integration.errorMessage).toBeUndefined()
 
-    rpc.extractTitle.mockResolvedValueOnce({
-      data: { isShow: true, title: 'Show B', episode: 1 },
-    })
+    rpc.extractTitle.mockResolvedValueOnce(aiShow('Show B'))
     rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show B')))
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2000)
-    })
+    await readPage()
     await settle()
     expect(mountedState().titles).toEqual(['Show B'])
     expect(openToasts()).toEqual([
       { severity: 'success', message: 'Mounted Show B Episode 1: 3 comments' },
     ])
+  })
+})
+
+describe('parsing what the observer reads', () => {
+  it('does not match again when the page reports the same episode', async () => {
+    start()
+    rpc.episodeMatch.mockResolvedValue(matched(localEpisode('Show A')))
+    await showEpisode('Show A')
+    await settle()
+    await showEpisode('Show A')
+    await settle()
+
+    expect(rpc.episodeMatch).toHaveBeenCalledTimes(1)
+    expect(mountedState().titles).toEqual(['Show A'])
+  })
+
+  it('matches the same episode again once a failed parse recovers', async () => {
+    start()
+    rpc.episodeMatch.mockResolvedValue(matched(localEpisode('Show A')))
+    await showEpisode('Show A')
+    await settle()
+
+    await readPage()
+    await settle()
+    expect(useStore.getState().integration.errorMessage).toBe(
+      'Rules cannot read page HTML'
+    )
+
+    await showEpisode('Show A')
+    await settle()
+    expect(rpc.episodeMatch).toHaveBeenCalledTimes(2)
+    expect(useStore.getState().integration.errorMessage).toBeUndefined()
+  })
+
+  it('drops a parse that a newer reading of the page replaced', async () => {
+    const parseA = deferred<unknown>()
+    const parseB = deferred<unknown>()
+    rpc.extractTitle
+      .mockReturnValueOnce(parseA.promise)
+      .mockReturnValueOnce(parseB.promise)
+    rpc.episodeMatch.mockResolvedValue(matched(localEpisode('Show B')))
+    start({ mode: 'ai' })
+    await readPage()
+    await act(async () => {
+      currentObserver().emit('rawMediaChange', {
+        kind: 'pageMeta',
+        html: '<title>page B</title>',
+      })
+      await Promise.resolve()
+    })
+
+    parseB.resolve(aiShow('Show B'))
+    await settle()
+    parseA.resolve(aiShow('Show A'))
+    await settle()
+
+    expect(rpc.episodeMatch).toHaveBeenCalledTimes(1)
+    expect(useStore.getState().integration.mediaInfo?.title).toBe('Show B')
+  })
+
+  it('drops a parse that finishes after the observer cleared its media', async () => {
+    const parse = deferred<unknown>()
+    rpc.extractTitle.mockReturnValueOnce(parse.promise)
+    start({ mode: 'ai' })
+    await readPage()
+
+    clearMedia()
+    parse.resolve(aiShow('Show A'))
+    await settle()
+
+    expect(rpc.episodeMatch).not.toHaveBeenCalled()
+    expect(openToasts()).toEqual([])
   })
 })
 
@@ -1076,17 +1163,6 @@ describe('matching trace', () => {
 
   function latestRun() {
     return useMatchingTrace.getState().runs.at(-1)
-  }
-
-  function findNodes() {
-    act(() => {
-      currentObserver().emit('mediaElementsChange', {
-        title: document.createElement('span'),
-        episode: null,
-        season: null,
-        episodeTitle: null,
-      })
-    })
   }
 
   function matchedBy(strategy: string, episode: object) {
@@ -1105,8 +1181,7 @@ describe('matching trace', () => {
       matchedBy('mapping', sourceEpisode('Show A'))
     )
     rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
-    findNodes()
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
 
     const run = latestRun()
@@ -1114,6 +1189,7 @@ describe('matching trace', () => {
       { stage: 'capture', status: 'ok', reason: 'nodesFound' },
       { stage: 'parse', status: 'ok', reason: 'parsed' },
     ])
+    expect(run?.observation[1].detail.parser).toBe('rules')
     expect(rows(run?.attempts[0].stages ?? [])).toEqual([
       { stage: 'match', status: 'ok', reason: 'resolved' },
       { stage: 'fetch', status: 'ok', reason: 'fetched' },
@@ -1131,7 +1207,7 @@ describe('matching trace', () => {
     rpc.episodeMatch.mockResolvedValueOnce(
       matchedBy('local', localEpisode('Show A'))
     )
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
 
     expect(rows(latestRun()?.attempts[0].stages ?? [])).toEqual([
@@ -1144,7 +1220,7 @@ describe('matching trace', () => {
   it('records a picked season as the next attempt of the same run', async () => {
     start()
     rpc.episodeMatch.mockResolvedValueOnce(ambiguous('Show A', 'Show A Movie'))
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
 
     expect(rows(latestRun()?.attempts[0].stages ?? [])).toEqual([
@@ -1204,8 +1280,7 @@ describe('matching trace', () => {
     start()
     const matchA = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
-    findNodes()
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
 
     reportError('No title')
@@ -1231,11 +1306,11 @@ describe('matching trace', () => {
     start()
     const matchA = deferred<unknown>()
     rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
-    showEpisode('Show A')
+    await showEpisode('Show A')
     await settle()
 
     rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show B')))
-    showEpisode('Show B')
+    await showEpisode('Show B')
     await settle()
     matchA.resolve(matched(localEpisode('Show A')))
     await settle()
@@ -1256,11 +1331,11 @@ describe('matching trace', () => {
     })
   })
 
-  it('keeps the error of an AI parse that failed', () => {
-    start()
-    reportParsing(true)
-    reportError('quota exceeded')
-    reportParsing(false)
+  it('keeps the error of an AI parse that failed', async () => {
+    rpc.extractTitle.mockRejectedValueOnce(new Error('quota exceeded'))
+    start({ mode: 'ai' })
+    await readPage()
+    await settle()
 
     const parse = useMatchingTrace.getState().observation?.stages.at(-1)
     expect(parse).toMatchObject({
@@ -1271,9 +1346,11 @@ describe('matching trace', () => {
     })
   })
 
-  it('records an AI parse that ends without a show', () => {
-    start()
-    reportParsing(true)
+  it('records an AI parse that ends without a show', async () => {
+    const parse = deferred<unknown>()
+    rpc.extractTitle.mockReturnValueOnce(parse.promise)
+    start({ mode: 'ai' })
+    await readPage()
     expect(rows(useMatchingTrace.getState().observation?.stages ?? [])).toEqual(
       [
         { stage: 'capture', status: 'ok', reason: 'pageRead' },
@@ -1281,9 +1358,13 @@ describe('matching trace', () => {
       ]
     )
 
-    reportParsing(false)
+    parse.resolve({ data: { isShow: false } })
+    await settle()
     expect(
       rows(useMatchingTrace.getState().observation?.stages ?? []).at(-1)
     ).toEqual({ stage: 'parse', status: 'failed', reason: 'noMedia' })
+    expect(
+      useMatchingTrace.getState().observation?.stages[1].detail.parser
+    ).toBe('ai')
   })
 })
