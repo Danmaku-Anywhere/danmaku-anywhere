@@ -37,6 +37,32 @@ describe('withSighting', () => {
     ])
   })
 
+  it('counts every episode of a show on one host as one sighting', () => {
+    const first =
+      withSighting(
+        [],
+        { ...seen('a.example'), raw: { title: 'Show', episode: '1' } },
+        0
+      ) ?? []
+
+    const next = withSighting(
+      first,
+      { ...seen('a.example'), raw: { title: 'Show', episode: '2' } },
+      1
+    )
+
+    expect(next).toBeNull()
+  })
+
+  it('keeps only the start of a long raw title', () => {
+    const long = 'x'.repeat(1000)
+
+    const [sighting] =
+      withSighting([], { ...seen('a.example'), raw: { title: long } }, 0) ?? []
+
+    expect(sighting.raw.title).toHaveLength(200)
+  })
+
   it('evicts the least recently seen sighting when full', () => {
     let sightings: Sighting[] = []
     for (let i = 0; i < MAX_SIGHTINGS; i++) {

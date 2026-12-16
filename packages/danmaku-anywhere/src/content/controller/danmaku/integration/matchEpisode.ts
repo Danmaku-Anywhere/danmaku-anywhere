@@ -24,7 +24,7 @@ export async function matchEpisode(
 ): Promise<EpisodeMatch> {
   let result: MatchEpisodeResult
   try {
-    result = (await chromeRpcClient.episodeMatch(input)).data
+    result = (await chromeRpcClient.episodeMatch(input, { silent: true })).data
   } catch (error) {
     return { status: 'failed', error }
   }

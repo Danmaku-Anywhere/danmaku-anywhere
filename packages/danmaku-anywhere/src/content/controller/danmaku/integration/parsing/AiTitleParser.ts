@@ -18,10 +18,13 @@ export class AiTitleParser implements TitleParser {
       const { data } = await queryClient.fetchQuery({
         queryKey: genAIQueryKeys.extractTitle(raw.html),
         queryFn: () =>
-          chromeRpcClient.extractTitle({
-            text: raw.html,
-            options: this.options,
-          }),
+          chromeRpcClient.extractTitle(
+            {
+              text: raw.html,
+              options: this.options,
+            },
+            { silent: true }
+          ),
       })
       if (!data.isShow) {
         return { success: true, data: null }

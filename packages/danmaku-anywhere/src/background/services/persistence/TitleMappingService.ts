@@ -31,8 +31,8 @@ export class TitleMappingService {
 
   /**
    * Writes what a match found, as one compare-and-set: the link is written
-   * only when the row is still the version the match read and was not saved
-   * by hand. The sighting is recorded either way.
+   * only when the row is still the version the match read and the user did
+   * not set that provider's link by hand. The sighting is recorded either way.
    */
   async commit(commit: MappingCommit, now = Date.now()): Promise<CommitResult> {
     const id = identityKey(commit.identity)
@@ -45,13 +45,13 @@ export class TitleMappingService {
       let result: CommitResult = { status: 'unchanged' }
 
       if (commit.link) {
+        const { providerConfigId, seasonId, via } = commit.link
         const version = mapping ? mapping.updatedAt : null
-        if (mapping?.origin === 'manual') {
+        if (mapping?.isLinkedByHand(providerConfigId)) {
           result = { status: 'kept', reason: 'manual' }
         } else if (version !== commit.expectedVersion) {
           result = { status: 'kept', reason: 'stale' }
         } else {
-          const { providerConfigId, seasonId, via } = commit.link
           mapping = (
             mapping ??
             TitleMapping.create({
@@ -130,7 +130,6 @@ export class TitleMappingService {
     )
   }
 
-  // A row changed by hand is never replaced by an automatic match.
   private async updateByHand(
     id: string,
     change: (m: TitleMapping) => TitleMapping

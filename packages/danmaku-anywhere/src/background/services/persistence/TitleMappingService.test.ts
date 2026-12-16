@@ -9,7 +9,7 @@ import { TitleMappingService } from './TitleMappingService'
 
 /**
  * A matched link is written as a compare-and-set against the version the
- * match read: a row saved by hand is never overwritten, a row that changed
+ * match read: a link saved by hand is never overwritten, a row that changed
  * since the read is left alone, and the sighting is recorded either way
  * without moving the version.
  */
@@ -79,7 +79,7 @@ describe('TitleMappingService.commit', () => {
     expect((await service.get(id))?.getSeasonId('p1')).toBe(8)
   })
 
-  it('never overwrites a row saved by hand', async () => {
+  it('never overwrites a link saved by hand', async () => {
     await service.saveManual(
       {
         identity,
@@ -100,6 +100,26 @@ describe('TitleMappingService.commit', () => {
     expect(result).toEqual({ status: 'kept', reason: 'manual' })
     expect(saved?.getSeasonId('p1')).toBe(3)
     expect(saved?.sightings).toHaveLength(1)
+  })
+
+  it('adds a link for a provider the user did not set by hand', async () => {
+    await service.commit(commit(), 1000)
+    await service.setLocal(id, '/shows/show', 2000)
+    await service.setProvider(id, 'p1', null, 3000)
+    const version = (await service.get(id))?.updatedAt ?? null
+
+    const result = await service.commit(
+      commit({
+        link: { providerConfigId: 'p1', seasonId: 9, via: 'picked' },
+        expectedVersion: version,
+      }),
+      4000
+    )
+
+    const saved = await service.get(id)
+    expect(result).toEqual({ status: 'committed' })
+    expect(saved?.getSeasonId('p1')).toBe(9)
+    expect(saved?.local).toBe('/shows/show')
   })
 
   it('records a sighting without moving the version', async () => {

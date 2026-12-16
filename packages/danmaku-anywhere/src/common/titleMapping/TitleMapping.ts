@@ -48,7 +48,10 @@ export type TitleMappingRow = {
 
 export const MAX_SIGHTINGS = 20
 const SIGHTING_REFRESH_MS = 24 * 60 * 60 * 1000
+const MAX_RAW_LENGTH = 200
 
+// The episode changes on every page of a show, so it is not part of what
+// makes a sighting new.
 function sameSighting(
   a: Sighting,
   b: Omit<Sighting, 'firstSeen' | 'lastSeen' | 'count'>
@@ -56,9 +59,12 @@ function sameSighting(
   return (
     a.host === b.host &&
     a.raw.title === b.raw.title &&
-    a.raw.season === b.raw.season &&
-    a.raw.episode === b.raw.episode
+    a.raw.season === b.raw.season
   )
+}
+
+function clip(text: string | undefined) {
+  return text === undefined ? undefined : text.slice(0, MAX_RAW_LENGTH)
 }
 
 /**
@@ -70,7 +76,15 @@ export function withSighting(
   seen: Omit<Sighting, 'firstSeen' | 'lastSeen' | 'count'>,
   now: number
 ): Sighting[] | null {
-  const existing = sightings.find((sighting) => sameSighting(sighting, seen))
+  const clipped = {
+    ...seen,
+    raw: {
+      title: seen.raw.title.slice(0, MAX_RAW_LENGTH),
+      season: clip(seen.raw.season),
+      episode: clip(seen.raw.episode),
+    },
+  }
+  const existing = sightings.find((sighting) => sameSighting(sighting, clipped))
   if (existing) {
     if (now - existing.lastSeen <= SIGHTING_REFRESH_MS) {
       return null
@@ -83,7 +97,7 @@ export function withSighting(
   }
   const added = [
     ...sightings,
-    { ...seen, firstSeen: now, lastSeen: now, count: 1 },
+    { ...clipped, firstSeen: now, lastSeen: now, count: 1 },
   ]
   if (added.length <= MAX_SIGHTINGS) {
     return added
@@ -177,6 +191,11 @@ export class TitleMapping {
 
   getSeasonId(providerConfigId: string): number | undefined {
     return this.row.seasons[providerConfigId]
+  }
+
+  isLinkedByHand(providerConfigId: string): boolean {
+    const link = this.row.providerHistory[providerConfigId]
+    return link !== undefined && link.via === 'manual'
   }
 
   // updatedAt is the version a commit compares against, so every change must

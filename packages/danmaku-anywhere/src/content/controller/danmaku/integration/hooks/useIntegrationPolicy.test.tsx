@@ -602,7 +602,8 @@ describe('useIntegrationPolicy', () => {
       })
 
       expect(rpc.episodeMatch).toHaveBeenLastCalledWith(
-        expect.objectContaining({ title: 'Show A', seasonId: 9 })
+        expect.objectContaining({ title: 'Show A', seasonId: 9 }),
+        { silent: true }
       )
       expect(mountedState().titles).toEqual(['Episode 1'])
       expect(usePopup.getState()).toMatchObject({
@@ -1198,7 +1199,8 @@ describe('saving the mapping after a mount', () => {
         link: proposal,
         expectedVersion: 42,
         sighting: expect.objectContaining({ parsedBy: 'rules' }),
-      })
+      }),
+      { silent: true }
     )
     expect(commitStage()).toEqual({ status: 'ok', reason: 'committed' })
   })

@@ -38,19 +38,22 @@ export async function commitMapping(
   const { recordStage } = useMatchingTrace.getState()
   recordStage(runId, 'commit', { status: 'running', reason: 'committing' })
   try {
-    const { data } = await chromeRpcClient.titleMappingCommit({
-      identity: media.identity,
-      displayTitle: media.title,
-      year: media.year,
-      link,
-      expectedVersion,
-      sighting: {
-        host: location.hostname,
-        raw: media.raw ?? { title: media.originalTitle ?? media.title },
-        parsedBy: media.source ?? 'rules',
-        parserVersion: PARSER_VERSION,
+    const { data } = await chromeRpcClient.titleMappingCommit(
+      {
+        identity: media.identity,
+        displayTitle: media.title,
+        year: media.year,
+        link,
+        expectedVersion,
+        sighting: {
+          host: location.hostname,
+          raw: media.raw ?? { title: media.originalTitle ?? media.title },
+          parsedBy: media.source ?? 'rules',
+          parserVersion: PARSER_VERSION,
+        },
       },
-    })
+      { silent: true }
+    )
     recordStage(runId, 'commit', {
       status: data.status === 'kept' ? 'skipped' : 'ok',
       reason: reasonOf(data),
