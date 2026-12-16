@@ -940,8 +940,8 @@ describe('useIntegrationPolicy', () => {
     expect(rpc.unmount).not.toHaveBeenCalled()
     expect(mountedState().titles).toEqual(['Picked'])
     const stages = useMatchingTrace.getState().observation?.stages ?? []
-    const parse = stages.find((record) => record.stage === 'parse')
-    expect(parse).toMatchObject({ status: 'cancelled' })
+    const parseRow = stages.find((record) => record.stage === 'parse')
+    expect(parseRow).toMatchObject({ status: 'cancelled' })
   })
 
   it('drops an AI parse error that arrives after the user picked danmaku', async () => {
