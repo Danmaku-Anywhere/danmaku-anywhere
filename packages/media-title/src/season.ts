@@ -116,21 +116,45 @@ export function seasonOfTitle(title: string): SeasonMatch | null {
   return null
 }
 
+// Spellings that only make sense when the field holds nothing but the season
+const FIELD_PATTERNS: SeasonPattern[] = [
+  {
+    regex: new RegExp(`^(?<n>\\d{1,2}|${CN_NUMERAL_CLASS}+)\\s*[季期]$`),
+    toNumber: chineseToNumber,
+  },
+  {
+    regex: /^シーズン\s*(?<n>\d{1,2})$/,
+    toNumber: decimal,
+  },
+]
+
+function fieldNumber(text: string): number | null {
+  if (BARE_NUMBER.test(text)) {
+    return chineseToNumber(text)
+  }
+  for (const { regex, toNumber } of FIELD_PATTERNS) {
+    const n = regex.exec(text)?.groups?.n
+    if (n !== undefined) {
+      return toNumber(n)
+    }
+  }
+  return null
+}
+
 /**
  * Reads a field that holds only the season, such as "S2", "Season 2",
- * "第二季" or a bare "2". Text with no number in it, such as
- * "Thousand-Year Blood War", is a named season.
+ * "第二季" or a bare "2". Any other text, such as "Thousand-Year Blood War",
+ * is a named season: an unknown spelling of a number then gets its own key
+ * instead of being merged with another season.
  */
 export function parseSeasonField(text: string): Season | null {
-  const trimmed = text.trim()
+  const trimmed = text.normalize('NFKC').trim()
   if (!trimmed) {
     return null
   }
-  if (BARE_NUMBER.test(trimmed)) {
-    const value = chineseToNumber(trimmed)
-    if (value !== null) {
-      return { kind: 'number', n: value }
-    }
+  const value = fieldNumber(trimmed)
+  if (value !== null) {
+    return { kind: 'number', n: value }
   }
   const inTitle = seasonOfTitle(trimmed)
   if (inTitle) {

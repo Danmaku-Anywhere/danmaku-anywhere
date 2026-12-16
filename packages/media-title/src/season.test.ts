@@ -25,6 +25,13 @@ describe('parseSeasonField', () => {
     ['II', 2],
     ['Ⅲ', 3],
     ['86', 86],
+    ['２', 2],
+    ['Ｓ２', 2],
+    ['第２季', 2],
+    ['2期', 2],
+    ['二期', 2],
+    ['シーズン2', 2],
+    ['シーズン２', 2],
   ])('reads %s as season %d', (text, n) => {
     expect(parseSeasonField(text)).toEqual({ kind: 'number', n })
   })
@@ -44,7 +51,7 @@ describe('parseSeasonField', () => {
     expect(parseSeasonField('  ')).toBeNull()
   })
 
-  it('agrees on every number with the ranker it replaces', () => {
+  it('reads the spellings providers use in alternative titles', () => {
     expect(
       ['2', 'S02', '2nd Season', '第二期', 'Ⅲ', '最终季'].map(numberOf)
     ).toEqual([2, 2, 2, 2, 3, null])
