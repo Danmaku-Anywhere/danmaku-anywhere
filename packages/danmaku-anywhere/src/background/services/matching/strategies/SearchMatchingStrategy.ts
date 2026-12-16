@@ -13,6 +13,10 @@ import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { SeasonMap } from '@/common/seasonMap/SeasonMap'
 import { serializeError } from '@/common/utils/serializeError'
 import { SourceCapabilityService } from '../../providers/SourceCapabilityService'
+import {
+  ChineseTitleService,
+  isLatinTitle,
+} from '../../titleLookup/ChineseTitleService'
 import { EpisodeResolutionService } from '../EpisodeResolutionService'
 import type { IMatchingStrategy } from './IMatchingStrategy'
 
@@ -30,6 +34,8 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     private titleMappingService: TitleMappingService,
     @inject(EpisodeResolutionService)
     private episodeResolver: EpisodeResolutionService,
+    @inject(ChineseTitleService)
+    private chineseTitleService: ChineseTitleService,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('SearchStrategy')
@@ -52,7 +58,16 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
       return this.seasonService.bulkUpsert(await service.search({ keyword }))
     }
 
-    const foundSeasons = await search(title)
+    let foundSeasons = await search(title)
+    let seasonKeyword = mapKey
+
+    if (foundSeasons.length === 0 && isLatinTitle(title)) {
+      const chineseTitle = await this.chineseTitleService.lookup(title)
+      if (chineseTitle) {
+        foundSeasons = await search(chineseTitle)
+        seasonKeyword = chineseTitle + mapKey.slice(title.trim().length)
+      }
+    }
 
     if (foundSeasons.length === 0) {
       return { status: 'notFound', data: null, cause: 'No seasons found' }
@@ -61,7 +76,7 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     const { chosen, ordered } = await this.pickBySeason(
       foundSeasons,
       input,
-      search
+      () => search(seasonKeyword)
     )
 
     if (chosen) {
@@ -105,8 +120,8 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
 
   private async pickBySeason(
     foundSeasons: Season[],
-    { mapKey, episodeNumber, seasonDecorator }: MatchEpisodeInput,
-    search: (keyword: string) => Promise<Season[]>
+    { episodeNumber, seasonDecorator }: MatchEpisodeInput,
+    searchWithSeason: () => Promise<Season[]>
   ): Promise<{ chosen: Season | undefined; ordered: Season[] }> {
     const wanted =
       seasonDecorator === undefined ? null : parseSeasonNumber(seasonDecorator)
@@ -136,7 +151,7 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     // the provider narrows to that season itself.
     if (matches.length === 0) {
       try {
-        const onSeason = (await search(mapKey)).filter((season) => {
+        const onSeason = (await searchWithSeason()).filter((season) => {
           const named = namedSeasonOf(season)
           return named === null || named === wanted
         })
