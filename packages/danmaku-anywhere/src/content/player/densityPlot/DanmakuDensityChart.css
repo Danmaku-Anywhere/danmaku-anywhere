@@ -499,21 +499,13 @@
   position: relative;
 }
 
-.da-alignment-strip-plot {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-}
-
 .da-alignment-strip-edge {
   position: absolute;
   top: 0;
-  bottom: 20px;
-  min-width: 72px;
-  padding: 2px 24px 2px 10px;
-  box-sizing: border-box;
+  padding: 2px 10px;
   font-size: 10px;
   white-space: nowrap;
+  text-shadow: 0 0 4px var(--da-surface);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s;
@@ -525,22 +517,71 @@
 
 .da-alignment-strip-edge-start {
   left: 0;
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--da-surface) 95%, transparent) 20%,
-    transparent
-  );
 }
 
 .da-alignment-strip-edge-end {
   right: 0;
-  padding: 2px 10px 2px 24px;
-  text-align: right;
-  background: linear-gradient(
-    to left,
-    color-mix(in srgb, var(--da-surface) 95%, transparent) 20%,
-    transparent
-  );
+}
+
+/*
+ * Each side fades out through its own mask layer, slid off the plot when
+ * there is no more video on that side. Sliding keeps the change animatable,
+ * which swapping the gradient would not.
+ */
+.da-alignment-strip-plot {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  --da-strip-fade: 56px;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 var(--da-strip-fade)),
+    linear-gradient(to left, transparent, #000 var(--da-strip-fade));
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--da-strip-fade)),
+    linear-gradient(to left, transparent, #000 var(--da-strip-fade));
+  -webkit-mask-size: calc(100% + var(--da-strip-fade)) 100%;
+  mask-size: calc(100% + var(--da-strip-fade)) 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-position:
+    calc(-1 * var(--da-strip-fade)) 0,
+    0 0;
+  mask-position:
+    calc(-1 * var(--da-strip-fade)) 0,
+    0 0;
+  transition:
+    -webkit-mask-position 0.2s,
+    mask-position 0.2s;
+}
+
+.da-alignment-strip-more-start .da-alignment-strip-plot {
+  -webkit-mask-position:
+    0 0,
+    0 0;
+  mask-position:
+    0 0,
+    0 0;
+}
+
+.da-alignment-strip-more-end .da-alignment-strip-plot {
+  -webkit-mask-position:
+    calc(-1 * var(--da-strip-fade)) 0,
+    calc(-1 * var(--da-strip-fade)) 0;
+  mask-position:
+    calc(-1 * var(--da-strip-fade)) 0,
+    calc(-1 * var(--da-strip-fade)) 0;
+}
+
+.da-alignment-strip-more-start.da-alignment-strip-more-end
+  .da-alignment-strip-plot {
+  -webkit-mask-position:
+    0 0,
+    calc(-1 * var(--da-strip-fade)) 0;
+  mask-position:
+    0 0,
+    calc(-1 * var(--da-strip-fade)) 0;
 }
 
 .da-alignment-strip-fill-top {

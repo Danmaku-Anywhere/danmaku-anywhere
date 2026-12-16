@@ -349,4 +349,12 @@ describe('AlignmentStrip with motion', () => {
     pointer(node, 'pointerup', 160)
     expect(state.commits).toEqual([2000])
   })
+
+  it('zooms in from the whole video on its own once opened', async () => {
+    const { node } = setup()
+    const zoom = find(node, 'danmaku-alignment-strip-zoom')
+    expect(zoom.textContent).toBe('whole')
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    expect(zoom.textContent).toBe('20s')
+  })
 })

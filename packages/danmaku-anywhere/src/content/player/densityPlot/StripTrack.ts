@@ -142,8 +142,13 @@ export class StripTrack {
     this.crest.setAttribute('transform', transform)
     this.placePlayhead((currentTime - start) * pxPerSec, width)
     this.drawTicks(start, span, width)
-    this.showEdge(this.edgeStart, start, this.text.before)
-    this.showEdge(this.edgeEnd, this.duration - start - span, this.text.after)
+    this.showEdge('start', this.edgeStart, start, this.text.before)
+    this.showEdge(
+      'end',
+      this.edgeEnd,
+      this.duration - start - span,
+      this.text.after
+    )
     return settling
   }
 
@@ -205,13 +210,18 @@ export class StripTrack {
     this.ticks.replaceChildren(...nodes)
   }
 
-  /** Fades an edge out, keeping its last text while it fades. */
+  /**
+   * Fades the timeline into the edge on the `side` with more video beyond it,
+   * and labels how much. The label keeps its last text while it fades out.
+   */
   private showEdge(
+    side: 'start' | 'end',
     node: HTMLElement,
     seconds: number,
     label: (time: string) => string
   ) {
     const shown = seconds >= EDGE_MIN_SEC
+    this.node.classList.toggle(`da-alignment-strip-more-${side}`, shown)
     node.classList.toggle('da-alignment-strip-edge-shown', shown)
     if (shown) {
       node.textContent = label(formatTime(seconds))

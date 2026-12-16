@@ -276,7 +276,7 @@ export class AlignmentStrip {
       this.view.getCurrentTime(),
       prefersMotion()
     )
-    if (settling) {
+    if (settling || this.view.isZooming()) {
       this.requestFrame()
     }
     const whole = this.view.isWhole(view.span)
@@ -300,9 +300,6 @@ export class AlignmentStrip {
     }
     change(prefersMotion())
     this.render()
-    if (this.view.isZooming()) {
-      this.requestFrame()
-    }
   }
 
   private requestFrame() {
