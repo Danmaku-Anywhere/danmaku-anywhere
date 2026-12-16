@@ -6,7 +6,6 @@ import {
 } from '@/content/player/densityPlot/buildDensityAreaPath'
 import { FramedPreview } from '@/content/player/densityPlot/FramedPreview'
 import { startOffsetScrub } from '@/content/player/densityPlot/scrubOffset'
-import { stripWindow } from '@/content/player/densityPlot/stripWindow'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
 import { watchOutsidePress } from '@/content/player/densityPlot/watchOutsidePress'
 
@@ -24,7 +23,9 @@ const SVG_HEIGHT = RULER_Y + 20
 const MIN_PEAK = 0.12
 const PEAK_EASE = 0.25
 const LABEL_INSET = 16
-const NUDGE_MS = 500
+const ZOOM_STEPS_SEC = [5, 10, 20, 60, 300]
+const DOUBLE_TAP_MS = 350
+const ANCHOR_EDGE = 0.05
 const KEY_STEP_MS = 100
 const KEY_FAST_STEP_MS = 1000
 const EDGE_GAP = 4
@@ -44,8 +45,9 @@ export interface AlignmentStripText {
   title: string
   done: string
   reset: string
-  earlier: string
-  later: string
+  resetHint: string
+  zoomIn: string
+  zoomOut: string
   wholeVideo: string
   before: (time: string) => string
   after: (time: string) => string
@@ -82,6 +84,22 @@ function textButton(className: string, testId: string, label: string) {
   return button
 }
 
+function zoomIcon(plus: boolean) {
+  const svg = svgEl('svg', 'da-alignment-strip-zoom-icon')
+  svg.setAttribute('viewBox', '0 0 16 16')
+  svg.setAttribute('aria-hidden', 'true')
+  const lens = svgEl('circle', '')
+  lens.setAttribute('cx', '7')
+  lens.setAttribute('cy', '7')
+  lens.setAttribute('r', '4.5')
+  const handle = svgEl('path', '')
+  handle.setAttribute('d', 'M10.5 10.5L14 14')
+  const sign = svgEl('path', '')
+  sign.setAttribute('d', plus ? 'M5 7h4M7 5v4' : 'M5 7h4')
+  svg.append(lens, handle, sign)
+  return svg
+}
+
 function prefersMotion() {
   if (typeof window.matchMedia !== 'function') {
     return false
@@ -103,8 +121,10 @@ type WheelGesture = {
 
 export class AlignmentStrip {
   private readonly node: HTMLDivElement
-  private readonly value: HTMLElement
-  private readonly zoomButton: HTMLButtonElement
+  private readonly value: HTMLButtonElement
+  private readonly zoomLabel: HTMLButtonElement
+  private readonly zoomInButton: HTMLButtonElement
+  private readonly zoomOutButton: HTMLButtonElement
   private readonly resetButton: HTMLButtonElement
   private readonly svg: SVGSVGElement
   private readonly curve: SVGPathElement
@@ -118,6 +138,8 @@ export class AlignmentStrip {
   private duration = 0
   private currentTime = 0
   private span = ZOOMED_SPAN_SEC
+  private anchor = 0.5
+  private lastValueTap = 0
   private zoom: Zoom | null = null
   private wheel: WheelGesture | null = null
   private drawnWidth = 0
@@ -140,42 +162,67 @@ export class AlignmentStrip {
 
     const head = document.createElement('div')
     head.className = 'da-alignment-strip-head'
-    this.zoomButton = textButton(
-      'da-alignment-strip-zoom',
+
+    const zoom = document.createElement('div')
+    zoom.className = 'da-alignment-strip-zoom'
+    this.zoomOutButton = this.iconButton(
+      'danmaku-alignment-strip-zoom-out',
+      text.zoomOut,
+      zoomIcon(false),
+      () => this.stepZoom(1)
+    )
+    this.zoomLabel = textButton(
+      'da-alignment-strip-zoom-label',
       'danmaku-alignment-strip-zoom',
       ''
     )
-    this.zoomButton.addEventListener('click', (event) => {
+    this.zoomLabel.addEventListener('click', (event) => {
       event.stopPropagation()
       this.toggleZoom()
     })
+    this.zoomInButton = this.iconButton(
+      'danmaku-alignment-strip-zoom-in',
+      text.zoomIn,
+      zoomIcon(true),
+      () => this.stepZoom(-1)
+    )
+    zoom.append(this.zoomOutButton, this.zoomLabel, this.zoomInButton)
+
     const title = document.createElement('span')
     title.className = 'da-alignment-strip-title'
     title.textContent = text.title
-    const reset = textButton(
+
+    const offset = document.createElement('div')
+    offset.className = 'da-alignment-strip-offset'
+    this.value = textButton(
+      'da-alignment-strip-value',
+      'danmaku-alignment-strip-value',
+      ''
+    )
+    this.value.title = text.resetHint
+    this.value.addEventListener('click', (event) => {
+      event.stopPropagation()
+      const now = performance.now()
+      if (now - this.lastValueTap < DOUBLE_TAP_MS) {
+        this.lastValueTap = 0
+        this.resetOffset()
+        return
+      }
+      this.lastValueTap = now
+    })
+    this.resetButton = textButton(
       'da-alignment-strip-reset',
       'danmaku-alignment-strip-reset',
-      text.reset
+      '↺'
     )
-    this.resetButton = reset
-    reset.addEventListener('click', (event) => {
+    this.resetButton.setAttribute('aria-label', text.reset)
+    this.resetButton.title = text.reset
+    this.resetButton.addEventListener('click', (event) => {
       event.stopPropagation()
-      this.nudge(-this.host.getOffset())
+      this.resetOffset()
     })
-    this.value = document.createElement('b')
-    this.value.setAttribute('data-testid', 'danmaku-alignment-strip-value')
-    const earlier = this.nudgeButton(
-      'danmaku-alignment-strip-earlier',
-      `-${NUDGE_MS / 1000}s`,
-      text.earlier,
-      -NUDGE_MS
-    )
-    const later = this.nudgeButton(
-      'danmaku-alignment-strip-later',
-      `+${NUDGE_MS / 1000}s`,
-      text.later,
-      NUDGE_MS
-    )
+    offset.append(this.value, this.resetButton)
+
     const done = textButton(
       'da-alignment-strip-done',
       'danmaku-alignment-strip-done',
@@ -185,10 +232,7 @@ export class AlignmentStrip {
       event.stopPropagation()
       this.close()
     })
-    const stepper = document.createElement('div')
-    stepper.className = 'da-alignment-strip-stepper'
-    stepper.append(earlier, this.value, later)
-    head.append(this.zoomButton, title, reset, stepper, done)
+    head.append(zoom, title, offset, done)
 
     const track = document.createElement('div')
     track.className = 'da-alignment-strip-track'
@@ -275,6 +319,7 @@ export class AlignmentStrip {
       window.removeEventListener('keydown', this.handleKey, true)
     }
     this.currentTime = currentTime
+    this.anchor = 0.5
     this.span = this.zoomedSpan(duration)
     if (prefersMotion()) {
       this.span = duration
@@ -320,10 +365,9 @@ export class AlignmentStrip {
     }
     const offsetMs = this.host.getOffset()
     this.value.textContent = this.text.formatOffset(offsetMs)
-    this.resetButton.classList.toggle(
-      'da-alignment-strip-reset-idle',
-      offsetMs === 0
-    )
+    const shifted = offsetMs !== 0
+    this.value.classList.toggle('da-alignment-strip-value-shifted', shifted)
+    this.resetButton.classList.toggle('da-alignment-strip-reset-idle', !shifted)
     const width = this.svg.clientWidth
     if (width <= 0 || this.duration <= 0) {
       return
@@ -356,9 +400,11 @@ export class AlignmentStrip {
     this.playhead.setAttribute('x2', String(playheadX))
     this.drawTimeTicks(start, start + span, pxPerSec)
     const zoomed = !this.isWhole(span)
-    this.zoomButton.textContent = zoomed
+    this.zoomLabel.textContent = zoomed
       ? formatSpan(span)
       : this.text.wholeVideo
+    this.zoomOutButton.disabled = !zoomed
+    this.zoomInButton.disabled = span <= this.minSpan() + 0.01
     this.setEdgesVisible(zoomed)
     if (zoomed) {
       this.edgeStart.textContent = this.text.before(formatTime(start))
@@ -368,13 +414,24 @@ export class AlignmentStrip {
     }
   }
 
+  /**
+   * The playhead sits at `anchor` (a fraction of the width) unless that would
+   * show time before the start or after the end of the video.
+   */
   private view() {
-    const { start, end } = stripWindow(
-      this.currentTime,
-      this.duration,
-      this.span
-    )
-    return { start, span: end - start }
+    if (this.duration <= 0) {
+      return { start: 0, span: 0 }
+    }
+    const span = Math.min(this.span, this.duration)
+    const start = this.currentTime - this.anchor * span
+    return {
+      start: Math.max(0, Math.min(this.duration - span, start)),
+      span,
+    }
+  }
+
+  private minSpan() {
+    return Math.min(MIN_SPAN_SEC, this.duration)
   }
 
   /**
@@ -424,12 +481,35 @@ export class AlignmentStrip {
     const target = this.isWhole(this.view().span)
       ? this.zoomedSpan(this.duration)
       : this.duration
+    this.animateZoom(target)
+  }
+
+  /** Steps to the next preset span: 1 zooms out, -1 zooms in. */
+  private stepZoom(direction: 1 | -1) {
+    const span = this.view().span
+    const steps = [
+      ...ZOOM_STEPS_SEC.filter((step) => step < this.duration),
+      this.duration,
+    ]
+    const next =
+      direction === 1
+        ? steps.find((step) => step > span + 0.5)
+        : steps.findLast((step) => step < span - 0.5)
+    if (next !== undefined) {
+      this.animateZoom(next)
+    }
+  }
+
+  private animateZoom(span: number) {
+    this.anchor = 0.5
     if (!prefersMotion()) {
-      this.span = target
+      this.zoom = null
+      this.span = span
       this.render()
       return
     }
-    this.zoomTo(target)
+    this.span = this.view().span
+    this.zoomTo(span)
   }
 
   private zoomTo(span: number) {
@@ -593,7 +673,7 @@ export class AlignmentStrip {
       Math.abs(dx) > Math.abs(dy) && !event.ctrlKey ? 'offset' : 'zoom'
     )
     if (wheel.axis === 'zoom') {
-      this.zoomBy(dy)
+      this.zoomBy(dy, event.clientX)
       return
     }
     wheel.scrolled -= dx
@@ -645,28 +725,49 @@ export class AlignmentStrip {
     }
   }
 
-  private zoomBy(deltaY: number) {
+  /** Keeps the moment under the pointer in place while the span changes. */
+  private zoomBy(deltaY: number, clientX: number) {
     this.zoom = null
-    const min = Math.min(MIN_SPAN_SEC, this.duration)
-    const span = this.view().span * Math.exp(deltaY * WHEEL_ZOOM_RATE)
-    this.span = Math.max(min, Math.min(this.duration, span))
+    const { start, span } = this.view()
+    const width = this.svg.clientWidth
+    if (width <= 0 || span <= 0) {
+      return
+    }
+    const rect = this.svg.getBoundingClientRect()
+    const at = Math.max(0, Math.min(1, (clientX - rect.left) / width))
+    const pinned = start + at * span
+    const next = Math.max(
+      this.minSpan(),
+      Math.min(this.duration, span * Math.exp(deltaY * WHEEL_ZOOM_RATE))
+    )
+    const nextStart = pinned - at * next
+    this.span = next
+    this.anchor = Math.max(
+      ANCHOR_EDGE,
+      Math.min(1 - ANCHOR_EDGE, (this.currentTime - nextStart) / next)
+    )
     this.render()
   }
 
-  private nudgeButton(
+  private iconButton(
     testId: string,
     label: string,
-    description: string,
-    deltaMs: number
+    icon: SVGSVGElement,
+    onClick: () => void
   ) {
-    const button = textButton('da-alignment-strip-nudge', testId, label)
-    button.setAttribute('aria-label', description)
-    button.title = description
+    const button = textButton('da-alignment-strip-icon', testId, '')
+    button.setAttribute('aria-label', label)
+    button.title = label
+    button.append(icon)
     button.addEventListener('click', (event) => {
       event.stopPropagation()
-      this.nudge(deltaMs)
+      onClick()
     })
     return button
+  }
+
+  private resetOffset() {
+    this.nudge(-this.host.getOffset())
   }
 
   private nudge(deltaMs: number) {

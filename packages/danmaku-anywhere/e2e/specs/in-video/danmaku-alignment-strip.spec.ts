@@ -1,7 +1,6 @@
 import type { BrowserContext } from '@playwright/test'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { expect, test } from '../../setup/fixtures'
-import { uiText } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
@@ -13,10 +12,10 @@ import { applyProfile } from '../../setup/profile'
  * The touch mode of the offset chip. A mouse click on the chip leaves it a
  * plain drag control, but a finger tap opens the alignment strip in its
  * place. Dragging the strip a fifth of its width on a 5 s video moves the
- * danmaku about a second later, tapping +0.5s half a second more, and a
- * sideways trackpad swipe of the same fifth another second, each shown in
- * the strip and kept in the danmaku options; Done closes the strip and the
- * chip shows the new offset.
+ * danmaku about a second later, a double tap on the value puts it back at
+ * zero, and a sideways trackpad swipe of the same fifth moves it a second
+ * again, each shown in the strip and kept in the danmaku options; Done
+ * closes the strip and the chip shows the new offset.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -89,9 +88,7 @@ test('lines up the danmaku with the alignment strip on a touch screen', async ({
   await integrationPage.touchTap(value)
   await expect(strip).toBeVisible()
   await expect(chip).toBeHidden()
-  await expect(integrationPage.alignmentStripValue()).toHaveText(
-    uiText('densityPlot.chipSync')
-  )
+  await expect(integrationPage.alignmentStripValue()).toHaveText('0s')
 
   const box = await strip.boundingBox()
   if (!box) {
@@ -108,18 +105,16 @@ test('lines up the danmaku with the alignment strip on a touch screen', async ({
   )
   await expect(strip).toBeVisible()
 
-  const nudged = dragged + 500
-  await integrationPage.touchTap(integrationPage.alignmentStripLater())
-  await expect(integrationPage.alignmentStripValue()).toHaveText(
-    `+${nudged / 1000}s`
-  )
-  await expect.poll(() => storedOffset(context)).toBe(nudged)
+  await integrationPage.touchTap(integrationPage.alignmentStripValue())
+  await integrationPage.touchTap(integrationPage.alignmentStripValue())
+  await expect(integrationPage.alignmentStripValue()).toHaveText('0s')
+  await expect.poll(() => storedOffset(context)).toBe(0)
 
   await page.mouse.move(x, y)
   await page.mouse.wheel(-box.width / 5, 0)
-  await expect.poll(() => storedOffset(context)).toBeGreaterThan(nudged + 850)
+  await expect.poll(() => storedOffset(context)).toBeGreaterThan(850)
   const swiped = await storedOffset(context)
-  expect(swiped).toBeLessThan(nudged + 1150)
+  expect(swiped).toBeLessThan(1150)
   await expect(integrationPage.alignmentStripValue()).toHaveText(
     `+${swiped / 1000}s`
   )

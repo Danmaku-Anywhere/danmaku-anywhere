@@ -355,12 +355,10 @@
 
 .da-alignment-strip {
   position: absolute;
-  left: 50%;
+  left: 8px;
+  right: 8px;
   z-index: 3;
-  box-sizing: border-box;
-  width: min(760px, calc(100% - 16px));
   padding: 8px 0 2px;
-  transform: translateX(-50%);
   border-radius: var(--da-radius-card);
   color: var(--da-text-muted);
   font-family: var(--da-font);
@@ -379,18 +377,56 @@
 .da-alignment-strip-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 8px 2px 10px;
+  gap: 10px;
+  padding: 0 8px 2px;
 }
 
 .da-alignment-strip-head button {
   min-height: 30px;
+  padding: 0;
   border: 0;
   border-radius: 999px;
+  background: none;
+  color: var(--da-text);
   font: inherit;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.da-alignment-strip-zoom,
+.da-alignment-strip-offset {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--da-text) 9%, transparent);
+}
+
+.da-alignment-strip-head .da-alignment-strip-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+}
+
+.da-alignment-strip-head .da-alignment-strip-icon:disabled {
+  color: var(--da-text-muted);
+  opacity: 0.4;
+  cursor: default;
+}
+
+.da-alignment-strip-zoom-icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.da-alignment-strip-head .da-alignment-strip-zoom-label {
+  min-width: 3.2em;
+  color: var(--da-text);
+  text-align: center;
 }
 
 .da-alignment-strip-title {
@@ -401,50 +437,34 @@
   white-space: nowrap;
 }
 
-.da-alignment-strip-zoom {
-  padding: 0 10px;
-  background: color-mix(in srgb, var(--da-text) 10%, transparent);
-  color: var(--da-text);
-}
-
-.da-alignment-strip-reset {
-  padding: 0 8px;
-  background: none;
+.da-alignment-strip-head .da-alignment-strip-value {
+  min-width: 5.5em;
+  padding-left: 12px;
   color: var(--da-text-muted);
+  font-size: var(--da-fs-caption);
+  font-weight: 600;
+  text-align: center;
 }
 
-.da-alignment-strip-reset:hover {
+.da-alignment-strip-head .da-alignment-strip-value-shifted {
   color: var(--da-text);
+}
+
+.da-alignment-strip-head .da-alignment-strip-reset {
+  width: 30px;
+  color: var(--da-text-muted);
+  font-size: 15px;
+  transition: opacity 0.15s;
 }
 
 .da-alignment-strip-reset-idle {
   visibility: hidden;
+  opacity: 0;
 }
 
-.da-alignment-strip-stepper {
-  display: flex;
-  align-items: center;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--da-text) 8%, transparent);
-}
-
-.da-alignment-strip-stepper b {
-  min-width: 4.5em;
-  color: var(--da-text);
-  font-size: var(--da-fs-caption);
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.da-alignment-strip-head .da-alignment-strip-nudge {
-  padding: 0 10px;
-  background: none;
-  color: var(--da-text);
-}
-
-.da-alignment-strip-head .da-alignment-strip-nudge:hover,
-.da-alignment-strip-zoom:hover {
+.da-alignment-strip-head .da-alignment-strip-icon:hover:not(:disabled),
+.da-alignment-strip-head .da-alignment-strip-reset:hover,
+.da-alignment-strip-head .da-alignment-strip-zoom-label:hover {
   background: color-mix(in srgb, var(--da-text) 14%, transparent);
   color: var(--da-text);
 }
@@ -565,5 +585,10 @@
 
   .da-alignment-strip-head button {
     min-height: 40px;
+  }
+
+  .da-alignment-strip-head .da-alignment-strip-icon,
+  .da-alignment-strip-head .da-alignment-strip-reset {
+    width: 40px;
   }
 }

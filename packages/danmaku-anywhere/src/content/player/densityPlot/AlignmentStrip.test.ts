@@ -38,9 +38,10 @@ function setup() {
     {
       title: 'title',
       done: 'done',
-      earlier: 'earlier',
-      later: 'later',
       reset: 'reset',
+      resetHint: 'double-click to reset',
+      zoomIn: 'zoom in',
+      zoomOut: 'zoom out',
       wholeVideo: 'whole',
       before: (time) => `${time} before`,
       after: (time) => `${time} after`,
@@ -161,6 +162,35 @@ describe('AlignmentStrip', () => {
     expect(state.previews).toEqual([])
   })
 
+  it('keeps the moment under the pointer in place while zooming', () => {
+    const { node } = setup()
+    node.dispatchEvent(
+      new WheelEvent('wheel', { deltaY: -347, clientX: 450, bubbles: true })
+    )
+    expect(find(node, 'danmaku-alignment-strip-zoom').textContent).toBe('10s')
+    const edges = node.querySelectorAll('.da-alignment-strip-edge')
+    expect([...edges].map((edge) => edge.textContent)).toEqual([
+      '0:58 before',
+      '0:53 after',
+    ])
+  })
+
+  it('steps through the zoom levels with the buttons', () => {
+    const { node } = setup()
+    const label = find(node, 'danmaku-alignment-strip-zoom')
+    const zoomIn = find(node, 'danmaku-alignment-strip-zoom-in')
+    const zoomOut = find(node, 'danmaku-alignment-strip-zoom-out')
+    const seen = [label.textContent]
+    for (const button of [zoomIn, zoomIn, zoomOut, zoomOut, zoomOut]) {
+      button.click()
+      seen.push(label.textContent)
+    }
+    expect(seen).toEqual(['20s', '10s', '5s', '10s', '20s', '1:00'])
+    zoomOut.click()
+    expect(label.textContent).toBe('whole')
+    expect(zoomOut.hasAttribute('disabled')).toBe(true)
+  })
+
   it('stops zooming out at the whole video', () => {
     const { node } = setup()
     const zoom = find(node, 'danmaku-alignment-strip-zoom')
@@ -168,20 +198,23 @@ describe('AlignmentStrip', () => {
     expect(zoom.textContent).toBe('whole')
   })
 
-  it('resets the offset to zero', () => {
+  it('resets the offset to zero with the reset button', () => {
     const { node, state } = setup()
     state.offset = 2500
     find(node, 'danmaku-alignment-strip-reset').click()
     expect(state.commits).toEqual([0])
   })
 
-  it('nudges the danmaku half a second with the buttons', () => {
+  it('resets the offset on a double tap of the value, not a single one', async () => {
     const { node, state } = setup()
-    find(node, 'danmaku-alignment-strip-later').click()
-    find(node, 'danmaku-alignment-strip-later').click()
-    find(node, 'danmaku-alignment-strip-earlier').click()
-    expect(state.previews).toEqual([500, 1000, 500])
-    expect(state.commits).toEqual([500, 1000, 500])
+    state.offset = 2500
+    const value = find(node, 'danmaku-alignment-strip-value')
+    value.click()
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    value.click()
+    expect(state.commits).toEqual([])
+    value.click()
+    expect(state.commits).toEqual([0])
   })
 
   it('nudges the danmaku with the arrow keys, a second at a time with Shift', () => {

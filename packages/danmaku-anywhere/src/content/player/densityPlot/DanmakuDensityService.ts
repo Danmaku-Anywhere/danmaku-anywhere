@@ -128,21 +128,23 @@ export class DanmakuDensityService {
       {
         title: i18n.t(
           'densityPlot.stripTitle',
-          'Drag the timeline to line up the danmaku'
+          'Drag the curve to line up the danmaku'
         ),
         done: i18n.t('densityPlot.stripDone', 'Done'),
-        earlier: i18n.t(
-          'densityPlot.stripEarlier',
-          'Show danmaku 0.5s earlier'
+        reset: i18n.t('densityPlot.stripReset', 'Reset the offset'),
+        resetHint: i18n.t(
+          'densityPlot.stripResetHint',
+          'Double-click to reset'
         ),
-        later: i18n.t('densityPlot.stripLater', 'Show danmaku 0.5s later'),
-        reset: i18n.t('densityPlot.stripReset', 'Reset'),
-        wholeVideo: i18n.t('densityPlot.stripWholeVideo', 'Whole video'),
+        zoomIn: i18n.t('densityPlot.stripZoomIn', 'Zoom in'),
+        zoomOut: i18n.t('densityPlot.stripZoomOut', 'Zoom out'),
+        wholeVideo: i18n.t('densityPlot.stripWholeVideo', 'All'),
         before: (time) =>
           i18n.t('densityPlot.stripBefore', '‹ {{time}} before', { time }),
         after: (time) =>
           i18n.t('densityPlot.stripAfter', '{{time}} after ›', { time }),
-        formatOffset: (offsetMs) => this.chipText(offsetMs),
+        formatOffset: (offsetMs) =>
+          offsetMs === 0 ? '0s' : formatOffset(offsetMs),
       }
     )
     this.chip.syncHandle.addEventListener('pointerenter', (event) => {
