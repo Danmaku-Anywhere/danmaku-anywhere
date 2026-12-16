@@ -5,6 +5,7 @@ import {
   type TimelineItem,
   type TimelineManager,
 } from '@mr-quin/danmu'
+import { createCappedFrames } from './cappedFrames'
 import { compile, createGroupStore } from './collapse/compile'
 import type {
   BumpEvent,
@@ -20,6 +21,11 @@ import { deepEqual } from './utils'
 
 /** How long a top or bottom comment stays, and the collapse window. */
 export const STAGE_DURATION_MS = 5000
+/**
+ * The timeline only creates and removes danmaku each frame; their motion is
+ * animated by the browser, so a faster screen gains nothing past this.
+ */
+const MAX_FRAMES_PER_SECOND = 60
 const RUN_SEC_AT_SPEED_1 = 10
 const PILL_PADDING_PX = 20
 const TEXT_SHADOW_PX = 2
@@ -145,6 +151,7 @@ export class DanmakuRenderer {
     const timeline = createTimeline<ParsedComment>({
       ...this.layoutOptions(),
       gap: 0,
+      frames: createCappedFrames(MAX_FRAMES_PER_SECOND),
       plugin: {
         $createNode: (danmaku, node) => this.renderNode(danmaku, node),
         $destroyed: (danmaku) => {
