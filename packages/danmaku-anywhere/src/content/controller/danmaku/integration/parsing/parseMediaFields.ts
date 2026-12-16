@@ -1,4 +1,8 @@
-import { MediaParser } from '@danmaku-anywhere/media-title'
+import {
+  MediaParser,
+  parseSeasonField,
+  readReleaseName,
+} from '@danmaku-anywhere/media-title'
 import { sortSelectors } from '@/content/controller/danmaku/integration/xPathPolicyOps/sortSelectors'
 import type { ParsedMedia, RawMediaFields } from './TitleParser'
 
@@ -27,10 +31,20 @@ export function parseMediaFields(
       data: {
         title: result.searchTitle,
         originalTitle: result.originalTitle,
-        season: result.season,
+        season:
+          result.season === undefined
+            ? undefined
+            : (parseSeasonField(result.season) ?? undefined),
+        seasonText: result.season,
         episode: result.episode,
         episodeTitle: result.episodeTitle,
+        year: readReleaseName(fields.title)?.year,
         source: 'rules',
+        raw: {
+          title: fields.title,
+          season: fields.season,
+          episode: fields.episode,
+        },
       },
     }
   } catch (e) {

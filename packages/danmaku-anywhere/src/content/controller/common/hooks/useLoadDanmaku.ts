@@ -3,52 +3,34 @@ import { useEventCallback } from '@mui/material'
 import { useIsMutating, useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/common/components/Toast/toastStore'
-import type { DanmakuFetchDto, DanmakuFetchResult } from '@/common/danmaku/dto'
-import { useFetchDanmaku } from '@/common/danmaku/queries/useFetchDanmaku'
+import type { DanmakuFetchDto } from '@/common/danmaku/dto'
 import { isSourceEpisode } from '@/common/danmaku/utils'
+import { useInjectService } from '@/common/hooks/useInjectService'
 import { useCanRefetchDanmaku } from '@/common/providers/useSourceCapabilities'
+import type { MountResult } from '@/content/controller/common/danmakuCommands'
 import {
-  type MountResult,
-  sendMount,
-} from '@/content/controller/common/danmakuCommands'
-import type { LoadOutcome } from '@/content/controller/common/outcomes'
+  DanmakuLoaderService,
+  isOnlyMounted,
+  LOAD_MUTATION_KEY,
+  type LoadInput,
+} from '@/content/controller/common/DanmakuLoaderService'
+import type { OutcomeMessage } from '@/content/controller/common/describeOutcome'
 import { preemptAutomatic } from '@/content/controller/store/automaticPreemption'
 import { useStore } from '@/content/controller/store/store'
 import { describeMountError } from './mountError'
-import { type OutcomeMessage, useDescribeOutcome } from './useDescribeOutcome'
+import { useDescribeOutcome } from './useDescribeOutcome'
 
 const REFRESH_TOAST_ID = 'refresh-danmaku'
 // Every caller shares the refresh toast, so only the refresh started last may
 // update or dismiss it.
 let lastRefresh = 0
-const LOAD_MUTATION_KEY = ['danmaku', 'load']
 
 export type ChosenMountResult =
   | MountResult
   | { status: 'failed'; error: unknown }
 
-interface LoadDanmakuInput {
-  request: DanmakuFetchDto
-  signal?: AbortSignal
-}
-
 interface RefreshOptions {
   signal?: AbortSignal
-}
-
-function isOnlyMounted(episode: Episode): boolean {
-  const { isMounted, episodes } = useStore.getState().danmaku
-  if (!isMounted || episodes?.length !== 1) {
-    return false
-  }
-  const [mounted] = episodes
-  return isSourceEpisode(mounted) && mounted.id === episode.id
-}
-
-function providerConfigIdOf(request: DanmakuFetchDto) {
-  return request.type === 'by-meta'
-    ? request.meta.season.providerConfigId
-    : undefined
 }
 
 // Aborts once something other than this episode is mounted. The refresh's
@@ -90,23 +72,9 @@ export const useLoadDanmaku = () => {
   const toast = useToast.use.toast()
   const enqueue = useToast.use.enqueue()
   const describeOutcome = useDescribeOutcome()
+  const loader = useInjectService(DanmakuLoaderService)
 
   const { episodes } = useStore.use.danmaku()
-
-  const fetchMutation = useFetchDanmaku()
-
-  // A mutation, so the floating button's loading indicator covers mounts.
-  const mountMutation = useMutation({
-    mutationFn: ({
-      episodes,
-      signal,
-    }: {
-      episodes: GenericEpisode[]
-      signal?: AbortSignal
-    }) => {
-      return sendMount(episodes, signal)
-    },
-  })
 
   const isLoading = useIsMutating({ mutationKey: LOAD_MUTATION_KEY }) > 0
 
@@ -118,55 +86,13 @@ export const useLoadDanmaku = () => {
       episodes: GenericEpisode[],
       { signal }: { signal?: AbortSignal } = {}
     ): Promise<MountResult> => {
-      return mountMutation.mutateAsync({ episodes, signal })
-    }
-  )
-
-  const mountOutcome = useEventCallback(
-    async (
-      episode: GenericEpisode,
-      signal?: AbortSignal
-    ): Promise<LoadOutcome> => {
-      try {
-        const result = await mount([episode], { signal })
-        if (result.status === 'cancelled') {
-          return result
-        }
-      } catch (error) {
-        return { status: 'mountFailed', error }
-      }
-      return { status: 'mounted', episode }
+      return loader.mountEpisodes(episodes, signal)
     }
   )
 
   const loadMutation = useMutation({
     mutationKey: LOAD_MUTATION_KEY,
-    mutationFn: async ({
-      request,
-      signal,
-    }: LoadDanmakuInput): Promise<LoadOutcome> => {
-      let fetched: DanmakuFetchResult
-      try {
-        fetched = await fetchMutation.mutateAsync(request)
-      } catch (error) {
-        if (signal?.aborted) {
-          return { status: 'cancelled' }
-        }
-        return {
-          status: 'fetchFailed',
-          error,
-          providerConfigId: providerConfigIdOf(request),
-        }
-      }
-      const { episode, keptStored } = fetched
-      if (signal?.aborted) {
-        return { status: 'cancelled' }
-      }
-      if (keptStored && isOnlyMounted(episode)) {
-        return { status: 'unchanged', keptStored }
-      }
-      return mountOutcome(episode, signal)
-    },
+    mutationFn: (input: LoadInput) => loader.fetchAndMount(input),
   })
 
   const show = (
@@ -278,7 +204,6 @@ export const useLoadDanmaku = () => {
     refreshComments,
     canRefresh,
     mount,
-    mountOutcome,
     mountChosen,
   }
 }

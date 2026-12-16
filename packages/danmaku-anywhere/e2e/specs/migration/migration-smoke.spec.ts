@@ -16,6 +16,7 @@ import { Popup } from '../../pom/Popup'
 import { assertBuiltinNamesLocalized } from '../../setup/builtinNames'
 import { attachConsoleWatcher } from '../../setup/consoleWatcher'
 import { MIGRATION_EXTENSION_ID } from '../../setup/extensionKey'
+import { uiText } from '../../setup/i18n'
 import {
   dismissReleaseNotes,
   type OptionsSnapshot,
@@ -36,9 +37,9 @@ import { launchExtension } from '../../setup/swapExtension'
  * ran without errors and kept the data: every options store parses against its
  * current schema and keeps the user's values, sources keep their order and
  * enabled flags, every season is keyed by a bare provider config id with a
- * manifestId (the self-hosted one keeps its uuid), and title mappings follow
- * the prefix strip. The Bilibili source is dropped, while its saved season
- * still shows in the library as orphaned.
+ * manifestId (the self-hosted one keeps its uuid), and the old title
+ * mappings are reset to an empty list. The Bilibili source is dropped, while
+ * its saved season still shows in the library as orphaned.
  *
  * Two non-obvious mechanics, both documented in e2e/AGENTS.md:
  *   - userDataDir lives under os.tmpdir() to dodge Windows MAX_PATH.
@@ -204,7 +205,7 @@ async function runSwap(tmpRoot: string): Promise<BrowserContext> {
     .toEqual({})
   assertUserOptions(postOptions)
   assertProviderOrder(postOptions)
-  await assertTitleMappings(context, mappedSeasons)
+  await assertTitleMappings(context)
   await assertUpgradedUi(context)
   await assertBilibiliSeasonKept(context, mappedSeasons.bilibili)
 
@@ -507,53 +508,18 @@ async function seedTitleMappings(
   await legacy.close()
 }
 
-interface SeasonMapRow {
-  key: string
-  seasons: Record<string, number>
-  seasonIds: number[]
-}
-
-// v14 strips the builtin prefix; a custom config id is already bare.
-async function assertTitleMappings(
-  context: BrowserContext,
-  seasons: MappedSeasons
-): Promise<void> {
+// The old string keys cannot be read back into a media identity, so the
+// upgrade drops them.
+async function assertTitleMappings(context: BrowserContext): Promise<void> {
   const page = await context.newPage()
   await Popup.open(page, MIGRATION_EXTENSION_ID, '/title-mapping')
+  await expect(page.getByText(uiText('titleMapping.empty'))).toBeVisible()
   await expect(
     page.getByText(BUILTIN_TITLE_MAPPING, { exact: true })
-  ).toBeVisible()
-  await expect(
-    page.getByText(SELF_HOSTED_TITLE_MAPPING, { exact: true })
-  ).toBeVisible()
+  ).toBeHidden()
 
-  const rows = await readIdbRows<SeasonMapRow>(page, 'seasonMap')
-  expect(
-    rows
-      .map((row) => ({
-        key: row.key,
-        seasons: row.seasons,
-        seasonIds: [...row.seasonIds].sort((a, b) => a - b),
-      }))
-      .sort((a, b) => a.key.localeCompare(b.key)),
-    'title mappings keep their seasons under bare config ids'
-  ).toEqual([
-    {
-      key: BUILTIN_TITLE_MAPPING,
-      seasons: {
-        dandanplay: seasons.dandanplay,
-        bilibili: seasons.bilibili,
-      },
-      seasonIds: [seasons.dandanplay, seasons.bilibili].sort((a, b) => {
-        return a - b
-      }),
-    },
-    {
-      key: SELF_HOSTED_TITLE_MAPPING,
-      seasons: { [SELF_HOSTED_DDP_CONFIG_ID]: seasons.selfHosted },
-      seasonIds: [seasons.selfHosted],
-    },
-  ])
+  const rows = await readIdbRows<unknown>(page, 'titleMapping')
+  expect(rows, 'the old title mappings are reset').toEqual([])
   await page.close()
 }
 

@@ -11,7 +11,11 @@ import {
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { getTrackingService } from '@/common/telemetry/getTrackingService'
 
-const fetchDanmakuOptions = {
+/**
+ * Fetches danmaku from the cache, or from the server and saves it to the
+ * cache. A mutation because it updates the cache.
+ */
+export const fetchDanmakuOptions = {
   mutationFn: async (data: DanmakuFetchDto) => {
     getTrackingService().track('fetchDanmaku', data)
     const res = await chromeRpcClient.episodeFetch(data)
@@ -24,24 +28,6 @@ const fetchDanmakuOptions = {
       bookmarkQueryKeys.all(),
     ],
   },
-}
-
-/**
- * Fetches danmaku from cache or server
- * If not found in cache, fetches from server and saves to cache
- *
- * The background service extracts the providerInstanceId from the episode metadata
- * to determine which provider config to use.
- *
- * This is a mutation because it updates the cache
- */
-export const useFetchDanmaku = () => {
-  const mutation = useMutation(fetchDanmakuOptions)
-
-  return {
-    ...mutation,
-    fetch: mutation.mutateAsync,
-  }
 }
 
 // For callers that show nothing of their own: reports a kept-stored refetch

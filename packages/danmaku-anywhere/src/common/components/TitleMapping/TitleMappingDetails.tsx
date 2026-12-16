@@ -1,8 +1,13 @@
 import type { Season } from '@danmaku-anywhere/danmaku-model'
+import { ExpandMore } from '@mui/icons-material'
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Autocomplete,
   Box,
   Divider,
+  Stack,
   styled,
   TextField,
   Typography,
@@ -13,8 +18,8 @@ import { useGetAllSeasonsSuspense } from '@/common/anime/queries/useGetAllSeason
 import type { NamingRule } from '@/common/options/localMatchingRule/schema'
 import { useNamingRules } from '@/common/options/localMatchingRule/useLocalMatchingRule'
 import { useProviderConfig } from '@/common/options/providerConfig/useProviderConfig'
-import { useSeasonMapMutations } from '@/common/seasonMap/queries/useAllSeasonMap'
-import type { SeasonMap } from '@/common/seasonMap/SeasonMap'
+import { useTitleMappingMutations } from '@/common/titleMapping/queries/useTitleMappings'
+import type { Sighting, TitleMapping } from '@/common/titleMapping/TitleMapping'
 import { compareLocale } from '@/common/utils/collator'
 import { matchWithPinyin } from '@/common/utils/utils'
 
@@ -29,13 +34,13 @@ const BoxGrid = styled(Box)(({ theme }) => {
 })
 
 type TitleMappingDetailsProps = {
-  map: SeasonMap
+  map: TitleMapping
 }
 
 export const TitleMappingDetails = ({ map }: TitleMappingDetailsProps) => {
   const { t } = useTranslation()
   const { configs } = useProviderConfig()
-  const mutations = useSeasonMapMutations()
+  const mutations = useTitleMappingMutations()
   const { rules: namingRules } = useNamingRules()
 
   const { data: allSeasons } = useGetAllSeasonsSuspense({ includeEmpty: true })
@@ -44,17 +49,18 @@ export const TitleMappingDetails = ({ map }: TitleMappingDetailsProps) => {
     providerConfigId: string,
     newValue: Season | null
   ) => {
-    const updated = newValue
-      ? map.withMapping(providerConfigId, newValue.id)
-      : map.withoutProvider(providerConfigId)
-    await mutations.put.mutateAsync(updated)
+    await mutations.setProvider.mutateAsync({
+      id: map.id,
+      providerConfigId,
+      seasonId: newValue?.id ?? null,
+    })
   }
 
   const handleLocalChange = async (newValue: NamingRule | null) => {
-    const updated = newValue
-      ? map.withLocal(newValue.folderPath)
-      : map.withoutLocal()
-    await mutations.put.mutateAsync(updated)
+    await mutations.setLocal.mutateAsync({
+      id: map.id,
+      folderPath: newValue?.folderPath ?? null,
+    })
   }
 
   const selectedLocal = useMemo(() => {
@@ -165,6 +171,32 @@ export const TitleMappingDetails = ({ map }: TitleMappingDetailsProps) => {
           }}
         />
       </BoxGrid>
+      {map.sightings.length > 0 && <SeenAs sightings={map.sightings} />}
     </Box>
+  )
+}
+
+function SeenAs({ sightings }: { sightings: Sighting[] }) {
+  const { t } = useTranslation()
+  return (
+    <Accordion disableGutters elevation={0} sx={{ mt: 2 }}>
+      <AccordionSummary expandIcon={<ExpandMore />}>
+        <Typography variant="body2">
+          {t('titleMapping.seenAs', 'Seen as')}
+        </Typography>
+      </AccordionSummary>
+      <AccordionDetails>
+        <Stack spacing={1} data-testid="title-mapping-sightings">
+          {sightings.map((sighting) => (
+            <Box key={JSON.stringify([sighting.host, sighting.raw])}>
+              <Typography variant="body2">{sighting.raw.title}</Typography>
+              <Typography variant="caption" color="text.secondary">
+                {sighting.host}
+              </Typography>
+            </Box>
+          ))}
+        </Stack>
+      </AccordionDetails>
+    </Accordion>
   )
 }

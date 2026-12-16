@@ -1,14 +1,10 @@
-import type { Season } from '@danmaku-anywhere/danmaku-model'
 import { inject, injectable } from 'inversify'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
-import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
 import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { resolveSeasonConfig } from '@/common/providers/resolveSeasonConfig'
-import { SeasonMap } from '@/common/seasonMap/SeasonMap'
-import { serializeError } from '@/common/utils/serializeError'
+import type { TitleMapping } from '@/common/titleMapping/TitleMapping'
 import { SourceCapabilityService } from '../../providers/SourceCapabilityService'
 import { EpisodeResolutionService } from '../EpisodeResolutionService'
 import type { IMatchingStrategy } from './IMatchingStrategy'
@@ -19,8 +15,6 @@ export class MappingMatchingStrategy implements IMatchingStrategy {
   private logger: ILogger
 
   constructor(
-    @inject(TitleMappingService)
-    private titleMappingService: TitleMappingService,
     @inject(SeasonService) private seasonService: SeasonService,
     @inject(ProviderConfigService)
     private providerConfigService: ProviderConfigService,
@@ -33,81 +27,52 @@ export class MappingMatchingStrategy implements IMatchingStrategy {
     this.logger = logger.sub('[MappingMatchingStrategy]')
   }
 
-  async match(input: MatchEpisodeInput): Promise<MatchEpisodeResult | null> {
-    const { mapKey, seasonId, episodeNumber } = input
-    const resolution = await this.resolveSeason(mapKey, seasonId)
-
-    if (!resolution) {
+  async match(
+    input: MatchEpisodeInput,
+    mapping: TitleMapping | undefined
+  ): Promise<MatchEpisodeResult | null> {
+    if (!mapping) {
       return null
     }
-
-    const { season, providerConfig } = resolution
-
-    // Save mapping if we found it via ID but it wasn't mapped yet
-    if (seasonId) {
-      await this.titleMappingService.add(SeasonMap.fromSeason(mapKey, season))
-    }
-
-    if (episodeNumber === undefined) {
-      return {
-        status: 'notFound',
-        data: null,
-        cause: 'Episode number is undefined',
+    const autoProviders = await this.sourceCapabilities.getMappingProviders()
+    for (const providerConfig of autoProviders) {
+      const mappedId = mapping.getSeasonId(providerConfig.id)
+      if (mappedId === undefined) {
+        continue
+      }
+      const season = await this.seasonService.getById(mappedId)
+      if (season) {
+        this.logger.debug('Found mapped season', mappedId)
+        return this.episodeResolver.match(season, input.episodeNumber, {
+          strategy: 'mapping',
+          providerConfig,
+        })
       }
     }
-
-    try {
-      const data = await this.episodeResolver.resolveEpisode(
-        season,
-        episodeNumber
-      )
-      return {
-        status: 'success',
-        data,
-        metadata: { strategy: 'mapping', providerConfig },
-      }
-    } catch (e) {
-      return {
-        status: 'notFound',
-        data: null,
-        cause: serializeError(e).message,
-      }
-    }
+    return null
   }
 
-  private async resolveSeason(
-    mapKey: string,
-    seasonId?: number
-  ): Promise<{ season: Season; providerConfig?: ProviderConfig } | undefined> {
-    if (seasonId) {
-      const season = await this.seasonService.getById(seasonId)
-      if (!season) {
-        return undefined
-      }
-      const providerConfig = resolveSeasonConfig(
-        season,
-        await this.providerConfigService.getAll()
-      )
-      return { season, providerConfig }
+  async matchPicked(seasonId: number, input: MatchEpisodeInput) {
+    const season = await this.seasonService.getById(seasonId)
+    if (!season) {
+      return {
+        status: 'notFound',
+        data: null,
+        cause: 'The picked season no longer exists',
+      } satisfies MatchEpisodeResult
     }
-
-    const mapping = await this.titleMappingService.get(mapKey)
-
-    if (mapping) {
-      const autoProviders = await this.sourceCapabilities.getMappingProviders()
-
-      // go through all automatic providers and try to find one with a mapped season id
-      for (const autoProvider of autoProviders) {
-        this.logger.debug('Checking provider', autoProvider)
-        const mappedId = mapping.getSeasonId(autoProvider.id)
-        if (mappedId) {
-          this.logger.debug('Found mapped season id', mappedId)
-          const season = await this.seasonService.getById(mappedId)
-          if (season) {
-            return { season, providerConfig: autoProvider }
-          }
-        }
-      }
-    }
+    const providerConfig = resolveSeasonConfig(
+      season,
+      await this.providerConfigService.getAll()
+    )
+    return this.episodeResolver.match(season, input.episodeNumber, {
+      strategy: 'mapping',
+      providerConfig,
+      proposal: {
+        providerConfigId: season.providerConfigId,
+        seasonId: season.id,
+        via: 'picked',
+      },
+    })
   }
 }

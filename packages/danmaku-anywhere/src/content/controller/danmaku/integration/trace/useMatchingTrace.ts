@@ -11,6 +11,7 @@ export type TraceStage =
   | 'match'
   | 'fetch'
   | 'mount'
+  | 'commit'
 
 export type StageStatus =
   | 'running'
@@ -45,6 +46,13 @@ export type ReasonCode =
   | 'mounting'
   | 'mounted'
   | 'mountFailed'
+  | 'committing'
+  | 'committed'
+  | 'sightingRecorded'
+  | 'mappingUnchanged'
+  | 'mappingKeptManual'
+  | 'mappingKeptStale'
+  | 'commitFailed'
 
 export type TraceMode = 'xpath' | 'ai'
 

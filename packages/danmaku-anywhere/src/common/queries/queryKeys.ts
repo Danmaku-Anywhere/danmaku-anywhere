@@ -43,8 +43,8 @@ export const seasonQueryKeys = {
     [{ scope: 'season', kind: 'parseUrl', url }] as const,
 }
 
-export const seasonMapQueryKeys = {
-  all: () => [{ scope: 'seasonMap' }] as const,
+export const titleMappingQueryKeys = {
+  all: () => [{ scope: 'titleMapping' }] as const,
 }
 
 export const episodeQueryKeys = {
@@ -134,16 +134,6 @@ export const controlQueryKeys = {
       {
         scope: 'control',
         kind: 'getPlatformInfo',
-      },
-    ] as const,
-}
-
-export const extensionQueryKeys = {
-  manifest: () =>
-    [
-      {
-        scope: 'extension',
-        kind: 'manifest',
       },
     ] as const,
 }

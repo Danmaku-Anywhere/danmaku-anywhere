@@ -35,7 +35,12 @@ describe('AiTitleParser', () => {
 
     expect(await parse()).toEqual({
       success: true,
-      data: { title: 'Show A', episode: 2, source: 'ai' },
+      data: {
+        title: 'Show A',
+        episode: 2,
+        source: 'ai',
+        raw: { title: 'Show A' },
+      },
     })
   })
 

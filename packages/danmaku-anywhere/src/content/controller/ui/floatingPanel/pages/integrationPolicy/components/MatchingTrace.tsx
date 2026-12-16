@@ -50,6 +50,8 @@ function stageLabel(t: TFunction, stage: TraceStage) {
       return t('integration.trace.stage.fetch', 'Fetch comments')
     case 'mount':
       return t('integration.trace.stage.mount', 'Show comments')
+    case 'commit':
+      return t('integration.trace.stage.commit', 'Save title mapping')
   }
 }
 
@@ -158,6 +160,36 @@ function summaryOf(t: TFunction, record: StageRecord) {
       return t(
         'integration.trace.reason.mountFailed',
         'The player did not take the comments: {{error}}',
+        { error: detail.error }
+      )
+    case 'committing':
+      return t('integration.trace.reason.committing', 'Saving')
+    case 'committed':
+      return t(
+        'integration.trace.reason.committed',
+        'Saved, so later episodes match straight away'
+      )
+    case 'sightingRecorded':
+      return t(
+        'integration.trace.reason.sightingRecorded',
+        'Noted where this title was seen'
+      )
+    case 'mappingUnchanged':
+      return t('integration.trace.reason.mappingUnchanged', 'Already saved')
+    case 'mappingKeptManual':
+      return t(
+        'integration.trace.reason.mappingKeptManual',
+        'Kept the mapping you saved by hand'
+      )
+    case 'mappingKeptStale':
+      return t(
+        'integration.trace.reason.mappingKeptStale',
+        'Not saved, the mapping changed while matching'
+      )
+    case 'commitFailed':
+      return t(
+        'integration.trace.reason.commitFailed',
+        'Could not save the mapping: {{error}}',
         { error: detail.error }
       )
   }

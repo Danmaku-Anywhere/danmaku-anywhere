@@ -19,8 +19,9 @@ beforeEach(() => {
  * (no bookmark store, `provider` on every row, `builtin:` prefixed config ids)
  * to the current version. Asserts that seasons end up keyed by bare
  * providerConfigId + indexedId with a manifestId, that self-hosted uuids
- * survive, that episodes, custom episodes and seasonMap ids are left as seeded,
- * and that no Chrome storage is read. A nightly profile that ran the previous
+ * survive, that episodes and custom episodes are left as seeded, that saved
+ * title mappings are dropped rather than migrated at v17, and that no Chrome
+ * storage is read. A nightly profile that ran the previous
  * v15 body (manifestId + namespaceKey, no providerConfigId) is healed to the
  * same shape: duplicate keys turn into their own orphans, an old orphan only
  * gains its missing manifestId, and complete rows are left alone.
@@ -253,40 +254,25 @@ describe('v1.5.0 (v12) database upgraded to the current version', () => {
     expect(bySelfHostedB?.id).toBe(2)
   })
 
-  it('bares built-in seasonMap keys and leaves uuid keys and seasonIds untouched', async () => {
+  it('drops saved title mappings and leaves the new table empty', async () => {
     await seedV12({
-      seasons: [
-        ...BUILTIN_SEASONS,
-        v150Season(4, 'DanDanPlay', SELF_HOSTED_A, '5550'),
-      ],
+      seasons: BUILTIN_SEASONS,
       seasonMaps: [
         {
           key: 'Show',
-          seasons: {
-            'builtin:dandanplay': 1,
-            'builtin:bilibili': 2,
-            'builtin:tencent': 3,
-            [SELF_HOSTED_A]: 4,
-          },
-          seasonIds: [1, 2, 3, 4],
+          seasons: { 'builtin:dandanplay': 1 },
+          seasonIds: [1],
         },
       ],
     })
 
     const db = await openCurrent()
-    const entry = await db.seasonMap.get('Show')
+    const tables = db.tables.map((table) => table.name)
+    const mappings = await db.titleMapping.count()
     db.close()
 
-    expect(entry).toEqual({
-      key: 'Show',
-      seasons: {
-        dandanplay: 1,
-        bilibili: 2,
-        tencent: 3,
-        [SELF_HOSTED_A]: 4,
-      },
-      seasonIds: [1, 2, 3, 4],
-    })
+    expect(tables).not.toContain('seasonMap')
+    expect(mappings).toBe(0)
   })
 
   it('falls back to dandanplay for a uuid season whose provider tag is missing or unknown', async () => {
@@ -361,7 +347,7 @@ describe('v1.5.0 (v12) database upgraded to the current version', () => {
     db.close()
 
     expect(tables).toEqual(
-      ['bookmark', 'customEpisode', 'episode', 'season', 'seasonMap'].sort()
+      ['bookmark', 'customEpisode', 'episode', 'season', 'titleMapping'].sort()
     )
     expect(seasonCount).toBe(0)
     expect(indexes).toContainEqual({
@@ -391,7 +377,6 @@ describe('v1.5.0 (v12) database upgraded to the current version', () => {
       const state = {
         seasons: await db.season.toArray(),
         episodes: await db.episode.toArray(),
-        seasonMaps: await db.seasonMap.toArray(),
       }
       db.close()
       return state
@@ -535,7 +520,7 @@ describe('nightly database that ran the previous v15 body', () => {
     expect(storedEpisodes).toEqual(episodes)
   })
 
-  it('leaves episodes, title mappings and bookmarks untouched', async () => {
+  it('leaves episodes and bookmarks untouched and drops title mappings', async () => {
     const seasonMaps = [
       {
         key: 'Show',
@@ -563,14 +548,14 @@ describe('nightly database that ran the previous v15 body', () => {
     const db = await openCurrent()
     const state = {
       episodes: await db.episode.toArray(),
-      seasonMaps: await db.seasonMap.toArray(),
+      titleMappings: await db.titleMapping.toArray(),
       bookmarks: await db.bookmark.toArray(),
     }
     db.close()
 
     expect(state).toEqual({
       episodes: OLD_V15_EPISODES,
-      seasonMaps,
+      titleMappings: [],
       bookmarks,
     })
   })
@@ -673,6 +658,60 @@ const customDanmakuV3 = {
   episodeTitle: 'Clip',
   seasonTitle: 'Local',
 }
+
+const V16_STORES = {
+  episode:
+    '++id, indexedId, &[seasonId+indexedId], seasonId, timeUpdated, lastChecked',
+  season:
+    '++id, manifestId, providerConfigId, indexedId, &[providerConfigId+indexedId]',
+  customEpisode: '++id, title',
+  seasonMap: 'key, *seasonIds',
+  bookmark: '++id, &seasonId',
+}
+
+describe('v16 database upgraded to v17', () => {
+  const season = {
+    id: 1,
+    manifestId: 'dandanplay',
+    providerConfigId: 'dandanplay',
+    providerIds: { animeId: 1 },
+    title: 'Show',
+    type: 'tvseries',
+    indexedId: '1',
+    schemaVersion: 1,
+    version: 1,
+    timeUpdated: 1700000000000,
+  }
+
+  async function seedV16() {
+    const db = new Dexie(DANMAKU_DB_NAME)
+    db.version(16).stores(V16_STORES)
+    await db.open()
+    await db.table('season').add(season)
+    await db.table('seasonMap').add({
+      key: 'Show S2',
+      seasons: { dandanplay: 1 },
+      seasonIds: [1],
+    })
+    db.close()
+  }
+
+  it('keeps seasons, drops the old mappings and still deletes a season', async () => {
+    await seedV16()
+
+    const db = await openCurrent()
+    expect(await db.season.toArray()).toEqual([season])
+    expect(db.tables.map((table) => table.name)).not.toContain('seasonMap')
+    expect(await db.titleMapping.count()).toBe(0)
+
+    await db.transaction('rw', db.season, db.titleMapping, async () => {
+      await db.season.delete(1)
+      await db.titleMapping.where('seasonIds').equals(1).delete()
+    })
+    expect(await db.season.count()).toBe(0)
+    db.close()
+  })
+})
 
 describe('pre-v10 database upgraded to the current version', () => {
   it('keeps one season per show with every episode still attached', async () => {

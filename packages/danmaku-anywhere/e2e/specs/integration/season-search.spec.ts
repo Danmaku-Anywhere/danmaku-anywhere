@@ -1,12 +1,13 @@
 import type { BrowserContext, Page, Route } from '@playwright/test'
 import { IntegrationPage } from '../../pom/IntegrationPage'
+import { Popup } from '../../pom/Popup'
 import { SearchPage } from '../../pom/SearchPage'
 import { SelectorPage } from '../../pom/SelectorPage'
 import { Toast } from '../../pom/Toast'
 import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import { loadJsonFixture } from '../../setup/fixturesLoader'
-import { uiTextPart, uiTextStart } from '../../setup/i18n'
+import { uiText, uiTextPart, uiTextStart } from '../../setup/i18n'
 import {
   buildFixtureIntegrationPolicy,
   seedXPathIntegration,
@@ -16,11 +17,12 @@ import { applyProfile } from '../../setup/profile'
 /**
  * A page showing the season apart from the title is matched by searching the
  * bare title and letting the season pick the result; DanDanPlay answers only
- * the bare keyword here. One result on season 2 mounts on its own and the
- * toast names it; two results on season 2 open the selector with both under
- * "Likely" ahead of the other seasons. One click on a row mounts it, and
- * "Search manually" opens the search with the bare title. Asserts toast
- * text, the selector's groups and row order, and the search box.
+ * the bare keyword here. One result on season 2 mounts on its own, the toast
+ * names it, and it is saved as the show's season 2 title mapping along with
+ * the site it was seen on; two results on season 2 open the selector with both
+ * under "Likely" ahead of the other seasons. One click on a row mounts it, and
+ * "Search manually" opens the search with the bare title. Asserts toast text,
+ * the saved mapping, the selector's groups and row order, and the search box.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -143,6 +145,7 @@ test('the only result on the page season mounts from a bare-title search', async
   context,
   page,
   da,
+  extensionId,
 }) => {
   const { keywords } = await openSeasonPage(context, page, da, [
     { animeId: 1001, animeTitle: SHOW },
@@ -155,6 +158,20 @@ test('the only result on the page season mounts from a bare-title search', async
     timeout: 15_000,
   })
   expect(keywords).toEqual([SHOW])
+
+  const popupPage = await context.newPage()
+  await Popup.open(popupPage, extensionId, '/title-mapping')
+  await popupPage
+    .getByText(
+      new RegExp(
+        `^${SHOW} (?:${uiTextPart('anime.numericSeason', { season: 2 }).source})$`
+      )
+    )
+    .click()
+  await popupPage.getByText(uiText('titleMapping.seenAs')).click()
+  await expect(popupPage.getByTestId('title-mapping-sightings')).toContainText(
+    new URL(ORIGIN).hostname
+  )
 })
 
 function mountedPattern(title: string): RegExp {
