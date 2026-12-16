@@ -13,7 +13,7 @@ describe('buildDensityAreaPath', () => {
     )
   })
 
-  it('generates an svg path string', () => {
+  it('pads the area to the baseline at both ends and peaks at the top', () => {
     const d = buildDensityAreaPath(
       [
         { time: 0, value: 0 },
@@ -24,7 +24,9 @@ describe('buildDensityAreaPath', () => {
       20,
       60
     )
-    expect(typeof d).toBe('string')
-    expect(d.length).toBeGreaterThan(0)
+    expect(d.startsWith('M0,20')).toBe(true)
+    expect(d).toContain('60,0')
+    expect(d).toContain('L120,20')
+    expect(d.endsWith('0,20Z')).toBe(true)
   })
 })

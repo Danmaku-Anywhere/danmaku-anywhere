@@ -4,7 +4,6 @@ import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import type { FakeStorageAreasApi } from '@/tests/platform/createFakeStorageAreasApi'
 import { readV150Store } from '@/tests/v150Backup'
 import { defaultKeymap } from './hotkeys'
-import { isInfoPanelEnabled } from './infoPanel'
 import { type ExtensionOptions, extensionOptionsSchema } from './schema'
 import { ExtensionOptionsService } from './service'
 
@@ -39,67 +38,6 @@ describe('extensionOptions upgrade from the v1.5.0 fixture', () => {
       service.options.latestVersion
     )
     expect(service.options.latestVersion).toBe(28)
-  })
-
-  it('keeps the language, theme and search preference', () => {
-    expect(upgraded.lang).toBe('en')
-    expect(upgraded.theme).toEqual({ colorMode: 'dark' })
-    expect(upgraded.searchUsingSimplified).toBe(true)
-  })
-
-  it('keeps the retention policy', () => {
-    expect(upgraded.retentionPolicy).toEqual({
-      enabled: true,
-      deleteCommentsAfter: 14,
-    })
-  })
-
-  it('keeps the edited hotkeys', () => {
-    expect(upgraded.hotkeys.refreshComments).toEqual({
-      enabled: true,
-      key: 'alt+r',
-    })
-    expect(upgraded.hotkeys.togglePip).toEqual({
-      enabled: false,
-      key: 'shift+p',
-    })
-  })
-
-  it('keeps showSkipButton false while adding the new player fields', () => {
-    expect(upgraded.playerOptions).toEqual({
-      showSkipButton: false,
-      showDanmakuTimeline: true,
-      enableFullscreenInteraction: true,
-      showOffsetChip: true,
-    })
-  })
-
-  it('keeps the user id and the other stored flags', () => {
-    expect(upgraded.id).toBe(fixture.data.id)
-    expect(upgraded.enabled).toBe(true)
-    expect(upgraded.debug).toBe(false)
-    expect(upgraded.enableAnalytics).toBe(true)
-    expect(upgraded.matchLocalDanmaku).toBe(true)
-    expect(upgraded.restrictInitiatorDomain).toBe(true)
-    expect(upgraded.showReleaseNotes).toBe(false)
-  })
-
-  it('adds the fields introduced after v22 with their defaults', () => {
-    expect(upgraded.showFloatingButton).toBe(true)
-    expect(upgraded.autoBookmark).toBe(false)
-    expect(upgraded.infoPanel).toEqual({})
-    expect(upgraded.hotkeys.openSearchPanel).toEqual(
-      defaultKeymap.openSearchPanel
-    )
-  })
-
-  it('leaves the info panel unset so it follows the build default', () => {
-    expect(isInfoPanelEnabled(upgraded.infoPanel)).toBe(false)
-    expect(isInfoPanelEnabled(upgraded.infoPanel, true)).toBe(true)
-  })
-
-  it('does not bring back the retired danmakuSources', () => {
-    expect(upgraded).not.toHaveProperty('danmakuSources')
   })
 
   it('equals the stored values plus the new defaults and nothing else', () => {

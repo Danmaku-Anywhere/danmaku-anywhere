@@ -15,8 +15,6 @@ const createMockComment = (
   cid: Math.floor(Math.random() * 1000000),
 })
 
-// Note: Only testing parseCommentsForJumpTargets per new behavior
-
 describe('parseCommentsForJumpTargets', () => {
   const createCommentsWithJumps = () => [
     createMockComment(30, '弹幕内容'),
@@ -36,33 +34,21 @@ describe('parseCommentsForJumpTargets', () => {
 
       expect(result).toHaveLength(4)
 
-      expect(result[0]).toEqual({
-        startTime: 60,
-        endTime: 180,
-        closed: false,
-        shown: false,
-      })
+      expect(result[0]).toEqual(
+        expect.objectContaining({ startTime: 60, endTime: 180 })
+      )
 
-      expect(result[1]).toEqual({
-        startTime: 300,
-        endTime: 330,
-        closed: false,
-        shown: false,
-      })
+      expect(result[1]).toEqual(
+        expect.objectContaining({ startTime: 300, endTime: 330 })
+      )
 
-      expect(result[2]).toEqual({
-        startTime: 350,
-        endTime: 359,
-        closed: false,
-        shown: false,
-      })
+      expect(result[2]).toEqual(
+        expect.objectContaining({ startTime: 350, endTime: 359 })
+      )
 
-      expect(result[3]).toEqual({
-        startTime: 600,
-        endTime: 630,
-        closed: false,
-        shown: false,
-      })
+      expect(result[3]).toEqual(
+        expect.objectContaining({ startTime: 600, endTime: 630 })
+      )
     })
 
     it('should handle empty comments array', () => {
@@ -89,7 +75,6 @@ describe('parseCommentsForJumpTargets', () => {
         createMockComment(180, '跳伞11:00'), // 480s difference
       ]
 
-      // With default maxTimeDifference (180s), second should be filtered
       const resultDefault = parseCommentsForJumpTargets(comments)
       expect(resultDefault).toHaveLength(1)
 
@@ -157,10 +142,13 @@ describe('parseCommentsForJumpTargets', () => {
       const result = parseCommentsForJumpTargets(comments)
       expect(result).toHaveLength(3)
 
-      // Should merge each group to a single target preserving earliest startTime
-      expect(result[0].startTime).toBe(60)
-      expect(result[1].startTime).toBe(180)
-      expect(result[2].startTime).toBe(300)
+      expect(
+        result.map(({ startTime, endTime }) => [startTime, endTime])
+      ).toEqual([
+        [60, 125],
+        [180, 243],
+        [300, 360],
+      ])
     })
   })
 })

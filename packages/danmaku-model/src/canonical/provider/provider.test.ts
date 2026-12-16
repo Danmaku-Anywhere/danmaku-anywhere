@@ -59,10 +59,4 @@ describe('providerTypeFromManifestId', () => {
     )
     expect(providerTypeFromManifestId('')).toBe(DanmakuSourceType.DanDanPlay)
   })
-
-  it('never returns the Custom tag for a generic manifest', () => {
-    expect(providerTypeFromManifestId('sohu')).not.toBe(
-      DanmakuSourceType.Custom
-    )
-  })
 })

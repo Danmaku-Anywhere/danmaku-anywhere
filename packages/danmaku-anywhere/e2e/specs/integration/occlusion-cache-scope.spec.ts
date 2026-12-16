@@ -73,15 +73,13 @@ test('occlusion model cache: extension OPFS is global across top-level sites', a
     extensionId,
     'https://probe-a.invalid'
   )
-  const wrote = await frameA.evaluate(async (name) => {
+  await frameA.evaluate(async (name) => {
     const root = await navigator.storage.getDirectory()
     const handle = await root.getFileHandle(name, { create: true })
     const writable = await handle.createWritable()
     await writable.write('hello')
     await writable.close()
-    return true
   }, SENTINEL)
-  expect(wrote).toBe(true)
 
   const frameB = await openWithExtIframe(
     context,

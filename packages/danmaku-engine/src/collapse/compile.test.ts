@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compile } from './compile'
-import type { CollapseConfig, Decision, LabeledPattern } from './types'
+import type { CollapseConfig, LabeledPattern } from './types'
 
 /**
  * Static-compile correctness: precedence (block > whitelist > dedupe > pattern
@@ -306,13 +306,17 @@ describe('compile - empty', () => {
 })
 
 describe('compile - bump event order', () => {
-  it('bumpEvents are in time order', () => {
+  it('bumpEvents are in time order across interleaved groups', () => {
     const { bumpEvents } = run(
-      items(['lol', 0], ['lol', 0.5], ['lol', 1.0], ['lol', 1.5])
+      items(['lol', 0], ['草', 1], ['lol', 2], ['草', 3], ['lol', 4]),
+      {
+        pattern: {
+          ...baseConfig().pattern,
+          patterns: [pattern('lol', '^lol$'), pattern('草', '^草$')],
+        },
+      }
     )
-    for (let i = 1; i < bumpEvents.length; i++) {
-      expect(bumpEvents[i].atSec >= bumpEvents[i - 1].atSec).toBe(true)
-    }
+    expect(bumpEvents.map((e) => e.atSec)).toEqual([2, 3, 4])
   })
 })
 
@@ -329,6 +333,6 @@ describe('compile - normal kind for default-empty decisions', () => {
       },
       dedupe: { enabled: false, windowMs: 100, maxDedupe: 2 },
     })
-    expect(decisions.every((d): d is Decision => d !== undefined)).toBe(true)
+    expect(decisions).toEqual([{ kind: 'normal' }, { kind: 'normal' }])
   })
 })

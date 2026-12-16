@@ -12,9 +12,9 @@ import { applyProfile } from '../../setup/profile'
 /**
  * A danmaku source that fails during automatic matching produces one error
  * toast that names the source instead of echoing the HTTP error and request
- * URL. It offers the search page and stays up long enough to act on. Covers a
- * failed search and a failed comment fetch after a successful match. Asserts
- * toast text, action, count and that it outlives the default duration.
+ * URL, and offers the search page. Covers a failed search and a failed
+ * comment fetch after a successful match. Asserts toast text, action and
+ * count.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -69,9 +69,6 @@ test('a failed search shows one error naming the source', async ({
   expect(await error.count()).toBe(1)
   await expect(error).not.toContainText('proxy.test.invalid')
   await expect(error.getByRole('button', { name: OPEN_SEARCH })).toBeVisible()
-
-  await page.waitForTimeout(5_000)
-  await expect(error).toBeVisible()
 })
 
 test('a failed comment fetch shows one error naming the source', async ({

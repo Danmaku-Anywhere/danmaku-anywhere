@@ -6,8 +6,8 @@ import { applyProfile } from '../../setup/profile'
 
 /**
  * Two configs sharing the DanDanPlay manifestId collapse into one Installed
- * group: the row shows an instance count and both instances are listed under
- * it. Asserts the grouped UI plus the two persisted configs as ground truth.
+ * group: the row shows an instance count, both instances are listed under it,
+ * and collapsing the group hides both.
  */
 
 const homeServer: ProviderConfig = {
@@ -34,13 +34,18 @@ test('installed: multiple dandanplay configs group into instances', async ({
 
   await Popup.open(page, extensionId, '/providers')
 
-  await expect(
-    page.getByText(uiTextPart('providers.installed.instances', { count: 2 }))
-  ).toBeVisible()
-  await expect(page.getByText('Home NAS')).toBeVisible()
+  const rows = page.getByRole('listitem')
+  const count = uiTextPart('providers.installed.instances', { count: 2 })
+  const builtIn = rows.filter({
+    hasText: uiTextPart('providers.installed.builtIn'),
+  })
+  const home = rows.filter({ hasText: 'Home NAS' })
 
-  const ddp = (await da.providerConfig.list()).filter(
-    (config) => config.manifestId === 'dandanplay'
-  )
-  expect(ddp).toHaveLength(2)
+  await expect(builtIn).toBeVisible()
+  await expect(home).toBeVisible()
+
+  await rows.filter({ hasText: count }).getByText(count).click()
+
+  await expect(builtIn).toHaveCount(0)
+  await expect(home).toHaveCount(0)
 })

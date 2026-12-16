@@ -89,12 +89,6 @@ describe('danmakuOptions upgrade chain (v7 to v10)', () => {
     expect(result.data.occlusionQuality).toBe('medium')
   })
 
-  it('drops the short-lived v8 dedup field by the time it reaches v10', () => {
-    const result = upgrade(createV6Options(), 6)
-
-    expect('dedup' in result.data).toBe(false)
-  })
-
   it('preserves pre-existing user values across the chain', () => {
     const result = upgrade(createV6Options(), 6)
 

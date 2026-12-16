@@ -126,6 +126,18 @@ describe('DanmakuRenderer', () => {
     expect(onScreen()).toEqual(['pinned', 'thirty', 'thirty-one'])
   })
 
+  it('drops a comment with an unknown mode and still shows the rest', () => {
+    renderer.create(parent, video.element, [
+      comment(30, 'before'),
+      comment(30.5, 'unknown', 99),
+      comment(31, 'after'),
+    ])
+    video.time = 33
+    frames()
+
+    expect(onScreen()).toEqual(['after', 'before'])
+  })
+
   it('shows danmaku from far earlier when the offset moves them late', async () => {
     renderer.create(parent, video.element, COMMENTS)
     video.time = 33

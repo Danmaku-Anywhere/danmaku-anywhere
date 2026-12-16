@@ -1,6 +1,5 @@
 import 'fake-indexeddb/auto'
 import type {
-  Bookmark,
   EpisodeMeta,
   EpisodeStub,
   SeasonInsert,
@@ -20,115 +19,124 @@ const stub = (indexedId: string, episodeNumber?: number): EpisodeStub => ({
   indexedId,
 })
 
-const current = {
-  indexedId: 'a',
-  episodeNumber: 1,
-  seasonId: 7,
-} as WithSeason<EpisodeMeta>
-
-const bookmark = (episodes: EpisodeStub[]): Bookmark => ({
-  id: 1,
-  seasonId: 7,
-  episodes,
-  lastRefreshed: 0,
-  timeUpdated: 0,
-  version: 1,
-})
-
 describe('BookmarkService.preloadNextEpisode', () => {
+  let db: DanmakuAnywhereDb
   let service: BookmarkService
+  let seasonId: number
   let provider: {
-    getDanmaku: ProviderService['getDanmaku']
-    fetchEpisodesBySeason: ProviderService['fetchEpisodesBySeason']
+    getDanmaku: ReturnType<typeof vi.fn<ProviderService['getDanmaku']>>
+    fetchEpisodesBySeason: ReturnType<
+      typeof vi.fn<ProviderService['fetchEpisodesBySeason']>
+    >
   }
 
-  beforeEach(() => {
-    service = new BookmarkService({} as DanmakuAnywhereDb)
+  beforeEach(async () => {
+    await Dexie.delete(DANMAKU_DB_NAME)
+    db = new DanmakuAnywhereDb()
+    await db.open()
+    service = new BookmarkService(db)
+    seasonId = await db.season.add(makeSeasonRow({}))
     provider = {
       getDanmaku: vi.fn<ProviderService['getDanmaku']>(),
       fetchEpisodesBySeason: vi.fn<ProviderService['fetchEpisodesBySeason']>(),
     }
   })
 
-  afterEach(() => {
-    vi.restoreAllMocks()
+  afterEach(async () => {
+    db.close()
+    await Dexie.delete(DANMAKU_DB_NAME)
   })
+
+  async function seedBookmark(episodes: EpisodeStub[], lastRefreshed: number) {
+    await db.bookmark.add({
+      seasonId,
+      episodes,
+      lastRefreshed,
+      timeUpdated: 0,
+      version: 1,
+    })
+  }
+
+  function fetchReturns(...episodes: EpisodeStub[]) {
+    provider.fetchEpisodesBySeason.mockResolvedValue(
+      episodes as Awaited<ReturnType<ProviderService['fetchEpisodesBySeason']>>
+    )
+  }
 
   const run = (autoBookmark: boolean) =>
     service.preloadNextEpisode(
-      current,
+      {
+        indexedId: 'a',
+        episodeNumber: 1,
+        seasonId,
+      } as WithSeason<EpisodeMeta>,
       provider as unknown as ProviderService, // lint-specs-allow-cast: ProviderService has private fields; double only implements the 2 methods this test calls
       autoBookmark
     )
 
+  const preloaded = (indexedId: string, episodeNumber: number) => ({
+    type: 'by-stub',
+    stub: stub(indexedId, episodeNumber),
+    seasonId,
+    options: { automatic: true },
+  })
+
   it('does nothing when not bookmarked and autoBookmark is off', async () => {
-    vi.spyOn(service, 'getBySeason').mockResolvedValue(undefined)
-    const add = vi.spyOn(service, 'add')
     expect(await run(false)).toBe(false)
-    expect(add).not.toHaveBeenCalled()
+
+    expect(await service.getBySeason(seasonId)).toBeUndefined()
     expect(provider.getDanmaku).not.toHaveBeenCalled()
   })
 
   it('auto-bookmarks then preloads when not bookmarked and autoBookmark is on', async () => {
-    vi.spyOn(service, 'getBySeason').mockResolvedValue(undefined)
-    vi.spyOn(service, 'add').mockResolvedValue(
-      bookmark([stub('a', 1), stub('b', 2)])
-    )
-    vi.spyOn(service, 'isStale').mockReturnValue(false)
+    fetchReturns(stub('a', 1), stub('b', 2))
+
     expect(await run(true)).toBe(true)
-    expect(service.add).toHaveBeenCalledWith(7, provider)
-    expect(provider.getDanmaku).toHaveBeenCalledWith({
-      type: 'by-stub',
-      stub: stub('b', 2),
-      seasonId: 7,
-      options: { automatic: true },
-    })
+
+    expect((await service.getBySeason(seasonId))?.episodes).toEqual([
+      stub('a', 1),
+      stub('b', 2),
+    ])
+    expect(provider.getDanmaku).toHaveBeenCalledWith(preloaded('b', 2))
   })
 
   it('preloads the next stub for a bookmarked show without reporting a new bookmark', async () => {
-    vi.spyOn(service, 'getBySeason').mockResolvedValue(
-      bookmark([stub('a', 1), stub('b', 2)])
-    )
-    vi.spyOn(service, 'isStale').mockReturnValue(false)
+    await seedBookmark([stub('a', 1), stub('b', 2)], Date.now())
+
     expect(await run(false)).toBe(false)
-    expect(provider.getDanmaku).toHaveBeenCalledWith({
-      type: 'by-stub',
-      stub: stub('b', 2),
-      seasonId: 7,
-      options: { automatic: true },
-    })
+
+    expect(provider.getDanmaku).toHaveBeenCalledWith(preloaded('b', 2))
   })
 
   it('does not refresh or fetch when next is missing but bookmark is fresh', async () => {
-    vi.spyOn(service, 'getBySeason').mockResolvedValue(bookmark([stub('a', 1)]))
-    vi.spyOn(service, 'isStale').mockReturnValue(false)
-    const refresh = vi.spyOn(service, 'refresh')
+    await seedBookmark([stub('a', 1)], Date.now())
+
     await run(false)
-    expect(refresh).not.toHaveBeenCalled()
+
+    expect(provider.fetchEpisodesBySeason).not.toHaveBeenCalled()
     expect(provider.getDanmaku).not.toHaveBeenCalled()
   })
 
   it('refreshes once and retries when next is missing and bookmark is stale', async () => {
-    vi.spyOn(service, 'getBySeason').mockResolvedValue(bookmark([stub('a', 1)]))
-    vi.spyOn(service, 'isStale').mockReturnValue(true)
-    vi.spyOn(service, 'refresh').mockResolvedValue(
-      bookmark([stub('a', 1), stub('b', 2)])
-    )
+    await seedBookmark([stub('a', 1)], 0)
+    fetchReturns(stub('a', 1), stub('b', 2))
+
     await run(false)
-    expect(service.refresh).toHaveBeenCalledWith(1, provider)
-    expect(provider.getDanmaku).toHaveBeenCalledWith({
-      type: 'by-stub',
-      stub: stub('b', 2),
-      seasonId: 7,
-      options: { automatic: true },
-    })
+
+    expect((await service.getBySeason(seasonId))?.episodes).toEqual([
+      stub('a', 1),
+      stub('b', 2),
+    ])
+    expect(provider.getDanmaku).toHaveBeenCalledWith(preloaded('b', 2))
   })
 
   it('does not fetch when next is still missing after refresh', async () => {
-    vi.spyOn(service, 'getBySeason').mockResolvedValue(bookmark([stub('a', 1)]))
-    vi.spyOn(service, 'isStale').mockReturnValue(true)
-    vi.spyOn(service, 'refresh').mockResolvedValue(bookmark([stub('a', 1)]))
+    await seedBookmark([stub('a', 1)], 0)
+    fetchReturns(stub('a', 1))
+
     await run(false)
+
+    expect(provider.fetchEpisodesBySeason).toHaveBeenCalledTimes(1)
     expect(provider.getDanmaku).not.toHaveBeenCalled()
   })
 })

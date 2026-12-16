@@ -56,22 +56,6 @@ function singleSearchResult() {
   return { ...search, animes: search.animes.slice(0, 1) }
 }
 
-test('a page load shows one toast naming the mounted episode', async ({
-  context,
-  page,
-  da,
-}) => {
-  await seedFixtureIntegration(context, da, [MOUNT_PATTERN])
-
-  const integrationPage = new IntegrationPage(page)
-  await page.bringToFront()
-  await integrationPage.open(NATIVE_URL, 'native-video.html')
-
-  const toast = new Toast(page)
-  await toast.expectSuccess(EPISODE_1_MOUNTED, { timeout: 15_000 })
-  expect(await toast.all().count()).toBe(1)
-})
-
 test('an episode change replaces the mount toast in place', async ({
   context,
   page,
@@ -85,6 +69,7 @@ test('an episode change replaces the mount toast in place', async ({
 
   const toast = new Toast(page)
   await toast.expectSuccess(EPISODE_1_MOUNTED, { timeout: 15_000 })
+  await expect(toast.all()).toHaveCount(1)
   const key = await toast.keyOf(toast.all())
 
   await integrationPage.setEpisodeText('Episode 2')

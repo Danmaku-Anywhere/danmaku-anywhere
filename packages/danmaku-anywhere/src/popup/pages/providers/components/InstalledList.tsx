@@ -37,7 +37,7 @@ interface InstalledListProps {
   onDeleteManifest: (manifestId: string) => void
 }
 
-export function versionSubtitle(manifest?: ProviderManifestInfo): string {
+function versionSubtitle(manifest?: ProviderManifestInfo): string {
   if (manifest) {
     return `v${manifest.version}`
   }

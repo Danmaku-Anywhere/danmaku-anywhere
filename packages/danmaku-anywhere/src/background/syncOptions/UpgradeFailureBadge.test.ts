@@ -101,8 +101,9 @@ describe('UpgradeFailureBadge', () => {
     const badge = new UpgradeFailureBadge()
 
     badge.setup()
-    await new Promise((resolve) => setTimeout(resolve, 20))
-
+    await vi.waitFor(() => {
+      expect(action.badgeText.get('global')).toBe('')
+    })
     expect(badge.isShowing()).toBe(false)
   })
 
@@ -119,7 +120,9 @@ describe('UpgradeFailureBadge', () => {
     const badge = new UpgradeFailureBadge()
 
     badge.setup()
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await vi.waitFor(() => {
+      expect(action.badgeText.get('global')).toBe('')
+    })
     expect(badge.isShowing()).toBe(false)
 
     await vi.waitFor(() => {

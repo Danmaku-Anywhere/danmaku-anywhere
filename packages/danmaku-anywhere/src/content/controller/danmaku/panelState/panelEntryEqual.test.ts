@@ -5,8 +5,7 @@ import { panelEntriesEqual } from './panelEntryEqual'
 
 /**
  * Exercises the equality predicate used to deduplicate panel-state broadcasts.
- * Covers cases where equal entries skip a broadcast and distinct entries
- * (different substate, commentCount, provider, or media) trigger one.
+ * Equal entries skip a broadcast; a difference in any field triggers one.
  */
 
 function makeEntry(over: Partial<PipelineEntry> = {}): PipelineEntry {
@@ -14,113 +13,49 @@ function makeEntry(over: Partial<PipelineEntry> = {}): PipelineEntry {
 }
 
 describe('panelEntriesEqual', () => {
-  it('returns true for the same object reference', () => {
-    const entry = makeEntry()
-    expect(panelEntriesEqual(entry, entry)).toBe(true)
-  })
-
-  it('returns true for equal objects with no optional fields', () => {
+  it('treats separate entries with the same values as equal', () => {
+    const fields: Partial<PipelineEntry> = {
+      substate: 'mounted',
+      commentCount: 42,
+      provider: DanmakuSourceType.Bilibili,
+      media: { title: 'Show', episode: 3, episodeTitle: 'Ep' },
+    }
+    expect(panelEntriesEqual(makeEntry(fields), makeEntry(fields))).toBe(true)
     expect(panelEntriesEqual(makeEntry(), makeEntry())).toBe(true)
   })
 
-  it('returns true for equal objects with matching media and commentCount', () => {
-    const a = makeEntry({
-      substate: 'mounted',
-      commentCount: 42,
-      media: { title: 'Show', episode: 3, episodeTitle: 'Ep' },
-    })
-    const b = makeEntry({
-      substate: 'mounted',
-      commentCount: 42,
-      media: { title: 'Show', episode: 3, episodeTitle: 'Ep' },
-    })
-    expect(panelEntriesEqual(a, b)).toBe(true)
-  })
-
-  it('returns false when substate differs', () => {
-    expect(
-      panelEntriesEqual(
-        makeEntry({ substate: 'loading' }),
-        makeEntry({ substate: 'noMatch' })
-      )
-    ).toBe(false)
-  })
-
-  it('returns false when commentCount differs', () => {
-    expect(
-      panelEntriesEqual(
-        makeEntry({ substate: 'mounted', commentCount: 10 }),
-        makeEntry({ substate: 'mounted', commentCount: 11 })
-      )
-    ).toBe(false)
-  })
-
-  it('returns false when one has commentCount and the other does not', () => {
-    expect(
-      panelEntriesEqual(
-        makeEntry({ substate: 'mounted', commentCount: 0 }),
-        makeEntry({ substate: 'mounted' })
-      )
-    ).toBe(false)
-  })
-
-  it('returns false when provider differs', () => {
-    expect(
-      panelEntriesEqual(
-        makeEntry({ provider: DanmakuSourceType.Bilibili }),
-        makeEntry({ provider: DanmakuSourceType.DanDanPlay })
-      )
-    ).toBe(false)
-  })
-
-  it('returns false when media is present in one but absent in the other', () => {
-    expect(
-      panelEntriesEqual(makeEntry({ media: { title: 'Show' } }), makeEntry())
-    ).toBe(false)
-  })
-
-  it('returns false when media title differs', () => {
-    expect(
-      panelEntriesEqual(
-        makeEntry({ media: { title: 'A' } }),
-        makeEntry({ media: { title: 'B' } })
-      )
-    ).toBe(false)
-  })
-
-  it('returns false when media episode differs', () => {
-    expect(
-      panelEntriesEqual(
-        makeEntry({ media: { title: 'S', episode: 1 } }),
-        makeEntry({ media: { title: 'S', episode: 2 } })
-      )
-    ).toBe(false)
-  })
-
-  it('returns false when media episodeTitle differs', () => {
-    expect(
-      panelEntriesEqual(
-        makeEntry({ media: { title: 'S', episodeTitle: 'A' } }),
-        makeEntry({ media: { title: 'S', episodeTitle: 'B' } })
-      )
-    ).toBe(false)
-  })
-
-  it('returns false when media seasonDecorator differs', () => {
-    expect(
-      panelEntriesEqual(
-        makeEntry({ media: { title: 'S', seasonDecorator: '1' } }),
-        makeEntry({ media: { title: 'S', seasonDecorator: '2' } })
-      )
-    ).toBe(false)
-  })
-
-  it('returns false when media originalTitle differs', () => {
-    expect(
-      panelEntriesEqual(
-        makeEntry({ media: { title: 'S', originalTitle: 'A' } }),
-        makeEntry({ media: { title: 'S', originalTitle: 'B' } })
-      )
-    ).toBe(false)
+  it.each<[string, Partial<PipelineEntry>, Partial<PipelineEntry>]>([
+    ['substate', { substate: 'loading' }, { substate: 'noMatch' }],
+    ['commentCount', { commentCount: 10 }, { commentCount: 11 }],
+    ['commentCount presence', { commentCount: 0 }, {}],
+    [
+      'provider',
+      { provider: DanmakuSourceType.Bilibili },
+      { provider: DanmakuSourceType.DanDanPlay },
+    ],
+    ['media presence', { media: { title: 'Show' } }, {}],
+    ['media title', { media: { title: 'A' } }, { media: { title: 'B' } }],
+    [
+      'media episode',
+      { media: { title: 'S', episode: 1 } },
+      { media: { title: 'S', episode: 2 } },
+    ],
+    [
+      'media episodeTitle',
+      { media: { title: 'S', episodeTitle: 'A' } },
+      { media: { title: 'S', episodeTitle: 'B' } },
+    ],
+    [
+      'media seasonDecorator',
+      { media: { title: 'S', seasonDecorator: '1' } },
+      { media: { title: 'S', seasonDecorator: '2' } },
+    ],
+    [
+      'media originalTitle',
+      { media: { title: 'S', originalTitle: 'A' } },
+      { media: { title: 'S', originalTitle: 'B' } },
+    ],
+  ])('detects a different %s', (_, a, b) => {
+    expect(panelEntriesEqual(makeEntry(a), makeEntry(b))).toBe(false)
   })
 })

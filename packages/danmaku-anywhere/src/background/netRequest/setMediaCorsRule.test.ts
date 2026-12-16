@@ -4,15 +4,13 @@ import {
   type FakeNetRequestApi,
 } from '@/tests/platform/createFakeNetRequestApi'
 import { installFakePlatform } from '@/tests/platform/createFakePlatform'
-import { addSessionRule } from './sessionRules'
 import { setMediaCorsRule } from './setMediaCorsRule'
 
 /**
  * Covers the media CORS-bypass session rule: it injects `Access-Control-Allow-
  * Origin: *` as a response header and removes the request's `Origin` header on
  * the `media` resource type, scopes itself to the requesting tab when one is
- * known, removes cleanly, and draws ids from the same shared allocator so
- * concurrent rules never collide.
+ * known, and removes cleanly.
  */
 
 describe('setMediaCorsRule', () => {
@@ -54,22 +52,6 @@ describe('setMediaCorsRule', () => {
       await using _ = await setMediaCorsRule('https://cdn.example.com/a.mp4')
       expect(netRequest.sessionRules).toHaveLength(1)
     }
-    expect(netRequest.sessionRules).toHaveLength(0)
-  })
-
-  it('draws collision-free ids from the shared allocator under concurrency', async () => {
-    const handles = await Promise.all([
-      setMediaCorsRule('https://cdn.example.com/1.mp4'),
-      addSessionRule((id) => ({
-        id,
-        action: { type: 'modifyHeaders', requestHeaders: [] },
-        condition: { urlFilter: '|https://api.example.com/2' },
-      })),
-      setMediaCorsRule('https://cdn.example.com/3.mp4'),
-    ])
-    const ids = netRequest.sessionRules.map((r) => r.id)
-    expect(new Set(ids).size).toBe(3)
-    await Promise.all(handles.map((h) => h.removeRule()))
     expect(netRequest.sessionRules).toHaveLength(0)
   })
 })

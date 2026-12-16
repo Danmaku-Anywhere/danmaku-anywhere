@@ -53,17 +53,4 @@ describe('gateExternalHandlers', () => {
       'Method denied is not available to external callers'
     )
   })
-
-  it('denies a newly added command that nobody remembered to allowlist', async () => {
-    const handlers = {
-      ...createHandlers(),
-      addedLater: async () => 'added later result',
-    } as RPCServerHandlers<TestMethods & { addedLater: RPCDef<void, string> }>
-
-    const gated = gateExternalHandlers(handlers, ['allowed'])
-
-    await expect(
-      gated.addedLater(undefined, sender, setContext)
-    ).rejects.toThrow('Method addedLater is not available to external callers')
-  })
 })

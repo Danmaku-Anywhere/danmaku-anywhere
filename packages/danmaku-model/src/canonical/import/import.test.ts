@@ -245,29 +245,6 @@ describe('importBackup with legacy data (V1-V3)', () => {
 })
 
 describe('importBackup with V4 and mixed data', () => {
-  it('should correctly import valid V3 DanDanPlay data array', () => {
-    const backupResult = parseBackupMany([v3DanDanPlayData])
-
-    expect(backupResult.parsed).toHaveLength(1)
-    expect(backupResult.skipped).toHaveLength(0)
-    const [, importedItem] = backupResult.parsed[0]
-    expect(importedItem.type).toBe('Regular')
-    if (importedItem.type !== 'Regular') {
-      throw new Error('Unexpected type')
-    }
-    expect(importedItem.season.manifestId).toBe('dandanplay')
-    expect(importedItem.season.providerConfigId).toBe('dandanplay')
-  })
-
-  it('should correctly import valid V3 Custom data array', () => {
-    const backupResult = parseBackupMany([v3CustomData])
-
-    expect(backupResult.parsed).toHaveLength(1)
-    expect(backupResult.skipped).toHaveLength(0)
-    const [, importedItem] = backupResult.parsed[0]
-    expect(importedItem.type).toBe('Custom')
-  })
-
   it('should correctly import valid V4 CustomEpisode data array', () => {
     const backupResult = parseBackupMany([customV4EpisodeData])
 

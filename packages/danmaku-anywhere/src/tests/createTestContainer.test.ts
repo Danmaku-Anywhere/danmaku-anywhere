@@ -28,13 +28,15 @@ describe('createTestContainer', () => {
     expect(container.get(TestValue)).toBe('test')
   })
 
-  test('creates isolated containers for the same production modules', () => {
-    const firstContainer = createTestContainer([productionModule])
-    const secondContainer = createTestContainer([productionModule])
+  test('keeps an override in one container out of another built from the same modules', () => {
+    const overridden = createTestContainer(
+      [productionModule],
+      [{ identifier: TestValue, value: 'test' }]
+    )
+    const untouched = createTestContainer([productionModule])
 
-    expect(firstContainer).not.toBe(secondContainer)
-    expect(firstContainer.get(TestValue)).toBe('production')
-    expect(secondContainer.get(TestValue)).toBe('production')
+    expect(overridden.get(TestValue)).toBe('test')
+    expect(untouched.get(TestValue)).toBe('production')
   })
 
   test('overrides an autobound class token from the real background module', () => {

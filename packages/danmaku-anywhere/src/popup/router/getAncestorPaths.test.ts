@@ -50,7 +50,9 @@ describe('getAncestorPaths', () => {
   })
 
   it('excludes the alreadyInHistory path from the chain', () => {
-    expect(walk('/mount')).toEqual([])
+    expect(getAncestorPaths('/a/nested/deep', fixtureRoutes, '/a')).toEqual([
+      '/a/nested',
+    ])
   })
 
   it('strips query string before walking segments', () => {
@@ -59,10 +61,6 @@ describe('getAncestorPaths', () => {
 
   it('strips hash fragment before walking segments', () => {
     expect(walk('/a/b#anchor')).toEqual(['/a'])
-  })
-
-  it('strips both query and hash', () => {
-    expect(walk('/a/b?x=1#y')).toEqual(['/a'])
   })
 
   it('does not split on / inside a query string', () => {

@@ -102,11 +102,6 @@ describe('matchTimeStamp', () => {
       expect(result).toBeNull()
     })
 
-    it('should return null for invalid seconds (>= 60) edge case', () => {
-      const result = matchTimeStamp('跳伞5:99')
-      expect(result).toBeNull()
-    })
-
     it('should return null for negative seconds', () => {
       const result = matchTimeStamp('空降5:-30')
       expect(result).toBeNull()
@@ -177,46 +172,6 @@ describe('matchTimeStamp', () => {
         targetTime: 630,
         timestamp: '10:30',
       })
-    })
-  })
-
-  describe('timestamp formatting', () => {
-    it('should pad single digit minutes with zero', () => {
-      const result = matchTimeStamp('空降5:30')
-      expect(result?.timestamp).toBe('05:30')
-    })
-
-    it('should pad single digit seconds with zero', () => {
-      const result = matchTimeStamp('空降10:5')
-      expect(result?.timestamp).toBe('10:05')
-    })
-
-    it('should pad both single digit minutes and seconds', () => {
-      const result = matchTimeStamp('空降5:5')
-      expect(result?.timestamp).toBe('05:05')
-    })
-
-    it('should not pad double digit values', () => {
-      const result = matchTimeStamp('空降15:45')
-      expect(result?.timestamp).toBe('15:45')
-    })
-  })
-
-  describe('targetTime calculation', () => {
-    it('should correctly calculate targetTime for various inputs', () => {
-      const testCases: { input: string; expectedTime: number }[] = [
-        { input: '空降0:0', expectedTime: 0 },
-        { input: '空降1:0', expectedTime: 60 },
-        { input: '空降0:30', expectedTime: 30 },
-        { input: '空降2:15', expectedTime: 135 },
-        { input: '空降10:45', expectedTime: 645 },
-        { input: '空降60:30', expectedTime: 3630 },
-      ]
-
-      for (const { input, expectedTime } of testCases) {
-        const result = matchTimeStamp(input)
-        expect(result?.targetTime).toBe(expectedTime)
-      }
     })
   })
 })

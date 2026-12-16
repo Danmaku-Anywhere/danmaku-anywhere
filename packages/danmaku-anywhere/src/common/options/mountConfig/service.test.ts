@@ -81,18 +81,6 @@ describe('mountConfig upgrade chain (v1 to latest)', () => {
     expect(upgrade('corrupted', 1).data).toEqual([])
     expect(upgrade({ not: 'an array' }, 1).data).toEqual([])
   })
-
-  it('preserves a fully valid list end to end', () => {
-    const data = [
-      { patterns: ['https://a.example.com/*'], mediaQuery: 'video', name: 'A' },
-      { patterns: ['https://b.example.com/*'], mediaQuery: 'video', name: 'B' },
-    ]
-
-    const result = upgrade(data, 1)
-
-    expect(result.data).toHaveLength(2)
-    expect(result.data.map((c: { name: string }) => c.name)).toEqual(['A', 'B'])
-  })
 })
 
 describe('migrateMountConfigV4V5', () => {

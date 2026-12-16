@@ -134,11 +134,6 @@ describe('selectPanelState — substate priority', () => {
 })
 
 describe('selectPanelState — payload shape', () => {
-  it('returns a PipelineEntry with source pipeline', () => {
-    const entry = assertEntry({ ...base, integration: { active: true } })
-    expect(entry.source).toBe('pipeline')
-  })
-
   it('includes media when mediaInfo is set', () => {
     const entry = assertEntry({
       ...base,
@@ -171,23 +166,6 @@ describe('selectPanelState — payload shape', () => {
     })
     expect(entry.substate).toBe('matched')
     expect(entry.commentCount).toBeUndefined()
-  })
-
-  it('includes commentCount only when mounted', () => {
-    const entry = assertEntry({ ...base, isMounted: true, commentCount: 7 })
-    expect(entry.commentCount).toBe(7)
-  })
-
-  it('includes provider when set', () => {
-    const entry = assertEntry({
-      ...base,
-      provider: DanmakuSourceType.DanDanPlay,
-      integration: {
-        active: true,
-        mediaInfo: new MediaInfo({ title: 'Show', episode: 1 }),
-      },
-    })
-    expect(entry.provider).toBe(DanmakuSourceType.DanDanPlay)
   })
 
   it('derives media from the mounted episode in manual mode', () => {

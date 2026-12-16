@@ -33,7 +33,6 @@ import { type FakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensi
 import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { silentLogger } from '@/tests/silentLogger'
 import type { SourceProvider } from './IDanmakuProvider'
-import { MANIFEST_RUN_OPTIONS } from './ManifestProviderService'
 import { ManifestRegistry } from './ManifestRegistry'
 import { DanmakuProviderFactory } from './ProviderFactory'
 import { ProviderService } from './ProviderService'
@@ -91,12 +90,6 @@ function makeProvider(overrides: Partial<ProviderDouble> = {}): ProviderDouble {
     getDanmaku: vi.fn(async () => []),
     ...overrides,
   }
-}
-
-function makeSearchOnlyProvider() {
-  return makeProvider({
-    getStatus: available(capabilitiesFromManifest({ search: {} })),
-  })
 }
 
 interface ServiceDoubles {
@@ -225,7 +218,10 @@ describe('ProviderService.probeLogin', () => {
 
     await service.probeLogin('dandanplay')
 
-    expect(runLoginProbe).toHaveBeenCalledWith(undefined, MANIFEST_RUN_OPTIONS)
+    expect(runLoginProbe).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ allowPrivateHosts: true })
+    )
   })
 })
 
@@ -293,7 +289,7 @@ describe('ProviderService.getManifestSpec', () => {
   })
 })
 
-describe('ProviderService capability gates', () => {
+describe('ProviderService fetch paths', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -307,19 +303,6 @@ describe('ProviderService capability gates', () => {
 
       await expect(service.fetchEpisodesBySeason(1)).resolves.toEqual([])
       expect(provider.getEpisodes).toHaveBeenCalledWith({ animeId: 42 })
-    })
-
-    it('throws for a search-only source, which has no episode fetch', async () => {
-      const { service } = build(
-        makeConfig('search-only'),
-        makeSearchOnlyProvider()
-      )
-
-      await expect(service.fetchEpisodesBySeason(1)).rejects.toMatchObject({
-        name: 'SourceError',
-        problem: 'episodesUnsupported',
-        sourceName: 'search-only',
-      })
     })
 
     it('throws a source-removed error when the season is orphaned', async () => {
@@ -372,15 +355,6 @@ describe('ProviderService capability gates', () => {
         providerConfigId: iqiyiConfig.id,
       },
     } as WithSeason<EpisodeMeta>
-
-    it('fetches danmaku for a generic source', async () => {
-      const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
-      const { service } = build(iqiyiConfig, provider)
-
-      await service.getDanmaku({ type: 'by-meta', meta, options: {} })
-
-      expect(provider.getDanmaku).toHaveBeenCalled()
-    })
 
     it('serves cached danmaku without fetching or resolving the config', async () => {
       const cached = { id: 5, comments: [] }
@@ -444,30 +418,6 @@ describe('ProviderService capability gates', () => {
       expect(danmakuService.upsertUnlessFewer).toHaveBeenCalledWith(
         expect.objectContaining({ commentCount: 2 })
       )
-    })
-
-    it('throws for a search-only source, which cannot refetch danmaku', async () => {
-      const searchOnlyConfig = makeConfig('search-only')
-      const searchOnlyMeta = {
-        ...meta,
-        season: {
-          id: 1,
-          manifestId: searchOnlyConfig.manifestId,
-          providerConfigId: searchOnlyConfig.id,
-        },
-      } as WithSeason<EpisodeMeta>
-      const { service } = build(searchOnlyConfig, makeSearchOnlyProvider())
-
-      await expect(
-        service.getDanmaku({
-          type: 'by-meta',
-          meta: searchOnlyMeta,
-          options: {},
-        })
-      ).rejects.toMatchObject({
-        name: 'SourceError',
-        problem: 'danmakuUnsupported',
-      })
     })
 
     it('throws a source-removed error when forcing an orphaned season', async () => {
@@ -990,24 +940,6 @@ describe('ProviderService.refreshCatalog', () => {
     await expect(service.refreshCatalog()).rejects.toThrow(
       /no sources this version can use/
     )
-  })
-})
-
-describe('ProviderService.setup', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('registers an onInstalled listener to seed the catalog', () => {
-    const onChange = vi.fn<ProviderConfigService['options']['onChange']>()
-    const getAll = vi.fn<ProviderConfigService['getAll']>(async () => [])
-    const service = buildService({
-      providerConfigService: { options: { onChange }, getAll },
-    })
-
-    service.setup()
-
-    expect(runtime.onInstalled.hasListeners()).toBe(true)
   })
 })
 

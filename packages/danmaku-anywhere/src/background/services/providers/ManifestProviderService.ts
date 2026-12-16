@@ -109,7 +109,7 @@ export const MANIFEST_RUN_OPTIONS: RunOptions = { allowPrivateHosts: true }
 
 // A danmaku run fans out across segments; tolerate a failed segment so one
 // missing segment doesn't drop the whole overlay.
-export const DANMAKU_RUN_OPTIONS: RunOptions = {
+const DANMAKU_RUN_OPTIONS: RunOptions = {
   ...MANIFEST_RUN_OPTIONS,
   continueOnError: true,
 }

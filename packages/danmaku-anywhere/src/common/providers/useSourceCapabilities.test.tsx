@@ -2,6 +2,7 @@ import type { GenericEpisodeLite } from '@danmaku-anywhere/danmaku-model'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { isSourceEpisode } from '@/common/danmaku/utils'
 import { makeEpisode, makeSeason } from '@/tests/factories'
 import {
   capabilitiesFromManifest,
@@ -11,6 +12,7 @@ import {
 import {
   useCanRefetchDanmaku,
   useSourceAnswers,
+  useSourceCapabilities,
   useUrlParseAnswer,
 } from './useSourceCapabilities'
 
@@ -97,6 +99,18 @@ function RefreshProbe({ episode }: { episode: GenericEpisodeLite }) {
   return <span>{canRefresh ? 'refresh' : 'no refresh'}</span>
 }
 
+function AnsweredRefreshProbe({ episode }: { episode: GenericEpisodeLite }) {
+  const canRefresh = useCanRefetchDanmaku(episode)
+  const answer = useSourceCapabilities(
+    isSourceEpisode(episode) ? episode.season.providerConfigId : undefined
+  )
+  return (
+    <span>
+      {answer?.status ?? 'pending'}:{canRefresh ? 'refresh' : 'no refresh'}
+    </span>
+  )
+}
+
 function UrlProbe({ text }: { text: string }) {
   const answer = useUrlParseAnswer(text)
   return (
@@ -116,22 +130,20 @@ describe('useCanRefetchDanmaku', () => {
 
   it('withholds refresh from a source without a danmaku pipeline', async () => {
     answerCapabilities({ lookup: searchOnly })
-    render(<RefreshProbe episode={sourceEpisode('lookup')} />)
+    render(<AnsweredRefreshProbe episode={sourceEpisode('lookup')} />)
 
     await vi.waitFor(() => {
-      expect(rpc.providerGetCapabilities).toHaveBeenCalled()
+      expect(element.textContent).toBe('available:no refresh')
     })
-    expect(element.textContent).toBe('no refresh')
   })
 
   it('withholds refresh once the source is deleted', async () => {
     answerCapabilities({ gone: removed })
-    render(<RefreshProbe episode={sourceEpisode('gone')} />)
+    render(<AnsweredRefreshProbe episode={sourceEpisode('gone')} />)
 
     await vi.waitFor(() => {
-      expect(rpc.providerGetCapabilities).toHaveBeenCalled()
+      expect(element.textContent).toBe('removed:no refresh')
     })
-    expect(element.textContent).toBe('no refresh')
   })
 
   it('never asks about a local episode', async () => {

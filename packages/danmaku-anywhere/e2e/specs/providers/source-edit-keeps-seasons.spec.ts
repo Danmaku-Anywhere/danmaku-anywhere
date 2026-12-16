@@ -104,7 +104,10 @@ test('a followed season with no downloaded episodes stays visible when its confi
   await da.providerConfig.set([])
 
   const reopened = await Popup.open(page, extensionId, '/mount')
-  await reopened.mount.waitForSeason(seasonId)
+  const seasonItem = await reopened.mount.waitForSeason(seasonId)
   await expect(reopened.mount.seasonOrphanedBadge(seasonId)).toBeVisible()
   await expect(reopened.mount.seasonEpisodeCount(seasonId)).toBeHidden()
+
+  await reopened.mount.openContextMenu(seasonItem)
+  await expect(reopened.mount.contextMenuItem('bookmarkRemove')).toBeEnabled()
 })

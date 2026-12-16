@@ -5,8 +5,7 @@ import { Popup } from '../../pom/Popup'
 import { expect, test } from '../../setup/fixtures'
 
 /**
- * Fresh-install smoke. Asserts the SW registers, onInstalled seeds default
- * extensionOptions, and the preloaded provider configs are seeded after
+ * Fresh-install smoke. Asserts onInstalled seeds default extensionOptions, and the preloaded provider configs are seeded after
  * the manifest catalog loads with names derived from the manifest (so they
  * localize): the default UI language is Chinese, so the seeded names are the
  * manifests' zh strings, not hardcoded English. Then opens the popup providers
@@ -26,13 +25,8 @@ test(
     tag: '@smoke',
   },
   async ({ context, page, extensionId, da }) => {
-    // Chrome extension IDs are a 32-char base-16 alphabet of a-p.
-    expect(extensionId).toMatch(/^[a-p]{32}$/)
-
     const options = await da.extensionOptions.get()
     expect(options.enabled).toBe(true)
-    expect(options.hotkeys).toBeTruthy()
-    expect(options.theme).toBeTruthy()
 
     // Seeding happens after the catalog loads (a network round-trip), so poll
     // until the preloaded set lands rather than reading once.

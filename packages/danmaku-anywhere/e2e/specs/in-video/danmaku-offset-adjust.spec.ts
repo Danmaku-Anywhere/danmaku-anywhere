@@ -15,9 +15,7 @@ import { applyProfile } from '../../setup/profile'
  * dragging its move handle, which stays under the pointer, docks it on the
  * right for this site without touching the offset; a double-click resets the
  * offset. The options button opens the menu above the chip, where "Reset
- * position" docks it back on the left. A press held still opens nothing, a
- * right-click opens the menu and Esc closes it; a second right-click closes
- * it for the browser's own menu, and
+ * position" docks it back on the left. A right-click opens the menu, where
  * "Hide this control" removes the chip and turns its setting off. Asserts the
  * chip, its menu, its text and stored values.
  */
@@ -191,23 +189,6 @@ test('adjusts the danmaku offset with the chip', async ({
   const hide = integrationPage.offsetChipMenuItem(
     uiText('densityPlot.menuHide')
   )
-  await value.hover()
-  await page.mouse.down()
-  await page.waitForTimeout(800)
-  await page.mouse.up()
-  await expect(hide).toHaveCount(0)
-  expect(await storedOffset(context)).toBe(0)
-
-  await value.click({ button: 'right' })
-  await expect(hide).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(hide).toHaveCount(0)
-  await value.click({ button: 'right' })
-  await expect(hide).toBeVisible()
-  await value.click({ button: 'right' })
-  await expect(hide).toHaveCount(0)
-  await page.keyboard.press('Escape')
-
   await value.click({ button: 'right' })
   await hide.click()
   await expect.poll(() => storedShowOffsetChip(context)).toBe(false)

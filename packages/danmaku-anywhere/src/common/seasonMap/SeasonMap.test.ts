@@ -106,26 +106,10 @@ describe('SeasonMap', () => {
       expect(map.local).toBe('anime/show')
     })
 
-    it('toSnapshot includes local field', () => {
+    it('keeps local through a snapshot round trip', () => {
       const map = SeasonMap.empty('test').withLocal('anime/show')
-      const snapshot = map.toSnapshot()
-      expect(snapshot.local).toBe('anime/show')
-    })
 
-    it('toSnapshot omits local when undefined', () => {
-      const map = SeasonMap.empty('test')
-      const snapshot = map.toSnapshot()
-      expect(snapshot.local).toBeUndefined()
-    })
-
-    it('fromSnapshot reads local field', () => {
-      const map = SeasonMap.fromSnapshot({
-        key: 'test',
-        seasons: {},
-        seasonIds: [],
-        local: 'anime/show',
-      })
-      expect(map.local).toBe('anime/show')
+      expect(SeasonMap.fromSnapshot(map.toSnapshot()).local).toBe('anime/show')
     })
 
     it('merge prefers incoming local over self', () => {

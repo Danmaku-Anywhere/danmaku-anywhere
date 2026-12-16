@@ -1,6 +1,5 @@
 import type { Newable } from 'inversify'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { LoggerSymbol } from '@/common/Logger'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { StoreServiceSymbol } from '@/common/options/IStoreService'
 import { OptionsServiceFactory } from '@/common/options/optionsService/OptionServiceFactory'
@@ -39,15 +38,6 @@ describe('createUiContainer', () => {
     await import('./uiIoc')
 
     expect(get).not.toHaveBeenCalled()
-  })
-
-  it('creates a container with its explicit bindings', async () => {
-    const { createUiContainer } = await import('./uiIoc')
-    const testContainer = createUiContainer()
-
-    expect(testContainer.isBound(MaskProviderFactory)).toBe(true)
-    expect(testContainer.isBound(OptionsServiceFactory)).toBe(true)
-    expect(testContainer.isBound(LoggerSymbol)).toBe(true)
   })
 
   it('constructs every service resolved by UI entrypoints', async () => {

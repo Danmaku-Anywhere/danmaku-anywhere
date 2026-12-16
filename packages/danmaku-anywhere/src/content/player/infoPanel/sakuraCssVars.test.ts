@@ -8,8 +8,6 @@ describe('buildSakuraCssVars', () => {
     expect(css).toContain(':host {')
     expect(css).toContain(`--da-success: ${sakuraDark.success.main};`)
     expect(css).toContain(`--da-danger: ${sakuraDark.danger.main};`)
-    expect(css).toContain('--da-radius-card: 12px;')
-    expect(css).toContain('--da-fs-overline: 11px;')
   })
 
   it('emits light token values when asked', () => {

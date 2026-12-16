@@ -6,17 +6,13 @@ import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
- * Three halves of the detach contract that the unit test for
- * shouldDetachImport can't exercise:
- *   1. When popup.html is open as a tab (Playwright's only way to reach it),
- *      clicking Import must fire the local OS picker and must NOT spawn a new
- *      chrome.windows.create popup. This pins the useIsInTab branch.
- *   2. The /import route itself renders the standalone page (PopupLayout fills
- *      the viewport, HiddenImportInputs accept files, the result dialog drives
- *      the full import pipeline into the custom-episodes table).
- *   3. After a /import write, an already-open /mount popup picks up the new
- *      episode without a manual reload (cross-window query invalidation via
- *      the data-change channel).
+ * The parts of the detach contract that the unit test for shouldDetachImport
+ * can't exercise:
+ *   1. When popup.html is open as a tab, clicking Import fires the local OS
+ *      picker and does not spawn a chrome.windows.create popup.
+ *   2. The standalone /import route renders its pickers, runs a full file
+ *      import, and an already-open /mount popup picks up the new episode
+ *      without a manual reload.
  */
 
 test('popup opened as a tab runs the picker in place, no detach window', async ({
@@ -45,42 +41,6 @@ test('popup opened as a tab runs the picker in place, no detach window', async (
   expect(context.pages()).toHaveLength(pageCountBefore)
 })
 
-test('/import route renders standalone and runs a full file import', async ({
-  context,
-  page,
-  extensionId,
-  da,
-}) => {
-  await applyProfile(context, da, {})
-
-  await page.goto(
-    `chrome-extension://${extensionId}/pages/popup.html?detached=1#/import`
-  )
-  await page.locator('#root').waitFor({ state: 'visible' })
-
-  await expect(
-    page.getByRole('button', { name: uiText('importPage.pickFiles') })
-  ).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: uiText('importPage.pickFolder') })
-  ).toBeVisible()
-
-  const fileInput = page.locator('input[type="file"][accept]')
-  await fileInput.setInputFiles({
-    name: 'episode.xml',
-    mimeType: 'text/xml',
-    buffer: Buffer.from(loadTextFixture('sample-danmaku.xml')),
-  })
-
-  const importResult = new ImportResultDialog(page)
-  await importResult.confirm()
-  await importResult.expectSuccess()
-
-  const customs = await da.episode.listCustom()
-  expect(customs).toHaveLength(1)
-  expect(customs[0].title).toBe('episode.xml')
-})
-
 test('an open /mount popup refreshes when the /import window writes', async ({
   context,
   page,
@@ -99,6 +59,12 @@ test('an open /mount popup refreshes when the /import window writes', async ({
     `chrome-extension://${extensionId}/pages/popup.html?detached=1#/import`
   )
   await importTab.locator('#root').waitFor({ state: 'visible' })
+  await expect(
+    importTab.getByRole('button', { name: uiText('importPage.pickFiles') })
+  ).toBeVisible()
+  await expect(
+    importTab.getByRole('button', { name: uiText('importPage.pickFolder') })
+  ).toBeVisible()
 
   const fileInput = importTab.locator('input[type="file"][accept]')
   await fileInput.setInputFiles({

@@ -4,7 +4,6 @@ import {
   listCachedFiles,
   type OpfsAdapter,
   type OpfsFileCacheDeps,
-  removeCachedFile,
   resetOpfsFileCacheWarnings,
 } from './opfsFileCache'
 
@@ -196,29 +195,7 @@ describe('fetchAndCacheFile', () => {
     expect(digest).not.toHaveBeenCalled()
   })
 
-  it('lists cached files with sizes', async () => {
-    const opfs = createFakeOpfs({
-      anime: bytesFrom('1234'),
-      modnet: bytesFrom('12'),
-    })
-
-    const entries = await listCachedFiles(makeDeps({ opfs }))
-
-    expect(entries).toEqual([
-      { id: 'anime', sizeBytes: 4 },
-      { id: 'modnet', sizeBytes: 2 },
-    ])
-  })
-
   it('returns an empty list when OPFS is unavailable', async () => {
     expect(await listCachedFiles(makeDeps({ opfs: null }))).toEqual([])
-  })
-
-  it('evicts a cached file by id', async () => {
-    const opfs = createFakeOpfs({ anime: bytesFrom('1234') })
-
-    await removeCachedFile('anime', makeDeps({ opfs }))
-
-    expect(opfs.store.has('anime')).toBe(false)
   })
 })

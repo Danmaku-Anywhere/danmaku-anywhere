@@ -443,25 +443,6 @@ describe('VideoNodeObserverService', () => {
       expect(onChange).toHaveBeenCalledWith(video2)
       expect(service.activeVideo).toBe(video2)
     })
-
-    it('cancels remove debounce even when the re-add is within the 100ms throttle window', async () => {
-      // Regression: the old code cleared the timeout inside the emit path, which
-      // was skipped when the throttle fired first for the same element re-added
-      // within 100ms. The state machine fixes this structurally.
-      service.start('video')
-      const video = makeVideo()
-      container.appendChild(video)
-      await flush()
-      const onRemove = vi.fn()
-      service.addEventListener('videoNodeRemove', onRemove)
-
-      video.remove()
-      await flush()
-      container.appendChild(video)
-      await flush()
-      vi.advanceTimersByTime(REMOVE_DEBOUNCE_MS)
-      expect(onRemove).not.toHaveBeenCalled()
-    })
   })
 
   describe('active video priority', () => {

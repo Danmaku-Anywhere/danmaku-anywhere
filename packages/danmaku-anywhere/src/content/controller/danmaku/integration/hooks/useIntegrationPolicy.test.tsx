@@ -775,7 +775,9 @@ describe('useIntegrationPolicy', () => {
     matchA.resolve(matched(localEpisode('Show A')))
     await settle()
 
+    expect(rpc.episodeMatch).toHaveBeenCalledTimes(1)
     expect(rpc.mount).not.toHaveBeenCalled()
+    expect(mountedState()).toEqual(NOTHING_MOUNTED)
   })
 
   it('stops matching in flight when the user unmounts', async () => {

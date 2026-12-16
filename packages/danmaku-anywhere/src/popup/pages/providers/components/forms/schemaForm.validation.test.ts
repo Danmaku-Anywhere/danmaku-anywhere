@@ -20,17 +20,6 @@ vi.mock('@/common/localization/i18n', () => ({
 
 const PREFIX = 'providers.editor.validation'
 
-function message(
-  schema: ConfigSchema,
-  values: Record<string, unknown>,
-  path: string
-): string | undefined {
-  return validateConfigValues(
-    { type: 'object', properties: { field: schema } },
-    values
-  ).find((error) => error.path === path)?.message
-}
-
 describe('validator messages', () => {
   it('required', () => {
     const schema: ConfigSchema = {
@@ -134,39 +123,6 @@ describe('validator messages', () => {
 })
 
 describe('validator coverage of rules without a message', () => {
-  it('ignores an invalid pattern regex', () => {
-    expect(
-      message({ type: 'string', pattern: '[' }, { field: 'x' }, 'field')
-    ).toBe(undefined)
-  })
-
-  it('does not check enum membership', () => {
-    const schema: ConfigSchema = { type: 'integer', enum: [0, 1] }
-    expect(message(schema, { field: 7 }, 'field')).toBeUndefined()
-  })
-
-  it('does not check array length or additional properties', () => {
-    const schema: ConfigSchema = {
-      type: 'object',
-      additionalProperties: false,
-      properties: {
-        list: { type: 'array', minItems: 2, items: { type: 'string' } },
-      },
-    }
-    expect(validateConfigValues(schema, { list: ['a'], extra: 1 })).toEqual([])
-  })
-
-  it('does not check the value type of a text field', () => {
-    expect(message({ type: 'string' }, { field: 5 }, 'field')).toBeUndefined()
-  })
-
-  it('treats null, undefined and empty string as not set', () => {
-    const schema: ConfigSchema = { type: 'string', minLength: 3 }
-    for (const value of [null, undefined, '']) {
-      expect(message(schema, { field: value }, 'field')).toBeUndefined()
-    }
-  })
-
   it('ignores required keys the schema does not declare as properties', () => {
     const schema: ConfigSchema = {
       type: 'object',

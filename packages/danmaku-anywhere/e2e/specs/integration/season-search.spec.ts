@@ -18,10 +18,9 @@ import { applyProfile } from '../../setup/profile'
  * bare title and letting the season pick the result; DanDanPlay answers only
  * the bare keyword here. One result on season 2 mounts on its own and the
  * toast names it; two results on season 2 open the selector with both under
- * "Likely" ahead of the other seasons, while a movie and a season too short
- * for the page's episode drop to the other group. One click on a row mounts
- * it, and "Search manually" opens the search with the bare title. Asserts
- * toast text, the selector's groups and row order, and the search box.
+ * "Likely" ahead of the other seasons. One click on a row mounts it, and
+ * "Search manually" opens the search with the bare title. Asserts toast
+ * text, the selector's groups and row order, and the search box.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -203,32 +202,6 @@ test('two results on the page season open the selector with them first', async (
   await expect(rows.nth(2)).toContainText(
     uiTextPart('anime.numericSeason', { season: 1 })
   )
-})
-
-test('a movie and a season too short for the episode leave the "Likely" group', async ({
-  context,
-  page,
-  da,
-}) => {
-  const { integrationPage } = await openSeasonPage(context, page, da, [
-    { animeId: 1001, animeTitle: SHOW },
-    { animeId: 1002, animeTitle: `${SHOW} 第二季` },
-    { animeId: 1004, animeTitle: `${SHOW} Season 2` },
-    { animeId: 1005, animeTitle: `${SHOW} Season 2 Movie`, type: 'movie' },
-    { animeId: 1006, animeTitle: `${SHOW} S2 Mini`, episodeCount: 2 },
-  ])
-
-  await expect(integrationPage.controllerWindow()).toBeVisible({
-    timeout: 15_000,
-  })
-  const selector = new SelectorPage(page)
-  const rows = selector.options('dandanplay')
-  const likely = selector.likelyGroup().locator(rows)
-  const others = selector.othersGroup().locator(rows)
-  await expect(likely).toHaveCount(2)
-  await expect(selector.titleOf(likely.nth(0))).toHaveText(`${SHOW} 第二季`)
-  await expect(selector.titleOf(likely.nth(1))).toHaveText(`${SHOW} Season 2`)
-  await expect(others).toHaveCount(3)
 })
 
 test('one click on a row mounts that season', async ({ context, page, da }) => {

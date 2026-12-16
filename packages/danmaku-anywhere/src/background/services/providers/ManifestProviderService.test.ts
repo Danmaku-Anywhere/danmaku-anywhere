@@ -9,7 +9,6 @@ import type { DanmakuFetchByMeta } from '@/common/danmaku/dto'
 import type { ILogger } from '@/common/Logger'
 import { silentLogger } from '@/tests/silentLogger'
 import {
-  DANMAKU_RUN_OPTIONS,
   MANIFEST_RUN_OPTIONS,
   ManifestProviderService,
 } from './ManifestProviderService'
@@ -78,7 +77,10 @@ describe('ManifestProviderService.search', () => {
       providerConfigId: 'bilibili',
       schemaVersion: SEASON_SCHEMA_VERSION,
     })
-    expect(runner.runSearch).toHaveBeenCalledWith({ q: 'frieren' }, RUN_OPTS)
+    expect(runner.runSearch).toHaveBeenCalledWith(
+      { q: 'frieren' },
+      { allowPrivateHosts: true }
+    )
   })
 
   it('merges configValues into the search pipeline inputs', async () => {
@@ -252,7 +254,7 @@ describe('ManifestProviderService.getDanmaku', () => {
     expect(result).toEqual(raw)
     expect(runner.runDanmaku).toHaveBeenCalledWith(
       { episodeId: 42 },
-      DANMAKU_RUN_OPTIONS
+      { allowPrivateHosts: true, continueOnError: true }
     )
   })
 
@@ -309,11 +311,6 @@ describe('ManifestProviderService.getDanmaku', () => {
       svc.getDanmaku(makeRequest({ episodeId: 42 }))
     ).rejects.toThrow(/Every comment from manifest dandanplay was malformed/)
   })
-
-  it('only the danmaku run tolerates a failed segment', () => {
-    expect(DANMAKU_RUN_OPTIONS.continueOnError).toBe(true)
-    expect(MANIFEST_RUN_OPTIONS).not.toHaveProperty('continueOnError')
-  })
 })
 
 describe('ManifestProviderService.parseUrl', () => {
@@ -348,11 +345,33 @@ describe('ManifestProviderService.parseUrl', () => {
     expect(runner.runParseUrl).toHaveBeenCalledWith(
       'https://local.example/v/1',
       undefined,
-      RUN_OPTS
+      expect.objectContaining({ allowPrivateHosts: true })
     )
     expect(result?.seasonInsert).toMatchObject({
       manifestId: 'dandanplay',
       providerConfigId: 'custom-ddp-1',
     })
+  })
+
+  it('throws when the link matches but no episode resolves', async () => {
+    const runner = makeRunner({
+      parseUrl: {
+        seasonInsert: {
+          providerIds: { seasonId: 1 },
+          indexedId: '1',
+          title: 'S',
+          type: 'tv',
+        },
+      },
+    })
+    const svc = new ManifestProviderService(
+      { manifestId: 'dandanplay', providerConfigId: 'dandanplay' },
+      makeRegistry(runner),
+      silentLogger
+    )
+
+    await expect(svc.parseUrl('https://local.example/v/1')).rejects.toThrow(
+      'Could not resolve episode for url: https://local.example/v/1'
+    )
   })
 })

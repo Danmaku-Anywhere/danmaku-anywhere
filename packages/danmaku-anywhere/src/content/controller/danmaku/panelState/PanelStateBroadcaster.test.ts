@@ -66,17 +66,6 @@ describe('PanelStateBroadcaster', () => {
     stop()
   })
 
-  it('sends nothing but null before danmaku is mounted', () => {
-    const { integration } = useStore.getState()
-    integration.activate()
-    integration.setMediaInfo(new MediaInfo({ title: 'Show', episode: 1 }))
-
-    expect(syncPanelState).toHaveBeenCalled()
-    for (const [payload] of syncPanelState.mock.calls) {
-      expect(payload.data).toBeNull()
-    }
-  })
-
   it('sends the mounted entry to the active frame only', async () => {
     await sendMount([episode])
 

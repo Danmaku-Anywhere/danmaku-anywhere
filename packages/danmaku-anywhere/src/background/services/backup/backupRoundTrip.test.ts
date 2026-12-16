@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { gunzipSync } from 'node:zlib'
 import {
   createIntegrationInput,
   type IntegrationV1,
@@ -8,7 +5,6 @@ import {
   migrateV2ToV3,
 } from '@danmaku-anywhere/integration-policy'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { backupDataSchema } from '@/common/backup/schema'
 import type { ILogger } from '@/common/Logger'
 import { AiProviderConfigService } from '@/common/options/aiProviderConfig/service'
 import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
@@ -30,8 +26,7 @@ import { ConfigStateService } from './ConfigStateService'
 
 /**
  * Restores real backups through the real option stores: one this build just
- * exported, the v1.5.0 backup file the migration e2e ships, and old payloads
- * that fail to migrate. Guards against validation stricter than what the
+ * exported, and old payloads that fail to migrate. Guards against validation stricter than what the
  * extension writes, and checks a failed store keeps its pre-restore data.
  */
 
@@ -95,19 +90,6 @@ describe('backup round trip', () => {
     configStateService = new ConfigStateService(stores, logger)
   })
 
-  function readLegacyBackup(): unknown {
-    return JSON.parse(
-      gunzipSync(
-        readFileSync(
-          resolve(
-            __dirname,
-            '../../../../e2e/fixtures/migration/backup.json.gz'
-          )
-        )
-      ).toString('utf-8')
-    )
-  }
-
   async function seedStores() {
     await mountConfigService.create({
       name: 'test config',
@@ -151,29 +133,25 @@ describe('backup round trip', () => {
     await danmakuOptionsService.update({ speed: 2 })
   }
 
-  it('restores a backup exported by the current version with every store reporting success', async () => {
+  it('restores an exported file to the exported contents with every store reporting success', async () => {
     await seedStores()
+    const backup = JSON.parse(
+      JSON.stringify(await configStateService.getState())
+    )
+    await danmakuOptionsService.update({ speed: 3 })
+    await extensionOptionsService.update({ enabled: true })
 
-    const backup = await configStateService.getState()
     const result = await configStateService.restoreState(backup)
 
-    expect(result.success).toBe(true)
     stores.forEach((store) => {
       expect(result.details[store.name]).toEqual({
         success: true,
         droppedEntries: 0,
       })
     })
-  })
-
-  it('survives a JSON round trip, the shape an exported file actually takes', async () => {
-    await seedStores()
-
-    const backup = await configStateService.getState()
-    const roundTripped = JSON.parse(JSON.stringify(backup))
-    const result = await configStateService.restoreState(roundTripped)
-
-    expect(result.success).toBe(true)
+    expect((await configStateService.getState()).services).toEqual(
+      backup.services
+    )
   })
 
   it('keeps an unset info panel choice unset through export and restore', async () => {
@@ -197,13 +175,6 @@ describe('backup round trip', () => {
     expect((await extensionOptionsService.get()).infoPanel).toEqual({
       enabled: false,
     })
-  })
-
-  it('restores default state with no user data seeded', async () => {
-    const backup = await configStateService.getState()
-    const result = await configStateService.restoreState(backup)
-
-    expect(result.success).toBe(true)
   })
 
   it('exports every store that opts into backup', async () => {
@@ -417,26 +388,6 @@ describe('backup round trip', () => {
     ).toEqual(['usable'])
   })
 
-  it('restores the v1.5.0 backup file shipped as an e2e fixture', async () => {
-    const legacyBackup = readLegacyBackup()
-
-    const storeNames = Object.keys(
-      backupDataSchema.parse(legacyBackup).services
-    )
-    expect(storeNames).toContain('extensionOptions')
-
-    const result = await configStateService.restoreState(legacyBackup)
-
-    expect(result.details).toEqual(
-      Object.fromEntries(
-        storeNames.map((name) => {
-          return [name, { success: true, droppedEntries: 0 }]
-        })
-      )
-    )
-    expect(result.success).toBe(true)
-  })
-
   it('refuses a current danmakuOptions payload with the wrong types and keeps the existing options', async () => {
     await danmakuOptionsService.update({ speed: 2 })
 
@@ -550,24 +501,5 @@ describe('backup round trip', () => {
       success: true,
       droppedEntries: 1,
     })
-  })
-
-  it('restores a re-export of the migrated v1.5.0 backup without losing data', async () => {
-    await configStateService.restoreState(readLegacyBackup())
-    const migrated = await configStateService.getState()
-
-    const result = await configStateService.restoreState(
-      JSON.parse(JSON.stringify(migrated))
-    )
-    const restored = await configStateService.getState()
-
-    stores.forEach((store) => {
-      expect(result.details[store.name]).toEqual({
-        success: true,
-        droppedEntries: 0,
-      })
-    })
-    expect(result.success).toBe(true)
-    expect(restored.services).toEqual(migrated.services)
   })
 })

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { OptionsService } from '@/common/options/optionsService/OptionsService'
 import { PROXY_DDP_BASE_URL } from '@/common/options/providerConfig/constant'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
@@ -222,13 +221,17 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
 
     const stored = await readStoredStore('extensionOptions')
     expect(stored?.version).toBe(20)
-    expect(stored?.data).toHaveProperty('danmakuSources')
+    expect(stored?.data).toHaveProperty(
+      'danmakuSources',
+      createDanmakuSources(unconfiguredCustom)
+    )
   })
 
   describe('when the provider write fails', () => {
     async function failFirstUpgrade() {
       await seedLegacyProfile(unconfiguredCustom)
-      vi.spyOn(OptionsService.prototype, 'setUnblocked').mockRejectedValueOnce(
+      failNextProviderWrite(
+        storage.sync,
         new Error('QUOTA_BYTES quota exceeded')
       )
       const container = createUpgradeContainer({ ready: false })
@@ -245,18 +248,6 @@ describe('startup upgrade of a profile that predates providerConfig', () => {
       await vi.waitFor(() => {
         expect(readiness.getState()).toMatchObject({ status: 'failed' })
       })
-    })
-
-    it('keeps extensionOptions at version 20 with its danmakuSources', async () => {
-      const { upgrade } = await failFirstUpgrade()
-      await upgrade.catch(() => {})
-
-      const stored = await readStoredStore('extensionOptions')
-      expect(stored?.version).toBe(20)
-      expect(stored?.data).toHaveProperty(
-        'danmakuSources',
-        createDanmakuSources(unconfiguredCustom)
-      )
     })
 
     it('derives the same providers on the next start', async () => {

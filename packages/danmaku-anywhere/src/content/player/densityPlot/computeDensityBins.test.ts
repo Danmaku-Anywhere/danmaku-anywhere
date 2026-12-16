@@ -18,16 +18,17 @@ describe('computeDensityBins', () => {
   })
 
   it('bins comments by 30s and normalizes', () => {
-    const duration = 180 // 3 mins
     const comments = [c(5), c(10), c(15), c(35), c(40), c(95)]
-    const bins = computeDensityBins(comments, duration, 30)
-    expect(bins.length).toBe(Math.ceil(duration / 30))
-    // find max value equals 1
-    const max = Math.max(...bins.map((b) => b.value))
-    expect(max).toBeCloseTo(1)
-    // first bin has 3 comments -> should be the max
-    expect(bins[0].time).toBeGreaterThan(0)
-    expect(bins[0].value).toBeCloseTo(1)
+
+    const bins = computeDensityBins(comments, 180, 30)
+
+    expect(bins.map((b) => b.time)).toEqual([15, 45, 75, 105, 135, 165])
+    const values = bins.map((b) => b.value)
+    expect(values[0]).toBe(1)
+    expect(values[1]).toBeCloseTo(2 / 3)
+    expect(values[2]).toBe(0)
+    expect(values[3]).toBeCloseTo(1 / 3)
+    expect(values.slice(4)).toEqual([0, 0])
   })
 
   it('keeps comments past the end of the video so an offset can bring them into view', () => {

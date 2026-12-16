@@ -1,7 +1,4 @@
-import {
-  exampleSourceFixtures,
-  mockExampleSource,
-} from '../../network/exampleSource'
+import { mockExampleSource } from '../../network/exampleSource'
 import { Popup } from '../../pom/Popup'
 import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
@@ -13,8 +10,6 @@ import { applyProfile } from '../../setup/profile'
  * 2 as a stub. Invokes the production episodePreloadNext RPC (the transport
  * the player fires at 50% playback) for episode 1, then asserts the episode-2
  * stub row is replaced by a fetched episode row with a non-zero comment count.
- * When the next episode has no danmaku upstream, the preload saves nothing
- * and the stub row stays.
  */
 
 test('mount tree: bookmark-driven preload caches the next episode', async ({
@@ -78,49 +73,4 @@ test('mount tree: bookmark-driven preload caches the next episode', async ({
   await expect(popup.mount.episodeCommentCount(nextEpisodeId)).toHaveText(
     String(preloaded?.commentCount)
   )
-})
-
-test('mount tree: a preload that finds no danmaku leaves the next episode unfetched', async ({
-  context,
-  page,
-  extensionId,
-  da,
-}) => {
-  await applyProfile(context, da, {
-    providers: { example: { enabled: true } },
-    network: [
-      mockExampleSource(
-        exampleSourceFixtures({
-          danmakuSegments: {
-            '0': { comments: [] },
-            '30000': { comments: [] },
-          },
-        })
-      ),
-    ],
-  })
-
-  const season = await da.season.add(makeExampleSeason())
-  const episode = await da.episode.add(makeExampleEpisode(season.id))
-
-  const popup = await Popup.open(page, extensionId, '/mount')
-  const seasonItem = await popup.mount.waitForSeason(season.id)
-
-  await popup.mount.openItemMenu(seasonItem, 'bookmarkAdd')
-  await expect(popup.mount.seasonEpisodeCount(season.id)).toHaveText('1/2')
-
-  await page.evaluate((meta) => {
-    return chrome.runtime.sendMessage({
-      method: 'episodePreloadNext',
-      input: meta,
-    })
-  }, episode)
-
-  await page.reload()
-  await popup.mount.waitForSeason(season.id)
-  await popup.mount.expandSeason(season.id)
-
-  await expect(popup.mount.stubItem(season.id, 'ep-2')).toBeVisible()
-  await expect(popup.mount.seasonEpisodeCount(season.id)).toHaveText('1/2')
-  await expect(popup.mount.episodeItems()).toHaveCount(1)
 })

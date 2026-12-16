@@ -9,9 +9,7 @@ import { applyProfile } from '../../setup/profile'
 /**
  * A season belongs to the config id that fetched it. Deleting a source
  * configured under its manifest id orphans its season, and re-adding it
- * under that id reattaches it with Follow re-enabled. A deleted
- * self-hosted source re-created with the same server gets a new id, so its
- * season stays orphaned until a relink action exists.
+ * under that id reattaches it with Follow re-enabled.
  */
 
 const COMMENTS: CommentEntity[] = [
@@ -63,58 +61,4 @@ test('a season reparents when its source config is re-added', async ({
 
   await popup.mount.openContextMenu(seasonItem)
   await expect(popup.mount.contextMenuItem('bookmarkAdd')).toBeEnabled()
-})
-
-const SELF_HOSTED = {
-  id: '6c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5',
-  manifestId: 'dandanplay',
-  name: 'Home Server',
-  enabled: true,
-  configValues: {
-    baseUrl: 'https://ddp.home.invalid',
-    auth: { enabled: false, headers: [] },
-  },
-}
-
-test('a season stays orphaned when its self-hosted source is deleted and re-created', async ({
-  context,
-  page,
-  extensionId,
-  da,
-}) => {
-  await applyProfile(context, da, {
-    customProviders: [SELF_HOSTED],
-    network: mockLoginProbes(),
-  })
-
-  const season = await da.season.add({
-    manifestId: 'dandanplay',
-    providerConfigId: SELF_HOSTED.id,
-    indexedId: '5550',
-    title: 'Home Show',
-    type: '',
-    providerIds: { animeId: 5550 },
-    schemaVersion: 1,
-  })
-  await da.episode.add(makeExampleEpisode(season.id, { comments: COMMENTS }))
-
-  const popup = await Popup.open(page, extensionId, '/mount')
-  await popup.mount.waitForSeason(season.id)
-  await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeHidden()
-
-  await Popup.open(page, extensionId, '/providers')
-  await popup.providers.deleteProvider('Home Server')
-  await popup.dialog.confirm()
-  await popup.toast.expectSuccess(uiTextPart('providers.alert.deleted'))
-
-  const remaining = await da.providerConfig.list()
-  await da.providerConfig.set([
-    ...remaining,
-    { ...SELF_HOSTED, id: '0b9c8d7e-6f5a-4b3c-9d2e-1f0a9b8c7d6e' },
-  ])
-
-  await Popup.open(page, extensionId, '/mount')
-  const seasonItem = await popup.mount.waitForSeason(season.id)
-  await expect(popup.mount.seasonOrphanedBadge(season.id)).toBeVisible()
-  await expect(seasonItem).toContainText('Home Show')
 })

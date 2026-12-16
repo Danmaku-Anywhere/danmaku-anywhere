@@ -61,7 +61,7 @@ function makeVideo(
 }
 
 describe('MaskCompositor', () => {
-  it('composes a mask into a PNG data URL', () => {
+  it('makes person pixels transparent and keeps the background opaque', () => {
     const compositor = new MaskCompositor(() => undefined)
 
     const result = compositor.compose(makeResult(), makeVideo(), {
@@ -69,13 +69,13 @@ describe('MaskCompositor', () => {
       edgeSoftness: 0,
     })
 
-    expect(result?.url).toBe('data:image/png;base64,AAAA')
-    // box 100x100 capped at outputMaxSide 64 => outputScale 0.64 => 64x64.
-    expect(result?.mask.width).toBe(64)
-    expect(result?.mask.height).toBe(64)
-    const [maskCanvas, rawMaskCanvas] = canvases
-    expect(rawMaskCanvas.ctx.putImageData).toHaveBeenCalled()
-    expect(maskCanvas.ctx.drawImage).toHaveBeenCalled()
+    const mask = result?.mask
+    expect([mask?.width, mask?.height]).toEqual([64, 64])
+    const alphaAt = (x: number, y: number) => mask?.data[(y * 64 + x) * 4 + 3]
+    expect(alphaAt(0, 0)).toBe(0)
+    expect(alphaAt(63, 0)).toBe(255)
+    expect(alphaAt(0, 63)).toBe(255)
+    expect(alphaAt(63, 63)).toBe(0)
   })
 
   it('skips and logs when the video box has zero size', () => {
