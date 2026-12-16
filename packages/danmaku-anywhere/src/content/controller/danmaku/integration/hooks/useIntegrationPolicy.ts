@@ -59,6 +59,7 @@ export const useIntegrationPolicy = () => {
   useEffect(() => {
     const unfollow = episodeToast.follow(runs)
     const unpreempt = onPreemptAutomatic(() => {
+      useMatchingTrace.getState().cancelParsing()
       runs.end()
     })
     return () => {

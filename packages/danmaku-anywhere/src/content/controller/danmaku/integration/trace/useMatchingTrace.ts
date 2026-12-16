@@ -189,6 +189,7 @@ interface MatchingTraceState {
   recordObservation: (stage: 'capture' | 'parse', update: StageUpdate) => void
   recordObservationError: (message: string) => void
   endParsing: () => void
+  cancelParsing: () => void
   beginRun: (runId: number) => void
   beginAttempt: (runId: number, picked?: { season: string }) => void
   recordStage: (runId: number, stage: TraceStage, update: StageUpdate) => void
@@ -261,6 +262,17 @@ export const useMatchingTrace = create<MatchingTraceState>()(
         if (parse?.status === 'running') {
           parse.status = 'failed'
           parse.reason = 'noMedia'
+          parse.endedAt = Date.now()
+        }
+      }),
+
+    cancelParsing: () =>
+      set((state) => {
+        const parse = state.observation?.stages.find(
+          (record) => record.stage === 'parse'
+        )
+        if (parse?.status === 'running') {
+          parse.status = 'cancelled'
           parse.endedAt = Date.now()
         }
       }),
