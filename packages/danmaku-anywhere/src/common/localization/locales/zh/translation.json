@@ -301,15 +301,15 @@
     "menuReset": "重置偏移",
     "menuResetPosition": "重置位置",
     "playhead": "播放位置",
-    "stripAfter": "之后还有 {{time}} ›",
-    "stripBefore": "‹ 之前 {{time}}",
+    "stripAfter": "后面还有 {{time}} ›",
+    "stripBefore": "‹ 前面还有 {{time}}",
     "stripDone": "完成",
-    "stripReset": "重置偏移",
     "stripResetHint": "双击重置",
     "stripTitle": "拖动曲线，对齐弹幕",
     "stripWholeVideo": "全片",
     "stripZoomIn": "放大",
-    "stripZoomOut": "缩小"
+    "stripZoomOut": "缩小",
+    "stripZoomToggle": "在 20 秒和全片之间切换"
   },
   "error": {
     "unknown": "出错啦！"

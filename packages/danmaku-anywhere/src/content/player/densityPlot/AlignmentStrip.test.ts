@@ -42,6 +42,7 @@ function setup() {
       resetHint: 'double-click to reset',
       zoomIn: 'zoom in',
       zoomOut: 'zoom out',
+      zoomToggle: 'zoom toggle',
       wholeVideo: 'whole',
       before: (time) => `${time} before`,
       after: (time) => `${time} after`,
@@ -193,7 +194,7 @@ describe('AlignmentStrip', () => {
     state.playing = true
     strip.updateProgress(60)
     await new Promise((resolve) => setTimeout(resolve, 40))
-    expect(edges[0].textContent).toBe('0:58 before')
+    expect(edges[0].textContent).toBe('1:00 before')
     expect(playhead?.hidden).toBe(false)
   })
 
@@ -251,14 +252,47 @@ describe('AlignmentStrip', () => {
     expect(state.commits).toEqual([100, -900])
   })
 
-  it('ignores a second finger while one is dragging', () => {
+  it('turns a drag into a pinch zoom when a second finger lands, undoing the shift', () => {
     const { node, state } = setup()
-    pointer(node, 'pointerdown', 100, 1)
-    pointer(node, 'pointermove', 120, 1)
+    pointer(node, 'pointerdown', 120, 1)
+    pointer(node, 'pointermove', 180, 1)
     pointer(node, 'pointerdown', 300, 2)
-    pointer(node, 'pointerup', 300, 2)
-    pointer(node, 'pointerup', 120, 1)
-    expect(state.commits).toEqual([670])
+    expect(state.offset).toBe(0)
+    pointer(node, 'pointermove', 420, 2)
+    expect(find(node, 'danmaku-alignment-strip-zoom').textContent).toBe('10s')
+    pointer(node, 'pointerup', 420, 2)
+    pointer(node, 'pointerup', 180, 1)
+    expect(state.commits).toEqual([])
+  })
+
+  it('saves a sideways swipe once when the strip closes during it', async () => {
+    const { node, state } = setup()
+    node.dispatchEvent(new WheelEvent('wheel', { deltaX: -30, bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    find(node, 'danmaku-alignment-strip-done').click()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(state.commits).toEqual([1000])
+  })
+
+  it('resets right after a scroll zoom', () => {
+    const { node, state } = setup()
+    state.offset = 2500
+    node.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true }))
+    find(node, 'danmaku-alignment-strip-reset').click()
+    expect(state.commits).toEqual([0])
+  })
+
+  it('leaves arrow keys alone with a modifier or in a text field', () => {
+    const { state } = setup()
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true })
+    )
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+    )
+    expect(state.commits).toEqual([])
   })
 
   it('does not start a drag from the Done button, which closes it', () => {
@@ -289,5 +323,30 @@ describe('AlignmentStrip', () => {
     pointer(document.body, 'pointerdown', 10)
     expect(state.closes).toBe(1)
     expect(node.isConnected).toBe(false)
+  })
+})
+
+describe('AlignmentStrip with motion', () => {
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(WIDTH)
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
+      setTimeout(callback, 16)
+    )
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id))
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    document.body.replaceChildren()
+  })
+
+  it('drags at the zoomed scale while the opening zoom is still running', () => {
+    const { node, state } = setup()
+    pointer(node, 'pointerdown', 100)
+    pointer(node, 'pointermove', 160)
+    pointer(node, 'pointerup', 160)
+    expect(state.commits).toEqual([2000])
   })
 })

@@ -312,12 +312,12 @@
     "stripAfter": "{{time}} after ›",
     "stripBefore": "‹ {{time}} before",
     "stripDone": "Done",
-    "stripReset": "Reset the offset",
-    "stripResetHint": "Double-click to reset",
+    "stripResetHint": "Double-click or double-tap to reset",
     "stripTitle": "Drag the curve to line up the danmaku",
     "stripWholeVideo": "All",
     "stripZoomIn": "Zoom in",
-    "stripZoomOut": "Zoom out"
+    "stripZoomOut": "Zoom out",
+    "stripZoomToggle": "Switch between 20 seconds and the whole video"
   },
   "error": {
     "unknown": "Something went wrong."

@@ -357,6 +357,7 @@
   position: absolute;
   left: 8px;
   right: 8px;
+  container-type: inline-size;
   z-index: 3;
   padding: 8px 0 2px;
   border-radius: var(--da-radius-card);
@@ -378,7 +379,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 8px 2px;
+  padding: 0 8px 8px;
 }
 
 .da-alignment-strip-head button {
@@ -453,14 +454,25 @@
 }
 
 .da-alignment-strip-head .da-alignment-strip-reset {
+  display: grid;
+  place-items: center;
   width: 30px;
   overflow: hidden;
   color: var(--da-text-muted);
-  font-size: 15px;
   transition:
     width 0.2s ease,
     opacity 0.2s ease,
     visibility 0.2s;
+}
+
+.da-alignment-strip-reset-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .da-alignment-strip-head .da-alignment-strip-reset-idle {
@@ -612,5 +624,20 @@
 @media (prefers-reduced-motion: reduce) {
   .da-alignment-strip * {
     transition: none;
+  }
+}
+
+@container (max-width: 520px) {
+  .da-alignment-strip-head {
+    flex-wrap: wrap;
+  }
+
+  .da-alignment-strip-title {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .da-alignment-strip-offset {
+    margin-left: auto;
   }
 }

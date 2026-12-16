@@ -26,6 +26,10 @@ import {
   type OffsetChipMenuItem,
 } from '@/content/player/densityPlot/OffsetChipMenu'
 import { OffsetChipStore } from '@/content/player/densityPlot/offsetChipStore'
+import {
+  applyOffset,
+  type OffsetTarget,
+} from '@/content/player/densityPlot/OffsetGesture'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
 import { PlayerIdleService } from '@/content/player/idle/PlayerIdleService'
 import { VideoEventService } from '@/content/player/videoEvent/VideoEventService'
@@ -55,6 +59,11 @@ export class DanmakuDensityService {
   private enabled = false
   private active = false
   private scrubber: DensityOffsetScrubber | null = null
+  private readonly offsetTarget: OffsetTarget = {
+    getOffset: () => this.offsetMs,
+    preview: (offsetMs) => this.previewOffset(offsetMs),
+    commit: (offsetMs) => this.offsetHandlers?.commit(offsetMs),
+  }
   private readonly chip: OffsetChip
   private readonly menu: OffsetChipMenu
   private readonly strip: AlignmentStrip
@@ -116,11 +125,9 @@ export class DanmakuDensityService {
     this.strip = new AlignmentStrip(
       this.layoutService.uiLayer,
       {
-        getOffset: () => this.offsetMs,
+        ...this.offsetTarget,
         getCurrentTime: () => this.currentVideo?.currentTime ?? 0,
         isPlaying: () => this.isVideoPlaying(),
-        preview: (offsetMs) => this.previewOffset(offsetMs),
-        commit: (offsetMs) => this.offsetHandlers?.commit(offsetMs),
         close: () => {
           this.syncVisibility()
         },
@@ -131,13 +138,17 @@ export class DanmakuDensityService {
           'Drag the curve to line up the danmaku'
         ),
         done: i18n.t('densityPlot.stripDone', 'Done'),
-        reset: i18n.t('densityPlot.stripReset', 'Reset the offset'),
+        reset: i18n.t('densityPlot.menuReset', 'Reset offset'),
         resetHint: i18n.t(
           'densityPlot.stripResetHint',
-          'Double-click to reset'
+          'Double-click or double-tap to reset'
         ),
         zoomIn: i18n.t('densityPlot.stripZoomIn', 'Zoom in'),
         zoomOut: i18n.t('densityPlot.stripZoomOut', 'Zoom out'),
+        zoomToggle: i18n.t(
+          'densityPlot.stripZoomToggle',
+          'Switch between 20 seconds and the whole video'
+        ),
         wholeVideo: i18n.t('densityPlot.stripWholeVideo', 'All'),
         before: (time) =>
           i18n.t('densityPlot.stripBefore', '‹ {{time}} before', { time }),
@@ -333,11 +344,7 @@ export class DanmakuDensityService {
       node: this.chip.node,
       width: () => this.chart.width(),
       duration: () => this.currentVideo?.duration ?? Number.NaN,
-      getOffset: () => this.offsetMs,
-      preview: (offsetMs) => this.previewOffset(offsetMs),
-      commit: (offsetMs) => {
-        this.offsetHandlers?.commit(offsetMs)
-      },
+      ...this.offsetTarget,
       isMoveHandle: (target) =>
         target instanceof Node && this.chip.moveHandle.contains(target),
       isButton: (target) =>
@@ -437,10 +444,7 @@ export class DanmakuDensityService {
         label: i18n.t('densityPlot.menuReset', 'Reset offset'),
         detail: this.offsetMs === 0 ? undefined : formatOffset(this.offsetMs),
         disabled: this.offsetMs === 0,
-        onSelect: () => {
-          this.previewOffset(0)
-          this.offsetHandlers?.commit(0)
-        },
+        onSelect: () => applyOffset(this.offsetTarget, 0),
       },
       {
         label: i18n.t('densityPlot.menuResetPosition', 'Reset position'),

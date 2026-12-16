@@ -105,9 +105,13 @@ test('lines up the danmaku with the alignment strip on a touch screen', async ({
   )
   await expect(strip).toBeVisible()
 
-  await integrationPage.touchTap(integrationPage.alignmentStripValue())
-  await integrationPage.touchTap(integrationPage.alignmentStripValue())
-  await expect(integrationPage.alignmentStripValue()).toHaveText('0s')
+  await expect(async () => {
+    await integrationPage.touchTap(integrationPage.alignmentStripValue())
+    await integrationPage.touchTap(integrationPage.alignmentStripValue())
+    await expect(integrationPage.alignmentStripValue()).toHaveText('0s', {
+      timeout: 500,
+    })
+  }).toPass({ timeout: 5_000 })
   await expect.poll(() => storedOffset(context)).toBe(0)
 
   await page.mouse.move(x, y)
