@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useState } from 'react'
 import type { Lang } from './catalog'
 import { strings } from './strings'
 
-export type Theme = 'light' | 'dark'
+type Theme = 'light' | 'dark'
 
 const THEME_KEY = 'mock-site:theme'
 const LANG_KEY = 'mock-site:lang'
