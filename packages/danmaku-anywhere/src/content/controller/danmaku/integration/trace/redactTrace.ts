@@ -1,4 +1,7 @@
+import { EXTENSION_VERSION } from '@/common/constants'
 import type { StageRecord, TraceRun } from './useMatchingTrace'
+
+const TRACE_SCHEMA_VERSION = 1
 
 function redactStage(record: StageRecord) {
   const { source, strategy, seasonCount, commentCount } = record.detail
@@ -23,6 +26,8 @@ function redactStage(record: StageRecord) {
  */
 export function redactTrace(observation: StageRecord[], run?: TraceRun) {
   return {
+    schema: TRACE_SCHEMA_VERSION,
+    extensionVersion: EXTENSION_VERSION,
     observation: observation.map(redactStage),
     attempts: run?.attempts.map((attempt) => ({
       n: attempt.n,

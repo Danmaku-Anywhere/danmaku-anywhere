@@ -137,5 +137,6 @@ describe('useMatchingTrace', () => {
     expect(copied).not.toMatch(/SECRET/)
     expect(copied).toContain('"strategy":"search"')
     expect(copied).toContain('"reason":"fetchFailed"')
+    expect(copied).toContain('"schema":1')
   })
 })
