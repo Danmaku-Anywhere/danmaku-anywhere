@@ -169,6 +169,52 @@ describe('TitleMappingService years', () => {
     expect((await service.get(id))?.toRow()).toEqual(before?.toRow())
   })
 
+  it('replaces an automatic row for another year with a picked season', async () => {
+    await service.commit(commit({ year: 2015 }), 1000)
+    const version = (await service.get(id))?.updatedAt ?? null
+
+    const result = await service.commit(
+      commit({
+        year: 2020,
+        link: { providerConfigId: 'p1', seasonId: 9, via: 'picked' },
+        expectedVersion: version,
+      }),
+      1000
+    )
+
+    const saved = await service.get(id)
+    expect(result).toEqual({ status: 'committed' })
+    expect(saved?.year).toBe(2020)
+    expect(saved?.getSeasonId('p1')).toBe(9)
+    expect(saved?.updatedAt).toBeGreaterThan(version ?? 0)
+  })
+
+  it('keeps a row saved by hand for another year when a season is picked', async () => {
+    await service.saveManual(
+      {
+        identity,
+        displayTitle: 'Show',
+        year: 2015,
+        providerConfigId: 'p1',
+        seasonId: 3,
+      },
+      1000
+    )
+    const version = (await service.get(id))?.updatedAt ?? null
+
+    const result = await service.commit(
+      commit({
+        year: 2020,
+        link: { providerConfigId: 'p1', seasonId: 9, via: 'picked' },
+        expectedVersion: version,
+      }),
+      2000
+    )
+
+    expect(result).toEqual({ status: 'unchanged' })
+    expect((await service.get(id))?.year).toBe(2015)
+  })
+
   it('replaces a row for another year when a season is saved by hand', async () => {
     await service.commit(commit({ year: 2015 }), 1000)
 

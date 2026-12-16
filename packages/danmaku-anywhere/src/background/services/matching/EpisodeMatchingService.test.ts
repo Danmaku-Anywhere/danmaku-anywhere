@@ -20,8 +20,8 @@ import { SearchMatchingStrategy } from './strategies/SearchMatchingStrategy'
 /**
  * Matching reads the saved mapping for the page's identity and hands it to
  * each strategy. A season the user picked is binding and skips the
- * strategies, a mapping saved for another year is ignored and never
- * replaced, and a season resolves an unnumbered page only when it has a
+ * strategies, a mapping saved for another year is ignored and only a
+ * picked season may replace it, and a season resolves an unnumbered page only when it has a
  * single episode.
  */
 
@@ -108,6 +108,18 @@ describe('EpisodeMatchingService', () => {
     expect(result.status).toBe('success')
     expect(result.status === 'success' && result.metadata.proposal).toBe(
       undefined
+    )
+  })
+
+  it('keeps the proposal for a season picked on another year of the title', async () => {
+    const { service } = build(saved(2019))
+
+    const result = await service.findMatchingEpisodes(
+      input({ year: 2024, seasonId: 42 })
+    )
+
+    expect(result.status === 'success' && result.metadata.proposal).toEqual(
+      searched.status === 'success' && searched.metadata.proposal
     )
   })
 

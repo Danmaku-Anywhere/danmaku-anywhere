@@ -54,8 +54,11 @@ export class EpisodeMatchingService {
       return result
     }
     // The row belongs to another year of this title, so what this page found
-    // must not replace it.
-    const vetoed = mapping !== undefined && usable === undefined
+    // must not replace it, unless the user picked the season themselves.
+    const vetoed =
+      mapping !== undefined &&
+      usable === undefined &&
+      input.seasonId === undefined
     return {
       ...result,
       metadata: {

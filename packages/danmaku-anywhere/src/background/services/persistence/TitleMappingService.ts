@@ -7,11 +7,26 @@ import type {
   ManualLink,
   MappingCommit,
 } from '@/common/titleMapping/commit'
-import { TitleMapping, withSighting } from '@/common/titleMapping/TitleMapping'
+import {
+  TitleMapping,
+  type TitleMappingRow,
+  withSighting,
+} from '@/common/titleMapping/TitleMapping'
 import { invariant, isServiceWorker } from '@/common/utils/utils'
 
 function yearsDiffer(a: number | undefined, b: number | undefined) {
   return a !== undefined && b !== undefined && a !== b
+}
+
+// A season the user picked on a page for another year of the title takes
+// over an automatic row, as long as the row is still the one the match read.
+function pickReplaces(row: TitleMappingRow, commit: MappingCommit) {
+  return (
+    commit.link !== undefined &&
+    commit.link.via === 'picked' &&
+    row.origin === 'auto' &&
+    row.updatedAt === commit.expectedVersion
+  )
 }
 
 @injectable('Singleton')
@@ -38,18 +53,23 @@ export class TitleMappingService {
     const id = identityKey(commit.identity)
     return this.db.transaction('rw', this.db.titleMapping, async () => {
       const row = await this.db.titleMapping.get(id)
+      let replaced: TitleMappingRow | undefined
       if (row && yearsDiffer(row.year, commit.year)) {
-        return { status: 'unchanged' }
+        if (!pickReplaces(row, commit)) {
+          return { status: 'unchanged' }
+        }
+        replaced = row
       }
-      let mapping = row ? TitleMapping.fromRow(row) : undefined
+      let mapping = row && !replaced ? TitleMapping.fromRow(row) : undefined
       let result: CommitResult = { status: 'unchanged' }
 
       if (commit.link) {
         const { providerConfigId, seasonId, via } = commit.link
         const version = mapping ? mapping.updatedAt : null
+        const expected = replaced ? null : commit.expectedVersion
         if (mapping?.isLinkedByHand(providerConfigId)) {
           result = { status: 'kept', reason: 'manual' }
-        } else if (version !== commit.expectedVersion) {
+        } else if (version !== expected) {
           result = { status: 'kept', reason: 'stale' }
         } else {
           mapping = (
@@ -59,7 +79,7 @@ export class TitleMappingService {
               displayTitle: commit.displayTitle,
               year: commit.year,
               origin: 'auto',
-              now,
+              now: replaced ? Math.max(now, replaced.updatedAt + 1) : now,
             })
           ).withLink(providerConfigId, seasonId, via, now)
           result = { status: 'committed' }
