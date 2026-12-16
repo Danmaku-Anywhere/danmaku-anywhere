@@ -1,4 +1,4 @@
-import type { Season } from '@danmaku-anywhere/danmaku-model'
+import type { EpisodeMeta, Season } from '@danmaku-anywhere/danmaku-model'
 import { toIdentity } from '@danmaku-anywhere/media-title'
 import { describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
@@ -123,7 +123,7 @@ describe('EpisodeMatchingService', () => {
 })
 
 describe('EpisodeResolutionService.match', () => {
-  function resolver() {
+  function resolver(episodes: Omit<EpisodeMeta, 'seasonId'>[]) {
     const findEpisode = vi.fn(async (season: Season, episode: number) => ({
       title: `${season.title} ${episode}`,
       season,
@@ -138,34 +138,51 @@ describe('EpisodeResolutionService.match', () => {
         },
         {
           identifier: SourceCapabilityService,
-          value: { sourceProvider: async () => ({ findEpisode }) },
+          value: {
+            sourceProvider: async () => ({
+              findEpisode,
+              getEpisodes: async () => episodes,
+            }),
+          },
         },
       ]
     ).get(EpisodeResolutionService)
-    return { service, findEpisode, config }
+    const season = makeSeason({ id: 5, providerConfigId: config.id })
+    return { service, findEpisode, season }
   }
 
-  it('resolves an unnumbered page to the only episode of a one-episode season', async () => {
-    const { service, findEpisode, config } = resolver()
-    const season = makeSeason({
-      providerConfigId: config.id,
-      episodeCount: 1,
-    })
+  function episode(
+    title: string,
+    episodeNumber: number
+  ): Omit<EpisodeMeta, 'seasonId'> {
+    return {
+      title,
+      episodeNumber,
+      indexedId: title,
+      providerIds: {},
+      schemaVersion: 4,
+      lastChecked: 0,
+    }
+  }
+
+  it('resolves an unnumbered page to the only episode, whatever its number', async () => {
+    const { service, season } = resolver([episode('Movie', 3)])
 
     const result = await service.match(season, undefined, {
       strategy: 'mapping',
     })
 
-    expect(result.status).toBe('success')
-    expect(findEpisode).toHaveBeenCalledWith(season, 1)
+    expect(result).toMatchObject({
+      status: 'success',
+      data: { title: 'Movie', seasonId: 5 },
+    })
   })
 
   it('finds nothing for an unnumbered page in a longer season', async () => {
-    const { service, findEpisode, config } = resolver()
-    const season = makeSeason({
-      providerConfigId: config.id,
-      episodeCount: 12,
-    })
+    const { service, findEpisode, season } = resolver([
+      episode('One', 1),
+      episode('Two', 2),
+    ])
 
     const result = await service.match(season, undefined, {
       strategy: 'mapping',
