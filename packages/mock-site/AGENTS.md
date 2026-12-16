@@ -1,6 +1,6 @@
 # Agent context: packages/mock-site
 
-A fake anime streaming site that the extension's standalone preview runs on. `pnpm dev` serves it alone on port 3053; `pnpm build:site` builds it alone. There is no `build` script on purpose: `pnpm build:packages` builds every package that has one, and the extension imports `src/` directly.
+A fake anime streaming site that the extension's standalone preview runs on. `pnpm dev` serves it alone on port 3053; `pnpm build:site` builds it alone. Don't add a `build` script: `pnpm build:packages` would build this package, and the extension imports `src/` directly.
 
 ## Data
 

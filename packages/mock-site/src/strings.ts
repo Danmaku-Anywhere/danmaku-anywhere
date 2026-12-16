@@ -1,8 +1,4 @@
-import type { Lang, Localized } from './catalog'
-
-export function pick(text: Localized, lang: Lang): string {
-  return text[lang]
-}
+import type { Lang } from './catalog'
 
 export const strings = {
   zh: {

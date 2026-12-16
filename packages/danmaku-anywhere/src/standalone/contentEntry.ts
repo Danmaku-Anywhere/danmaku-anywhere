@@ -1,4 +1,4 @@
-import { mountMockSite } from '@danmaku-anywhere/mock-site'
+import { mountMockSite, NAVIGATE_EVENT } from '@danmaku-anywhere/mock-site'
 import { createDevApiForwarder } from './devApiForwarder'
 import { installStandalonePlatform } from './installStandalonePlatform'
 import {
@@ -46,8 +46,6 @@ const popupButton = document.querySelector<HTMLButtonElement>(
 )
 let popup: HTMLElement | null = null
 
-// Like a toolbar popup, it unloads when it closes, so it saves its route and
-// restores it on the next open.
 function closePopup() {
   popup?.remove()
   popup = null
@@ -60,8 +58,8 @@ function openPopup() {
   frame.src = `/standalone-popup.html?session=${encodeURIComponent(sessionId)}`
   popup = document.createElement('div')
   popup.className = 'preview-popup'
-  // The extension draws danmaku in the top layer, so the popup has to join
-  // it, after them, to stay above.
+  // Danmaku render in the top layer, so the popup must be a popover opened
+  // after them to sit above.
   popup.popover = 'manual'
   frame.addEventListener('load', () => {
     frame.contentWindow?.addEventListener('keydown', closeOnEscape)
@@ -70,6 +68,12 @@ function openPopup() {
   document.body.append(popup)
   popup.showPopover()
   popupButton?.setAttribute('aria-expanded', 'true')
+}
+
+function closeOnEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    closePopup()
+  }
 }
 
 popupButton?.addEventListener('click', () => {
@@ -85,11 +89,6 @@ document.addEventListener('pointerdown', (event) => {
     closePopup()
   }
 })
-function closeOnEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    closePopup()
-  }
-}
 document.addEventListener('keydown', closeOnEscape)
 
 async function resetPreview() {
@@ -132,11 +131,13 @@ function followNavigation() {
 }
 
 followNavigation()
-window.navigation?.addEventListener('currententrychange', followNavigation)
+window.addEventListener(NAVIGATE_EVENT, followNavigation)
 window.addEventListener('popstate', followNavigation)
 
 try {
   await backgroundReady
+  // A navigation before the worker was listening never reached it.
+  setTabUrl(location.href)
 } catch (error) {
   const status = document.querySelector<HTMLElement>('#preview-status')
   if (status) {

@@ -6,7 +6,7 @@ export type Route =
   | { name: 'watch'; showId: string; season: number; episode: number }
   | { name: 'notFound' }
 
-const NAVIGATE_EVENT = 'mock-site:navigate'
+export const NAVIGATE_EVENT = 'mock-site:navigate'
 
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean)

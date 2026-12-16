@@ -62,8 +62,7 @@ function previewMountConfig(origin: string): MountConfig {
   }
 }
 
-// Keeps whatever a reviewer added and swaps in the preview's own entry. A
-// list stored at another version is replaced, since its shape may differ.
+// A list stored at another version is replaced, since its shape may differ.
 function withPreviewEntry<T extends { id: string }>(
   stored: VersionedList<T> | undefined,
   version: number,

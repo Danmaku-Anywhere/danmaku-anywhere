@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { installMockNetwork } from './mockNetwork'
+import { catalogSeasons } from './previewDandanplay'
 
 /**
  * The preview's background answers its own requests: the source catalog lists
  * the bundled manifests and serves their files, DanDanPlay answers from the
- * mock site's catalog and the fixture show, fixture covers get a placeholder image, and any other host
- * fails with a 503 rather than reaching the network.
+ * mock site's catalog and the fixture show, fixture covers get a placeholder
+ * image, and any other host fails with a 503 rather than reaching the
+ * network.
  */
 
 const BACKEND = 'https://api.preview.invalid'
@@ -56,6 +58,12 @@ describe('installMockNetwork', () => {
       'Freelancer Beyond Deadline',
       'Freelancer Beyond Deadline Season 2',
     ])
+  })
+
+  it('gives every catalog season its own DanDanPlay id', () => {
+    const ids = catalogSeasons.map(({ animeId }) => animeId)
+
+    expect(new Set(ids).size).toBe(ids.length)
   })
 
   it('still finds the fixture show, and nothing for an unknown title', async () => {

@@ -8,7 +8,6 @@ import {
 import { Link } from '../components/Link'
 import { Poster } from '../components/Poster'
 import { useSettings } from '../settings'
-import { pick } from '../strings'
 
 export function HomePage() {
   const { t, lang } = useSettings()
@@ -22,8 +21,8 @@ export function HomePage() {
           <span className="ms-kicker">
             {t.airs(t.days[show.airDay], show.airTime)}
           </span>
-          <h1>{pick(show.title, lang)}</h1>
-          <p className="ms-synopsis">{pick(show.synopsis, lang)}</p>
+          <h1>{show.title[lang]}</h1>
+          <p className="ms-synopsis">{show.synopsis[lang]}</p>
           <div className="ms-hero-actions">
             <Link to={watchPath(featured)} className="ms-cta">
               {t.playEpisode}
@@ -36,7 +35,7 @@ export function HomePage() {
         <Link
           to={watchPath(featured)}
           className="ms-hero-art"
-          aria-label={pick(show.title, lang)}
+          aria-label={show.title[lang]}
         >
           <Poster show={show} shape="landscape" />
         </Link>
@@ -59,7 +58,7 @@ export function HomePage() {
                 />
               </span>
               <span className="ms-card-body">
-                <strong>{pick(item.title, lang)}</strong>
+                <strong>{item.title[lang]}</strong>
                 <span className="ms-muted">{t.episodeName(1)}</span>
               </span>
             </Link>
@@ -82,7 +81,7 @@ export function HomePage() {
                     className="ms-schedule-item"
                   >
                     <span className="ms-muted">{item.airTime}</span>
-                    <span>{pick(item.title, lang)}</span>
+                    <span>{item.title[lang]}</span>
                   </Link>
                 ))}
             </div>
@@ -100,9 +99,9 @@ export function HomePage() {
               className="ms-poster-card"
             >
               <Poster show={item} shape="portrait" />
-              <strong>{pick(item.title, lang)}</strong>
+              <strong>{item.title[lang]}</strong>
               <span className="ms-muted">
-                {t.parodyOf} {pick(item.parodyOf, lang)}
+                {t.parodyOf} {item.parodyOf[lang]}
               </span>
             </Link>
           ))}

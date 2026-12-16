@@ -177,8 +177,6 @@
   margin-top: 32px;
 }
 
-/* Watch page */
-
 .ms-watch {
   display: flex;
   flex-wrap: wrap;
@@ -410,8 +408,6 @@
   background: var(--ms-paper-2);
   font-weight: 700;
 }
-
-/* Home and series pages */
 
 .ms-hero {
   display: grid;

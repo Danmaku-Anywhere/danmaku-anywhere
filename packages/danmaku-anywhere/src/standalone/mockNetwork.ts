@@ -44,9 +44,8 @@ function fixtureCover(url: URL): Response | undefined {
 }
 
 // The preview has no backend and a page cannot call provider sites, so the
-// background's requests are answered here: the source catalog from the
-// manifests bundled into the build, DanDanPlay from the mock site's catalog
-// and the e2e fixtures, and placeholder covers. Anything else fails at once, the way an unreachable source would.
+// background's requests are answered here. Anything else fails at once, the
+// way an unreachable source would.
 export function installMockNetwork(backendUrl: string) {
   const realFetch = globalThis.fetch.bind(globalThis)
   const backendOrigin = new URL(backendUrl).origin

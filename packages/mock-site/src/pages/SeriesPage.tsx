@@ -3,7 +3,6 @@ import { firstEpisode, type Show, watchPath } from '../catalog'
 import { Link } from '../components/Link'
 import { Poster } from '../components/Poster'
 import { useSettings } from '../settings'
-import { pick } from '../strings'
 
 export function SeriesPage({ show }: { show: Show }) {
   const { t, lang } = useSettings()
@@ -23,12 +22,12 @@ export function SeriesPage({ show }: { show: Show }) {
             <span className="ms-kicker">
               {t.airs(t.days[show.airDay], show.airTime)}
             </span>
-            <h1>{pick(show.title, lang)}</h1>
+            <h1>{show.title[lang]}</h1>
             <p className="ms-muted">
-              {t.parodyOf} {pick(show.parodyOf, lang)} ·{' '}
-              {pick(show.studio, lang)} · {show.year}
+              {t.parodyOf} {show.parodyOf[lang]} · {show.studio[lang]} ·{' '}
+              {show.year}
             </p>
-            <p className="ms-synopsis">{pick(show.synopsis, lang)}</p>
+            <p className="ms-synopsis">{show.synopsis[lang]}</p>
             <Link to={watchPath(firstEpisode(show))} className="ms-cta">
               {t.playEpisode}
             </Link>
@@ -65,7 +64,7 @@ export function SeriesPage({ show }: { show: Show }) {
                 </span>
                 <strong>
                   {episode.title
-                    ? pick(episode.title, lang)
+                    ? episode.title[lang]
                     : t.episodeName(index + 1)}
                 </strong>
               </span>

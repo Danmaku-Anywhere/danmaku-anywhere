@@ -111,8 +111,8 @@ function runSerializedFunction(source: string, args: unknown[]): unknown {
 
 interface ChromeShim {
   bus: StandaloneBus
-  // The page calls this when it navigates without a reload, which a real tab
-  // reports on its own.
+  // A real tab reports same-document navigations itself; the page has to
+  // call this.
   setTabUrl: (url: string) => void
   lifecycle: {
     onInstalled: FakeEvent<(details: chrome.runtime.InstalledDetails) => void>
@@ -172,7 +172,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
       return
     }
     tab.url = url
-    void onTabUpdated.dispatch(tab.id ?? STANDALONE_TAB_ID, { url }, tab)
+    void onTabUpdated.dispatch(STANDALONE_TAB_ID, { url }, tab)
   }
 
   function setTabUrl(url: string) {

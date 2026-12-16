@@ -8,8 +8,18 @@ import ddpSearch from '../../e2e/fixtures/ddp-search.json'
 import { createPreviewComments } from './previewComments'
 
 // Ids above the fixture's range, so a catalog season never collides with
-// the e2e show the fixtures describe.
+// the e2e show the fixtures describe. They come from the show id rather than
+// its position, because a long-lived preview keeps title mappings keyed by
+// them across catalog edits.
 const FIRST_ANIME_ID = 900_000
+
+function showSlot(showId: string) {
+  let hash = 0
+  for (const char of showId) {
+    hash = (hash * 31 + char.charCodeAt(0)) % 9973
+  }
+  return hash
+}
 
 interface CatalogSeason {
   animeId: number
@@ -17,13 +27,12 @@ interface CatalogSeason {
   seasonNumber: number
 }
 
-const catalogSeasons: CatalogSeason[] = catalog.shows.flatMap(
-  (show, showIndex) =>
-    show.seasons.map((season) => ({
-      animeId: FIRST_ANIME_ID + showIndex * 10 + season.number,
-      show,
-      seasonNumber: season.number,
-    }))
+export const catalogSeasons: CatalogSeason[] = catalog.shows.flatMap((show) =>
+  show.seasons.map((season) => ({
+    animeId: FIRST_ANIME_ID + showSlot(show.id) * 10 + season.number,
+    show,
+    seasonNumber: season.number,
+  }))
 )
 
 function seasonTitle({ show, seasonNumber }: CatalogSeason, lang: Lang) {
@@ -66,7 +75,8 @@ function search(keyword: string) {
     })
   }
   for (const anime of ddpSearch.animes) {
-    if (matchesKeyword(anime.animeTitle, keyword)) {
+    const served = anime.bangumiId === ddpBangumi.bangumi.bangumiId
+    if (served && matchesKeyword(anime.animeTitle, keyword)) {
       animes.push(anime)
     }
   }

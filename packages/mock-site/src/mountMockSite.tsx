@@ -12,11 +12,9 @@ export function mountMockSite(container: HTMLElement) {
       watchPath(featuredEpisode()) + location.search
     )
   }
-  const root = createRoot(container)
-  root.render(
+  createRoot(container).render(
     <SettingsProvider>
       <App />
     </SettingsProvider>
   )
-  return { unmount: () => root.unmount() }
 }

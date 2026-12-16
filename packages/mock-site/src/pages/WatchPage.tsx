@@ -10,14 +10,13 @@ import { Link } from '../components/Link'
 import { Player } from '../components/Player'
 import { Poster } from '../components/Poster'
 import { useSettings } from '../settings'
-import { pick } from '../strings'
 import { videos } from '../videos'
 
 export function WatchPage({ current }: { current: EpisodeRef }) {
   const { t, lang } = useSettings()
   const [theater, setTheater] = useState(false)
   const { show, season, episode, number } = current
-  const episodeTitle = episode.title ? pick(episode.title, lang) : ''
+  const episodeTitle = episode.title ? episode.title[lang] : ''
   const src = `${videos[episode.video]}#${show.id}-${season.number}-${number}`
   const others = catalog.shows.filter(({ id }) => id !== show.id).slice(0, 4)
 
@@ -36,7 +35,7 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
         <div className="ms-watch-info">
           <h1 className="ms-watch-title">
             <Link to={seriesPath(show)}>
-              <span data-mock-title="">{pick(show.title, lang)}</span>
+              <span data-mock-title="">{show.title[lang]}</span>
             </Link>
           </h1>
           <EpisodeLine
@@ -45,10 +44,10 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
             title={episodeTitle}
           />
           <p className="ms-muted">
-            {t.parodyOf} {pick(show.parodyOf, lang)} · {pick(show.studio, lang)}{' '}
-            · {show.year}
+            {t.parodyOf} {show.parodyOf[lang]} · {show.studio[lang]} ·{' '}
+            {show.year}
           </p>
-          <p className="ms-synopsis">{pick(show.synopsis, lang)}</p>
+          <p className="ms-synopsis">{show.synopsis[lang]}</p>
         </div>
         <section className="ms-comments">
           <h2>{t.comments}</h2>
@@ -103,7 +102,7 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
             >
               <Poster show={other} shape="landscape" />
               <span>
-                <strong>{pick(other.title, lang)}</strong>
+                <strong>{other.title[lang]}</strong>
                 <span className="ms-muted">{t.seasonTab(1)}</span>
               </span>
             </Link>
