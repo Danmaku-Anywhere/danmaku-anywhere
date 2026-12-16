@@ -337,7 +337,6 @@
 
 .da-offset-chip-menu-item:disabled {
   color: var(--da-text-muted);
-  opacity: 0.6;
   cursor: default;
 }
 
@@ -356,10 +355,12 @@
 
 .da-alignment-strip {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: 50%;
   z-index: 3;
-  padding: 6px 0 4px;
+  box-sizing: border-box;
+  width: min(760px, calc(100% - 16px));
+  padding: 8px 0 2px;
+  transform: translateX(-50%);
   border-radius: var(--da-radius-card);
   color: var(--da-text-muted);
   font-family: var(--da-font);
@@ -378,8 +379,18 @@
 .da-alignment-strip-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px 4px 10px;
+  gap: 8px;
+  padding: 0 8px 2px 10px;
+}
+
+.da-alignment-strip-head button {
+  min-height: 30px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .da-alignment-strip-title {
@@ -390,49 +401,59 @@
   white-space: nowrap;
 }
 
-.da-alignment-strip-head b {
+.da-alignment-strip-zoom {
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--da-text) 10%, transparent);
+  color: var(--da-text);
+}
+
+.da-alignment-strip-reset {
+  padding: 0 8px;
+  background: none;
+  color: var(--da-text-muted);
+}
+
+.da-alignment-strip-reset:hover {
+  color: var(--da-text);
+}
+
+.da-alignment-strip-reset-idle {
+  visibility: hidden;
+}
+
+.da-alignment-strip-stepper {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--da-text) 8%, transparent);
+}
+
+.da-alignment-strip-stepper b {
   min-width: 4.5em;
   color: var(--da-text);
+  font-size: var(--da-fs-caption);
+  font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-.da-alignment-strip-nudge {
-  min-height: 32px;
+.da-alignment-strip-head .da-alignment-strip-nudge {
   padding: 0 10px;
-  border: 1px solid var(--da-divider);
-  border-radius: 999px;
-  background: transparent;
+  background: none;
   color: var(--da-text);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
 }
 
-.da-alignment-strip-done {
-  min-height: 32px;
-  margin-left: 4px;
+.da-alignment-strip-head .da-alignment-strip-nudge:hover,
+.da-alignment-strip-zoom:hover {
+  background: color-mix(in srgb, var(--da-text) 14%, transparent);
+  color: var(--da-text);
+}
+
+.da-alignment-strip-head .da-alignment-strip-done {
   padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
   background: var(--da-primary);
   color: #fff;
-  font: inherit;
   font-weight: 600;
-  cursor: pointer;
-}
-
-.da-alignment-strip-zoom {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--da-text);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
 .da-alignment-strip-track {
@@ -448,9 +469,10 @@
 .da-alignment-strip-edge {
   position: absolute;
   top: 0;
-  bottom: 22px;
-  width: 64px;
-  padding: 1px 6px;
+  bottom: 20px;
+  width: 72px;
+  padding: 2px 10px;
+  box-sizing: border-box;
   font-size: 10px;
   white-space: nowrap;
   pointer-events: none;
@@ -460,7 +482,7 @@
   left: 0;
   background: linear-gradient(
     to right,
-    color-mix(in srgb, var(--da-surface) 92%, transparent),
+    color-mix(in srgb, var(--da-surface) 95%, transparent) 20%,
     transparent
   );
 }
@@ -470,27 +492,53 @@
   text-align: right;
   background: linear-gradient(
     to left,
-    color-mix(in srgb, var(--da-surface) 92%, transparent),
+    color-mix(in srgb, var(--da-surface) 95%, transparent) 20%,
     transparent
   );
 }
 
-.da-alignment-strip-curve {
-  fill: color-mix(in srgb, var(--da-primary) 60%, transparent);
+.da-alignment-strip-fill-top {
+  stop-color: var(--da-primary);
+  stop-opacity: 0.7;
+}
+
+.da-alignment-strip-fill-bottom {
+  stop-color: var(--da-primary);
+  stop-opacity: 0.12;
+}
+
+.da-alignment-strip-crest {
+  fill: none;
+  stroke: var(--da-primary);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
 .da-alignment-strip-ruler {
-  stroke: rgba(255, 255, 255, 0.35);
+  stroke: color-mix(in srgb, var(--da-text) 22%, transparent);
+}
+
+.da-alignment-strip-tick {
+  stroke: color-mix(in srgb, var(--da-text) 14%, transparent);
+}
+
+.da-alignment-strip-tick-major {
+  stroke: color-mix(in srgb, var(--da-text) 35%, transparent);
 }
 
 .da-alignment-strip-time {
   fill: var(--da-text-muted);
   font-size: 10px;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
 }
 
 .da-alignment-strip-playhead {
-  stroke: #fff;
-  stroke-width: 1.5;
+  stroke: var(--da-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6));
 }
 
 @media (pointer: coarse) {
@@ -514,9 +562,7 @@
     padding: 10px 12px;
   }
 
-  .da-alignment-strip-zoom,
-  .da-alignment-strip-nudge,
-  .da-alignment-strip-done {
+  .da-alignment-strip-head button {
     min-height: 40px;
   }
 }

@@ -1,14 +1,14 @@
 import * as d3 from 'd3'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
 
-export function buildDensityAreaPath(
+function densityArea(
   data: DensityPoint[],
   width: number,
   height: number,
   duration: number
-): string {
+) {
   if (data.length === 0 || width <= 0 || height <= 0 || duration <= 0) {
-    return ''
+    return null
   }
 
   const x = d3.scaleLinear().domain([0, duration]).range([0, width])
@@ -28,5 +28,31 @@ export function buildDensityAreaPath(
     .y1((d) => y(d.value))
     .curve(d3.curveMonotoneX)
 
-  return area(padded) ?? ''
+  return { area, padded }
+}
+
+export function buildDensityAreaPath(
+  data: DensityPoint[],
+  width: number,
+  height: number,
+  duration: number
+): string {
+  const built = densityArea(data, width, height, duration)
+  if (!built) {
+    return ''
+  }
+  return built.area(built.padded) ?? ''
+}
+
+export function buildDensityCrestPath(
+  data: DensityPoint[],
+  width: number,
+  height: number,
+  duration: number
+): string {
+  const built = densityArea(data, width, height, duration)
+  if (!built) {
+    return ''
+  }
+  return built.area.lineY1()(built.padded) ?? ''
 }

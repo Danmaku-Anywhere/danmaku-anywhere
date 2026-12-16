@@ -1,6 +1,9 @@
 import * as d3 from 'd3'
 import { type ScrubDrag, scrubSpeed } from '@/common/scrub/ScrubDrag'
-import { buildDensityAreaPath } from '@/content/player/densityPlot/buildDensityAreaPath'
+import {
+  buildDensityAreaPath,
+  buildDensityCrestPath,
+} from '@/content/player/densityPlot/buildDensityAreaPath'
 import { FramedPreview } from '@/content/player/densityPlot/FramedPreview'
 import { startOffsetScrub } from '@/content/player/densityPlot/scrubOffset'
 import { stripWindow } from '@/content/player/densityPlot/stripWindow'
@@ -14,13 +17,19 @@ const ZOOM_MS = 600
 const WHEEL_IDLE_MS = 250
 const WHEEL_LINE_PX = 16
 const WHEEL_ZOOM_RATE = 0.002
-const CURVE_HEIGHT = 40
-const RULER_Y = 46
-const SVG_HEIGHT = 66
+const CURVE_TOP = 18
+const CURVE_HEIGHT = 44
+const RULER_Y = CURVE_TOP + CURVE_HEIGHT
+const SVG_HEIGHT = RULER_Y + 20
+const MIN_PEAK = 0.12
+const PEAK_EASE = 0.25
+const LABEL_INSET = 16
 const NUDGE_MS = 500
 const KEY_STEP_MS = 100
 const KEY_FAST_STEP_MS = 1000
 const EDGE_GAP = 4
+
+let gradientCount = 0
 
 export interface AlignmentStripHost {
   getOffset: () => number
@@ -96,8 +105,10 @@ export class AlignmentStrip {
   private readonly node: HTMLDivElement
   private readonly value: HTMLElement
   private readonly zoomButton: HTMLButtonElement
+  private readonly resetButton: HTMLButtonElement
   private readonly svg: SVGSVGElement
   private readonly curve: SVGPathElement
+  private readonly crest: SVGPathElement
   private readonly ticks: SVGGElement
   private readonly playhead: SVGLineElement
   private readonly edgeStart: HTMLElement
@@ -110,6 +121,8 @@ export class AlignmentStrip {
   private zoom: Zoom | null = null
   private wheel: WheelGesture | null = null
   private drawnWidth = 0
+  private peak = 1
+  private peakSettling = false
   private frame: number | undefined
   private drag: Drag | null = null
   private unwatch: (() => void) | null = null
@@ -140,10 +153,11 @@ export class AlignmentStrip {
     title.className = 'da-alignment-strip-title'
     title.textContent = text.title
     const reset = textButton(
-      'da-alignment-strip-nudge',
+      'da-alignment-strip-reset',
       'danmaku-alignment-strip-reset',
       text.reset
     )
+    this.resetButton = reset
     reset.addEventListener('click', (event) => {
       event.stopPropagation()
       this.nudge(-this.host.getOffset())
@@ -171,13 +185,35 @@ export class AlignmentStrip {
       event.stopPropagation()
       this.close()
     })
-    head.append(this.zoomButton, title, reset, earlier, this.value, later, done)
+    const stepper = document.createElement('div')
+    stepper.className = 'da-alignment-strip-stepper'
+    stepper.append(earlier, this.value, later)
+    head.append(this.zoomButton, title, reset, stepper, done)
 
     const track = document.createElement('div')
     track.className = 'da-alignment-strip-track'
     this.svg = svgEl('svg', 'da-alignment-strip-plot')
     this.svg.setAttribute('height', String(SVG_HEIGHT))
+    const gradientId = `da-alignment-strip-fill-${++gradientCount}`
+    const defs = svgEl('defs', 'da-alignment-strip-defs')
+    const gradient = svgEl('linearGradient', 'da-alignment-strip-gradient')
+    gradient.id = gradientId
+    gradient.setAttribute('x1', '0')
+    gradient.setAttribute('x2', '0')
+    gradient.setAttribute('y1', '0')
+    gradient.setAttribute('y2', '1')
+    for (const [offset, className] of [
+      ['0', 'da-alignment-strip-fill-top'],
+      ['1', 'da-alignment-strip-fill-bottom'],
+    ]) {
+      const stop = svgEl('stop', className)
+      stop.setAttribute('offset', offset)
+      gradient.append(stop)
+    }
+    defs.append(gradient)
     this.curve = svgEl('path', 'da-alignment-strip-curve')
+    this.curve.setAttribute('fill', `url(#${gradientId})`)
+    this.crest = svgEl('path', 'da-alignment-strip-crest')
     const ruler = svgEl('line', 'da-alignment-strip-ruler')
     ruler.setAttribute('x1', '0')
     ruler.setAttribute('x2', '100%')
@@ -185,9 +221,16 @@ export class AlignmentStrip {
     ruler.setAttribute('y2', String(RULER_Y))
     this.ticks = svgEl('g', 'da-alignment-strip-ticks')
     this.playhead = svgEl('line', 'da-alignment-strip-playhead')
-    this.playhead.setAttribute('y1', '0')
-    this.playhead.setAttribute('y2', String(SVG_HEIGHT))
-    this.svg.append(this.curve, ruler, this.ticks, this.playhead)
+    this.playhead.setAttribute('y1', String(CURVE_TOP - 10))
+    this.playhead.setAttribute('y2', String(RULER_Y + 4))
+    this.svg.append(
+      defs,
+      this.curve,
+      this.crest,
+      ruler,
+      this.ticks,
+      this.playhead
+    )
     this.edgeStart = document.createElement('span')
     this.edgeStart.className =
       'da-alignment-strip-edge da-alignment-strip-edge-start'
@@ -259,6 +302,7 @@ export class AlignmentStrip {
     this.data = data
     this.duration = duration
     this.drawnWidth = 0
+    this.peak = this.targetPeak()
     this.render()
   }
 
@@ -276,25 +320,37 @@ export class AlignmentStrip {
     }
     const offsetMs = this.host.getOffset()
     this.value.textContent = this.text.formatOffset(offsetMs)
+    this.resetButton.classList.toggle(
+      'da-alignment-strip-reset-idle',
+      offsetMs === 0
+    )
     const width = this.svg.clientWidth
     if (width <= 0 || this.duration <= 0) {
       return
     }
     if (width !== this.drawnWidth) {
       this.drawnWidth = width
-      this.curve.setAttribute(
+      const area = buildDensityAreaPath(
+        this.data,
+        width,
+        CURVE_HEIGHT,
+        this.duration
+      )
+      this.curve.setAttribute('d', area)
+      this.crest.setAttribute(
         'd',
-        buildDensityAreaPath(this.data, width, CURVE_HEIGHT, this.duration)
+        buildDensityCrestPath(this.data, width, CURVE_HEIGHT, this.duration)
       )
     }
+    this.settlePeak()
     const { start, span } = this.view()
     const pxPerSec = width / span
     const offsetSec = offsetMs / 1000
     const stretch = (pxPerSec * this.duration) / width
-    this.curve.setAttribute(
-      'transform',
-      `translate(${(offsetSec - start) * pxPerSec},0) scale(${stretch},1)`
-    )
+    const lift = 1 / this.peak
+    const transform = `translate(${(offsetSec - start) * pxPerSec},${RULER_Y - CURVE_HEIGHT * lift}) scale(${stretch},${lift})`
+    this.curve.setAttribute('transform', transform)
+    this.crest.setAttribute('transform', transform)
     const playheadX = (this.currentTime - start) * pxPerSec
     this.playhead.setAttribute('x1', String(playheadX))
     this.playhead.setAttribute('x2', String(playheadX))
@@ -319,6 +375,41 @@ export class AlignmentStrip {
       this.span
     )
     return { start, span: end - start }
+  }
+
+  /**
+   * The highest density near the view, so the curve fills its height when the
+   * view holds only quiet stretches. The window reaches a quarter view past
+   * each side so the scale changes gradually while the video plays.
+   */
+  private targetPeak() {
+    if (this.duration <= 0) {
+      return 1
+    }
+    const { start, span } = this.view()
+    const shift = this.host.getOffset() / 1000
+    const from = start - span / 4 - shift
+    const to = start + span * 1.25 - shift
+    let peak = MIN_PEAK
+    for (const point of this.data) {
+      if (point.time >= from && point.time <= to && point.value > peak) {
+        peak = point.value
+      }
+    }
+    return Math.min(1, peak)
+  }
+
+  private settlePeak() {
+    const target = this.targetPeak()
+    const gap = target - this.peak
+    if (Math.abs(gap) < 0.005 || !prefersMotion()) {
+      this.peak = target
+      this.peakSettling = false
+      return
+    }
+    this.peak += gap * PEAK_EASE
+    this.peakSettling = true
+    this.requestFrame()
   }
 
   private zoomedSpan(duration: number) {
@@ -386,7 +477,7 @@ export class AlignmentStrip {
       this.currentTime = this.host.getCurrentTime()
     }
     this.render()
-    if (playing || this.zoom) {
+    if (playing || this.zoom || this.peakSettling) {
       this.requestFrame()
     }
   }
@@ -395,25 +486,32 @@ export class AlignmentStrip {
     const scale = d3.scaleLinear().domain([start, end])
     const labelled = new Set(scale.ticks(5))
     const nodes: SVGElement[] = []
+    const width = (end - start) * pxPerSec
     for (const time of scale.ticks(20)) {
       const x = (time - start) * pxPerSec
-      nodes.push(...this.markNodes(x, labelled.has(time), formatTime(time)))
+      const fits = x > LABEL_INSET && x < width - LABEL_INSET
+      nodes.push(
+        ...this.markNodes(x, fits && labelled.has(time), formatTime(time))
+      )
     }
     this.ticks.replaceChildren(...nodes)
   }
 
   private markNodes(x: number, labelled: boolean, label: string) {
-    const tick = svgEl('line', 'da-alignment-strip-ruler')
+    const tick = svgEl(
+      'line',
+      labelled ? 'da-alignment-strip-tick-major' : 'da-alignment-strip-tick'
+    )
     tick.setAttribute('x1', String(x))
     tick.setAttribute('x2', String(x))
     tick.setAttribute('y1', String(RULER_Y))
-    tick.setAttribute('y2', String(RULER_Y + (labelled ? 7 : 4)))
+    tick.setAttribute('y2', String(RULER_Y + (labelled ? 5 : 3)))
     if (!labelled) {
       return [tick]
     }
     const text = svgEl('text', 'da-alignment-strip-time')
-    text.setAttribute('x', String(x + 2))
-    text.setAttribute('y', String(SVG_HEIGHT - 2))
+    text.setAttribute('x', String(x))
+    text.setAttribute('y', String(SVG_HEIGHT - 3))
     text.textContent = label
     return [tick, text]
   }
