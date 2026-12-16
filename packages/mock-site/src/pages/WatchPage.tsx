@@ -45,8 +45,7 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
             title={episodeTitle}
           />
           <p className="ms-muted">
-            {t.parodyOf} {show.parodyOf[lang]} · {show.studio[lang]} ·{' '}
-            {show.year}
+            {show.studio[lang]} · {show.year}
           </p>
           <p className="ms-synopsis">{show.synopsis[lang]}</p>
         </div>

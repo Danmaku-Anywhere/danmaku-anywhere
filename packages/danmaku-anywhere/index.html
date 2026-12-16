@@ -8,14 +8,17 @@
     <style>
       body {
         margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
       }
       #mock-site {
-        --ms-top-offset: 44px;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
       }
       .preview-toolbar {
-        position: sticky;
-        top: 0;
-        z-index: 10;
+        flex: none;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -79,6 +82,7 @@
         border: 0;
       }
       .preview-status {
+        flex: none;
         margin: 0;
         padding: 8px 12px;
         background: #fce8e6;

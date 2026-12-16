@@ -42,7 +42,7 @@ export function navigate(path: string) {
   }
   history.pushState(null, '', path + location.search)
   window.dispatchEvent(new Event(NAVIGATE_EVENT))
-  window.scrollTo(0, 0)
+  document.querySelector('.ms-root')?.scrollIntoView()
 }
 
 function subscribe(onChange: () => void) {

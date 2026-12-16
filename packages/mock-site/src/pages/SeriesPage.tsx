@@ -24,8 +24,7 @@ export function SeriesPage({ show }: { show: Show }) {
             </span>
             <h1>{show.title[lang]}</h1>
             <p className="ms-muted">
-              {t.parodyOf} {show.parodyOf[lang]} · {show.studio[lang]} ·{' '}
-              {show.year}
+              {show.studio[lang]} · {show.year}
             </p>
             <p className="ms-synopsis">{show.synopsis[lang]}</p>
             <Link to={watchPath(firstEpisode(show))} className="ms-cta">

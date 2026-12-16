@@ -19,7 +19,6 @@ export interface Season {
 export interface Show {
   id: string
   title: Localized
-  parodyOf: Localized
   synopsis: Localized
   studio: Localized
   year: number

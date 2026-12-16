@@ -100,9 +100,7 @@ export function HomePage() {
             >
               <Poster show={item} shape="portrait" />
               <strong>{item.title[lang]}</strong>
-              <span className="ms-muted">
-                {t.parodyOf} {item.parodyOf[lang]}
-              </span>
+              <span className="ms-muted">{item.studio[lang]}</span>
             </Link>
           ))}
         </div>
