@@ -470,8 +470,8 @@
   position: absolute;
   top: 0;
   bottom: 20px;
-  width: 72px;
-  padding: 2px 10px;
+  min-width: 72px;
+  padding: 2px 24px 2px 10px;
   box-sizing: border-box;
   font-size: 10px;
   white-space: nowrap;
@@ -489,6 +489,7 @@
 
 .da-alignment-strip-edge-end {
   right: 0;
+  padding: 2px 10px 2px 24px;
   text-align: right;
   background: linear-gradient(
     to left,
