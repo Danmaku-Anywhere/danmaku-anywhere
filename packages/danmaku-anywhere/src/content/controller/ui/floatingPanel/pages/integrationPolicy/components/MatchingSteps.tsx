@@ -1,4 +1,4 @@
-import { Movie, Settings, SmartToy, Title } from '@mui/icons-material'
+import { Movie, Settings, SmartToy } from '@mui/icons-material'
 import {
   Box,
   Button,
@@ -18,6 +18,7 @@ import { isConfigPermissive } from '@/common/options/mountConfig/isPermissive'
 import { useActiveConfig } from '@/content/controller/common/context/useActiveConfig'
 import { useActiveIntegration } from '@/content/controller/common/context/useActiveIntegration'
 import { useStore } from '@/content/controller/store/store'
+import { MatchingTrace } from './MatchingTrace'
 
 interface StepData {
   label: string
@@ -45,8 +46,7 @@ export const MatchingSteps = () => {
   const activeConfig = useActiveConfig()
   const hasVideo = useStore((s) => s.frame.activeFrame?.hasVideo ?? false)
   const { toggleEditor, toggleAiEditor } = useStore.use.integrationForm()
-  const { mediaInfo, foundElements, errorMessage, active } =
-    useStore.use.integration()
+  const { active } = useStore.use.integration()
   const activeIntegration = useActiveIntegration()
   const openImportDialog = useImportShareCodeDialog({
     type: 'integration',
@@ -202,77 +202,17 @@ export const MatchingSteps = () => {
           ),
     }
 
-    const aiRequestStep = {
-      label: t('integration.steps.aiRequest', 'AI Request'),
-      icon: () => <SmartToy />,
-      completed: !!mediaInfo,
-      error: !!errorMessage,
-      description: errorMessage
-        ? errorMessage
-        : t('integration.steps.aiRequestPass', 'AI request is successful'),
-    }
-
-    const matchNodesStep = {
-      label: t('integration.steps.matchNodes', 'Match Nodes'),
-      icon: () => <SmartToy />,
-      completed: foundElements,
-      error: !foundElements,
-      description: foundElements
-        ? t('integration.steps.matchNodesPass', 'Nodes matching is successful')
-        : t('integration.steps.matchNodesFail', 'Nodes matching failed'),
-    }
-
-    const extractMediaInfoStep = {
-      label: t('integration.steps.parseMediaInfo', 'Parse Media Info'),
-      icon: () => <Title />,
-      completed: !!mediaInfo,
-      error: !!errorMessage,
-      description: errorMessage
-        ? errorMessage
-        : t(
-            'integration.steps.parseMediaInfoPass',
-            'Media info parsing is successful'
-          ),
-    }
-
-    const mediaInfoStep = {
-      label: t('integration.steps.mediaInfo', 'Media Info'),
-      icon: () => <Title />,
-      completed: !!mediaInfo,
-      error: !!errorMessage,
-      description: mediaInfo?.toString() || '',
-    }
-
     if (isAiMode) {
       return [
         checkAiStep,
         configPermissiveStep,
         checkVideoStep,
         integrationEnabledStep,
-        aiRequestStep,
-        mediaInfoStep,
       ]
     }
 
-    return [
-      checkIntegrationStep,
-      checkVideoStep,
-      integrationEnabledStep,
-      matchNodesStep,
-      extractMediaInfoStep,
-      mediaInfoStep,
-    ]
-  }, [
-    t,
-    activeIntegration,
-    hasVideo,
-    activeConfig,
-    active,
-    isConfigPermissive,
-    mediaInfo,
-    foundElements,
-    errorMessage,
-  ])
+    return [checkIntegrationStep, checkVideoStep, integrationEnabledStep]
+  }, [t, activeIntegration, hasVideo, activeConfig, active])
 
   const activeStep = getActiveStep(steps)
 
@@ -298,6 +238,7 @@ export const MatchingSteps = () => {
           </Step>
         ))}
       </Stepper>
+      {activeStep === steps.length && <MatchingTrace />}
     </Box>
   )
 }

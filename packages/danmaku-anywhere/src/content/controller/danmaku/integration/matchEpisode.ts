@@ -1,13 +1,18 @@
 import type { Season } from '@danmaku-anywhere/danmaku-model'
 import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
+import type { MatchingStrategyType } from '@/common/anime/MatchingStrategyType'
 import { Logger } from '@/common/Logger'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 
 type MatchedEpisode = Extract<MatchEpisodeResult, { status: 'success' }>['data']
 
 export type EpisodeMatch =
-  | { status: 'matched'; episode: MatchedEpisode }
-  | { status: 'ambiguous'; seasons: Season[] }
+  | {
+      status: 'matched'
+      episode: MatchedEpisode
+      strategy: MatchingStrategyType
+    }
+  | { status: 'ambiguous'; seasons: Season[]; strategy: MatchingStrategyType }
   | { status: 'notFound' }
   | { status: 'failed'; error: unknown }
 
@@ -22,9 +27,17 @@ export async function matchEpisode(
   }
   switch (result.status) {
     case 'success':
-      return { status: 'matched', episode: result.data }
+      return {
+        status: 'matched',
+        episode: result.data,
+        strategy: result.metadata.strategy,
+      }
     case 'disambiguation':
-      return { status: 'ambiguous', seasons: result.data }
+      return {
+        status: 'ambiguous',
+        seasons: result.data,
+        strategy: result.metadata.strategy,
+      }
     case 'notFound':
       Logger.info(`No episode matched for ${input.title}`, result.cause)
       return { status: 'notFound' }
