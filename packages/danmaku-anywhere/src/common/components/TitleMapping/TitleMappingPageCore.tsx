@@ -12,46 +12,47 @@ import {
   useTitleMappingMutations,
   useTitleMappings,
 } from '@/common/titleMapping/queries/useTitleMappings'
-import type { TitleMapping } from '@/common/titleMapping/TitleMapping'
 import { TitleMappingDetails } from './TitleMappingDetails'
 import { TitleMappingList } from './TitleMappingList'
 
 type TitleMappingPageCoreProps = {
   onGoBack?: () => void
   showBackButton?: boolean
+  initialMappingId?: string
 }
 
 export const TitleMappingPageCore = ({
   onGoBack,
   showBackButton,
+  initialMappingId,
 }: TitleMappingPageCoreProps) => {
   const { t } = useTranslation()
   const { data: mappings } = useTitleMappings()
   const mutations = useTitleMappingMutations()
   const dialog = useDialog()
-  const [selectedMapping, setSelectedMapping] = useState<TitleMapping | null>(
-    null
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialMappingId ?? null
   )
   const [multiselect, setMultiselect] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const handleBack = () => {
-    if (selectedMapping) {
-      setSelectedMapping(null)
+    if (selectedId) {
+      setSelectedId(null)
     } else {
       onGoBack?.()
     }
   }
 
-  const activeMapping = selectedMapping
-    ? mappings.find((m) => m.id === selectedMapping.id) || null
+  const activeMapping = selectedId
+    ? mappings.find((m) => m.id === selectedId) || null
     : null
 
   useEffect(() => {
-    if (selectedMapping && !activeMapping) {
-      setSelectedMapping(null)
+    if (selectedId && !activeMapping) {
+      setSelectedId(null)
     }
-  }, [selectedMapping, activeMapping])
+  }, [selectedId, activeMapping])
 
   const handleToggleMultiselect = () => {
     if (multiselect) {
@@ -170,7 +171,7 @@ export const TitleMappingPageCore = ({
           multiselect={multiselect}
           selectedIds={selectedIds}
           onSelectionChange={setSelectedIds}
-          onSelect={(map) => setSelectedMapping(map)}
+          onSelect={(map) => setSelectedId(map.id)}
           onDelete={handleDeleteOne}
         />
       )}

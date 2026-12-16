@@ -23,7 +23,6 @@
     "baseUrlHelper": "e.g. https://api.openai.com/v1",
     "builtInHint": "Provided by Danmaku Anywhere, nothing to set up.",
     "builtInName": "Danmaku Anywhere AI",
-    "configure": "Configure AI",
     "delete": {
       "message": "Are you sure you want to delete \"{{name}}\"?",
       "title": "Delete Provider"
@@ -401,6 +400,7 @@
       "description": "AI extracts show information from the current page content.",
       "systemPrompt": "System Prompt"
     },
+    "aiSettings": "AI settings",
     "alert": {
       "aiDisabledTooPermissive": "AI matching is off because this site's URL pattern is too broad",
       "finding": "Finding danmaku for {{name}}…",
@@ -413,8 +413,6 @@
       "usingAI": "Using AI to parse show information"
     },
     "autoMode": "Auto Mode",
-    "createConfig": "Set Up Automation",
-    "editConfig": "Edit Automation",
     "editor": {
       "selectorRuleItem": {
         "invalidXPath": "The XPath is invalid or no node is matched",
@@ -422,7 +420,7 @@
         "matchedButEmpty": "A node is found, but the text is empty"
       }
     },
-    "manualModeEnabled": "Manual mode is enabled, switch to a different mode to enable automation.",
+    "editRules": "Edit rules",
     "mode": {
       "ai": {
         "description": "Let AI detect video info automatically",
@@ -437,20 +435,26 @@
         "label": "XPath"
       }
     },
+    "modeAi": "AI",
+    "modeLabel": "How this site is read",
+    "modeOff": "Off",
+    "modeRules": "Rules",
+    "status": {
+      "notSetUp": "No rules for this site yet",
+      "noVideo": "Waiting for a video",
+      "off": "Off for this site",
+      "paused": "Paused on this tab",
+      "pick": "Pick season",
+      "resume": "Resume",
+      "running": "Finding comments…",
+      "search": "Search manually",
+      "setUp": "Set up rules",
+      "showing": "Comments are showing",
+      "tooBroad": "The URL pattern is too broad for AI. Narrow it to video pages.",
+      "watching": "Watching this page"
+    },
     "steps": {
-      "checkMountConfigPermissive": "Check URL Pattern",
-      "checkMountConfigPermissiveFail": "The URL pattern is too broad. Narrow it down to the video pages.",
-      "checkVideo": "Check Video",
-      "checkVideoFail": "Video is not detected",
-      "checkVideoPass": "Video is detected",
-      "configAvailable": "Automation Set Up",
-      "configAvailableFail": "Automation is not set up yet",
-      "configAvailablePass": "Automation is set up",
-      "enableAi": "Enable AI",
-      "enableAiPass": "AI is enabled",
-      "integrationEnabled": "Automation On",
-      "integrationEnabledFail": "Automation is off",
-      "integrationEnabledPass": "Automation is on"
+      "checkVideoFail": "Video is not detected"
     },
     "trace": {
       "attempt": "Attempt {{n}}",
@@ -507,7 +511,8 @@
         "mount": "Show comments",
         "parse": "Parse title",
         "selection": "Pick season"
-      }
+      },
+      "viewMapping": "View"
     }
   },
   "integrationPolicyPage": {

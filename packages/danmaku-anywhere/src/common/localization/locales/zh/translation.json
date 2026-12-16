@@ -23,7 +23,6 @@
     "baseUrlHelper": "例如：https://api.openai.com/v1",
     "builtInHint": "由弹幕任何地方提供，无需设置。",
     "builtInName": "弹幕任何地方AI",
-    "configure": "配置AI",
     "delete": {
       "message": "确定要删除“{{name}}”吗？",
       "title": "确认删除"
@@ -387,6 +386,7 @@
       "description": "AI使用页面中的内容来解析视频信息",
       "systemPrompt": "系统提示词"
     },
+    "aiSettings": "AI 设置",
     "alert": {
       "aiDisabledTooPermissive": "AI已禁用：网址模式过于宽松",
       "finding": "正在为 {{name}} 查找弹幕…",
@@ -399,8 +399,6 @@
       "usingAI": "正在使用AI解析"
     },
     "autoMode": "自动模式",
-    "createConfig": "设置自动化",
-    "editConfig": "编辑自动化",
     "editor": {
       "selectorRuleItem": {
         "invalidXPath": "XPath无效或者没有找到匹配的节点",
@@ -408,7 +406,7 @@
         "matchedButEmpty": "匹配成功，但内容为空"
       }
     },
-    "manualModeEnabled": "已启用手动模式，如需自动请切换至其他模式",
+    "editRules": "编辑规则",
     "mode": {
       "ai": {
         "description": "让AI自动解析视频信息并自动装填弹幕",
@@ -423,20 +421,26 @@
         "label": "XPath"
       }
     },
+    "modeAi": "AI",
+    "modeLabel": "如何读取此网站",
+    "modeOff": "关闭",
+    "modeRules": "规则",
+    "status": {
+      "notSetUp": "此网站还没有规则",
+      "noVideo": "等待视频",
+      "off": "此网站已关闭自动化",
+      "paused": "已在此标签页暂停",
+      "pick": "选择季度",
+      "resume": "继续",
+      "running": "正在查找弹幕…",
+      "search": "手动搜索",
+      "setUp": "设置规则",
+      "showing": "弹幕已显示",
+      "tooBroad": "URL 规则范围太广，AI 无法使用。请缩小到视频页面。",
+      "watching": "正在监视此页面"
+    },
     "steps": {
-      "checkMountConfigPermissive": "检查网址模式",
-      "checkMountConfigPermissiveFail": "网址模式过于宽松，请将其限定到视频页面",
-      "checkVideo": "检查视频",
-      "checkVideoFail": "未检测到视频",
-      "checkVideoPass": "检测到视频",
-      "configAvailable": "自动化已设置",
-      "configAvailableFail": "尚未设置自动化",
-      "configAvailablePass": "自动化已设置",
-      "enableAi": "启用AI",
-      "enableAiPass": "AI已启用",
-      "integrationEnabled": "启用自动模式",
-      "integrationEnabledFail": "未启用自动模式",
-      "integrationEnabledPass": "自动模式已启用"
+      "checkVideoFail": "未检测到视频"
     },
     "trace": {
       "attempt": "第 {{n}} 次尝试",
@@ -489,7 +493,8 @@
         "mount": "显示弹幕",
         "parse": "解析标题",
         "selection": "选择季"
-      }
+      },
+      "viewMapping": "查看"
     }
   },
   "integrationPolicyPage": {
