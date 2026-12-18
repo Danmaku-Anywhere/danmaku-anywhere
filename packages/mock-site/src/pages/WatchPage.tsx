@@ -13,6 +13,7 @@ import { Icon } from '../components/Icon'
 import { Link } from '../components/Link'
 import { Player } from '../components/Player'
 import { Poster } from '../components/Poster'
+import { episodeComments } from '../episodeComments'
 import { navigate } from '../router'
 import { markers } from '../selectors'
 import { useSettings } from '../SettingsProvider'
@@ -22,7 +23,7 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
   const { t, lang } = useSettings()
   const [theater, setTheater] = useState(false)
   const { show, season, episode, number } = current
-  const episodeTitle = episode.title ? episode.title[lang] : ''
+  const episodeTitle = episode.title[lang]
   const src = `${videos[episode.video]}#${show.id}-${season.number}-${number}`
   const episodeKey = `${show.id}-${season.number}-${number}`
   const others = catalog.shows.filter(({ id }) => id !== show.id).slice(0, 4)
@@ -78,9 +79,13 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
             <span>{show.year}</span>
             <span>{t.airs(t.days[show.airDay], show.airTime)}</span>
           </p>
+          <p className="ms-episode-synopsis">{episode.synopsis[lang]}</p>
           <p className="ms-synopsis">{show.synopsis[lang]}</p>
         </div>
-        <Comments key={episodeKey} />
+        <Comments
+          key={episodeKey}
+          initial={episodeComments(show.id, season.number, number, lang)}
+        />
       </div>
       <aside className="ms-watch-side">
         <section className="ms-panel">
@@ -145,9 +150,7 @@ function EpisodeRow({
         {String(number).padStart(2, '0')}
       </span>
       <span className="ms-episode-text">
-        <strong>
-          {episode.title ? episode.title[lang] : t.episodeName(number)}
-        </strong>
+        <strong>{episode.title[lang]}</strong>
         <span className="ms-muted">
           {playing ? t.nowPlaying : t.episodeName(number)}
         </span>

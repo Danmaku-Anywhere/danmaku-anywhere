@@ -43,21 +43,6 @@ export const strings = {
     tagline: '抬头，有弹幕飘过。',
     footer:
       '空见是 Danmaku Anywhere 预览用的虚构站点。所有作品都是恶搞，内容均为模拟数据。',
-    sampleComments: [
-      {
-        name: '青柠',
-        text: '这集就是我的人生。',
-        time: '2 小时前',
-        likes: 128,
-      },
-      {
-        name: '夜猫子',
-        text: '原作党表示这段改得很懂。',
-        time: '5 小时前',
-        likes: 64,
-      },
-      { name: '阿七', text: '每周最期待的就是这个。', time: '昨天', likes: 17 },
-    ],
   },
   en: {
     brand: 'Sorami',
@@ -109,25 +94,5 @@ export const strings = {
     tagline: 'Look up. The comments are drifting by.',
     footer:
       'Sorami is a fictional site for Danmaku Anywhere previews. Every show is a parody and everything on it is mock data.',
-    sampleComments: [
-      {
-        name: 'lime',
-        text: 'This episode is my entire life.',
-        time: '2 hours ago',
-        likes: 128,
-      },
-      {
-        name: 'nightowl',
-        text: 'Fans of the original will get this scene.',
-        time: '5 hours ago',
-        likes: 64,
-      },
-      {
-        name: 'seven',
-        text: 'The best part of my week.',
-        time: 'Yesterday',
-        likes: 17,
-      },
-    ],
   },
 } satisfies Record<Lang, unknown>

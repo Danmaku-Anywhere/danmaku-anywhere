@@ -33,6 +33,10 @@ describe('catalog', () => {
       for (const season of show.seasons) {
         for (const episode of season.episodes) {
           expect(Object.keys(videos)).toContain(episode.video)
+          for (const text of [episode.title, episode.synopsis]) {
+            expect(text.zh.trim()).not.toBe('')
+            expect(text.en.trim()).not.toBe('')
+          }
         }
       }
     }
@@ -41,10 +45,10 @@ describe('catalog', () => {
   it('finds an episode by its watch path parts', () => {
     const ref = findEpisode('freelancer', 2, 3)
 
-    expect(ref?.episode.title?.en).toBe(
+    expect(ref?.episode.title.en).toBe(
       'A Meeting That Could Have Been an Email'
     )
-    expect(findEpisode('freelancer', 2, 4)).toBeUndefined()
+    expect(findEpisode('freelancer', 2, 6)).toBeUndefined()
   })
 
   it('moves on to the next episode, then the next season, then stops', () => {
@@ -57,7 +61,7 @@ describe('catalog', () => {
     }
 
     expect(after(1, 1)).toMatchObject({ season: { number: 1 }, number: 2 })
-    expect(after(1, 6)).toMatchObject({ season: { number: 2 }, number: 1 })
-    expect(after(2, 3)).toBeUndefined()
+    expect(after(1, 7)).toMatchObject({ season: { number: 2 }, number: 1 })
+    expect(after(2, 5)).toBeUndefined()
   })
 })

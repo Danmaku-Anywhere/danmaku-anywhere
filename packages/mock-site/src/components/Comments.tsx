@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react'
+import type { EpisodeComment } from '../episodeComments'
 import { useSettings } from '../SettingsProvider'
 import { Icon } from './Icon'
 
@@ -10,7 +11,7 @@ function avatarColor(name: string) {
   return `hsl(${hash} 45% 42%)`
 }
 
-export function Comments() {
+export function Comments({ initial }: { initial: EpisodeComment[] }) {
   const { t } = useSettings()
   const [draft, setDraft] = useState('')
   const [posted, setPosted] = useState<string[]>([])
@@ -30,7 +31,7 @@ export function Comments() {
     time: t.justNow,
     likes: 0,
   }))
-  const comments = [...mine, ...t.sampleComments]
+  const comments = [...mine, ...initial]
 
   return (
     <section className="ms-comments">

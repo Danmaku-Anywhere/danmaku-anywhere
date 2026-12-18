@@ -10,7 +10,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./catalog": "./src/catalog.ts",
-    "./selectors": "./src/selectors.ts"
+    "./selectors": "./src/selectors.ts",
+    "./danmaku": "./src/danmaku.ts"
   },
   "scripts": {
     "dev": "vite",

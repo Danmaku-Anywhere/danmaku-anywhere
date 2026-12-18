@@ -3,6 +3,7 @@ import {
   type Lang,
   type Show,
 } from '@danmaku-anywhere/mock-site/catalog'
+import { episodeDanmaku } from '@danmaku-anywhere/mock-site/danmaku'
 import ddpBangumi from '../../e2e/fixtures/ddp-bangumi.json'
 import ddpSearch from '../../e2e/fixtures/ddp-search.json'
 import { createPreviewComments } from './previewComments'
@@ -108,7 +109,7 @@ function bangumi(bangumiId: string) {
       imageUrl: `https://ddp-cdn.invalid/anime/${entry.animeId}.jpg`,
       episodes: entry.episodes.map((episode, index) => ({
         episodeId: entry.animeId * 1000 + index + 1,
-        episodeTitle: `第${index + 1}话 ${episode.title?.zh ?? ''}`.trim(),
+        episodeTitle: `第${index + 1}话 ${episode.title.zh}`,
         episodeNumber: String(index + 1),
       })),
     },
@@ -119,10 +120,14 @@ function comments(episodeId: number) {
   const entry = catalogSeasons.find(
     ({ animeId }) => animeId === Math.floor(episodeId / 1000)
   )
+  const episode = episodeId % 1000
   const label = entry
-    ? `${entry.show.title.zh} S${entry.seasonNumber}E${episodeId % 1000}`
+    ? `${entry.show.title.zh} S${entry.seasonNumber}E${episode}`
     : 'preview'
-  const list = createPreviewComments(episodeId, label).map(
+  const lines = entry
+    ? episodeDanmaku(entry.show.id, entry.seasonNumber, episode)
+    : []
+  const list = createPreviewComments(episodeId, label, lines).map(
     (comment, index) => ({ cid: index + 1, ...comment })
   )
   return { count: list.length, comments: list }

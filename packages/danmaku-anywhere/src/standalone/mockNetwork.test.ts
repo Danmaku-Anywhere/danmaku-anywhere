@@ -93,6 +93,8 @@ describe('installMockNetwork', () => {
       '1',
       '2',
       '3',
+      '4',
+      '5',
     ])
     expect(comments.map(({ m }) => m)).toContain('葬送的甲方 S2E3 0s')
   })

@@ -79,11 +79,10 @@ export function SeriesPage({ show }: { show: Show }) {
                 </span>
               </span>
               <span className="ms-card-body">
-                <strong>
-                  {episode.title
-                    ? episode.title[lang]
-                    : t.episodeName(index + 1)}
-                </strong>
+                <strong>{episode.title[lang]}</strong>
+                <span className="ms-card-synopsis">
+                  {episode.synopsis[lang]}
+                </span>
                 <span className="ms-muted">
                   {t.seasonTab(season.number)} · {t.episodeName(index + 1)}
                 </span>

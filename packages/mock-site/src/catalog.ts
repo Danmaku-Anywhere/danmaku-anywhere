@@ -20,7 +20,8 @@ export const posterScenes = [
 export type PosterScene = (typeof posterScenes)[number]
 
 export interface Episode {
-  title?: Localized
+  title: Localized
+  synopsis: Localized
   video: VideoId
 }
 

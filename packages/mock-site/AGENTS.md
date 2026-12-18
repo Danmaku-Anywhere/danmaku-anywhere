@@ -6,6 +6,8 @@ A fake anime streaming site that the extension's standalone preview runs on. `pn
 
 Every show, season and episode comes from `src/catalog.json`. Add a show there and the home page, schedule, series page, watch pages and the preview's mock DanDanPlay all pick it up. `featured` names the show `/` redirects to. Episode `video` is one of the keys in `src/videos.ts`. A show's `poster` is one of `posterScenes` in `src/catalog.ts`; each scene is drawn in `src/components/Poster.tsx` from the show's three `colors`. A cover image at `src/media/covers/<show id>.webp` (600x900) replaces the drawn scene for that show. Strip every metadata chunk (EXIF, XMP, ICC) from a cover before committing it.
 
+Every episode has a title and a synopsis in both languages. Its danmaku lives in `src/danmaku.json` and its comment section in `src/comments.json`, both keyed `<show id>/<season>/<episode>`; `src/episodeContent.test.ts` fails if an episode is missing either. The preview's mock DanDanPlay serves an episode's danmaku lines (times within the two-minute videos) and adds its own marker at every tenth second. Adding episodes means adding their danmaku and comments in the same change.
+
 ## Gotchas
 
 - The preview's integration finds the page through `src/selectors.ts`. The title, season and episode elements on the watch page stay mounted across episode changes and only their text changes, because the extension rediscovers its XPath matches only when the title node is removed. Keep the season and episode elements holding bare numbers.
