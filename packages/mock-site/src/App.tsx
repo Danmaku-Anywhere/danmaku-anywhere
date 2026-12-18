@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { findEpisode, findShow } from './catalog'
 import { Header } from './components/Header'
-import { Logo } from './components/Logo'
+import { Link } from './components/Link'
+import { Logo, LogoMark } from './components/Logo'
 import { HomePage } from './pages/HomePage'
 import { SeriesPage } from './pages/SeriesPage'
 import { WatchPage } from './pages/WatchPage'
@@ -25,7 +26,15 @@ function Page({ route }: { route: Route }) {
       return <WatchPage current={current} />
     }
   }
-  return <main className="ms-container ms-section">{t.notFound}</main>
+  return (
+    <main className="ms-container ms-empty">
+      <LogoMark />
+      <p>{t.notFound}</p>
+      <Link to="/home" className="ms-cta">
+        {t.backHome}
+      </Link>
+    </main>
+  )
 }
 
 export function App() {
@@ -43,7 +52,10 @@ export function App() {
       <footer className="ms-footer">
         <div className="ms-container ms-footer-row">
           <Logo />
-          <p>{t.footer}</p>
+          <div className="ms-footer-text">
+            <p className="ms-tagline">{t.tagline}</p>
+            <p>{t.footer}</p>
+          </div>
         </div>
       </footer>
     </div>

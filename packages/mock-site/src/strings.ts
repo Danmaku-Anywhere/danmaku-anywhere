@@ -38,7 +38,9 @@ export const strings = {
     theater: '剧场模式',
     fullscreen: '全屏',
     seek: '进度',
-    notFound: '这里什么都没有。',
+    notFound: '这片天空什么都没有飘过。',
+    backHome: '回到首页',
+    tagline: '抬头，有弹幕飘过。',
     footer:
       '空见是 Danmaku Anywhere 预览用的虚构站点。所有作品都是恶搞，内容均为模拟数据。',
     sampleComments: [
@@ -102,7 +104,9 @@ export const strings = {
     theater: 'Theater mode',
     fullscreen: 'Full screen',
     seek: 'Seek',
-    notFound: 'Nothing here.',
+    notFound: 'Nothing is drifting across this patch of sky.',
+    backHome: 'Back to home',
+    tagline: 'Look up. The comments are drifting by.',
     footer:
       'Sorami is a fictional site for Danmaku Anywhere previews. Every show is a parody and everything on it is mock data.',
     sampleComments: [

@@ -9,6 +9,7 @@
   --ms-accent: #ffc83d;
   --ms-accent-text: #ffc83d;
   --ms-accent-soft: rgba(255, 200, 61, 0.12);
+  --ms-moon: #ffc83d;
   --ms-on-accent: #0b0d1a;
   --ms-header-bg: rgba(11, 13, 26, 0.78);
   --ms-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
@@ -39,6 +40,7 @@
   --ms-line: #dddcd2;
   --ms-accent-text: #8a5a00;
   --ms-accent-soft: rgba(255, 200, 61, 0.24);
+  --ms-moon: #f5a700;
   --ms-header-bg: rgba(245, 244, 238, 0.82);
   --ms-shadow: 0 14px 30px rgba(20, 22, 42, 0.14);
   --ms-backdrop-opacity: 0.3;
@@ -148,6 +150,11 @@
   outline-offset: 2px;
 }
 
+.ms-root ::selection {
+  background: var(--ms-accent);
+  color: var(--ms-on-accent);
+}
+
 .ms-root > main {
   flex: 1;
   width: 100%;
@@ -207,20 +214,31 @@
 .ms-logo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-family:
-    "Space Grotesk", Inter, "PingFang SC", "Noto Sans SC", sans-serif;
-  font-weight: 800;
-  font-size: 20px;
-  letter-spacing: -0.02em;
+  gap: 9px;
+  height: 28px;
+  border-radius: 6px;
 }
 
 .ms-logo svg {
-  transition: rotate 0.3s;
+  flex: none;
+  height: 100%;
 }
 
-.ms-logo:hover svg {
-  rotate: -8deg;
+.ms-logo-moon {
+  fill: var(--ms-moon);
+}
+
+.ms-logo-streak {
+  fill: currentColor;
+  transition: translate 0.3s;
+}
+
+.ms-logo:hover .ms-logo-streak {
+  translate: 2px;
+}
+
+.ms-logo:hover .ms-logo-streak + .ms-logo-streak {
+  translate: -2px;
 }
 
 .ms-nav {
@@ -372,10 +390,13 @@
 
 .ms-section-head h2::before {
   content: "";
-  width: 4px;
-  height: 18px;
+  flex: none;
+  width: 12px;
+  height: 4px;
+  margin: 0 0 7px 5px;
   border-radius: 2px;
-  background: var(--ms-accent);
+  background: var(--ms-moon);
+  box-shadow: -5px 7px 0 var(--ms-fg);
 }
 
 .ms-footer {
@@ -394,18 +415,48 @@
 }
 
 .ms-footer .ms-logo {
+  height: 36px;
   color: var(--ms-fg);
-  font-size: 16px;
 }
 
-.ms-footer p {
+.ms-footer-text {
   flex: 1 1 320px;
+}
+
+.ms-tagline {
+  color: var(--ms-fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ms-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-top: 96px;
+  padding-bottom: 40px;
+  color: var(--ms-muted);
+  text-align: center;
+}
+
+.ms-empty .ms-logo-mark {
+  height: 72px;
+}
+
+.ms-empty .ms-cta {
+  align-self: center;
 }
 
 .ms-art {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.ms-cover {
+  object-fit: cover;
+  object-position: center 35%;
 }
 
 .ms-poster {

@@ -4,7 +4,7 @@ A fake anime streaming site that the extension's standalone preview runs on. `pn
 
 ## Data
 
-Every show, season and episode comes from `src/catalog.json`. Add a show there and the home page, schedule, series page, watch pages and the preview's mock DanDanPlay all pick it up. `featured` names the show `/` redirects to. Episode `video` is one of the keys in `src/videos.ts`. A show's `poster` is one of `posterScenes` in `src/catalog.ts`; each scene is drawn in `src/components/Poster.tsx` from the show's three `colors`.
+Every show, season and episode comes from `src/catalog.json`. Add a show there and the home page, schedule, series page, watch pages and the preview's mock DanDanPlay all pick it up. `featured` names the show `/` redirects to. Episode `video` is one of the keys in `src/videos.ts`. A show's `poster` is one of `posterScenes` in `src/catalog.ts`; each scene is drawn in `src/components/Poster.tsx` from the show's three `colors`. A cover image at `src/media/covers/<show id>.webp` (600x900) replaces the drawn scene for that show. Strip every metadata chunk (EXIF, XMP, ICC) from a cover before committing it.
 
 ## Gotchas
 

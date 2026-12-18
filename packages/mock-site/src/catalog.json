@@ -372,14 +372,14 @@
       ]
     },
     {
-      "id": "teasing-grandma-takagi",
+      "id": "teasing-coworker-takagi",
       "title": {
-        "zh": "擅长捉弄人的高木奶奶",
-        "en": "Teasing Grandma Takagi-san"
+        "zh": "擅长捉弄人的高木同事",
+        "en": "Teasing Coworker Takagi-san"
       },
       "synopsis": {
-        "zh": "暑假回到乡下的西片，每天都被奶奶捉弄：西瓜猜大小、象棋让一车、晚饭吃什么都要打赌。他发誓这个夏天一定要赢一次。",
-        "en": "Back in the countryside for summer, Nishikata gets teased by his grandmother every single day: guessing watermelons, chess with a rook spotted, bets on what's for dinner. This summer he swears he'll win once."
+        "zh": "新人西片每天都被隔壁工位的高木捉弄：午饭吃什么要打赌，会议纪要谁写要猜拳，连电梯先到哪一部都能输。他发誓这个季度一定要赢一次。",
+        "en": "New hire Nishikata gets teased every day by Takagi at the next desk: bets on what's for lunch, rock-paper-scissors for the meeting notes, even which lift arrives first. This quarter he swears he'll win once."
       },
       "year": 2026,
       "airDay": 3,
@@ -396,29 +396,29 @@
           "episodes": [
             {
               "title": {
-                "zh": "西瓜猜大小",
-                "en": "Guess the Watermelon"
+                "zh": "午饭吃什么",
+                "en": "What's for Lunch"
               },
               "video": "lanterns"
             },
             {
               "title": {
-                "zh": "让你一个车",
-                "en": "I'll Spot You a Rook"
+                "zh": "会议纪要猜拳",
+                "en": "Rock-Paper-Scissors for the Minutes"
               },
               "video": "dusk"
             },
             {
               "title": {
-                "zh": "晚饭吃饺子",
-                "en": "Dumplings for Dinner"
+                "zh": "哪部电梯先到",
+                "en": "Which Lift Comes First"
               },
               "video": "sea"
             },
             {
               "title": {
-                "zh": "最后一天的烟花",
-                "en": "Fireworks on the Last Day"
+                "zh": "年会的抽奖",
+                "en": "The Year-End Party Raffle"
               },
               "video": "lanterns"
             }

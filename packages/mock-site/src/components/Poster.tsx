@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { PosterScene, Show } from '../catalog'
+import { covers } from '../covers'
 import { useSettings } from '../SettingsProvider'
 
 type Colors = Show['colors']
@@ -255,20 +256,30 @@ interface PosterProps {
 // Scenes are drawn on a square and cropped to either shape, so what matters
 // sits in the middle: x 55 to 265 survives the portrait crop, y 70 to 250 the
 // landscape one.
-export function Poster({ show, shape }: PosterProps) {
-  const { lang } = useSettings()
+function PosterArt({ show }: { show: Show }) {
+  const cover = covers[show.id]
+  if (cover) {
+    return <img className="ms-art ms-cover" src={cover} alt="" loading="lazy" />
+  }
   const Scene = SCENES[show.poster]
   return (
+    <svg
+      className="ms-art"
+      viewBox="0 0 320 320"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <rect width="320" height="320" fill={show.colors.sky} />
+      <Scene {...show.colors} />
+    </svg>
+  )
+}
+
+export function Poster({ show, shape }: PosterProps) {
+  const { lang } = useSettings()
+  return (
     <span className={`ms-poster ms-poster-${shape}`}>
-      <svg
-        className="ms-art"
-        viewBox="0 0 320 320"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-      >
-        <rect width="320" height="320" fill={show.colors.sky} />
-        <Scene {...show.colors} />
-      </svg>
+      <PosterArt show={show} />
       {shape === 'portrait' && (
         <span className="ms-poster-title" aria-hidden="true">
           {show.title[lang]}
