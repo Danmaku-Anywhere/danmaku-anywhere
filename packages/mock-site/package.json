@@ -1,0 +1,34 @@
+{
+  "name": "@danmaku-anywhere/mock-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A mock anime streaming site the standalone preview runs the extension on",
+  "author": "Mr-Quin",
+  "repository": "https://github.com/Danmaku-Anywhere/danmaku-anywhere",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./catalog": "./src/catalog.ts",
+    "./selectors": "./src/selectors.ts",
+    "./danmaku": "./src/danmaku.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build:site": "vite build",
+    "lint": "oxlint --fix && oxfmt",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

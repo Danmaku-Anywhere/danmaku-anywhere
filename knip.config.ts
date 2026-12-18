@@ -9,6 +9,7 @@ const config: KnipConfig = {
     },
     'packages/integration-policy': {},
     'packages/media-title': {},
+    'packages/mock-site': {},
     'packages/danmaku-model': {},
     'packages/danmaku-engine': {},
     'packages/web-scraper': {},
