@@ -363,10 +363,10 @@
       ]
     },
     {
-      "id": "bocchi-rocking-chair",
+      "id": "rocchi-rocking-chair",
       "title": {
         "zh": "孤独摇椅",
-        "en": "Bocchi the Rocking Chair"
+        "en": "Rocchi the Rocking Chair"
       },
       "synopsis": {
         "zh": "退休的吉他手只想在阳台的摇椅上安静地坐着，可楼下的乐队每天都来敲门。",
@@ -462,8 +462,8 @@
         "en": "Oshi no Neko"
       },
       "synopsis": {
-        "zh": "邻居家的橘猫一出门，整栋楼都安静了。高中生星野把它当成偶像来推：做应援扇、开粉丝号、排练握爪会，唯独没问过猫本人愿不愿意。",
-        "en": "When the neighbour's ginger cat steps outside, the whole building goes quiet. High schooler Hoshino promotes it like an idol: fan banners, a fan account, a paw-shake event. Nobody asked the cat."
+        "zh": "邻居家的橘猫一出门，整栋楼都安静了。高中生腥野把它当成偶像来推：做应援扇、开粉丝号、排练握爪会，唯独没问过猫本人愿不愿意。",
+        "en": "When the neighbour's ginger cat steps outside, the whole building goes quiet. High schooler Meowshino promotes it like an idol: fan banners, a fan account, a paw-shake event. Nobody asked the cat."
       },
       "year": 2026,
       "airDay": 1,
@@ -484,8 +484,8 @@
                 "en": "Debut"
               },
               "synopsis": {
-                "zh": "橘猫在三楼窗台打了个哈欠。星野连拍两百张，挑了张看得见眼睛的做头像。",
-                "en": "The ginger cat yawns on the third-floor sill. Of Hoshino’s two hundred shots, one has eyes open enough for a profile picture."
+                "zh": "橘猫在三楼窗台打了个哈欠。腥野连拍两百张，挑了张看得见眼睛的做头像。",
+                "en": "The ginger cat yawns on the third-floor sill. Of Meowshino’s two hundred shots, one has eyes open enough for a profile picture."
               },
               "video": "lanterns"
             },
@@ -495,8 +495,8 @@
                 "en": "The First Paw-Shake Event"
               },
               "synopsis": {
-                "zh": "星野对着毛绒玩具彩排了三晚。正式开场，橘猫把两只前爪都揣了起来。",
-                "en": "Hoshino rehearses for three nights with a plush toy. At showtime the star tucks both paws under its chest."
+                "zh": "腥野对着毛绒玩具彩排了三晚。正式开场，橘猫把两只前爪都揣了起来。",
+                "en": "Meowshino rehearses for three nights with a plush toy. At showtime the star tucks both paws under its chest."
               },
               "video": "dusk"
             },
@@ -506,8 +506,8 @@
                 "en": "Our Rival Is the Ragdoll Next Door"
               },
               "synopsis": {
-                "zh": "布偶猫的粉丝号晒出双猫合照。星野放大一看，自家偶像在背景里扒人家的饭盆。",
-                "en": "The rival account posts a duet. Hoshino zooms in to find his idol in the background fishing lunch out of the Ragdoll’s bowl."
+                "zh": "布偶猫的粉丝号晒出双猫合照。腥野放大一看，自家偶像在背景里扒人家的饭盆。",
+                "en": "The rival account posts a duet. Meowshino zooms in to find his idol in the background fishing lunch out of the Ragdoll’s bowl."
               },
               "video": "sea"
             },
@@ -517,8 +517,8 @@
                 "en": "The Cat Is Off Duty"
               },
               "synopsis": {
-                "zh": "橘猫钻进装应援扇的纸箱，背对镜头。星野把直播标题改成了《后台独家》。",
-                "en": "The cat climbs into the fan merch box and turns its back. Hoshino retitles the stream “Exclusive Backstage Access”."
+                "zh": "橘猫钻进装应援扇的纸箱，背对镜头。腥野把直播标题改成了《后台独家》。",
+                "en": "The cat climbs into the fan merch box and turns its back. Meowshino retitles the stream “Exclusive Backstage Access”."
               },
               "video": "lanterns"
             },
@@ -528,8 +528,8 @@
                 "en": "On Hiatus"
               },
               "synopsis": {
-                "zh": "橘猫被拍到钻进隔壁布偶的猫窝蹭睡，绯闻瞬间传遍整栋楼。星野连夜发长文宣布暂停营业，强调双方只是普通饭友。",
-                "en": "Caught napping in the rival Ragdoll's bed, the ginger cat sparks a building-wide scandal. Hoshino posts an overnight hiatus notice insisting they are strictly dining acquaintances."
+                "zh": "橘猫被拍到钻进隔壁布偶的猫窝蹭睡，绯闻瞬间传遍整栋楼。腥野连夜发长文宣布暂停营业，强调双方只是普通饭友。",
+                "en": "Caught napping in the rival Ragdoll's bed, the ginger cat sparks a building-wide scandal. Meowshino posts an overnight hiatus notice insisting they are strictly dining acquaintances."
               },
               "video": "dusk"
             },
@@ -539,8 +539,8 @@
                 "en": "Approved for Release"
               },
               "synopsis": {
-                "zh": "星野把快门接上了脚垫。橘猫亲自拍的第一张照片里，星野正跪在地上学猫叫。",
-                "en": "Hoshino rigs a doormat to the shutter. The cat’s first official photo catches him on all fours meowing."
+                "zh": "腥野把快门接上了脚垫。橘猫亲自拍的第一张照片里，腥野正跪在地上学猫叫。",
+                "en": "Meowshino rigs a doormat to the shutter. The cat’s first official photo catches him on all fours meowing."
               },
               "video": "sea"
             }
@@ -555,8 +555,8 @@
         "en": "Rascal Does Not Dream of Morning Classes"
       },
       "synopsis": {
-        "zh": "大学生梓川发现，只要闹钟响过三次，时间就会回到昨晚十一点。他决定用这个能力做一件事：永远不去上早课。",
-        "en": "College student Azusagawa finds that if his alarm rings three times, time rewinds to eleven the night before. He decides to use it for one thing only: never attending a morning class."
+        "zh": "大学生梓床发现，只要闹钟响过三次，时间就会回到昨晚十一点。他决定用这个能力做一件事：永远不去上早课。",
+        "en": "College student Snoozagawa finds that if his alarm rings three times, time rewinds to eleven the night before. He decides to use it for one thing only: never attending a morning class."
       },
       "year": 2026,
       "airDay": 2,
@@ -577,8 +577,8 @@
                 "en": "The Alarm Rings a Third Time"
               },
               "synopsis": {
-                "zh": "第三遍铃响，梓川又回到了昨晚十一点。室友端着泡面进来，第六次问他吃不吃。",
-                "en": "On the third ring Azusagawa lands back at eleven last night. For the sixth time his roommate comes in with noodles and offers him a bite."
+                "zh": "第三遍铃响，梓床又回到了昨晚十一点。室友端着泡面进来，第六次问他吃不吃。",
+                "en": "On the third ring Snoozagawa lands back at eleven last night. For the sixth time his roommate comes in with noodles and offers him a bite."
               },
               "video": "lanterns"
             },
@@ -588,7 +588,7 @@
                 "en": "The Professor Takes Attendance"
               },
               "synopsis": {
-                "zh": "教授宣布这学期随机点名。梓川趴在后门听完十二次，才发现教授管照着第一页往下念叫随机。",
+                "zh": "教授宣布这学期随机点名。梓床趴在后门听完十二次，才发现教授管照着第一页往下念叫随机。",
                 "en": "The professor announces random roll calls. Twelve mornings of eavesdropping by the back door reveal that 'random' means reading straight down page one."
               },
               "video": "dusk"
@@ -599,7 +599,7 @@
                 "en": "Breakfast Ends at Eight"
               },
               "synopsis": {
-                "zh": "梓川特意早起抢到七点五十九分的肉包，再靠八点零一分的第三遍闹钟逃掉早课。回到昨晚十一点，肚子又空了。",
+                "zh": "梓床特意早起抢到七点五十九分的肉包，再靠八点零一分的第三遍闹钟逃掉早课。回到昨晚十一点，肚子又空了。",
                 "en": "He gets up early to snag a pork bun at 7:59, letting his alarm ring a third time at 8:01 so he still skips class. Back at eleven last night, his stomach is empty again."
               },
               "video": "sea"
@@ -610,7 +610,7 @@
                 "en": "Finals Week"
               },
               "synopsis": {
-                "zh": "每晚多复习一章，梓川终于背完了整本书。室友嗦着面提醒他，这门开卷。",
+                "zh": "每晚多复习一章，梓床终于背完了整本书。室友嗦着面提醒他，这门开卷。",
                 "en": "One extra chapter a night and he’s memorised the textbook. Between slurps his roommate reminds him it’s an open-book exam."
               },
               "video": "lanterns"
@@ -621,8 +621,8 @@
                 "en": "Lend Me an Alarm"
               },
               "synopsis": {
-                "zh": "室友怕睡过头，借走了梓川的闹钟。清晨铃响三遍，两人一起回到昨晚十一点，室友盯着手里刚泡好的面陷入沉思。",
-                "en": "Afraid of oversleeping, his roommate borrows Azusagawa's alarm. Three rings later they are both back at eleven last night, and the roommate stares hard at his steaming cup of noodles."
+                "zh": "室友怕睡过头，借走了梓床的闹钟。清晨铃响三遍，两人一起回到昨晚十一点，室友盯着手里刚泡好的面陷入沉思。",
+                "en": "Afraid of oversleeping, his roommate borrows Snoozagawa's alarm. Three rings later they are both back at eleven last night, and the roommate stares hard at his steaming cup of noodles."
               },
               "video": "dusk"
             },
@@ -632,8 +632,8 @@
                 "en": "See You in the Morning"
               },
               "synopsis": {
-                "zh": "考完最后一门，梓川终于接过室友递来的筷子。隔天两人睡到中午，谁也没定闹钟。",
-                "en": "After his last exam Azusagawa finally accepts the spare chopsticks. They both sleep till noon, entirely unaided."
+                "zh": "考完最后一门，梓床终于接过室友递来的筷子。隔天两人睡到中午，谁也没定闹钟。",
+                "en": "After his last exam Snoozagawa finally accepts the spare chopsticks. They both sleep till noon, entirely unaided."
               },
               "video": "sea"
             }
@@ -642,14 +642,14 @@
       ]
     },
     {
-      "id": "teasing-coworker-takagi",
+      "id": "teasing-coworker-taskagi",
       "title": {
-        "zh": "擅长捉弄人的高木同事",
-        "en": "Teasing Coworker Takagi-san"
+        "zh": "擅长捉弄人的搞木同事",
+        "en": "Teasing Coworker Taskagi-san"
       },
       "synopsis": {
-        "zh": "新人西片每天都被隔壁工位的高木捉弄：午饭吃什么要打赌，会议纪要谁写要猜拳，连电梯先到哪一部都能输。他发誓这个季度一定要赢一次。",
-        "en": "New hire Nishikata gets teased every day by Takagi at the next desk: bets on what's for lunch, rock-paper-scissors for the meeting notes, even which lift arrives first. This quarter he swears he'll win once."
+        "zh": "新人西骗每天都被隔壁工位的搞木捉弄：午饭吃什么要打赌，会议纪要谁写要猜拳，连电梯先到哪一部都能输。他发誓这个季度一定要赢一次。",
+        "en": "New hire Nishigotcha gets teased every day by Taskagi at the next desk: bets on what's for lunch, rock-paper-scissors for the meeting notes, even which lift arrives first. This quarter he swears he'll win once."
       },
       "year": 2026,
       "airDay": 3,
@@ -670,8 +670,8 @@
                 "en": "What's for Lunch"
               },
               "synopsis": {
-                "zh": "西片赌高木猜不中他带的便当。高木指了指他衬衫上那粒炒饭，连配菜都猜对了。",
-                "en": "Nishikata bets Takagi can’t guess his packed lunch. From a grain of fried rice on his shirt she gets it right down to the peas."
+                "zh": "西骗赌搞木猜不中他带的便当。搞木指了指他衬衫上那粒炒饭，连配菜都猜对了。",
+                "en": "Nishigotcha bets Taskagi can’t guess his packed lunch. From a grain of fried rice on his shirt she gets it right down to the peas."
               },
               "video": "lanterns"
             },
@@ -681,8 +681,8 @@
                 "en": "Rock-Paper-Scissors for the Minutes"
               },
               "synopsis": {
-                "zh": "西片连输五把，在纪要里写下“经一致同意”。高木开了修订，补上“下周继续”。",
-                "en": "After five straight losses Nishikata records a unanimous decision. Takagi turns on tracked changes and adds “to be repeated weekly”."
+                "zh": "西骗连输五把，在纪要里写下“经一致同意”。搞木开了修订，补上“下周继续”。",
+                "en": "After five straight losses Nishigotcha records a unanimous decision. Taskagi turns on tracked changes and adds “to be repeated weekly”."
               },
               "video": "dusk"
             },
@@ -692,8 +692,8 @@
                 "en": "Which Lift Comes First"
               },
               "synopsis": {
-                "zh": "西片死盯着楼层数字，得意地押了离得最近的左梯。门一开，里面满满一梯上楼的同事，高木笑着指了指亮着的上行箭头。",
-                "en": "Eyes glued to the floor numbers, Nishikata smugly bets on the left lift. The doors open to a car full of colleagues going up, and Takagi cheerfully points at the up arrow."
+                "zh": "西骗死盯着楼层数字，得意地押了离得最近的左梯。门一开，里面满满一梯上楼的同事，搞木笑着指了指亮着的上行箭头。",
+                "en": "Eyes glued to the floor numbers, Nishigotcha smugly bets on the left lift. The doors open to a car full of colleagues going up, and Taskagi cheerfully points at the up arrow."
               },
               "video": "sea"
             },
@@ -703,8 +703,8 @@
                 "en": "The Year-End Party Raffle"
               },
               "synopsis": {
-                "zh": "西片抽中了双人餐券，兴冲冲跑去报喜。高木摊开手心，写着“他会第一个来告诉我”。",
-                "en": "Nishikata wins dinner for two and rushes over. On Takagi’s palm, in ink, are the words “He’ll tell me first.”"
+                "zh": "西骗抽中了双人餐券，兴冲冲跑去报喜。搞木摊开手心，写着“他会第一个来告诉我”。",
+                "en": "Nishigotcha wins dinner for two and rushes over. On Taskagi’s palm, in ink, are the words “He’ll tell me first.”"
               },
               "video": "lanterns"
             },
@@ -714,8 +714,8 @@
                 "en": "Use by Friday"
               },
               "synopsis": {
-                "zh": "西片把双人餐券的邀约藏进会议纪要最后一行，赌高木不会逐字看完。三分钟后，他收到了文档批注：“周五几点？”",
-                "en": "Nishikata hides his dinner-voucher invite in the last line of the meeting minutes, betting she will never read that far. Three minutes later a document comment pops up: 'What time Friday?'"
+                "zh": "西骗把双人餐券的邀约藏进会议纪要最后一行，赌搞木不会逐字看完。三分钟后，他收到了文档批注：“周五几点？”",
+                "en": "Nishigotcha hides his dinner-voucher invite in the last line of the meeting minutes, betting she will never read that far. Three minutes later a document comment pops up: 'What time Friday?'"
               },
               "video": "dusk"
             },
@@ -725,8 +725,8 @@
                 "en": "Can I Count This One?"
               },
               "synopsis": {
-                "zh": "季度最后一天，西片赌高木愿意和他去吃饭。高木认输，从包里拿出了订座单。",
-                "en": "On the last day of the quarter he bets she’ll say yes to dinner. Takagi concedes and produces a reservation for two."
+                "zh": "季度最后一天，西骗赌搞木愿意和他去吃饭。搞木认输，从包里拿出了订座单。",
+                "en": "On the last day of the quarter he bets she’ll say yes to dinner. Taskagi concedes and produces a reservation for two."
               },
               "video": "sea"
             }
@@ -735,10 +735,10 @@
       ]
     },
     {
-      "id": "kaguya-split-the-bill",
+      "id": "kagupay-split-the-bill",
       "title": {
-        "zh": "辉夜大小姐想让我拼单",
-        "en": "Kaguya-sama Splitting the Bill Is War"
+        "zh": "惠夜大小姐想让我拼单",
+        "en": "Kagupay-sama Splitting the Bill Is War"
       },
       "synopsis": {
         "zh": "学生会长和副会长都想喝奶茶，但谁先发起拼单，谁就输了。两个天才在满减规则里展开了一场漫长的心理战。",
@@ -763,7 +763,7 @@
                 "en": "Five Off Thirty"
               },
               "synopsis": {
-                "zh": "会长那杯十六，辉夜那杯十四。两人隔着桌子心算了二十分钟，谁也没敢说等于几。",
+                "zh": "会长那杯十六，惠夜那杯十四。两人隔着桌子心算了二十分钟，谁也没敢说等于几。",
                 "en": "His tea costs sixteen and hers fourteen. Twenty minutes of mental arithmetic later, neither dares give the sum."
               },
               "video": "lanterns"
@@ -774,8 +774,8 @@
                 "en": "Who Says It First"
               },
               "synopsis": {
-                "zh": "辉夜把“拼”字留在输入框里。会长盯着“对方正在输入”，茶都凉了，还是昨天那杯。",
-                "en": "Kaguya types half an invitation. The president watches the typing indicator until yesterday’s reheated tea goes cold again."
+                "zh": "惠夜把“拼”字留在输入框里。会长盯着“对方正在输入”，茶都凉了，还是昨天那杯。",
+                "en": "Kagupay types half an invitation. The president watches the typing indicator until yesterday’s reheated tea goes cold again."
               },
               "video": "dusk"
             },
@@ -785,7 +785,7 @@
                 "en": "The Delivery Fee War"
               },
               "synopsis": {
-                "zh": "配送费涨到六元，会长提议亲自去取。辉夜指出，他还没解释要取什么。",
+                "zh": "配送费涨到六元，会长提议亲自去取。惠夜指出，他还没解释要取什么。",
                 "en": "Delivery goes up to six. The president volunteers to pick it up himself, inviting a dangerous follow-up question about what “it” is."
               },
               "video": "sea"
@@ -807,8 +807,8 @@
                 "en": "Strike Line Seven"
               },
               "synopsis": {
-                "zh": "为删掉纪要里的“约会”，会长提交了八百字说明。辉夜申请保留原件。",
-                "en": "The president submits eight hundred words on why “date” should be struck from the minutes. Kaguya asks to keep the original."
+                "zh": "为删掉纪要里的“约会”，会长提交了八百字说明。惠夜申请保留原件。",
+                "en": "The president submits eight hundred words on why “date” should be struck from the minutes. Kagupay asks to keep the original."
               },
               "video": "dusk"
             },
@@ -834,7 +834,7 @@
                 "en": "Second Cup Half Price"
               },
               "synopsis": {
-                "zh": "第二杯限同款。平时喝全糖的会长和只喝无糖的辉夜，异口同声说自己一直喝三分糖。",
+                "zh": "第二杯限同款。平时喝全糖的会长和只喝无糖的惠夜，异口同声说自己一直喝三分糖。",
                 "en": "The offer requires identical drinks. He takes extra sugar and she takes none, so naturally both insist they’ve always liked thirty per cent."
               },
               "video": "lanterns"
@@ -878,8 +878,8 @@
                 "en": "The Next One’s on Me"
               },
               "synopsis": {
-                "zh": "会长抢着付了全款，好让辉夜欠他一次。辉夜早已订好明天下午靠窗的双人座。",
-                "en": "The president pays in full to secure a second outing. Kaguya already has a table by the window booked for tomorrow."
+                "zh": "会长抢着付了全款，好让惠夜欠他一次。惠夜早已订好明天下午靠窗的双人座。",
+                "en": "The president pays in full to secure a second outing. Kagupay already has a table by the window booked for tomorrow."
               },
               "video": "dusk"
             }
@@ -894,8 +894,8 @@
         "en": "High-Pressure Camp"
       },
       "synopsis": {
-        "zh": "志摩只想一个人安静地露营，却被拉进了一个把露营当铁人三项的社团：五点起床、精确到分钟的行程表，还有一口全能高压锅。",
-        "en": "Shima just wants to camp alone in peace, but gets pulled into a club that treats camping like a triathlon: up at five, a schedule down to the minute, and one do-everything pressure cooker."
+        "zh": "志磨只想一个人安静地露营，却被拉进了一个把露营当铁人三项的社团：五点起床、精确到分钟的行程表，还有一口全能高压锅。",
+        "en": "Simma just wants to camp alone in peace, but gets pulled into a club that treats camping like a triathlon: up at five, a schedule down to the minute, and one do-everything pressure cooker."
       },
       "year": 2026,
       "airDay": 5,
@@ -916,8 +916,8 @@
                 "en": "Meet at Five"
               },
               "synopsis": {
-                "zh": "志摩四点五十九分赶到，社团已经做完热身、拍完日出前合影。社长按停秒表，严肃地给她记了迟到四分钟。",
-                "en": "Shima arrives at 4:59 to find the club done with warm-ups and the pre-sunrise photo. The president clicks her stopwatch and marks her four minutes late."
+                "zh": "志磨四点五十九分赶到，社团已经做完热身、拍完日出前合影。社长按停秒表，严肃地给她记了迟到四分钟。",
+                "en": "Simma arrives at 4:59 to find the club done with warm-ups and the pre-sunrise photo. The president clicks her stopwatch and marks her four minutes late."
               },
               "video": "lanterns"
             },
@@ -927,8 +927,8 @@
                 "en": "Page Twelve of the Itinerary"
               },
               "synopsis": {
-                "zh": "翻到第十二页，志摩总算找到了自由活动。括号里写着“详见附件二”。",
-                "en": "On page twelve Shima finally finds free time. The small print refers her to Appendix B."
+                "zh": "翻到第十二页，志磨总算找到了自由活动。括号里写着“详见附件二”。",
+                "en": "On page twelve Simma finally finds free time. The small print refers her to Appendix B."
               },
               "video": "dusk"
             },
@@ -938,8 +938,8 @@
                 "en": "The Pressure Cooker Cooks Everything"
               },
               "synopsis": {
-                "zh": "社长把早中晚三顿饭合成一锅炖菜，省下四十分钟。志摩眼看着她又掏出了打印机。",
-                "en": "The club president saves forty minutes by making all three meals in one pot. Shima watches her reach for the portable printer."
+                "zh": "社长把早中晚三顿饭合成一锅炖菜，省下四十分钟。志磨眼看着她又掏出了打印机。",
+                "en": "The club president saves forty minutes by making all three meals in one pot. Simma watches her reach for the portable printer."
               },
               "video": "sea"
             },
@@ -949,8 +949,8 @@
                 "en": "Finally Time to Do Nothing"
               },
               "synopsis": {
-                "zh": "附件二规定发呆九十秒。志摩刚挑好要看的那朵云，计时员就吹了哨。",
-                "en": "Appendix B allows ninety seconds of idle contemplation. Shima has just picked out a cloud when the whistle goes."
+                "zh": "附件二规定发呆九十秒。志磨刚挑好要看的那朵云，计时员就吹了哨。",
+                "en": "Appendix B allows ninety seconds of idle contemplation. Simma has just picked out a cloud when the whistle goes."
               },
               "video": "lanterns"
             },
@@ -960,8 +960,8 @@
                 "en": "Let the Pressure Drop Naturally"
               },
               "synopsis": {
-                "zh": "锅上的浮阀迟迟不落。志摩搬把椅子守在旁边，宣布这活儿一个人就够了。",
-                "en": "The float valve stays up. Shima unfolds a chair beside the cooker and declares this a one-person job."
+                "zh": "锅上的浮阀迟迟不落。志磨搬把椅子守在旁边，宣布这活儿一个人就够了。",
+                "en": "The float valve stays up. Simma unfolds a chair beside the cooker and declares this a one-person job."
               },
               "video": "dusk"
             },
@@ -971,8 +971,8 @@
                 "en": "What Time Tomorrow?"
               },
               "synopsis": {
-                "zh": "社长来换班时，那朵云已经飘过了两座山。她挨着志摩坐下，把明早的集合时间改成了“睡醒”。",
-                "en": "By the time the president takes over, the cloud has crossed two peaks. She sits beside Shima and reschedules roll call for “whenever we wake up”."
+                "zh": "社长来换班时，那朵云已经飘过了两座山。她挨着志磨坐下，把明早的集合时间改成了“睡醒”。",
+                "en": "By the time the president takes over, the cloud has crossed two peaks. She sits beside Simma and reschedules roll call for “whenever we wake up”."
               },
               "video": "sea"
             }
@@ -987,8 +987,8 @@
         "en": "My Youth Romantic Comedy Is Buggy As I Expected"
       },
       "synopsis": {
-        "zh": "比企谷发现自己的青春是一款恋爱游戏，而且漏洞百出：选项会卡住，好感度会溢出，存档点偏偏设在体育课。",
-        "en": "Hikigaya realises his youth is a dating sim, and a buggy one: choices freeze, affection overflows, and the save point is in gym class."
+        "zh": "卡企谷发现自己的青春是一款恋爱游戏，而且漏洞百出：选项会卡住，好感度会溢出，存档点偏偏设在体育课。",
+        "en": "Glitchigaya realises his youth is a dating sim, and a buggy one: choices freeze, affection overflows, and the save point is in gym class."
       },
       "year": 2026,
       "airDay": 6,
@@ -1009,8 +1009,8 @@
                 "en": "The Choice Froze"
               },
               "synopsis": {
-                "zh": "同桌问放学要不要一起走。选项框卡死了，比企谷连点七次“好”，人却张着嘴僵在原地，半天没发出声。",
-                "en": "His deskmate asks if he wants to walk home together. The choice box freezes, so Hikigaya mashes 'Yes' seven times while standing frozen with his mouth half open."
+                "zh": "同桌问放学要不要一起走。选项框卡死了，卡企谷连点七次“好”，人却张着嘴僵在原地，半天没发出声。",
+                "en": "His deskmate asks if he wants to walk home together. The choice box freezes, so Glitchigaya mashes 'Yes' seven times while standing frozen with his mouth half open."
               },
               "video": "lanterns"
             },
@@ -1031,8 +1031,8 @@
                 "en": "The Save Point Is in Gym Class"
               },
               "synopsis": {
-                "zh": "比企谷决定读档重来。白光一闪，体育老师举起秒表，八百米还剩七百九十米。",
-                "en": "Hikigaya reloads his save. In a flash he’s back on the track with 790 metres of the 800 still to go."
+                "zh": "卡企谷决定读档重来。白光一闪，体育老师举起秒表，八百米还剩七百九十米。",
+                "en": "Glitchigaya reloads his save. In a flash he’s back on the track with 790 metres of the 800 still to go."
               },
               "video": "sea"
             },
@@ -1042,8 +1042,8 @@
                 "en": "Silence Is an Option"
               },
               "synopsis": {
-                "zh": "连跑六个八百米后，比企谷学乖了，决定等倒计时走完保持沉默。系统自动触发默认台词，他对着同桌大喘了三口气。",
-                "en": "After six 800-metre runs, Hikigaya lets the dialogue timer expire to stay silent. The game triggers a default response anyway, and he stands there gasping for breath instead of answering."
+                "zh": "连跑六个八百米后，卡企谷学乖了，决定等倒计时走完保持沉默。系统自动触发默认台词，他对着同桌大喘了三口气。",
+                "en": "After six 800-metre runs, Glitchigaya lets the dialogue timer expire to stay silent. The game triggers a default response anyway, and he stands there gasping for breath instead of answering."
               },
               "video": "lanterns"
             },
@@ -1053,7 +1053,7 @@
                 "en": "The Secret Route Home"
               },
               "synopsis": {
-                "zh": "为躲开对话框，比企谷从围墙溜出学校。同桌蹲在墙那头，头顶转着加载图标。",
+                "zh": "为躲开对话框，卡企谷从围墙溜出学校。同桌蹲在墙那头，头顶转着加载图标。",
                 "en": "He vaults the school wall to dodge the dialogue box. His deskmate is waiting on the other side under a spinning wheel."
               },
               "video": "dusk"
@@ -1091,7 +1091,7 @@
                 "en": "Rollback"
               },
               "synopsis": {
-                "zh": "同桌按下回档，比企谷又听见了发令枪。这回他站在场边，手里多了块秒表。",
+                "zh": "同桌按下回档，卡企谷又听见了发令枪。这回他站在场边，手里多了块秒表。",
                 "en": "His deskmate rolls back and the starting gun goes off again. This time he’s on the sidelines holding a stopwatch."
               },
               "video": "dusk"
@@ -1124,8 +1124,8 @@
                 "en": "Walk Me Home?"
               },
               "synopsis": {
-                "zh": "这回换比企谷开口。同桌没等选项弹出来就拉着他走了，片尾字幕一路追到车站。",
-                "en": "This time Hikigaya asks. She takes his hand before the choices load, and the credits chase them all the way to the station."
+                "zh": "这回换卡企谷开口。同桌没等选项弹出来就拉着他走了，片尾字幕一路追到车站。",
+                "en": "This time Glitchigaya asks. She takes his hand before the choices load, and the credits chase them all the way to the station."
               },
               "video": "dusk"
             }
@@ -1238,14 +1238,14 @@
       ]
     },
     {
-      "id": "kobayashi-robot-vacuum",
+      "id": "kobayawn-robot-vacuum",
       "title": {
-        "zh": "小林家的扫地机器人",
-        "en": "Miss Kobayashi's Robot Vacuum"
+        "zh": "小懒家的扫地机器人",
+        "en": "Miss Kobayawn's Robot Vacuum"
       },
       "synopsis": {
-        "zh": "小林在打折时买了一台扫地机器人，第二天它就开始自己规划家务、给冰箱排日程，还和邻居家的猫结成了同盟。",
-        "en": "Kobayashi buys a robot vacuum on sale. The next day it starts planning the chores, scheduling the fridge, and forms an alliance with the neighbour's cat."
+        "zh": "小懒在打折时买了一台扫地机器人，第二天它就开始自己规划家务、给冰箱排日程，还和邻居家的猫结成了同盟。",
+        "en": "Kobayawn buys a robot vacuum on sale. The next day it starts planning the chores, scheduling the fridge, and forms an alliance with the neighbour's cat."
       },
       "year": 2026,
       "airDay": 0,
@@ -1266,8 +1266,8 @@
                 "en": "Unboxing"
               },
               "synopsis": {
-                "zh": "小林刚拆开包装，机器人就绕纸箱扫了一圈。十分钟后，她收到了本周第一条纸箱清运提醒。",
-                "en": "The vacuum makes one lap of its packaging. Ten minutes later Kobayashi gets her first cardboard disposal reminder of the week."
+                "zh": "小懒刚拆开包装，机器人就绕纸箱扫了一圈。十分钟后，她收到了本周第一条纸箱清运提醒。",
+                "en": "The vacuum makes one lap of its packaging. Ten minutes later Kobayawn gets her first cardboard disposal reminder of the week."
               },
               "video": "lanterns"
             },
@@ -1277,8 +1277,8 @@
                 "en": "The Map Is Ready"
               },
               "synopsis": {
-                "zh": "地图上，卧室叫卧室，客厅叫客厅。小林下班往地上一躺，过道改名叫卧室二。",
-                "en": "The map gets every room right. Then Kobayashi comes home and lies down on the floor, and the hall becomes Bedroom Two."
+                "zh": "地图上，卧室叫卧室，客厅叫客厅。小懒下班往地上一躺，过道改名叫卧室二。",
+                "en": "The map gets every room right. Then Kobayawn comes home and lies down on the floor, and the hall becomes Bedroom Two."
               },
               "video": "dusk"
             },
@@ -1288,8 +1288,8 @@
                 "en": "An Alliance with the Cat"
               },
               "synopsis": {
-                "zh": "邻居家的猫负责把东西从高处拨下来，机器人负责收走。小林蹲在尘盒边等另一只耳环。",
-                "en": "The neighbour’s cat handles high surfaces and the vacuum takes it from there. Kobayashi crouches by the dustbin waiting for her other earring."
+                "zh": "邻居家的猫负责把东西从高处拨下来，机器人负责收走。小懒蹲在尘盒边等另一只耳环。",
+                "en": "The neighbour’s cat handles high surfaces and the vacuum takes it from there. Kobayawn crouches by the dustbin waiting for her other earring."
               },
               "video": "sea"
             },
@@ -1299,7 +1299,7 @@
                 "en": "Failed to Return to Dock"
               },
               "synopsis": {
-                "zh": "充电座上睡着猫，机器人在旁边转到没电。小林翻了翻记录，它还特意绕开了猫尾巴，绕了三次。",
+                "zh": "充电座上睡着猫，机器人在旁边转到没电。小懒翻了翻记录，它还特意绕开了猫尾巴，绕了三次。",
                 "en": "The cat falls asleep on the dock and the vacuum circles till its battery dies. The cleaning log shows three careful passes around the tail."
               },
               "video": "lanterns"
@@ -1321,8 +1321,8 @@
                 "en": "Please Remove the Obstruction"
               },
               "synopsis": {
-                "zh": "周六十点，猫去了厨房，充电座却还被占着。机器人给邻居发去一张小林睡在卧室二的照片。",
-                "en": "At ten on Saturday the cat leaves for the kitchen, but the dock is still blocked. The neighbour gets a photo of Kobayashi asleep in Bedroom Two."
+                "zh": "周六十点，猫去了厨房，充电座却还被占着。机器人给邻居发去一张小懒睡在卧室二的照片。",
+                "en": "At ten on Saturday the cat leaves for the kitchen, but the dock is still blocked. The neighbour gets a photo of Kobayawn asleep in Bedroom Two."
               },
               "video": "sea"
             }
