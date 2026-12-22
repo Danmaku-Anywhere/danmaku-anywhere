@@ -17,7 +17,8 @@ import { applyProfile } from '../../setup/profile'
  * 3:00 onwards, whether the page swaps the video or loads a new page, and a
  * later part is lined up with the chip's time. The saved offset is left out.
  * Danmaku picked by hand carry on until picked again. Turned off, every video
- * starts over. Asserts the danmaku on screen and the time on the chip.
+ * starts over. Asserts the danmaku on screen, and the time and prefix on the
+ * chip.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -28,6 +29,7 @@ const COMMENT_AT_SEC = 100
 
 const TURN_ON = uiText('densityPlot.segmentOn')
 const TURN_OFF = uiText('densityPlot.segmentOff')
+const PREFIX = uiText('densityPlot.segmentPrefix')
 
 // Part n holds the comment "part n", 100 seconds in.
 const COMMENTS = [1, 2, 3, 4, 5, 6, 7, 8].map((part) => ({
@@ -259,8 +261,11 @@ test('danmaku start over once segments are turned off again', async ({
   da,
 }) => {
   const integrationPage = await openPart(context, page, da, 1)
+  const prefix = integrationPage.offsetChip().getByText(PREFIX)
   await turnOnSegments(page, integrationPage)
+  await expect(prefix).toBeVisible()
   await chooseInMenu(page, integrationPage, TURN_OFF)
+  await expect(prefix).toBeHidden()
   await playToEnd(page, 2)
   await seek(page, COMMENT_AT_SEC)
   await expect(integrationPage.commentElements()).toHaveText(['part 1'], {

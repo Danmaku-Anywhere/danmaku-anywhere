@@ -6,7 +6,6 @@ import type {
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const EDGE_PX = 12
-const BADGE_ROOM_PX = 26
 const PULL_RESISTANCE = 0.3
 const PULL_MAX_PX = 28
 
@@ -75,7 +74,7 @@ export class OffsetChip {
   readonly optionsButton: HTMLButtonElement
   private readonly text: HTMLSpanElement
   private readonly bubble: HTMLDivElement
-  private readonly badge: HTMLSpanElement
+  private readonly prefix: HTMLSpanElement
   private readonly docks: Record<ChipSide, HTMLDivElement>
   private bubbleTimer: ReturnType<typeof setTimeout> | undefined
   private grabX = 0
@@ -103,7 +102,9 @@ export class OffsetChip {
     sync.setAttribute('role', 'slider')
     this.text = document.createElement('span')
     this.text.className = 'da-offset-chip-value'
-    sync.append(chevron('left'), this.text, chevron('right'))
+    this.prefix = document.createElement('span')
+    this.prefix.className = 'da-offset-chip-prefix'
+    sync.append(chevron('left'), this.prefix, this.text, chevron('right'))
 
     const options = document.createElement('button')
     options.type = 'button'
@@ -115,9 +116,7 @@ export class OffsetChip {
 
     this.bubble = document.createElement('div')
     this.bubble.className = 'da-offset-chip-bubble'
-    this.badge = document.createElement('span')
-    this.badge.className = 'da-offset-chip-badge'
-    node.append(moveHandle, sync, options, this.bubble, this.badge)
+    node.append(moveHandle, sync, options, this.bubble)
 
     const dock = (side: ChipSide) => {
       const el = document.createElement('div')
@@ -162,11 +161,11 @@ export class OffsetChip {
     this.node.classList.toggle('da-offset-chip-shifted', shifted)
   }
 
-  /** Segment mode: `badge` floats above the chip, and the value takes focus. */
-  setSegmented(badge: string | null) {
-    this.badge.textContent = badge
-    this.node.classList.toggle('da-offset-chip-segmented', badge !== null)
-    if (badge === null) {
+  /** Segment mode: `prefix` replaces the arrows, and the value takes focus. */
+  setSegmented(prefix: string | null) {
+    this.prefix.textContent = prefix
+    this.node.classList.toggle('da-offset-chip-segmented', prefix !== null)
+    if (prefix === null) {
       this.syncHandle.removeAttribute('tabindex')
     } else {
       this.syncHandle.tabIndex = 0
@@ -217,11 +216,6 @@ export class OffsetChip {
     this.node.style.bottom = `${bottom}px`
     this.node.style.left = side === 'left' ? `${EDGE_PX}px` : ''
     this.node.style.right = side === 'right' ? `${EDGE_PX}px` : ''
-    const roomAbove = this.parent.clientHeight - bottom - this.node.offsetHeight
-    this.node.classList.toggle(
-      'da-offset-chip-at-top',
-      roomAbove < BADGE_ROOM_PX
-    )
   }
 
   /** Holds the chip where it is drawn now, stopping any spring under way. */

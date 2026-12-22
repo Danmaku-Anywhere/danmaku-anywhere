@@ -231,7 +231,7 @@ export class DanmakuDensityService {
     if (this.segmented) {
       return i18n.t(
         'densityPlot.segmentTip',
-        'Drag sideways to set where in the episode this video starts'
+        'Segment mode · Drag sideways to set where in the episode this video starts'
       )
     }
     return i18n.t(
@@ -747,7 +747,7 @@ export class DanmakuDensityService {
   private updateChipLabel() {
     const { segmented } = this
     this.chip.setSegmented(
-      segmented ? i18n.t('densityPlot.segmentBadge', 'Segment') : null
+      segmented ? i18n.t('densityPlot.segmentPrefix', 'Seg') : null
     )
     this.chip.setTitles(
       i18n.t('densityPlot.chipMoveAria', 'Move the time offset control'),
