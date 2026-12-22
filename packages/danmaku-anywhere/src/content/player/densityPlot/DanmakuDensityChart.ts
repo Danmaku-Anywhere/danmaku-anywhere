@@ -33,6 +33,7 @@ export class DanmakuDensityChart {
   private pathPlayed: Selection<SVGPathElement> | null = null
   private clipRect: Selection<SVGRectElement> | null = null
   private pathGhost: Selection<SVGPathElement> | null = null
+  private segmentRect: Selection<SVGRectElement> | null = null
   private playhead: Selection<SVGLineElement> | null = null
   private playheadLabel: HTMLDivElement | null = null
 
@@ -98,6 +99,11 @@ export class DanmakuDensityChart {
       .append('path')
       .attr('fill', this.options.colors.played)
 
+    const segmentRect = svg
+      .append('rect')
+      .classed('da-density-segment', true)
+      .attr('y', 0)
+
     const playhead = svg
       .append('line')
       .classed('da-density-playhead', true)
@@ -114,6 +120,7 @@ export class DanmakuDensityChart {
     this.pathPlayed = pathPlayed
     this.clipRect = clipRect
     this.playhead = playhead
+    this.segmentRect = segmentRect
 
     window.addEventListener('resize', this.boundResize)
   }
@@ -129,6 +136,7 @@ export class DanmakuDensityChart {
     this.pathPlayed = null
     this.clipRect = null
     this.playhead = null
+    this.segmentRect = null
   }
 
   updateData(data: DensityPoint[], duration: number) {
@@ -166,6 +174,18 @@ export class DanmakuDensityChart {
   setOffset(offsetSec: number) {
     this.offsetSec = offsetSec
     this.applyOffset()
+  }
+
+  /** Marks the stretch from `startSec` to `endSec`; null takes the mark away. */
+  setSegment(segment: { startSec: number; endSec: number } | null) {
+    this.svg?.classed('da-density-chart-segment', segment !== null)
+    if (!segment || !this.hasDuration()) {
+      return
+    }
+    const x = this.timeToX(segment.startSec)
+    this.segmentRect
+      ?.attr('x', x)
+      .attr('width', this.timeToX(segment.endSec) - x)
   }
 
   /** Names the playhead; null hides the name. */
@@ -219,6 +239,7 @@ export class DanmakuDensityChart {
     this.svg.attr('height', height)
     this.clipRect?.attr('height', height)
     this.playhead?.attr('y2', height)
+    this.segmentRect?.attr('height', height)
 
     if (!this.pathUnplayed || !this.pathPlayed) {
       return

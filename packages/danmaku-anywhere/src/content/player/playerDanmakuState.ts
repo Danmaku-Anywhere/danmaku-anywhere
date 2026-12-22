@@ -15,6 +15,7 @@ interface DanmakuPlayer {
   mount: (comments: CommentEntity[]) => void
   unmount: () => void
   setVisible: (visible: boolean) => void
+  setSegmentStart: (startSec: number | null) => void
 }
 
 /**
@@ -54,6 +55,7 @@ export class PlayerDanmakuState {
     contentVersion,
     content,
     visible,
+    segmentStartSec,
   }: PlayerApplyCommand) {
     if (session !== this.session?.id) {
       return
@@ -61,6 +63,7 @@ export class PlayerDanmakuState {
     if (version > this.version) {
       this.version = version
       this.player.setVisible(visible)
+      this.player.setSegmentStart(segmentStartSec)
     }
     if (content.kind === 'keep' || contentVersion <= this.contentVersion) {
       return

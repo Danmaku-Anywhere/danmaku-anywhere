@@ -74,6 +74,7 @@ export class OffsetChip {
   readonly optionsButton: HTMLButtonElement
   private readonly text: HTMLSpanElement
   private readonly bubble: HTMLDivElement
+  private readonly badge: HTMLSpanElement
   private readonly docks: Record<ChipSide, HTMLDivElement>
   private bubbleTimer: ReturnType<typeof setTimeout> | undefined
   private grabX = 0
@@ -113,7 +114,9 @@ export class OffsetChip {
 
     this.bubble = document.createElement('div')
     this.bubble.className = 'da-offset-chip-bubble'
-    node.append(moveHandle, sync, options, this.bubble)
+    this.badge = document.createElement('span')
+    this.badge.className = 'da-offset-chip-badge'
+    node.append(moveHandle, sync, options, this.bubble, this.badge)
 
     const dock = (side: ChipSide) => {
       const el = document.createElement('div')
@@ -156,6 +159,17 @@ export class OffsetChip {
     this.text.textContent = text
     this.syncHandle.setAttribute('aria-valuetext', ariaText)
     this.node.classList.toggle('da-offset-chip-shifted', shifted)
+  }
+
+  /** Segment mode: `badge` floats beside the chip, and the value takes focus. */
+  setSegmented(badge: string | null) {
+    this.badge.textContent = badge
+    this.node.classList.toggle('da-offset-chip-segmented', badge !== null)
+    if (badge === null) {
+      this.syncHandle.removeAttribute('tabindex')
+    } else {
+      this.syncHandle.tabIndex = 0
+    }
   }
 
   setTitles(move: string, sync: string, options: string) {

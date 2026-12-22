@@ -27,6 +27,8 @@ import infoPanelCss from '@/content/player/infoPanel/PlayerInfoPanel.css?inline'
 import { buildSakuraCssVars } from '@/content/player/infoPanel/sakuraCssVars'
 import { createPipWindow, moveElement } from '@/content/player/pipUtils'
 import { PlayerDanmakuState } from '@/content/player/playerDanmakuState'
+import { EpisodeClock } from '@/content/player/segment/EpisodeClock'
+import { SegmentVideoReporter } from '@/content/player/segment/SegmentVideoReporter'
 import { VideoEventService } from '@/content/player/videoEvent/VideoEventService'
 import { VideoNodeObserverService } from '@/content/player/videoObserver/VideoNodeObserverService'
 import { VideoSkipService } from '@/content/player/videoSkip/VideoSkipService'
@@ -58,6 +60,9 @@ export class PlayerCommandHandler {
     @inject(VideoEventService) private videoEvent: VideoEventService,
     @inject(VideoSkipService) private videoSkip: VideoSkipService,
     @inject(DanmakuDensityService) private density: DanmakuDensityService,
+    @inject(EpisodeClock) private episodeClock: EpisodeClock,
+    @inject(SegmentVideoReporter)
+    private segmentReporter: SegmentVideoReporter,
     @inject(PlayerIdleService) private playerIdle: PlayerIdleService,
     @inject(InfoPanelService) private infoPanel: InfoPanelService,
     @inject(DanmakuOptionsService)
@@ -176,6 +181,14 @@ export class PlayerCommandHandler {
       },
       commit: (offset) => {
         void this.danmakuOptions.update({ offset })
+      },
+      previewSegmentStart: (startSec) => this.setSegmentStart(startSec),
+      commitSegmentStart: (startSec) => {
+        this.setSegmentStart(startSec)
+        void playerRpcClient.controller['relay:event:segmentEdited']({
+          frameId: this.frameId,
+          data: startSec,
+        })
       },
       hideChip: () => {
         void this.extensionOptions.get().then((options) =>
@@ -370,12 +383,36 @@ export class PlayerCommandHandler {
         this.manager.hide()
       }
     },
+    setSegmentStart: (startSec) => {
+      this.setSegmentStart(startSec)
+    },
   })
 
   private mount(comments: CommentEntity[]) {
     this.manager.mount(comments)
     this.videoSkip.setComments(comments)
     this.density.setComments(comments)
+  }
+
+  private setSegmentStart(startSec: number | null) {
+    this.episodeClock.setSegmentStart(startSec)
+    if (startSec === null) {
+      return
+    }
+    this.segmentReporter.start({
+      loaded: (durationSec) => {
+        void playerRpcClient.controller['relay:event:segmentVideoLoaded']({
+          frameId: this.frameId,
+          data: durationSec,
+        })
+      },
+      finished: (durationSec) => {
+        void playerRpcClient.controller['relay:event:segmentVideoFinished']({
+          frameId: this.frameId,
+          data: durationSec,
+        })
+      },
+    })
   }
 
   private unmount() {

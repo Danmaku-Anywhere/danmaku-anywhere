@@ -26,6 +26,7 @@ import { useMigrateDanmaku } from '@/content/controller/danmaku/frame/useMigrate
 import { usePreloadNextEpisode } from '@/content/controller/danmaku/frame/usePreloadNextEpisode'
 import { getLatestPipelineEntry } from '@/content/controller/danmaku/panelState/latestPipelineEntry'
 import { panelEntryForFrame } from '@/content/controller/danmaku/panelState/panelEntryForFrame'
+import { useSegmentedVideo } from '@/content/controller/danmaku/segment/useSegmentedVideo'
 import { useStore } from '@/content/controller/store/store'
 import { occlusionStatusText } from '@/content/player/occlusion/occlusionStatusText'
 import type { OcclusionStatus } from '@/content/player/occlusion/types'
@@ -47,6 +48,9 @@ export const FrameManager = () => {
   const { preloadNext, canLoadNext } = usePreloadNextEpisode()
 
   useMigrateDanmaku()
+
+  const { handleVideoLoaded, handleVideoFinished, handleSegmentEdited } =
+    useSegmentedVideo()
 
   const reEvaluateActiveFrame = useEventCallback(() => {
     const frame = useStore.getState().frame
@@ -92,7 +96,8 @@ export const FrameManager = () => {
   )
 
   const videoRemovedHandler = useEventCallback((frameId: number) => {
-    if (useStore.getState().danmaku.mountedFrameId === frameId) {
+    const { danmaku } = useStore.getState()
+    if (danmaku.mountedFrameId === frameId && !danmaku.outlivesVideo()) {
       void unmountQuietly()
     }
     updateFrame(frameId, {
@@ -166,6 +171,15 @@ export const FrameManager = () => {
         },
         'relay:event:videoStateChange': async ({ frameId, data }) => {
           videoStateChangeHandler(frameId, data)
+        },
+        'relay:event:segmentVideoLoaded': async ({ frameId, data }) => {
+          handleVideoLoaded(frameId, data)
+        },
+        'relay:event:segmentVideoFinished': async ({ frameId, data }) => {
+          handleVideoFinished(frameId, data)
+        },
+        'relay:event:segmentEdited': async ({ data }) => {
+          handleSegmentEdited(data)
         },
         'relay:event:preloadNextEpisode': async ({ frameId }) => {
           handlePreloadNext(frameId)

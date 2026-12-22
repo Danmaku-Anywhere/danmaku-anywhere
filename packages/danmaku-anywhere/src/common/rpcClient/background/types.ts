@@ -387,6 +387,8 @@ export interface PlayerApplyCommand {
   contentVersion: number
   content: PlayerContent
   visible: boolean
+  /** When in the episode this video starts. null while segment mode is off. */
+  segmentStartSec: number | null
 }
 
 // Controller -> Player communication
@@ -468,6 +470,13 @@ export type PlayerRelayEvents = {
     InputWithFrameId<Pick<VideoInfo, 'playing' | 'muted'>>,
     void
   >
+  'relay:event:segmentVideoLoaded': RPCDef<InputWithFrameId<number>, void>
+  'relay:event:segmentVideoFinished': RPCDef<
+    InputWithFrameId<number | null>,
+    void
+  >
+  // The new start, or null when the viewer leaves segment mode.
+  'relay:event:segmentEdited': RPCDef<InputWithFrameId<number | null>, void>
   'relay:event:preloadNextEpisode': RPCDef<InputWithFrameId<void>, void>
   'relay:event:showPopover': RPCDef<InputWithFrameId<void>, void>
   'relay:event:userInteraction': RPCDef<InputWithFrameId<void>, void>

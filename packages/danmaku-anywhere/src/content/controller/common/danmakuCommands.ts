@@ -7,7 +7,14 @@ import type {
 } from '@/common/rpcClient/background/types'
 import { getRandomUUID } from '@/common/utils/utils'
 import { DanmakuMountError } from '@/content/controller/common/hooks/mountError'
+import type { SegmentTrack } from '@/content/controller/danmaku/segment/segmentTrack'
 import { useStore } from '@/content/controller/store/store'
+
+export interface MountOptions {
+  signal?: AbortSignal
+  /** Set for danmaku the user picked rather than ones matched for them. */
+  chosen?: boolean
+}
 
 export type MountResult = { status: 'mounted' } | { status: 'cancelled' }
 
@@ -19,13 +26,20 @@ export const CONTROLLER_SESSION: ControllerSession = {
 }
 
 function commandFor(frameId: number, withContent: boolean): PlayerApplyCommand {
-  const { version, contentVersion, isVisible, mountedFrameId, comments } =
-    useStore.getState().danmaku
+  const {
+    version,
+    contentVersion,
+    isVisible,
+    mountedFrameId,
+    comments,
+    segmentTrack,
+  } = useStore.getState().danmaku
   const command = {
     session: CONTROLLER_SESSION.id,
     version,
     contentVersion,
     visible: isVisible,
+    segmentStartSec: segmentTrack?.startSec ?? null,
   }
   if (!withContent) {
     return { ...command, content: { kind: 'keep' } }
@@ -80,7 +94,7 @@ export async function unmountQuietly() {
 // episodes are unmounted again unless something newer replaced them.
 export async function sendMount(
   episodes: GenericEpisode[],
-  signal?: AbortSignal
+  { signal, chosen }: MountOptions = {}
 ): Promise<MountResult> {
   if (signal?.aborted) {
     return { status: 'cancelled' }
@@ -93,7 +107,7 @@ export async function sendMount(
     )
   }
 
-  useStore.getState().danmaku.setContent({ episodes, frameId })
+  useStore.getState().danmaku.setContent({ episodes, frameId, chosen })
   let failure: { error: unknown } | undefined
   try {
     await broadcast(true, frameId)
@@ -125,6 +139,13 @@ export async function sendUnmount() {
 export async function sendVisibility(visible: boolean) {
   useStore.getState().danmaku.setVisible(visible)
   await broadcast(false)
+}
+
+export function sendSegmentUpdate(
+  update: (track: SegmentTrack) => SegmentTrack
+) {
+  useStore.getState().danmaku.updateSegments(update)
+  void broadcast(false)
 }
 
 // For a frame that just started, which missed everything sent before.

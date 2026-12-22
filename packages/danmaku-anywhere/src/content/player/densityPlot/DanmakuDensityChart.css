@@ -32,6 +32,16 @@
   stroke-width: 1.5;
 }
 
+.da-density-segment {
+  display: none;
+  fill: #f48fb1;
+  opacity: 0.55;
+}
+
+.da-density-chart-segment .da-density-segment {
+  display: block;
+}
+
 .da-density-chart-raised {
   transform: translateY(-3px);
   filter: brightness(1.5);
@@ -157,7 +167,8 @@
 }
 
 .da-offset-chip-move:focus-visible,
-.da-offset-chip-options:focus-visible {
+.da-offset-chip-options:focus-visible,
+.da-offset-chip-sync:focus-visible {
   outline: 2px solid var(--da-primary);
   outline-offset: -2px;
 }
@@ -185,6 +196,47 @@
 
 .da-offset-chip-shifted .da-offset-chip-sync {
   background: var(--da-primary-soft);
+}
+
+.da-offset-chip-segmented {
+  color: var(--da-text);
+
+  .da-offset-chip-sync {
+    gap: 3px;
+    padding: 0 6px;
+    background: color-mix(in srgb, var(--da-primary) 45%, transparent);
+  }
+
+  .da-offset-chip-sync:hover,
+  &.da-offset-chip-syncing .da-offset-chip-sync {
+    background: color-mix(in srgb, var(--da-primary) 60%, transparent);
+  }
+}
+
+.da-offset-chip-badge {
+  position: absolute;
+  top: 50%;
+  display: none;
+  transform: translateY(-50%);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--da-primary);
+  color: var(--da-primary-on);
+  font-size: var(--da-fs-meta);
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.da-offset-chip-segmented .da-offset-chip-badge {
+  display: block;
+}
+
+.da-offset-chip-side-left .da-offset-chip-badge {
+  left: calc(100% + 6px);
+}
+
+.da-offset-chip-side-right .da-offset-chip-badge {
+  right: calc(100% + 6px);
 }
 
 .da-offset-chip-syncing {
