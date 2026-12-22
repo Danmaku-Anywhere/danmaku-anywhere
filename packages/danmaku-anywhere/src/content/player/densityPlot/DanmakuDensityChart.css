@@ -201,7 +201,6 @@
 .da-offset-chip-prefix {
   display: none;
   color: var(--da-text-muted);
-  font-size: var(--da-fs-meta);
   font-weight: 500;
   line-height: 1;
 }
