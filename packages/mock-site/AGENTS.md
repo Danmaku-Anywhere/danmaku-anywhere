@@ -11,7 +11,7 @@ Every episode has a title and a synopsis in both languages. Its danmaku lives in
 ## Gotchas
 
 - The preview's integration finds the page through `src/selectors.ts`. The title, season and episode elements on the watch page stay mounted across episode changes and only their text changes, because the extension rediscovers its XPath matches only when the title node is removed. Keep the season and episode elements holding bare numbers.
-- Each episode's video `src` carries a `#show-season-episode` fragment so it differs between episodes that share a file; the extension notices a new episode by the `src` changing.
+- Each episode's video `src` carries a `#show-season-episode` fragment so it differs between episodes that share a file; the extension notices a new episode by the `src` changing. The clip itself is downloaded first and played from a blob URL (`src/useClipUrl.ts`), because Cloudflare's static assets ignore range requests and seeking would restart the video.
 - Styles are scoped under `.ms-root` with `ms-` classes, because the site shares a page with the preview frame. Anything the extension injects lives in its own shadow roots.
 - `./catalog` and `./selectors` are separate exports so the preview's Web Worker can import them without pulling in React or CSS.
 - The page scrolls in the element the site is mounted in, not in `.ms-root`. `site.css` themes that scrollbar with `:has(> .ms-root[data-theme])`, and the preview's toolbar in `packages/danmaku-anywhere/index.html` picks its dark variant the same way, so keep `data-theme` on `.ms-root`.
