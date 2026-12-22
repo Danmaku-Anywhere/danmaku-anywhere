@@ -1,3 +1,4 @@
+import { episodeDanmaku } from '@danmaku-anywhere/mock-site/danmaku'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { installMockNetwork } from './mockNetwork'
 import { catalogSeasons } from './previewDandanplay'
@@ -96,7 +97,20 @@ describe('installMockNetwork', () => {
       '4',
       '5',
     ])
-    expect(comments.map(({ m }) => m)).toContain('葬送的甲方 S2E3 0s')
+    const texts = comments.map(({ m }) => m)
+    expect(texts).toContain('葬送的甲方 S2E3 0s')
+    const lines = episodeDanmaku('freelancer', 2, 3).map(({ text }) => text)
+    expect(lines).not.toEqual([])
+    expect(texts).toEqual(expect.arrayContaining(lines))
+  })
+
+  it('answers 404 for an episode the season does not have', async () => {
+    const [{ animeId }] = catalogSeasons
+    const response = await fetch(
+      `${BACKEND}/ddp/api/v2/comment/${animeId * 1000 + 99}`
+    )
+
+    expect(response.status).toBe(404)
   })
 
   it('serves a placeholder for fixture covers', async () => {

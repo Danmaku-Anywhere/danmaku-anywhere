@@ -6,12 +6,13 @@ describe('parseRoute', () => {
   it.each([
     ['/', { name: 'home' }],
     ['/home', { name: 'home' }],
-    ['/series/blue-sock', { name: 'series', showId: 'blue-sock' }],
+    ['/series/high-queue', { name: 'series', showId: 'high-queue' }],
     [
       '/watch/freelancer/2/3',
       { name: 'watch', showId: 'freelancer', season: 2, episode: 3 },
     ],
     ['/watch/freelancer/two/3', { name: 'notFound' }],
+    ['/watch/freelancer/01/0x1', { name: 'notFound' }],
     ['/watch/freelancer/1', { name: 'notFound' }],
   ])('reads %s', (pathname, route) => {
     expect(parseRoute(pathname)).toEqual(route)

@@ -17,7 +17,7 @@ function Page({ route }: { route: Route }) {
   if (route.name === 'series') {
     const show = findShow(route.showId)
     if (show) {
-      return <SeriesPage show={show} />
+      return <SeriesPage key={show.id} show={show} />
     }
   }
   if (route.name === 'watch') {

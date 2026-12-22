@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext, useState } from 'react'
 import type { Lang } from './catalog'
+import { NAVIGATE_EVENT } from './router'
 import { strings } from './strings'
 
 type Theme = 'light' | 'dark'
@@ -15,6 +16,7 @@ function remember(key: string, param: string, value: string) {
   if (url.searchParams.has(param)) {
     url.searchParams.set(param, value)
     history.replaceState(history.state, '', url)
+    window.dispatchEvent(new Event(NAVIGATE_EVENT))
   }
 }
 

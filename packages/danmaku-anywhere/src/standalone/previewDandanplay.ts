@@ -121,6 +121,9 @@ function comments(episodeId: number) {
     ({ animeId }) => animeId === Math.floor(episodeId / 1000)
   )
   const episode = episodeId % 1000
+  if (entry && !entry.episodes[episode - 1]) {
+    return undefined
+  }
   const label = entry
     ? `${entry.show.title.zh} S${entry.seasonNumber}E${episode}`
     : 'preview'
@@ -149,7 +152,11 @@ export function dandanplay(url: URL): Response | undefined {
     return Response.json(body)
   }
   if (path.startsWith('comment/')) {
-    return Response.json(comments(Number(path.slice('comment/'.length))))
+    const body = comments(Number(path.slice('comment/'.length)))
+    if (!body) {
+      return Response.json({ success: false, errorCode: 404 }, { status: 404 })
+    }
+    return Response.json(body)
   }
   return undefined
 }

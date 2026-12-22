@@ -18,6 +18,10 @@ export function landingPath(pathname: string): string | undefined {
   return undefined
 }
 
+function parseNumber(part: string): number | undefined {
+  return /^[1-9]\d*$/.test(part) ? Number(part) : undefined
+}
+
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean)
   if (parts.length === 0 || (parts[0] === 'home' && parts.length === 1)) {
@@ -27,9 +31,9 @@ export function parseRoute(pathname: string): Route {
     return { name: 'series', showId: parts[1] }
   }
   if (parts[0] === 'watch' && parts.length === 4) {
-    const season = Number(parts[2])
-    const episode = Number(parts[3])
-    if (Number.isInteger(season) && Number.isInteger(episode)) {
+    const season = parseNumber(parts[2])
+    const episode = parseNumber(parts[3])
+    if (season !== undefined && episode !== undefined) {
       return { name: 'watch', showId: parts[1], season, episode }
     }
   }

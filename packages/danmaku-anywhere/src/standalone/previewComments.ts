@@ -33,9 +33,7 @@ function style(next: () => number) {
   return `${mode},${color}`
 }
 
-// Dense around the bursts so the timeline has peaks to align against, and a
-// comment at every tenth second that names it, to read the offset off the
-// video's clock.
+// Dense around the bursts so the timeline has peaks to align against.
 function fillerComments(next: () => number): CommentEntity[] {
   const comments: CommentEntity[] = []
   const bursts = [18, 47, 83, 105]
