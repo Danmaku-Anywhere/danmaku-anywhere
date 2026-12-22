@@ -1,0 +1,1334 @@
+{
+  "featured": "freelancer",
+  "shows": [
+    {
+      "id": "freelancer",
+      "title": {
+        "zh": "葬送的甲方",
+        "en": "Freelancer Beyond Deadline"
+      },
+      "synopsis": {
+        "zh": "项目结束了，甲方也换了人。活了一千年的精灵自由职业者重新上路，只为弄明白一件事：当年那笔尾款到底去哪了。",
+        "en": "The project is over and the client has moved on. A thousand-year-old elf freelancer sets out again to find out one thing: what happened to the final payment."
+      },
+      "year": 2026,
+      "airDay": 5,
+      "airTime": "23:00",
+      "colors": {
+        "sky": "#CFE3DA",
+        "sun": "#FFFFFF",
+        "ground": "#4E8C7A"
+      },
+      "poster": "hills",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "项目结束了",
+                "en": "The Project Is Over"
+              },
+              "synopsis": {
+                "zh": "魔王倒下那天，勇者一行人各奔东西。精灵留下来，等甲方回个“收到”。",
+                "en": "The party disbands the day the Demon King falls. The elf stays behind to see if the client got the files."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "尾款没到",
+                "en": "The Invoice Was Never Paid"
+              },
+              "synopsis": {
+                "zh": "勇者的孙子继承了圣剑，也继承了替她催款的差事。好在对接人还没换，还是那条龙。",
+                "en": "The hero’s grandson inherits the holy sword and the job of chasing her invoice. At least the accounts dragon is still there."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "斩杀需求蔓延",
+                "en": "Slaying Scope Creep"
+              },
+              "synopsis": {
+                "zh": "合同上只写了讨伐魔王。财务部的龙说，既然去过魔王城，顺手把山路也修一下吧。",
+                "en": "The contract only covers defeating the Demon King. The dragon in Accounts wonders if she could also fix the road up to his castle."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "甲方的最终修改",
+                "en": "The Client's Final Revision"
+              },
+              "synopsis": {
+                "zh": "龙在验收单上画了个圈，请她把远处那座山往左挪一点。",
+                "en": "The dragon circles a mountain in the background and asks her to move it a little to the left."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "最终版_真的最终",
+                "en": "final_v2_REALLY_final"
+              },
+              "synopsis": {
+                "zh": "挪了七座山，龙还是喜欢第一稿。精灵翻出一幅古地图，照着把山挪了回去。",
+                "en": "Seven mountains later, the dragon prefers the first draft. She digs out an antique map and puts the range back."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "开发票的魔法",
+                "en": "The Magic of Invoicing"
+              },
+              "synopsis": {
+                "zh": "精灵终于学会了从灰烬中还原发票。龙说，王国改过名，抬头得重开。",
+                "en": "She masters the spell for restoring an invoice from ashes. The dragon points out that the kingdom has since changed its name."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "勇者一族的家训",
+                "en": "The Hero's Family Motto"
+              },
+              "synopsis": {
+                "zh": "尾款终于到账，勇者的孙子翻到祖传手记的空白页，郑重写下四个字：先收定金。",
+                "en": "With the balance finally paid, the hero's grandson turns to a blank page in the family chronicle and writes one rule: get a deposit."
+              },
+              "video": "lanterns"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            {
+              "title": {
+                "zh": "新的甲方",
+                "en": "A New Client"
+              },
+              "synopsis": {
+                "zh": "新甲方是老熟人，财务部的龙单干了。它要打隧道的那座山，精灵搬过两回。",
+                "en": "The dragon from Accounts has gone into business for himself. He wants a tunnel through a mountain she’s moved twice."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "预付款",
+                "en": "The Retainer"
+              },
+              "synopsis": {
+                "zh": "定金当天就到了。精灵在银行门口坐到天黑，想看看钱会不会自己回去。",
+                "en": "The deposit clears that very day. The elf sits outside the bank till dusk in case the money tries to go home."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "本可以发邮件的会议",
+                "en": "A Meeting That Could Have Been an Email"
+              },
+              "synopsis": {
+                "zh": "各族代表赶了三个月的路，举手表决，一致同意隧道两头都得有口。",
+                "en": "After three months on the road, the delegates vote unanimously to put an opening at each end of the tunnel."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "按工时计费的精灵",
+                "en": "The Elf Bills by the Hour"
+              },
+              "synopsis": {
+                "zh": "甲方看完差旅工时，连夜学会了传信魔法。第一封信约她明早碰个头。",
+                "en": "One look at the bill for travel time and the client learns a messaging spell overnight. The first message asks if she can pop in tomorrow."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "验收只需一瞬",
+                "en": "A Moment of Your Time"
+              },
+              "synopsis": {
+                "zh": "龙刚说完“稍等片刻”，精灵就翻过了沙漏。尾款在第一粒沙落地前到账了。",
+                "en": "When the dragon asks for a moment, the elf turns over her billing hourglass. The balance clears before the first grain lands."
+              },
+              "video": "dusk"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "high-queue",
+      "title": {
+        "zh": "排队少年",
+        "en": "High Queue"
+      },
+      "synopsis": {
+        "zh": "个子不高的少年加入了全国最强的排队部，目标是在限定拉面开卖前排到第一位。",
+        "en": "A short kid joins the country's toughest queueing club, aiming to be first in line before the limited ramen sells out."
+      },
+      "year": 2026,
+      "airDay": 6,
+      "airTime": "22:00",
+      "colors": {
+        "sky": "#F26B1D",
+        "sun": "#FFF1DA",
+        "ground": "#1F2A44"
+      },
+      "poster": "rays",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "排队部招新",
+                "en": "The Queueing Club Is Recruiting"
+              },
+              "synopsis": {
+                "zh": "入部测试迟迟没人喊开始。少年跟在学长身后等了两小时，拿了满分。",
+                "en": "Nobody calls the start of tryouts. The kid waits behind a senior for two hours and gets full marks."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "不许插队",
+                "en": "No Cutting In"
+              },
+              "synopsis": {
+                "zh": "有人声称前面有朋友帮自己占了位。队长一路核对到队首，确认那位朋友也是靠这招挤进去的。",
+                "en": "A cutter claims his friend is holding a spot up ahead. The captain checks all the way to the front and finds the friend used the exact same excuse."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "凌晨四点的折叠凳",
+                "en": "A Folding Stool at 4 a.m."
+              },
+              "synopsis": {
+                "zh": "凌晨四点，店门口只摆着一张占座的空折叠凳。队长伸手摸了摸，确认凳面还是温的，肃然命令全队排在第二位。",
+                "en": "At 4 a.m., a single empty folding stool sits outside the shop. The captain checks that the seat is still warm and solemnly orders the club to line up behind it."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "限定拉面，还剩三碗",
+                "en": "Limited Ramen, Three Bowls Left"
+              },
+              "synopsis": {
+                "zh": "前面只剩两个人，少年刚松了口气。排头那位淡定地从包里掏出五个打包盒，开始报口味。",
+                "en": "Only two people stand between him and three bowls. Then the guy at the front pulls five takeout containers from his backpack and starts listing orders."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "一人限购一碗",
+                "en": "One Bowl Per Person"
+              },
+              "synopsis": {
+                "zh": "少年从人缝里瞄见柜台下的小字，替全队保住了最后一碗。队里有七个人。",
+                "en": "From his vantage point the kid spots the fine print below the counter, securing one bowl for a team of seven."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "排在第一的人",
+                "en": "First in Line"
+              },
+              "synopsis": {
+                "zh": "次日少年终于排到第一，端正地坐在折叠凳上等开门。老板拉开卷帘门，问他今天还是七双筷子吗。",
+                "en": "The next morning he finally makes first in line, perched neatly on his folding stool. The owner rolls up the shutter and asks if it will be seven pairs of chopsticks again."
+              },
+              "video": "sea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "detective-corgi",
+      "title": {
+        "zh": "名侦探柯基",
+        "en": "Detective Corgi"
+      },
+      "synopsis": {
+        "zh": "高中生侦探吃下黑衣人的狗粮，变成了一只短腿柯基。真相只有一个，但他够不着门把手。",
+        "en": "A teenage detective eats a treat from the men in black and wakes up as a corgi. There is only one truth, and he cannot reach the door handle."
+      },
+      "year": 2025,
+      "airDay": 6,
+      "airTime": "18:00",
+      "colors": {
+        "sky": "#2F4A7A",
+        "sun": "#F2B544",
+        "ground": "#C0392B"
+      },
+      "poster": "city",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "变成柯基的名侦探",
+                "en": "The Detective Who Became a Corgi"
+              },
+              "synopsis": {
+                "zh": "追查黑衣人时误食一粒狗粮，少年醒来发现双腿短了一截。另两条也不长。",
+                "en": "One bite of the men in black’s kibble and the detective wakes up with terribly short legs. The other two are just as bad."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "够不着的门把手",
+                "en": "The Door Handle Out of Reach"
+              },
+              "synopsis": {
+                "zh": "所谓密室其实压根没上锁。名侦探三分钟就理清了手法，接着在门后呜咽了一小时，等保洁阿姨来开门。",
+                "en": "The 'locked room' turns out to be unlocked, and the detective cracks the case in three minutes. He then spends an hour whimpering at the door until the cleaner lets him out."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "狗粮失窃事件",
+                "en": "The Case of the Missing Kibble"
+              },
+              "synopsis": {
+                "zh": "物证袋被咬开了，里面的狗粮一粒不剩。侦探主动提交牙印，申请排除自己。",
+                "en": "Someone has chewed through the evidence bag and eaten every pellet. The detective volunteers a dental impression to clear his name."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "邮递员的不在场证明",
+                "en": "The Mail Carrier's Alibi"
+              },
+              "synopsis": {
+                "zh": "邮递员坚称案发时自己在三条街外。侦探听了录音，认出背景里追着他叫的是自己。",
+                "en": "The mail carrier claims he was three streets away. On the recording, the detective recognises his own bark gaining on him."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "真相只有一根骨头",
+                "en": "One Truth, One Bone"
+              },
+              "synopsis": {
+                "zh": "沙发底下只摸出一根骨头。侦探叼着它绕了三圈，才想起自己是来找指纹的。",
+                "en": "He retrieves a bone from under the sofa and takes three victory laps before remembering he needs prints."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "消失的半小时",
+                "en": "The Missing Half Hour"
+              },
+              "synopsis": {
+                "zh": "监控拍下了他梦游吃光物证袋的全过程。侦探刚要删掉录像，忽然发现袋底印着黑衣人据点的配送地址。",
+                "en": "Office CCTV catches him sleepwalking through the entire evidence bag. Just before deleting the clip, he spots the men in black's delivery address printed on the bottom."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "感应不到的名侦探",
+                "en": "Below the Sensor"
+              },
+              "synopsis": {
+                "zh": "他循着地址摸到黑衣人的据点，却怎么跳都触发不了感应门。路过的黑衣人顺手抱他进去，还夸他腿短得可爱。",
+                "en": "He tracks the men in black to their hideout, only to find he is too short to trigger the automatic door. A passing henchman scoops him up, carries him inside, and calls him a good boy."
+              },
+              "video": "lanterns"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bocchi-rocking-chair",
+      "title": {
+        "zh": "孤独摇椅",
+        "en": "Bocchi the Rocking Chair"
+      },
+      "synopsis": {
+        "zh": "退休的吉他手只想在阳台的摇椅上安静地坐着，可楼下的乐队每天都来敲门。",
+        "en": "A retired guitarist only wants to sit quietly in her porch rocking chair, but the band downstairs knocks every day."
+      },
+      "year": 2026,
+      "airDay": 0,
+      "airTime": "00:30",
+      "colors": {
+        "sky": "#F7B6C8",
+        "sun": "#FFF1F5",
+        "ground": "#3F4A8A"
+      },
+      "poster": "rings",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "阳台上的摇椅",
+                "en": "The Rocking Chair on the Porch"
+              },
+              "synopsis": {
+                "zh": "退休第一天，她把节拍器送给了楼下的鼓手。傍晚一坐下，摇椅吱呀一声，正好六十拍。",
+                "en": "On her first day of retirement she gives the downstairs drummer her metronome. That evening her chair creaks at a steady sixty beats a minute."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "楼下又来敲门了",
+                "en": "Downstairs Is Knocking Again"
+              },
+              "synopsis": {
+                "zh": "楼下乐队敲门都按四四拍，故意空出最后一拍等她接。她忍到第三遍，终于拉开门把鼓手数落了一顿：又抢拍了。",
+                "en": "The band downstairs knocks in 4/4 time, leaving the last beat blank for her to fill. By the third bar she finally throws the door open just to tell the drummer he is rushing."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "最后一次返场",
+                "en": "One Last Encore"
+              },
+              "synopsis": {
+                "zh": "她答应只弹一首。主唱点了首老歌，尾奏从她退休前就没写完。",
+                "en": "She agrees to play one song. The singer picks the one she retired halfway through writing an outro for."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "请勿给摇椅上油",
+                "en": "Please Don’t Oil the Chair"
+              },
+              "synopsis": {
+                "zh": "鼓手想录下摇椅的吱呀声，赶到时老伴刚上完油。全队陪她坐等油干。",
+                "en": "The drummer arrives to sample the creak just as her husband finishes oiling the chair. The band pulls up seats to wait it out."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "阳台席已售罄",
+                "en": "Balcony Seats Sold Out"
+              },
+              "synopsis": {
+                "zh": "对面楼的邻居们搬来小板凳听她练琴，阳台彻底成了演出现场。她拉上窗帘想清静会儿，楼下竟齐声喊起了安可。",
+                "en": "Neighbours across the way pull up chairs on their own balconies, turning her afternoon practice into a gig. She draws the curtains for some peace, and the courtyard breaks into chants for an encore."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "休止符要弹多久",
+                "en": "How Long Do We Rest?"
+              },
+              "synopsis": {
+                "zh": "她在谱尾添了个无限延长的休止符。楼下没再敲门，倒是搬来几把摇椅，陪她一起休止。",
+                "en": "She writes a rest at the end and holds it indefinitely. Downstairs stops knocking and brings up rocking chairs to play along."
+              },
+              "video": "sea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oshi-no-neko",
+      "title": {
+        "zh": "我推的猫",
+        "en": "Oshi no Neko"
+      },
+      "synopsis": {
+        "zh": "邻居家的橘猫一出门，整栋楼都安静了。高中生星野把它当成偶像来推：做应援扇、开粉丝号、排练握爪会，唯独没问过猫本人愿不愿意。",
+        "en": "When the neighbour's ginger cat steps outside, the whole building goes quiet. High schooler Hoshino promotes it like an idol: fan banners, a fan account, a paw-shake event. Nobody asked the cat."
+      },
+      "year": 2026,
+      "airDay": 1,
+      "airTime": "23:30",
+      "colors": {
+        "sky": "#FFD6E0",
+        "sun": "#FFB703",
+        "ground": "#5B2A86"
+      },
+      "poster": "rings",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "出道",
+                "en": "Debut"
+              },
+              "synopsis": {
+                "zh": "橘猫在三楼窗台打了个哈欠。星野连拍两百张，挑了张看得见眼睛的做头像。",
+                "en": "The ginger cat yawns on the third-floor sill. Of Hoshino’s two hundred shots, one has eyes open enough for a profile picture."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "第一次握爪会",
+                "en": "The First Paw-Shake Event"
+              },
+              "synopsis": {
+                "zh": "星野对着毛绒玩具彩排了三晚。正式开场，橘猫把两只前爪都揣了起来。",
+                "en": "Hoshino rehearses for three nights with a plush toy. At showtime the star tucks both paws under its chest."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "对家是隔壁的布偶",
+                "en": "Our Rival Is the Ragdoll Next Door"
+              },
+              "synopsis": {
+                "zh": "布偶猫的粉丝号晒出双猫合照。星野放大一看，自家偶像在背景里扒人家的饭盆。",
+                "en": "The rival account posts a duet. Hoshino zooms in to find his idol in the background fishing lunch out of the Ragdoll’s bowl."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "猫不想营业",
+                "en": "The Cat Is Off Duty"
+              },
+              "synopsis": {
+                "zh": "橘猫钻进装应援扇的纸箱，背对镜头。星野把直播标题改成了《后台独家》。",
+                "en": "The cat climbs into the fan merch box and turns its back. Hoshino retitles the stream “Exclusive Backstage Access”."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "暂停活动的通知",
+                "en": "On Hiatus"
+              },
+              "synopsis": {
+                "zh": "橘猫被拍到钻进隔壁布偶的猫窝蹭睡，绯闻瞬间传遍整栋楼。星野连夜发长文宣布暂停营业，强调双方只是普通饭友。",
+                "en": "Caught napping in the rival Ragdoll's bed, the ginger cat sparks a building-wide scandal. Hoshino posts an overnight hiatus notice insisting they are strictly dining acquaintances."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "本人同意公开的照片",
+                "en": "Approved for Release"
+              },
+              "synopsis": {
+                "zh": "星野把快门接上了脚垫。橘猫亲自拍的第一张照片里，星野正跪在地上学猫叫。",
+                "en": "Hoshino rigs a doormat to the shutter. The cat’s first official photo catches him on all fours meowing."
+              },
+              "video": "sea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rascal-morning-class",
+      "title": {
+        "zh": "青春猪头少年不会梦到早八",
+        "en": "Rascal Does Not Dream of Morning Classes"
+      },
+      "synopsis": {
+        "zh": "大学生梓川发现，只要闹钟响过三次，时间就会回到昨晚十一点。他决定用这个能力做一件事：永远不去上早课。",
+        "en": "College student Azusagawa finds that if his alarm rings three times, time rewinds to eleven the night before. He decides to use it for one thing only: never attending a morning class."
+      },
+      "year": 2026,
+      "airDay": 2,
+      "airTime": "00:30",
+      "colors": {
+        "sky": "#2B2D42",
+        "sun": "#EDF2F4",
+        "ground": "#8D99AE"
+      },
+      "poster": "city",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "闹钟第三次响起",
+                "en": "The Alarm Rings a Third Time"
+              },
+              "synopsis": {
+                "zh": "第三遍铃响，梓川又回到了昨晚十一点。室友端着泡面进来，第六次问他吃不吃。",
+                "en": "On the third ring Azusagawa lands back at eleven last night. For the sixth time his roommate comes in with noodles and offers him a bite."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "点名的教授",
+                "en": "The Professor Takes Attendance"
+              },
+              "synopsis": {
+                "zh": "教授宣布这学期随机点名。梓川趴在后门听完十二次，才发现教授管照着第一页往下念叫随机。",
+                "en": "The professor announces random roll calls. Twelve mornings of eavesdropping by the back door reveal that 'random' means reading straight down page one."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "食堂的早餐只卖到八点",
+                "en": "Breakfast Ends at Eight"
+              },
+              "synopsis": {
+                "zh": "梓川特意早起抢到七点五十九分的肉包，再靠八点零一分的第三遍闹钟逃掉早课。回到昨晚十一点，肚子又空了。",
+                "en": "He gets up early to snag a pork bun at 7:59, letting his alarm ring a third time at 8:01 so he still skips class. Back at eleven last night, his stomach is empty again."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "期末周",
+                "en": "Finals Week"
+              },
+              "synopsis": {
+                "zh": "每晚多复习一章，梓川终于背完了整本书。室友嗦着面提醒他，这门开卷。",
+                "en": "One extra chapter a night and he’s memorised the textbook. Between slurps his roommate reminds him it’s an open-book exam."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "借我一个闹钟",
+                "en": "Lend Me an Alarm"
+              },
+              "synopsis": {
+                "zh": "室友怕睡过头，借走了梓川的闹钟。清晨铃响三遍，两人一起回到昨晚十一点，室友盯着手里刚泡好的面陷入沉思。",
+                "en": "Afraid of oversleeping, his roommate borrows Azusagawa's alarm. Three rings later they are both back at eleven last night, and the roommate stares hard at his steaming cup of noodles."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "明天早上见",
+                "en": "See You in the Morning"
+              },
+              "synopsis": {
+                "zh": "考完最后一门，梓川终于接过室友递来的筷子。隔天两人睡到中午，谁也没定闹钟。",
+                "en": "After his last exam Azusagawa finally accepts the spare chopsticks. They both sleep till noon, entirely unaided."
+              },
+              "video": "sea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "teasing-coworker-takagi",
+      "title": {
+        "zh": "擅长捉弄人的高木同事",
+        "en": "Teasing Coworker Takagi-san"
+      },
+      "synopsis": {
+        "zh": "新人西片每天都被隔壁工位的高木捉弄：午饭吃什么要打赌，会议纪要谁写要猜拳，连电梯先到哪一部都能输。他发誓这个季度一定要赢一次。",
+        "en": "New hire Nishikata gets teased every day by Takagi at the next desk: bets on what's for lunch, rock-paper-scissors for the meeting notes, even which lift arrives first. This quarter he swears he'll win once."
+      },
+      "year": 2026,
+      "airDay": 3,
+      "airTime": "18:00",
+      "colors": {
+        "sky": "#A8DADC",
+        "sun": "#F1FAEE",
+        "ground": "#457B9D"
+      },
+      "poster": "hills",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "午饭吃什么",
+                "en": "What's for Lunch"
+              },
+              "synopsis": {
+                "zh": "西片赌高木猜不中他带的便当。高木指了指他衬衫上那粒炒饭，连配菜都猜对了。",
+                "en": "Nishikata bets Takagi can’t guess his packed lunch. From a grain of fried rice on his shirt she gets it right down to the peas."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "会议纪要猜拳",
+                "en": "Rock-Paper-Scissors for the Minutes"
+              },
+              "synopsis": {
+                "zh": "西片连输五把，在纪要里写下“经一致同意”。高木开了修订，补上“下周继续”。",
+                "en": "After five straight losses Nishikata records a unanimous decision. Takagi turns on tracked changes and adds “to be repeated weekly”."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "哪部电梯先到",
+                "en": "Which Lift Comes First"
+              },
+              "synopsis": {
+                "zh": "西片死盯着楼层数字，得意地押了离得最近的左梯。门一开，里面满满一梯上楼的同事，高木笑着指了指亮着的上行箭头。",
+                "en": "Eyes glued to the floor numbers, Nishikata smugly bets on the left lift. The doors open to a car full of colleagues going up, and Takagi cheerfully points at the up arrow."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "年会的抽奖",
+                "en": "The Year-End Party Raffle"
+              },
+              "synopsis": {
+                "zh": "西片抽中了双人餐券，兴冲冲跑去报喜。高木摊开手心，写着“他会第一个来告诉我”。",
+                "en": "Nishikata wins dinner for two and rushes over. On Takagi’s palm, in ink, are the words “He’ll tell me first.”"
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "有效期到本周五",
+                "en": "Use by Friday"
+              },
+              "synopsis": {
+                "zh": "西片把双人餐券的邀约藏进会议纪要最后一行，赌高木不会逐字看完。三分钟后，他收到了文档批注：“周五几点？”",
+                "en": "Nishikata hides his dinner-voucher invite in the last line of the meeting minutes, betting she will never read that far. Three minutes later a document comment pops up: 'What time Friday?'"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "这次算我赢吧",
+                "en": "Can I Count This One?"
+              },
+              "synopsis": {
+                "zh": "季度最后一天，西片赌高木愿意和他去吃饭。高木认输，从包里拿出了订座单。",
+                "en": "On the last day of the quarter he bets she’ll say yes to dinner. Takagi concedes and produces a reservation for two."
+              },
+              "video": "sea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kaguya-split-the-bill",
+      "title": {
+        "zh": "辉夜大小姐想让我拼单",
+        "en": "Kaguya-sama Splitting the Bill Is War"
+      },
+      "synopsis": {
+        "zh": "学生会长和副会长都想喝奶茶，但谁先发起拼单，谁就输了。两个天才在满减规则里展开了一场漫长的心理战。",
+        "en": "The student council president and vice-president both want bubble tea, but whoever proposes the group order first loses. Two geniuses wage a long mind game inside the discount rules."
+      },
+      "year": 2026,
+      "airDay": 4,
+      "airTime": "23:00",
+      "colors": {
+        "sky": "#9D0208",
+        "sun": "#FFBA08",
+        "ground": "#370617"
+      },
+      "poster": "beam",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "满三十减五",
+                "en": "Five Off Thirty"
+              },
+              "synopsis": {
+                "zh": "会长那杯十六，辉夜那杯十四。两人隔着桌子心算了二十分钟，谁也没敢说等于几。",
+                "en": "His tea costs sixteen and hers fourteen. Twenty minutes of mental arithmetic later, neither dares give the sum."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "谁先说出口",
+                "en": "Who Says It First"
+              },
+              "synopsis": {
+                "zh": "辉夜把“拼”字留在输入框里。会长盯着“对方正在输入”，茶都凉了，还是昨天那杯。",
+                "en": "Kaguya types half an invitation. The president watches the typing indicator until yesterday’s reheated tea goes cold again."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "配送费之战",
+                "en": "The Delivery Fee War"
+              },
+              "synopsis": {
+                "zh": "配送费涨到六元，会长提议亲自去取。辉夜指出，他还没解释要取什么。",
+                "en": "Delivery goes up to six. The president volunteers to pick it up himself, inviting a dangerous follow-up question about what “it” is."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "学生会的奶茶会议",
+                "en": "The Student Council Tea Meeting"
+              },
+              "synopsis": {
+                "zh": "书记把两杯奶茶列入会议预算。会长以公款不得用于私人约会为由否决，全场抬头。",
+                "en": "The secretary budgets for two teas. The president objects to spending council funds on a date. Every head comes up."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "请删除第七行",
+                "en": "Strike Line Seven"
+              },
+              "synopsis": {
+                "zh": "为删掉纪要里的“约会”，会长提交了八百字说明。辉夜申请保留原件。",
+                "en": "The president submits eight hundred words on why “date” should be struck from the minutes. Kaguya asks to keep the original."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "差一元的距离",
+                "en": "One Short"
+              },
+              "synopsis": {
+                "zh": "为省配送费，两人终于同时把纸质点单交到柜台。店员提醒今天珍珠免费，合计二十九元，两人顿时僵住：谁加料谁就输了。",
+                "en": "To skip the delivery fee, they finally slide their written order slips across the counter together. Free pearls drop the total to twenty-nine, freezing both in place: whoever adds a topping loses."
+              },
+              "video": "sea"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            {
+              "title": {
+                "zh": "第二杯半价",
+                "en": "Second Cup Half Price"
+              },
+              "synopsis": {
+                "zh": "第二杯限同款。平时喝全糖的会长和只喝无糖的辉夜，异口同声说自己一直喝三分糖。",
+                "en": "The offer requires identical drinks. He takes extra sugar and she takes none, so naturally both insist they’ve always liked thirty per cent."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "优惠券过期了",
+                "en": "The Coupon Expired"
+              },
+              "synopsis": {
+                "zh": "两人互相推让半价那杯，一路辩到零点。优惠券准时变灰，聊天框里躺着两句同样没点发送的“我请”。",
+                "en": "Each insists the other take the half-price cup until the clock strikes midnight. The coupon greys out, leaving two unsent messages that both read 'It's on me.'"
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "拼单成功",
+                "en": "Order Placed"
+              },
+              "synopsis": {
+                "zh": "书记顺手把两人上学期的手写点单纸递给店员，自己加了份一块钱的椰果凑够满减。两位天才头一回拿到了取餐小票。",
+                "en": "The secretary hands the clerk their handwritten slips from last term and adds a scoop of coconut jelly to hit thirty. For the first time ever, both geniuses hold a real order ticket."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "哪杯是你的",
+                "en": "Which One’s Yours?"
+              },
+              "synopsis": {
+                "zh": "店员照字迹在杯上写了“少爷”和“大小姐”。会长喝到第一口无糖茶，才知道自己的字有多秀气。",
+                "en": "The clerk labels the cups “Young Master” and “Young Lady” based on handwriting. One sip of unsweetened tea tells the president how dainty his script is."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "下次我请",
+                "en": "The Next One’s on Me"
+              },
+              "synopsis": {
+                "zh": "会长抢着付了全款，好让辉夜欠他一次。辉夜早已订好明天下午靠窗的双人座。",
+                "en": "The president pays in full to secure a second outing. Kaguya already has a table by the window booked for tomorrow."
+              },
+              "video": "dusk"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "high-pressure-camp",
+      "title": {
+        "zh": "高压露营",
+        "en": "High-Pressure Camp"
+      },
+      "synopsis": {
+        "zh": "志摩只想一个人安静地露营，却被拉进了一个把露营当铁人三项的社团：五点起床、精确到分钟的行程表，还有一口全能高压锅。",
+        "en": "Shima just wants to camp alone in peace, but gets pulled into a club that treats camping like a triathlon: up at five, a schedule down to the minute, and one do-everything pressure cooker."
+      },
+      "year": 2026,
+      "airDay": 5,
+      "airTime": "21:00",
+      "colors": {
+        "sky": "#264653",
+        "sun": "#E9C46A",
+        "ground": "#2A9D8F"
+      },
+      "poster": "peaks",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "五点集合",
+                "en": "Meet at Five"
+              },
+              "synopsis": {
+                "zh": "志摩四点五十九分赶到，社团已经做完热身、拍完日出前合影。社长按停秒表，严肃地给她记了迟到四分钟。",
+                "en": "Shima arrives at 4:59 to find the club done with warm-ups and the pre-sunrise photo. The president clicks her stopwatch and marks her four minutes late."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "行程表第十二页",
+                "en": "Page Twelve of the Itinerary"
+              },
+              "synopsis": {
+                "zh": "翻到第十二页，志摩总算找到了自由活动。括号里写着“详见附件二”。",
+                "en": "On page twelve Shima finally finds free time. The small print refers her to Appendix B."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "高压锅煮一切",
+                "en": "The Pressure Cooker Cooks Everything"
+              },
+              "synopsis": {
+                "zh": "社长把早中晚三顿饭合成一锅炖菜，省下四十分钟。志摩眼看着她又掏出了打印机。",
+                "en": "The club president saves forty minutes by making all three meals in one pot. Shima watches her reach for the portable printer."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "终于可以发呆了",
+                "en": "Finally Time to Do Nothing"
+              },
+              "synopsis": {
+                "zh": "附件二规定发呆九十秒。志摩刚挑好要看的那朵云，计时员就吹了哨。",
+                "en": "Appendix B allows ninety seconds of idle contemplation. Shima has just picked out a cloud when the whistle goes."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "自然泄压中",
+                "en": "Let the Pressure Drop Naturally"
+              },
+              "synopsis": {
+                "zh": "锅上的浮阀迟迟不落。志摩搬把椅子守在旁边，宣布这活儿一个人就够了。",
+                "en": "The float valve stays up. Shima unfolds a chair beside the cooker and declares this a one-person job."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "明早几点起",
+                "en": "What Time Tomorrow?"
+              },
+              "synopsis": {
+                "zh": "社长来换班时，那朵云已经飘过了两座山。她挨着志摩坐下，把明早的集合时间改成了“睡醒”。",
+                "en": "By the time the president takes over, the cloud has crossed two peaks. She sits beside Shima and reschedules roll call for “whenever we wake up”."
+              },
+              "video": "sea"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oregairu-bug",
+      "title": {
+        "zh": "我的青春恋爱物语果然有bug",
+        "en": "My Youth Romantic Comedy Is Buggy As I Expected"
+      },
+      "synopsis": {
+        "zh": "比企谷发现自己的青春是一款恋爱游戏，而且漏洞百出：选项会卡住，好感度会溢出，存档点偏偏设在体育课。",
+        "en": "Hikigaya realises his youth is a dating sim, and a buggy one: choices freeze, affection overflows, and the save point is in gym class."
+      },
+      "year": 2026,
+      "airDay": 6,
+      "airTime": "23:30",
+      "colors": {
+        "sky": "#3A86FF",
+        "sun": "#FFBE0B",
+        "ground": "#1D2D50"
+      },
+      "poster": "porthole",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "选项卡住了",
+                "en": "The Choice Froze"
+              },
+              "synopsis": {
+                "zh": "同桌问放学要不要一起走。选项框卡死了，比企谷连点七次“好”，人却张着嘴僵在原地，半天没发出声。",
+                "en": "His deskmate asks if he wants to walk home together. The choice box freezes, so Hikigaya mashes 'Yes' seven times while standing frozen with his mouth half open."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "好感度溢出",
+                "en": "Affection Overflow"
+              },
+              "synopsis": {
+                "zh": "七声“好”一起送达，好感度从满格跳到负数。同桌把两张课桌拉开了半米。",
+                "en": "All seven yeses arrive at once, sending affection past maximum and deep into the red. His deskmate moves her desk half a metre away."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "存档点在体育课",
+                "en": "The Save Point Is in Gym Class"
+              },
+              "synopsis": {
+                "zh": "比企谷决定读档重来。白光一闪，体育老师举起秒表，八百米还剩七百九十米。",
+                "en": "Hikigaya reloads his save. In a flash he’s back on the track with 790 metres of the 800 still to go."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "这次选沉默",
+                "en": "Silence Is an Option"
+              },
+              "synopsis": {
+                "zh": "连跑六个八百米后，比企谷学乖了，决定等倒计时走完保持沉默。系统自动触发默认台词，他对着同桌大喘了三口气。",
+                "en": "After six 800-metre runs, Hikigaya lets the dialogue timer expire to stay silent. The game triggers a default response anyway, and he stands there gasping for breath instead of answering."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "隐藏路线是抄近道",
+                "en": "The Secret Route Home"
+              },
+              "synopsis": {
+                "zh": "为躲开对话框，比企谷从围墙溜出学校。同桌蹲在墙那头，头顶转着加载图标。",
+                "en": "He vaults the school wall to dodge the dialogue box. His deskmate is waiting on the other side under a spinning wheel."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "两个人的存档",
+                "en": "A Save for Two"
+              },
+              "synopsis": {
+                "zh": "同桌问他能不能别再读档了。她负责给八百米计圈，已经站了一下午。",
+                "en": "His deskmate asks if he could please stop reloading. She’s been counting his laps all afternoon."
+              },
+              "video": "sea"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            {
+              "title": {
+                "zh": "补丁说明",
+                "en": "Patch Notes"
+              },
+              "synopsis": {
+                "zh": "新版本终于修复了选项连点和好感度溢出。至于存档点设在八百米起跑线，公告写着：此为正常设定，暂不调整。",
+                "en": "The new patch finally fixes frozen choices and affection overflow. As for the save point on the 800-metre starting line, the notes mark it as working as intended."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "回档",
+                "en": "Rollback"
+              },
+              "synopsis": {
+                "zh": "同桌按下回档，比企谷又听见了发令枪。这回他站在场边，手里多了块秒表。",
+                "en": "His deskmate rolls back and the starting gun goes off again. This time he’s on the sidelines holding a stopwatch."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "真结局需要通关两次",
+                "en": "The True Ending Needs Two Playthroughs"
+              },
+              "synopsis": {
+                "zh": "两人各自通关一次，结局相册却只亮了一格。系统说，他俩走的是同一条线。",
+                "en": "They each finish the game, but only one ending lights up in the gallery. Apparently they were on the same route."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "二周目继承什么",
+                "en": "What Carries Over?"
+              },
+              "synopsis": {
+                "zh": "新学期开启二周目，好感度清零，只有上次拉开的半米桌距被继承了下来。同桌二话不说，顺手又把桌子挪了回来。",
+                "en": "New Game Plus wipes their affection scores, somehow carrying over only the half-metre gap between their desks. Without a word, his deskmate slides hers right back."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "放学一起走吗",
+                "en": "Walk Me Home?"
+              },
+              "synopsis": {
+                "zh": "这回换比企谷开口。同桌没等选项弹出来就拉着他走了，片尾字幕一路追到车站。",
+                "en": "This time Hikigaya asks. She takes his hand before the choices load, and the credits chase them all the way to the station."
+              },
+              "video": "dusk"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quintessential-rent",
+      "title": {
+        "zh": "五等分的房租",
+        "en": "The Quintessential Rent Split"
+      },
+      "synopsis": {
+        "zh": "五胞胎姐妹合租一套两居室，每个月最难的不是房租本身，而是怎么把它分成五份：谁住阳台、谁用冰箱第二层、谁该多付水费。",
+        "en": "Quintuplet sisters share a two-bedroom flat. Each month the hard part isn't the rent, it's splitting it five ways: who sleeps on the balcony, who gets the second fridge shelf, who pays more for water."
+      },
+      "year": 2026,
+      "airDay": 0,
+      "airTime": "22:00",
+      "colors": {
+        "sky": "#FFAFCC",
+        "sun": "#FFFFFF",
+        "ground": "#CDB4DB"
+      },
+      "poster": "waves",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "五份合同",
+                "en": "Five Leases"
+              },
+              "synopsis": {
+                "zh": "五姐妹在合同上按了五个手印。房东数了两遍，问她们能不能换只手按，看着像复印的。",
+                "en": "The sisters leave five thumbprints on the leases. The landlord asks for a few left thumbs so it looks less like a photocopy."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "冰箱第二层",
+                "en": "The Second Fridge Shelf"
+              },
+              "synopsis": {
+                "zh": "二姐出价每月多付五十，独占冰箱第二层。当天晚上她就把半层转租给了大姐的西瓜。",
+                "en": "The second sister pays fifty extra for exclusive rights to the second shelf. By nightfall she’s sublet half of it to her eldest sister’s watermelon."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "水费争夺战",
+                "en": "The Water Bill Battle"
+              },
+              "synopsis": {
+                "zh": "老三提议按洗澡时长算水费。老五拿着秒表守在门口，第一次听见姐姐干唱完整首歌才开水。",
+                "en": "The third sister proposes billing showers by the minute. Stopwatch in hand, the youngest hears an entire song performed before the tap comes on."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "谁住阳台",
+                "en": "Who Sleeps on the Balcony"
+              },
+              "synopsis": {
+                "zh": "阳台租金最低，老四抢先搬了进去。早上六点，另外四人端着湿衣服来敲她的玻璃门。",
+                "en": "Number four snaps up the cheapest room. At six in the morning four sisters with wet laundry tap on her glass door."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "房东来访",
+                "en": "The Landlord Visits"
+              },
+              "synopsis": {
+                "zh": "房东上门量尺寸，打算给阳台装上窗户改造成第三间卧室。老四死守玻璃门，再三确认装完会不会按正经单间涨租。",
+                "en": "The landlord arrives with a tape measure, planning to enclose the balcony into a proper third bedroom. The fourth sister guards the glass door, demanding to know if that counts as a rent hike."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "公摊到最后一分钱",
+                "en": "Down to the Last Penny"
+              },
+              "synopsis": {
+                "zh": "算上晾衣费和西瓜的转租金，账上还差一分。大姐提议由下个月第一个吃西瓜的人补齐。",
+                "en": "After laundry tolls and melon rent, the books are a penny short. The first sister to eat watermelon next month will cover it."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "零点的西瓜",
+                "en": "The Midnight Melon"
+              },
+              "synopsis": {
+                "zh": "月初零点，五把勺子同时伸进西瓜。老五默默打开表格，把小数位又加了两位。",
+                "en": "At midnight on the first, five spoons hit the melon together. The youngest quietly adds two decimal places to the spreadsheet."
+              },
+              "video": "lanterns"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kobayashi-robot-vacuum",
+      "title": {
+        "zh": "小林家的扫地机器人",
+        "en": "Miss Kobayashi's Robot Vacuum"
+      },
+      "synopsis": {
+        "zh": "小林在打折时买了一台扫地机器人，第二天它就开始自己规划家务、给冰箱排日程，还和邻居家的猫结成了同盟。",
+        "en": "Kobayashi buys a robot vacuum on sale. The next day it starts planning the chores, scheduling the fridge, and forms an alliance with the neighbour's cat."
+      },
+      "year": 2026,
+      "airDay": 0,
+      "airTime": "00:00",
+      "colors": {
+        "sky": "#E0FBFC",
+        "sun": "#EE6C4D",
+        "ground": "#3D5A80"
+      },
+      "poster": "rays",
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            {
+              "title": {
+                "zh": "开箱",
+                "en": "Unboxing"
+              },
+              "synopsis": {
+                "zh": "小林刚拆开包装，机器人就绕纸箱扫了一圈。十分钟后，她收到了本周第一条纸箱清运提醒。",
+                "en": "The vacuum makes one lap of its packaging. Ten minutes later Kobayashi gets her first cardboard disposal reminder of the week."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "地图建好了",
+                "en": "The Map Is Ready"
+              },
+              "synopsis": {
+                "zh": "地图上，卧室叫卧室，客厅叫客厅。小林下班往地上一躺，过道改名叫卧室二。",
+                "en": "The map gets every room right. Then Kobayashi comes home and lies down on the floor, and the hall becomes Bedroom Two."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "和猫结盟",
+                "en": "An Alliance with the Cat"
+              },
+              "synopsis": {
+                "zh": "邻居家的猫负责把东西从高处拨下来，机器人负责收走。小林蹲在尘盒边等另一只耳环。",
+                "en": "The neighbour’s cat handles high surfaces and the vacuum takes it from there. Kobayashi crouches by the dustbin waiting for her other earring."
+              },
+              "video": "sea"
+            },
+            {
+              "title": {
+                "zh": "回充失败",
+                "en": "Failed to Return to Dock"
+              },
+              "synopsis": {
+                "zh": "充电座上睡着猫，机器人在旁边转到没电。小林翻了翻记录，它还特意绕开了猫尾巴，绕了三次。",
+                "en": "The cat falls asleep on the dock and the vacuum circles till its battery dies. The cleaning log shows three careful passes around the tail."
+              },
+              "video": "lanterns"
+            },
+            {
+              "title": {
+                "zh": "冰箱的值班表",
+                "en": "The Fridge Takes a Shift"
+              },
+              "synopsis": {
+                "zh": "机器人给冰箱排了夜班，每晚十点自动出冰。猫一听见响就往厨房跑，充电座空了。",
+                "en": "The vacuum puts the fridge on nights, dispensing ice at ten sharp. The cat bolts for the kitchen and the dock is free."
+              },
+              "video": "dusk"
+            },
+            {
+              "title": {
+                "zh": "请将障碍物移开",
+                "en": "Please Remove the Obstruction"
+              },
+              "synopsis": {
+                "zh": "周六十点，猫去了厨房，充电座却还被占着。机器人给邻居发去一张小林睡在卧室二的照片。",
+                "en": "At ten on Saturday the cat leaves for the kitchen, but the dock is still blocked. The neighbour gets a photo of Kobayashi asleep in Bedroom Two."
+              },
+              "video": "sea"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
