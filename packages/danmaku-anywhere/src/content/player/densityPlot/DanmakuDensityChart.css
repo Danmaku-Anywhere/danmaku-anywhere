@@ -34,8 +34,8 @@
 
 .da-density-segment {
   display: none;
-  fill: #f48fb1;
-  opacity: 0.55;
+  fill: #fff;
+  opacity: 0.25;
 }
 
 .da-density-chart-segment .da-density-segment {
@@ -204,12 +204,6 @@
   .da-offset-chip-sync {
     gap: 3px;
     padding: 0 6px;
-    background: color-mix(in srgb, var(--da-primary) 45%, transparent);
-  }
-
-  .da-offset-chip-sync:hover,
-  &.da-offset-chip-syncing .da-offset-chip-sync {
-    background: color-mix(in srgb, var(--da-primary) 60%, transparent);
   }
 }
 
