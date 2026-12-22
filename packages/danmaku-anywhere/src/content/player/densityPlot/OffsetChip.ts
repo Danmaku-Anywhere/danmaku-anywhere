@@ -6,6 +6,7 @@ import type {
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const EDGE_PX = 12
+const BADGE_ROOM_PX = 26
 const PULL_RESISTANCE = 0.3
 const PULL_MAX_PX = 28
 
@@ -161,7 +162,7 @@ export class OffsetChip {
     this.node.classList.toggle('da-offset-chip-shifted', shifted)
   }
 
-  /** Segment mode: `badge` floats beside the chip, and the value takes focus. */
+  /** Segment mode: `badge` floats above the chip, and the value takes focus. */
   setSegmented(badge: string | null) {
     this.badge.textContent = badge
     this.node.classList.toggle('da-offset-chip-segmented', badge !== null)
@@ -216,6 +217,11 @@ export class OffsetChip {
     this.node.style.bottom = `${bottom}px`
     this.node.style.left = side === 'left' ? `${EDGE_PX}px` : ''
     this.node.style.right = side === 'right' ? `${EDGE_PX}px` : ''
+    const roomAbove = this.parent.clientHeight - bottom - this.node.offsetHeight
+    this.node.classList.toggle(
+      'da-offset-chip-at-top',
+      roomAbove < BADGE_ROOM_PX
+    )
   }
 
   /** Holds the chip where it is drawn now, stopping any spring under way. */

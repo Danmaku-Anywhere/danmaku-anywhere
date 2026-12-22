@@ -209,9 +209,10 @@
 
 .da-offset-chip-badge {
   position: absolute;
-  top: 50%;
+  bottom: calc(100% + 5px);
+  left: 50%;
   display: none;
-  transform: translateY(-50%);
+  transform: translateX(-50%);
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--da-primary);
@@ -225,12 +226,13 @@
   display: block;
 }
 
-.da-offset-chip-side-left .da-offset-chip-badge {
-  left: calc(100% + 6px);
+.da-offset-chip-menu-open .da-offset-chip-badge {
+  visibility: hidden;
 }
 
-.da-offset-chip-side-right .da-offset-chip-badge {
-  right: calc(100% + 6px);
+.da-offset-chip-at-top .da-offset-chip-badge {
+  top: calc(100% + 5px);
+  bottom: auto;
 }
 
 .da-offset-chip-syncing {
@@ -291,6 +293,10 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.12s;
+}
+
+.da-offset-chip-segmented:not(.da-offset-chip-at-top) .da-offset-chip-bubble {
+  bottom: calc(100% + 28px);
 }
 
 .da-offset-chip-side-left .da-offset-chip-bubble {
