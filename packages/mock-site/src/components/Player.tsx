@@ -6,7 +6,7 @@ import { Icon } from './Icon'
 const SEEK_STEP_SECONDS = 5
 
 interface PlayerProps {
-  src: string
+  src: string | undefined
   theater: boolean
   onToggleTheater: () => void
   onNext?: () => void
@@ -62,6 +62,7 @@ export function Player({ src, theater, onToggleTheater, onNext }: PlayerProps) {
     const video = videoRef.current
     if (video) {
       video.currentTime = value
+      setTime(value)
     }
   }
 

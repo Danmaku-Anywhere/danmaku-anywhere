@@ -43,6 +43,8 @@ async function open(path: string) {
 describe('watch page', () => {
   beforeEach(async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', async () => new Response('clip'))
+    URL.createObjectURL = () => 'blob:clip'
     history.replaceState(null, '', '/watch/freelancer/1/1?lang=en&theme=dark')
     const container = document.createElement('div')
     document.body.replaceChildren(container)

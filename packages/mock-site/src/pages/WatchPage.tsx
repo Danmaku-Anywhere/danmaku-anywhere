@@ -17,14 +17,15 @@ import { episodeComments } from '../episodeComments'
 import { navigate } from '../router'
 import { markers } from '../selectors'
 import { useSettings } from '../SettingsProvider'
-import { videos } from '../videos'
+import { useClipUrl } from '../useClipUrl'
 
 export function WatchPage({ current }: { current: EpisodeRef }) {
   const { t, lang } = useSettings()
   const [theater, setTheater] = useState(false)
   const { show, season, episode, number } = current
   const episodeTitle = episode.title[lang]
-  const src = `${videos[episode.video]}#${show.id}-${season.number}-${number}`
+  const clipUrl = useClipUrl(episode.video)
+  const src = clipUrl && `${clipUrl}#${show.id}-${season.number}-${number}`
   const episodeKey = `${show.id}-${season.number}-${number}`
   const others = catalog.shows.filter(({ id }) => id !== show.id).slice(0, 4)
   const next = nextEpisode(current)
