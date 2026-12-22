@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { findEpisode, findShow } from './catalog'
+import { episodeVideos, findEpisode, findShow } from './catalog'
 import { Header } from './components/Header'
 import { Link } from './components/Link'
 import { Logo, LogoMark } from './components/Logo'
@@ -22,8 +22,8 @@ function Page({ route }: { route: Route }) {
   }
   if (route.name === 'watch') {
     const current = findEpisode(route.showId, route.season, route.episode)
-    if (current) {
-      return <WatchPage current={current} />
+    if (current && route.part <= episodeVideos(current.episode).length) {
+      return <WatchPage current={current} part={route.part} />
     }
   }
   return (

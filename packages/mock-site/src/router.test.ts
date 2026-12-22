@@ -9,8 +9,13 @@ describe('parseRoute', () => {
     ['/series/high-queue', { name: 'series', showId: 'high-queue' }],
     [
       '/watch/freelancer/2/3',
-      { name: 'watch', showId: 'freelancer', season: 2, episode: 3 },
+      { name: 'watch', showId: 'freelancer', season: 2, episode: 3, part: 1 },
     ],
+    [
+      '/watch/freelancer/1/3/2',
+      { name: 'watch', showId: 'freelancer', season: 1, episode: 3, part: 2 },
+    ],
+    ['/watch/freelancer/1/3/0', { name: 'notFound' }],
     ['/watch/freelancer/two/3', { name: 'notFound' }],
     ['/watch/freelancer/01/0x1', { name: 'notFound' }],
     ['/watch/freelancer/1', { name: 'notFound' }],

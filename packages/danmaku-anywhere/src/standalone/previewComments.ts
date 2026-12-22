@@ -1,7 +1,7 @@
 import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
+import { CLIP_SECONDS } from '@danmaku-anywhere/mock-site/catalog'
 import type { DanmakuLine } from '@danmaku-anywhere/mock-site/danmaku'
 
-const VIDEO_SECONDS = 120
 const WHITE = 16777215
 const COLORS = [WHITE, WHITE, WHITE, 16711680, 65280, 255, 16776960]
 const SCROLL = 1
@@ -16,9 +16,9 @@ function random(seed: number) {
   }
 }
 
-function timeMarks(label: string): CommentEntity[] {
+function timeMarks(label: string, seconds: number): CommentEntity[] {
   const marks: CommentEntity[] = []
-  for (let second = 0; second < VIDEO_SECONDS; second += 10) {
+  for (let second = 0; second < seconds; second += 10) {
     marks.push({
       p: `${second},${TOP},${WHITE},preview-mark-${second}`,
       m: `${label} ${second}s`,
@@ -40,7 +40,7 @@ function fillerComments(next: () => number): CommentEntity[] {
   for (let i = 0; i < 240; i++) {
     const burst = bursts[i % bursts.length]
     const nearBurst = next() < 0.6
-    const time = nearBurst ? burst + (next() - 0.5) * 6 : next() * VIDEO_SECONDS
+    const time = nearBurst ? burst + (next() - 0.5) * 6 : next() * CLIP_SECONDS
     comments.push({
       p: `${Math.max(0, time).toFixed(2)},${style(next)},preview-${i}`,
       m: nearBurst ? `burst at ${burst}s` : `comment ${i}`,
@@ -52,7 +52,8 @@ function fillerComments(next: () => number): CommentEntity[] {
 export function createPreviewComments(
   seed: number,
   label: string,
-  lines: DanmakuLine[]
+  lines: DanmakuLine[],
+  seconds = CLIP_SECONDS
 ): CommentEntity[] {
   const next = random(seed)
   const body =
@@ -63,7 +64,7 @@ export function createPreviewComments(
           m: line.text,
         }))
 
-  return [...timeMarks(label), ...body].sort(
+  return [...timeMarks(label, seconds), ...body].sort(
     (a, b) => Number.parseFloat(a.p) - Number.parseFloat(b.p)
   )
 }

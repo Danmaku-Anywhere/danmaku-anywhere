@@ -10,6 +10,8 @@ interface PlayerProps {
   theater: boolean
   onToggleTheater: () => void
   onNext?: () => void
+  loop: boolean
+  onEnded?: () => void
 }
 
 function formatTime(seconds: number) {
@@ -28,7 +30,14 @@ function isControl(target: EventTarget) {
   )
 }
 
-export function Player({ src, theater, onToggleTheater, onNext }: PlayerProps) {
+export function Player({
+  src,
+  theater,
+  onToggleTheater,
+  onNext,
+  loop,
+  onEnded,
+}: PlayerProps) {
   const { t } = useSettings()
   const frameRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -124,7 +133,8 @@ export function Player({ src, theater, onToggleTheater, onNext }: PlayerProps) {
         autoPlay
         muted={muted}
         playsInline
-        loop
+        loop={loop}
+        onEnded={onEnded}
         onClick={togglePlay}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}

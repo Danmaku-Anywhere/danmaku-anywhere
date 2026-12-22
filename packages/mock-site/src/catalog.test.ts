@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { catalog, findEpisode, nextEpisode, posterScenes } from './catalog'
+import {
+  catalog,
+  episodeVideos,
+  findEpisode,
+  nextEpisode,
+  posterScenes,
+} from './catalog'
 import { videos } from './videos'
 
 describe('catalog', () => {
@@ -32,7 +38,10 @@ describe('catalog', () => {
       expect(show.airDay).toBeLessThanOrEqual(6)
       for (const season of show.seasons) {
         for (const episode of season.episodes) {
-          expect(Object.keys(videos)).toContain(episode.video)
+          expect(episodeVideos(episode)).not.toEqual([])
+          for (const video of episodeVideos(episode)) {
+            expect(Object.keys(videos)).toContain(video)
+          }
           for (const text of [episode.title, episode.synopsis]) {
             expect(text.zh.trim()).not.toBe('')
             expect(text.en.trim()).not.toBe('')

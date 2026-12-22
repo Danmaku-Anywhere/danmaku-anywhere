@@ -22,7 +22,8 @@ export type PosterScene = (typeof posterScenes)[number]
 export interface Episode {
   title: Localized
   synopsis: Localized
-  video: VideoId
+  /** A list is one episode the site plays as several videos in a row. */
+  video: VideoId | VideoId[]
 }
 
 export interface Season {
@@ -55,6 +56,16 @@ export interface EpisodeRef {
 }
 
 export const catalog = data as Catalog
+
+export const CLIP_SECONDS = 120
+
+export function episodeVideos({ video }: Episode): VideoId[] {
+  return Array.isArray(video) ? video : [video]
+}
+
+export function episodeSeconds(episode: Episode): number {
+  return episodeVideos(episode).length * CLIP_SECONDS
+}
 
 export function findShow(id: string): Show | undefined {
   return catalog.shows.find((show) => show.id === id)
@@ -112,8 +123,9 @@ export function featuredEpisode(): EpisodeRef {
   return firstEpisode(show)
 }
 
-export function watchPath(ref: EpisodeRef): string {
-  return `/watch/${ref.show.id}/${ref.season.number}/${ref.number}`
+export function watchPath(ref: EpisodeRef, part = 1): string {
+  const path = `/watch/${ref.show.id}/${ref.season.number}/${ref.number}`
+  return part === 1 ? path : `${path}/${part}`
 }
 
 export function seriesPath(show: Show): string {

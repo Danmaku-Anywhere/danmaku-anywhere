@@ -1,5 +1,6 @@
 import {
   catalog,
+  episodeSeconds,
   type Lang,
   type Show,
 } from '@danmaku-anywhere/mock-site/catalog'
@@ -121,7 +122,8 @@ function comments(episodeId: number) {
     ({ animeId }) => animeId === Math.floor(episodeId / 1000)
   )
   const episode = episodeId % 1000
-  if (entry && !entry.episodes[episode - 1]) {
+  const catalogEpisode = entry?.episodes[episode - 1]
+  if (entry && !catalogEpisode) {
     return undefined
   }
   const label = entry
@@ -130,7 +132,8 @@ function comments(episodeId: number) {
   const lines = entry
     ? episodeDanmaku(entry.show.id, entry.seasonNumber, episode)
     : []
-  const list = createPreviewComments(episodeId, label, lines).map(
+  const seconds = catalogEpisode && episodeSeconds(catalogEpisode)
+  const list = createPreviewComments(episodeId, label, lines, seconds).map(
     (comment, index) => ({ cid: index + 1, ...comment })
   )
   return { count: list.length, comments: list }
