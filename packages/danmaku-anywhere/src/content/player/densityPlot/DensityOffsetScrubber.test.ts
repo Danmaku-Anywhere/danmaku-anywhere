@@ -43,6 +43,12 @@ function setup(initialOffset = 0) {
     commit: (offset) => {
       state.commits.push(offset)
     },
+    startSegmentDrag: () => null,
+    resetOffset: () => {
+      state.offset = 0
+      state.previews.push(0)
+      state.commits.push(0)
+    },
     isMoveHandle: (target) => target === moveHandle,
     isButton: (target) => target === button,
     setDragging: (mode) => {

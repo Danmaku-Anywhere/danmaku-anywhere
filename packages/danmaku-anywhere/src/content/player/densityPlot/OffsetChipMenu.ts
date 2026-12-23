@@ -9,7 +9,21 @@ export interface OffsetChipMenuAction {
   onSelect: () => void
 }
 
-export type OffsetChipMenuItem = OffsetChipMenuAction | 'separator'
+/** A number changed one step at a time, with the menu left open. */
+export interface OffsetChipMenuStepper {
+  kind: 'stepper'
+  label: string
+  title?: string
+  lessLabel: string
+  moreLabel: string
+  value: () => { text: string; atMin: boolean }
+  onStep: (step: 1 | -1) => void
+}
+
+export type OffsetChipMenuItem =
+  | OffsetChipMenuAction
+  | OffsetChipMenuStepper
+  | 'separator'
 
 const EDGE_PX = 8
 const GAP_PX = 6
@@ -19,6 +33,7 @@ export class OffsetChipMenu {
   private readonly node: HTMLDivElement
   private anchor: HTMLElement | null = null
   private unwatch: (() => void) | null = null
+  private refreshers: (() => void)[] = []
 
   constructor(
     private readonly parent: HTMLElement,
@@ -50,6 +65,7 @@ export class OffsetChipMenu {
     this.close()
     this.anchor = anchor
     this.node.setAttribute('aria-label', label)
+    this.refreshers = []
     this.node.replaceChildren(...items.map((item) => this.renderItem(item)))
     this.parent.appendChild(this.node)
 
@@ -101,6 +117,13 @@ export class OffsetChipMenu {
     this.onClose(restoreFocus)
   }
 
+  /** Shows the steppers' current values. */
+  refresh() {
+    for (const refresh of this.refreshers) {
+      refresh()
+    }
+  }
+
   private contains(path: EventTarget[]) {
     return (
       path.includes(this.node) || (!!this.anchor && path.includes(this.anchor))
@@ -121,6 +144,9 @@ export class OffsetChipMenu {
       separator.className = 'da-offset-chip-menu-separator'
       separator.setAttribute('role', 'separator')
       return separator
+    }
+    if ('kind' in item) {
+      return this.renderStepper(item)
     }
     const button = document.createElement('button')
     button.type = 'button'
@@ -144,6 +170,53 @@ export class OffsetChipMenu {
       event.stopPropagation()
       this.close()
       item.onSelect()
+    })
+    return button
+  }
+
+  private renderStepper(item: OffsetChipMenuStepper) {
+    const row = document.createElement('div')
+    row.className = 'da-offset-chip-menu-stepper'
+    row.setAttribute('role', 'group')
+    row.setAttribute('aria-label', item.label)
+    if (item.title) {
+      row.title = item.title
+    }
+    const label = document.createElement('span')
+    label.className = 'da-offset-chip-menu-stepper-label'
+    label.textContent = item.label
+    const value = document.createElement('span')
+    value.className = 'da-offset-chip-menu-stepper-value'
+    value.setAttribute('aria-live', 'polite')
+    const less = this.renderStep('\u2212', item.lessLabel, () =>
+      item.onStep(-1)
+    )
+    const more = this.renderStep('+', item.moreLabel, () => item.onStep(1))
+    row.append(label, less, value, more)
+
+    const refresh = () => {
+      const { text, atMin } = item.value()
+      value.textContent = text
+      less.setAttribute('aria-disabled', String(atMin))
+    }
+    refresh()
+    this.refreshers.push(refresh)
+    return row
+  }
+
+  private renderStep(text: string, label: string, onStep: () => void) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'da-offset-chip-menu-item da-offset-chip-menu-step'
+    button.setAttribute('role', 'menuitem')
+    button.setAttribute('aria-label', label)
+    button.tabIndex = -1
+    button.textContent = text
+    button.addEventListener('click', (event) => {
+      event.stopPropagation()
+      if (button.getAttribute('aria-disabled') !== 'true') {
+        onStep()
+      }
     })
     return button
   }

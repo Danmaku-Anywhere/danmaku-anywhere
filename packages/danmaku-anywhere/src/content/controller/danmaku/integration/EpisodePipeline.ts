@@ -92,7 +92,9 @@ export class EpisodePipeline {
         reason: 'localEpisode',
       })
       recordStage(run.id, 'mount', { status: 'running', reason: 'mounting' })
-      outcome = await this.loader.mountEpisode(episode, run.signal)
+      outcome = await this.loader.mountEpisode(episode, {
+        signal: run.signal,
+      })
     } else {
       recordStage(run.id, 'fetch', { status: 'running', reason: 'fetching' })
       outcome = await this.loader.loadEpisode({

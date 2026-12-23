@@ -24,6 +24,7 @@ import { RectObserver } from '@/content/player/danmakuManager/RectObserver'
 import { DanmakuDebugOverlayService } from '@/content/player/debugOverlay/DanmakuDebugOverlayService'
 import { OcclusionService } from '@/content/player/occlusion/OcclusionService'
 import type { OcclusionStatus } from '@/content/player/occlusion/types'
+import { EpisodeClock } from '@/content/player/segment/EpisodeClock'
 import { VideoNodeObserverService } from '@/content/player/videoObserver/VideoNodeObserverService'
 import { recordRenderedComment } from './devRenderLog'
 
@@ -64,6 +65,8 @@ export class DanmakuManagerService {
 
   private rectObs?: RectObserver
 
+  private offsetMs = 0
+
   private occlusion = false
   private occlusionConfidence = 0.5
   private occlusionEdgeSoftness = 4
@@ -85,6 +88,7 @@ export class DanmakuManagerService {
     private debugOverlayService: DanmakuDebugOverlayService,
     @inject(OcclusionService)
     private occlusionService: OcclusionService,
+    @inject(EpisodeClock) private episodeClock: EpisodeClock,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[DanmakuManagerService]')
@@ -95,6 +99,7 @@ export class DanmakuManagerService {
     }
 
     this.debugOverlayService.attach(this.renderer)
+    this.episodeClock.onChange(() => this.applyOffset())
 
     const extensionOptionsService = uiContainer.get(ExtensionOptionsService)
 
@@ -161,7 +166,7 @@ export class DanmakuManagerService {
   private handleVideoNodeRemove = (prev: HTMLVideoElement) => {
     this.video = null
     this.teardownObs()
-    this.unmount()
+    this.stopRendering()
     this.nodes.wrapper.style.visibility = 'hidden'
   }
 
@@ -214,11 +219,15 @@ export class DanmakuManagerService {
   }
 
   unmount() {
+    this.stopRendering()
+    this.comments = []
+    this.hasComments = false
+  }
+
+  // Keeps the comments: the controller says when they are to go, and until
+  // then they show again on the page's next video.
+  private stopRendering() {
     if (!this.isMounted) {
-      if (this.hasComments) {
-        this.hasComments = false
-        this.comments = []
-      }
       return
     }
 
@@ -227,8 +236,6 @@ export class DanmakuManagerService {
     this.debugOverlayService.unmount()
     this.removeContainer()
     this.renderer.destroy()
-    this.comments = []
-    this.hasComments = false
     this.isMounted = false
     this.updateOcclusion()
   }
@@ -259,17 +266,34 @@ export class DanmakuManagerService {
       // TODO: validate css
       this.injectedCss = injectCss(this.parent, [config.customCss])
     }
-    this.renderer.updateConfig(config)
+    if (config.offset !== undefined) {
+      this.offsetMs = config.offset
+    }
+    this.renderer.updateConfig({ ...config, offset: this.renderOffset() })
     this.updateContainerStyles()
     this.updateOcclusion()
   }
 
   setOffset(offset: number) {
-    this.renderer.setOffset(offset)
+    this.offsetMs = offset
+    this.applyOffset()
   }
 
-  seek(time: number) {
-    if (this.video) {
+  private applyOffset() {
+    this.renderer.setOffset(this.renderOffset())
+  }
+
+  private renderOffset() {
+    if (this.episodeClock.isSegmented) {
+      return -this.episodeClock.startSec * 1000
+    }
+    return this.offsetMs
+  }
+
+  /** Seeks to `episodeSec`, unless it falls in an earlier segment. */
+  seek(episodeSec: number) {
+    const time = this.episodeClock.toVideoTime(episodeSec)
+    if (this.video && time >= 0) {
       this.video.currentTime = time
     }
   }

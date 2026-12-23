@@ -6,6 +6,7 @@ import { fetchDanmakuOptions } from '@/common/danmaku/queries/useFetchDanmaku'
 import { isSourceEpisode } from '@/common/danmaku/utils'
 import { queryClient } from '@/common/queries/queryClient'
 import {
+  type MountOptions,
   type MountResult,
   sendMount,
 } from '@/content/controller/common/danmakuCommands'
@@ -14,9 +15,8 @@ import { useStore } from '@/content/controller/store/store'
 
 export const LOAD_MUTATION_KEY = ['danmaku', 'load']
 
-export interface LoadInput {
+export interface LoadInput extends MountOptions {
   request: DanmakuFetchDto
-  signal?: AbortSignal
 }
 
 export function isOnlyMounted(episode: Episode): boolean {
@@ -43,19 +43,19 @@ function providerConfigIdOf(request: DanmakuFetchDto) {
 export class DanmakuLoaderService {
   mountEpisodes(
     episodes: GenericEpisode[],
-    signal?: AbortSignal
+    options?: MountOptions
   ): Promise<MountResult> {
     return new MutationObserver(queryClient, {
-      mutationFn: () => sendMount(episodes, signal),
+      mutationFn: () => sendMount(episodes, options),
     }).mutate()
   }
 
   async mountEpisode(
     episode: GenericEpisode,
-    signal?: AbortSignal
+    options?: MountOptions
   ): Promise<LoadOutcome> {
     try {
-      const result = await this.mountEpisodes([episode], signal)
+      const result = await this.mountEpisodes([episode], options)
       if (result.status === 'cancelled') {
         return result
       }
@@ -65,7 +65,11 @@ export class DanmakuLoaderService {
     return { status: 'mounted', episode }
   }
 
-  async fetchAndMount({ request, signal }: LoadInput): Promise<LoadOutcome> {
+  async fetchAndMount({
+    request,
+    signal,
+    chosen,
+  }: LoadInput): Promise<LoadOutcome> {
     let fetched: DanmakuFetchResult
     try {
       fetched = await this.fetchEpisode(request)
@@ -86,7 +90,7 @@ export class DanmakuLoaderService {
     if (keptStored && isOnlyMounted(episode)) {
       return { status: 'unchanged', keptStored }
     }
-    return this.mountEpisode(episode, signal)
+    return this.mountEpisode(episode, { signal, chosen })
   }
 
   /** Fetches and mounts one episode as a load the floating button shows. */

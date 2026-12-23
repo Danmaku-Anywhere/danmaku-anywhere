@@ -10,7 +10,8 @@ export function densityBinSize(duration: number): number {
 export function computeDensityBins(
   comments: CommentEntity[],
   duration: number,
-  binSizeSec = 10
+  binSizeSec = 10,
+  startSec = 0
 ): DensityPoint[] {
   if (!Number.isFinite(duration) || duration <= 0) {
     return []
@@ -19,7 +20,7 @@ export function computeDensityBins(
   let end = duration
   for (const c of comments) {
     const [timeStr] = c.p.split(',')
-    const t = Number.parseFloat(timeStr)
+    const t = Number.parseFloat(timeStr) - startSec
     if (!Number.isFinite(t) || t < 0) {
       continue
     }

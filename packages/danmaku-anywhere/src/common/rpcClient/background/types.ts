@@ -396,12 +396,21 @@ export type PlayerContent =
  * change and `contentVersion` is the version that last changed what is
  * mounted, so a player can drop anything older than what it already applied.
  */
+export interface PlayerSegment {
+  /** When in the episode this video starts. */
+  startSec: number
+  /** How much of the video before it each video repeats. */
+  overlapSec: number
+}
+
 export interface PlayerApplyCommand {
   session: string
   version: number
   contentVersion: number
   content: PlayerContent
   visible: boolean
+  /** null while segment mode is off. */
+  segment: PlayerSegment | null
 }
 
 // Controller -> Player communication
@@ -483,6 +492,15 @@ export type PlayerRelayEvents = {
     InputWithFrameId<Pick<VideoInfo, 'playing' | 'muted'>>,
     void
   >
+  'relay:event:segmentVideoLoaded': RPCDef<InputWithFrameId<number>, void>
+  'relay:event:segmentVideoFinished': RPCDef<
+    InputWithFrameId<number | null>,
+    void
+  >
+  // The new start, or null when the viewer leaves segment mode.
+  'relay:event:segmentEdited': RPCDef<InputWithFrameId<number | null>, void>
+  // Seconds to add to the overlap, below zero to take some off.
+  'relay:event:segmentOverlapStep': RPCDef<InputWithFrameId<number>, void>
   'relay:event:preloadNextEpisode': RPCDef<InputWithFrameId<void>, void>
   'relay:event:showPopover': RPCDef<InputWithFrameId<void>, void>
   'relay:event:userInteraction': RPCDef<InputWithFrameId<void>, void>

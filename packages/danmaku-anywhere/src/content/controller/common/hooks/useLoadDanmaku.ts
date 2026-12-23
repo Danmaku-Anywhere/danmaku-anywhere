@@ -7,7 +7,10 @@ import type { DanmakuFetchDto } from '@/common/danmaku/dto'
 import { isSourceEpisode } from '@/common/danmaku/utils'
 import { useInjectService } from '@/common/hooks/useInjectService'
 import { useCanRefetchDanmaku } from '@/common/providers/useSourceCapabilities'
-import type { MountResult } from '@/content/controller/common/danmakuCommands'
+import type {
+  MountOptions,
+  MountResult,
+} from '@/content/controller/common/danmakuCommands'
 import {
   DanmakuLoaderService,
   isOnlyMounted,
@@ -84,9 +87,9 @@ export const useLoadDanmaku = () => {
   const mount = useEventCallback(
     (
       episodes: GenericEpisode[],
-      { signal }: { signal?: AbortSignal } = {}
+      options: MountOptions = {}
     ): Promise<MountResult> => {
-      return loader.mountEpisodes(episodes, signal)
+      return loader.mountEpisodes(episodes, options)
     }
   )
 
@@ -118,7 +121,7 @@ export const useLoadDanmaku = () => {
       preemptAutomatic()
       let result: MountResult
       try {
-        result = await mount(episodes)
+        result = await mount(episodes, { chosen: true })
       } catch (error) {
         toast.error(describeMountError(error))
         return { status: 'failed', error }
@@ -150,7 +153,7 @@ export const useLoadDanmaku = () => {
 
   const load = useEventCallback(async (request: DanmakuFetchDto) => {
     preemptAutomatic()
-    const outcome = await loadMutation.mutateAsync({ request })
+    const outcome = await loadMutation.mutateAsync({ request, chosen: true })
     show(describeOutcome(outcome, { onRefresh: refreshFromToast }))
     return outcome
   })

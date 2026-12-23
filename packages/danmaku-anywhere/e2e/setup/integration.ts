@@ -8,6 +8,7 @@ import {
   zIntegrationPolicy,
 } from '../../src/common/options/integrationPolicyStore/schema'
 import { LATEST_INTEGRATION_POLICY_VERSION } from '../../src/common/options/integrationPolicyStore/version'
+import type { MountConfig } from '../../src/common/options/mountConfig/schema'
 import { LATEST_MOUNT_CONFIG_VERSION } from '../../src/common/options/mountConfig/version'
 import type { DaClient } from './daClient'
 import { applyProfile } from './profile'
@@ -18,6 +19,7 @@ export interface IntegrationSeedInput {
   mediaQuery?: string
   name?: string
   policy: Integration['policy']
+  mode?: MountConfig['mode']
 }
 
 export interface IntegrationSeedResult {
@@ -54,7 +56,7 @@ export async function seedXPathIntegration(
         mediaQuery: input.mediaQuery ?? 'video',
         enabled: true,
         name: input.name ?? 'e2e integration',
-        mode: 'xpath',
+        mode: input.mode ?? 'xpath',
         integration: integrationId,
         ai: { providerId: BUILT_IN_AI_PROVIDER_ID },
       },

@@ -32,6 +32,16 @@
   stroke-width: 1.5;
 }
 
+.da-density-segment {
+  display: none;
+  fill: #fff;
+  opacity: 0.25;
+}
+
+.da-density-chart-segment .da-density-segment {
+  display: block;
+}
+
 .da-density-chart-raised {
   transform: translateY(-3px);
   filter: brightness(1.5);
@@ -157,7 +167,8 @@
 }
 
 .da-offset-chip-move:focus-visible,
-.da-offset-chip-options:focus-visible {
+.da-offset-chip-options:focus-visible,
+.da-offset-chip-sync:focus-visible {
   outline: 2px solid var(--da-primary);
   outline-offset: -2px;
 }
@@ -185,6 +196,34 @@
 
 .da-offset-chip-shifted .da-offset-chip-sync {
   background: var(--da-primary-soft);
+}
+
+.da-offset-chip-prefix {
+  display: none;
+  color: var(--da-text-muted);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.da-offset-chip-segmented {
+  color: var(--da-text);
+
+  .da-offset-chip-sync {
+    gap: 4px;
+  }
+
+  .da-offset-chip-sync svg {
+    display: none;
+  }
+
+  .da-offset-chip-prefix {
+    display: block;
+  }
+
+  .da-offset-chip-sync:hover .da-offset-chip-prefix,
+  &.da-offset-chip-syncing .da-offset-chip-prefix {
+    color: inherit;
+  }
 }
 
 .da-offset-chip-syncing {
@@ -329,12 +368,32 @@
   cursor: pointer;
 }
 
-.da-offset-chip-menu-item:hover:not(:disabled),
+.da-offset-chip-menu-item:hover:not(:disabled, [aria-disabled="true"]),
 .da-offset-chip-menu-item:focus-visible {
   background: color-mix(in srgb, var(--da-text) 12%, transparent);
   outline: none;
 }
 
+.da-offset-chip-menu-stepper {
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  color: var(--da-text);
+  white-space: nowrap;
+}
+
+.da-offset-chip-menu-stepper-label {
+  margin-right: auto;
+  padding-right: 10px;
+}
+
+.da-offset-chip-menu-stepper-value {
+  min-width: 32px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.da-offset-chip-menu-step[aria-disabled="true"],
 .da-offset-chip-menu-item:disabled {
   color: var(--da-text-muted);
   cursor: default;
