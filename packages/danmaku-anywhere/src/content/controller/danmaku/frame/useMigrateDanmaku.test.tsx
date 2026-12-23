@@ -26,8 +26,8 @@ vi.mock('@/common/rpcClient/background/client', () => ({
   },
 }))
 
-vi.mock('@/content/controller/common/hooks/useDescribeSourceError', () => ({
-  useDescribeSourceError: () => () => '',
+vi.mock('@/common/options/providerConfig/useProviderConfig', () => ({
+  useProviderConfig: () => ({ configs: [] }),
 }))
 
 function deferred<T>() {

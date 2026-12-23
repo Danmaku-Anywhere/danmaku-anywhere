@@ -5,20 +5,22 @@ import { useTranslation } from 'react-i18next'
 import { DraggableList } from '@/common/components/DraggableList'
 import { TabBody } from '@/common/components/layout/TabBody'
 import { ListItemPrimaryStack } from '@/common/components/ListItemPrimaryStack'
-import type { SeasonMap } from '@/common/seasonMap/SeasonMap'
+import { mappingLabel } from '@/common/titleMapping/mappingLabel'
+import type { TitleMapping } from '@/common/titleMapping/TitleMapping'
+import { compareLocale } from '@/common/utils/collator'
 
 type TitleMappingListProps = {
-  mappings: SeasonMap[]
+  mappings: TitleMapping[]
   multiselect?: boolean
   selectedIds?: string[]
   onSelectionChange?: (ids: string[]) => void
-  onSelect: (map: SeasonMap) => void
-  onDelete: (key: string) => void
+  onSelect: (map: TitleMapping) => void
+  onDelete: (id: string) => void
 }
 
-interface DraggableSeasonMap {
+interface DraggableTitleMapping {
   id: string
-  original: SeasonMap
+  original: TitleMapping
 }
 
 export const TitleMappingList = ({
@@ -30,14 +32,17 @@ export const TitleMappingList = ({
   onDelete,
 }: TitleMappingListProps) => {
   const { t } = useTranslation()
-  const items: DraggableSeasonMap[] = useMemo(
-    () => mappings.map((map) => ({ id: map.key, original: map })),
+  const items: DraggableTitleMapping[] = useMemo(
+    () =>
+      mappings
+        .toSorted((a, b) => compareLocale(a.identity.title, b.identity.title))
+        .map((map) => ({ id: map.id, original: map })),
     [mappings]
   )
 
   return (
     <TabBody>
-      <DraggableList<DraggableSeasonMap>
+      <DraggableList<DraggableTitleMapping>
         items={items}
         clickable
         multiselect={multiselect}
@@ -45,11 +50,7 @@ export const TitleMappingList = ({
         onSelectionChange={onSelectionChange}
         onEdit={(item) => onSelect(item.original)}
         disableReorder
-        renderPrimary={(item) => (
-          <ListItemPrimaryStack text={item.original.key}>
-            <Chip label={item.original.seasonIds.length} size="small" />
-          </ListItemPrimaryStack>
-        )}
+        renderPrimary={(item) => <MappingSummary mapping={item.original} />}
         renderSecondaryAction={(item) => (
           <Tooltip title={t('common.delete', 'Delete')}>
             <IconButton
@@ -63,5 +64,21 @@ export const TitleMappingList = ({
         )}
       />
     </TabBody>
+  )
+}
+
+function MappingSummary({ mapping }: { mapping: TitleMapping }) {
+  const { t } = useTranslation()
+  return (
+    <ListItemPrimaryStack text={mappingLabel(mapping)}>
+      {mapping.origin === 'manual' && (
+        <Chip
+          label={t('titleMapping.manual', 'Manual')}
+          size="small"
+          variant="outlined"
+        />
+      )}
+      <Chip label={mapping.seasonIds.length} size="small" />
+    </ListItemPrimaryStack>
   )
 }

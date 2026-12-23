@@ -7,11 +7,12 @@ import { TabLayout } from '@/common/components/layout/TabLayout'
 import { TabToolbar } from '@/common/components/layout/TabToolbar'
 import { MultiselectChip } from '@/common/components/MultiselectChip'
 import { SelectionBottomBar } from '@/common/components/SelectionBottomBar'
+import { mappingLabel } from '@/common/titleMapping/mappingLabel'
 import {
-  useAllSeasonMap,
-  useSeasonMapMutations,
-} from '@/common/seasonMap/queries/useAllSeasonMap'
-import type { SeasonMap } from '@/common/seasonMap/SeasonMap'
+  useTitleMappingMutations,
+  useTitleMappings,
+} from '@/common/titleMapping/queries/useTitleMappings'
+import type { TitleMapping } from '@/common/titleMapping/TitleMapping'
 import { TitleMappingDetails } from './TitleMappingDetails'
 import { TitleMappingList } from './TitleMappingList'
 
@@ -25,10 +26,12 @@ export const TitleMappingPageCore = ({
   showBackButton,
 }: TitleMappingPageCoreProps) => {
   const { t } = useTranslation()
-  const { data: mappings } = useAllSeasonMap()
-  const mutations = useSeasonMapMutations()
+  const { data: mappings } = useTitleMappings()
+  const mutations = useTitleMappingMutations()
   const dialog = useDialog()
-  const [selectedMapping, setSelectedMapping] = useState<SeasonMap | null>(null)
+  const [selectedMapping, setSelectedMapping] = useState<TitleMapping | null>(
+    null
+  )
   const [multiselect, setMultiselect] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
@@ -41,7 +44,7 @@ export const TitleMappingPageCore = ({
   }
 
   const activeMapping = selectedMapping
-    ? mappings.find((m) => m.key === selectedMapping.key) || null
+    ? mappings.find((m) => m.id === selectedMapping.id) || null
     : null
 
   useEffect(() => {
@@ -73,11 +76,11 @@ export const TitleMappingPageCore = ({
     if (allSelected) {
       setSelectedIds([])
     } else {
-      setSelectedIds(mappings.map((m) => m.key))
+      setSelectedIds(mappings.map((m) => m.id))
     }
   }
 
-  const handleDeleteOne = (key: string) => {
+  const handleDeleteOne = (id: string) => {
     dialog.delete({
       title: t('common.delete', 'Delete'),
       content: t(
@@ -85,7 +88,7 @@ export const TitleMappingPageCore = ({
         'Are you sure you want to delete this title mapping?'
       ),
       onConfirm: async () => {
-        await mutations.delete.mutateAsync(key)
+        await mutations.delete.mutateAsync(id)
       },
     })
   }
@@ -117,7 +120,7 @@ export const TitleMappingPageCore = ({
       <TabToolbar
         title={
           activeMapping
-            ? activeMapping.key
+            ? mappingLabel(activeMapping)
             : t('titleMapping.title', 'Title Mappings')
         }
         onGoBack={handleBack}

@@ -35,7 +35,27 @@ describe('AiTitleParser', () => {
 
     expect(await parse()).toEqual({
       success: true,
-      data: { title: 'Show A', episode: 2, source: 'ai' },
+      data: {
+        title: 'Show A',
+        originalTitle: 'Show A',
+        episode: 2,
+        source: 'ai',
+        raw: { title: 'Show A' },
+      },
+    })
+  })
+
+  it.each([
+    ['葬送的芙莉莲 第二季', '葬送的芙莉莲', { kind: 'number', n: 2 }],
+    ['Sousou no Frieren S2', 'Sousou no Frieren', { kind: 'number', n: 2 }],
+  ])('splits the season out of the title %s', async (title, rest, season) => {
+    rpc.extractTitle.mockResolvedValue({
+      data: { isShow: true, title, episode: 6 },
+    })
+
+    expect(await parse()).toMatchObject({
+      success: true,
+      data: { title: rest, season, episode: 6, raw: { title } },
     })
   })
 

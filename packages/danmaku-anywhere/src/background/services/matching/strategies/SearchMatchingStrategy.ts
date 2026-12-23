@@ -1,17 +1,13 @@
 import type { Season } from '@danmaku-anywhere/danmaku-model'
 import { inject, injectable } from 'inversify'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
-import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
 import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
 import {
   namedSeasonOf,
   narrowCandidates,
-  parseSeasonNumber,
   rankBySeason,
 } from '@/common/anime/seasonRank'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import { SeasonMap } from '@/common/seasonMap/SeasonMap'
-import { serializeError } from '@/common/utils/serializeError'
 import { SourceCapabilityService } from '../../providers/SourceCapabilityService'
 import { EpisodeResolutionService } from '../EpisodeResolutionService'
 import type { IMatchingStrategy } from './IMatchingStrategy'
@@ -26,8 +22,6 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     @inject(SourceCapabilityService)
     private sourceCapabilities: SourceCapabilityService,
     @inject(SeasonService) private seasonService: SeasonService,
-    @inject(TitleMappingService)
-    private titleMappingService: TitleMappingService,
     @inject(EpisodeResolutionService)
     private episodeResolver: EpisodeResolutionService,
     @inject(LoggerSymbol) logger: ILogger
@@ -36,7 +30,7 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
   }
 
   async match(input: MatchEpisodeInput): Promise<MatchEpisodeResult | null> {
-    const { title, mapKey, episodeNumber } = input
+    const { title, episodeNumber } = input
 
     const autoProvider =
       await this.sourceCapabilities.getFirstSearchMatchProvider()
@@ -48,7 +42,7 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     const service = await this.sourceCapabilities.searchProvider(autoProvider)
 
     const search = async (keyword: string) => {
-      this.logger.debug(`Searching for season: ${keyword}`)
+      this.logger.debug('Searching for seasons')
       return this.seasonService.bulkUpsert(await service.search({ keyword }))
     }
 
@@ -65,35 +59,16 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     )
 
     if (chosen) {
-      this.logger.debug('Single season found, auto-mapping', chosen)
-
-      await this.titleMappingService.add(SeasonMap.fromSeason(mapKey, chosen))
-
-      if (episodeNumber === undefined) {
-        return {
-          status: 'notFound',
-          data: null,
-          cause: 'Episode number is undefined',
-        }
-      }
-
-      try {
-        const data = await this.episodeResolver.resolveEpisode(
-          chosen,
-          episodeNumber
-        )
-        return {
-          status: 'success',
-          data,
-          metadata: { strategy: 'search', providerConfig: autoProvider },
-        }
-      } catch (e) {
-        return {
-          status: 'notFound',
-          data: null,
-          cause: serializeError(e).message,
-        }
-      }
+      this.logger.debug('Single season found', chosen.id)
+      return this.episodeResolver.match(chosen, episodeNumber, {
+        strategy: 'search',
+        providerConfig: autoProvider,
+        proposal: {
+          providerConfigId: chosen.providerConfigId,
+          seasonId: chosen.id,
+          via: 'auto-search',
+        },
+      })
     }
 
     return {
@@ -105,11 +80,10 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
 
   private async pickBySeason(
     foundSeasons: Season[],
-    { mapKey, episodeNumber, seasonDecorator }: MatchEpisodeInput,
+    { title, identity, episodeNumber }: MatchEpisodeInput,
     search: (keyword: string) => Promise<Season[]>
   ): Promise<{ chosen: Season | undefined; ordered: Season[] }> {
-    const wanted =
-      seasonDecorator === undefined ? null : parseSeasonNumber(seasonDecorator)
+    const wanted = identity.season?.kind === 'number' ? identity.season.n : null
 
     if (wanted === null) {
       return {
@@ -132,14 +106,16 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
       return { chosen: candidates[0], ordered }
     }
 
-    // The map key is the title with the season appended ("Show S2"), which
-    // the provider narrows to that season itself.
+    // With the season in the keyword ("Show S2"), the provider narrows the
+    // results to that season itself.
     if (matches.length === 0) {
       try {
-        const onSeason = (await search(mapKey)).filter((season) => {
-          const named = namedSeasonOf(season)
-          return named === null || named === wanted
-        })
+        const onSeason = (await search(`${title} S${wanted}`)).filter(
+          (season) => {
+            const named = namedSeasonOf(season)
+            return named === null || named === wanted
+          }
+        )
         const retried = narrowCandidates(onSeason, episodeNumber)
         if (retried.length === 1) {
           return { chosen: retried[0], ordered }

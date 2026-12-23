@@ -4,7 +4,9 @@ import type {
   Season,
   WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
+import type { MediaIdentity } from '@danmaku-anywhere/media-title'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
+import type { MappingSave, ProposedLink } from '@/common/titleMapping/commit'
 import type { MatchingStrategyType } from './MatchingStrategyType'
 
 export interface SeasonSearchRequest {
@@ -26,20 +28,22 @@ export type SeasonQueryFilter = {
 }
 
 export interface MatchEpisodeInput {
-  mapKey: string
+  identity: MediaIdentity
+  // The display title, which is also the first search keyword
   title: string
-  episodeNumber?: number
-  // if available, use seasonId to disambiguate
-  seasonId?: number
-  // the season as written on the page ("S2", "第二季", "2"), used to pick
-  // among search results
-  seasonDecorator?: string
   originalTitle?: string
+  episodeNumber?: number
+  year?: number
+  // A season the user picked. Matching uses it or reports a miss.
+  seasonId?: number
 }
 
 export interface MatchEpisodeMetadata {
   providerConfig?: ProviderConfig
   strategy: MatchingStrategyType
+  // The link a strategy found; the matching service turns it into `save`
+  proposal?: ProposedLink
+  save?: MappingSave
 }
 
 export type MatchEpisodeResult =

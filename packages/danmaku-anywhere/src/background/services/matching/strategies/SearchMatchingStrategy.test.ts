@@ -1,12 +1,14 @@
 import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-model'
+import { toIdentity } from '@danmaku-anywhere/media-title'
 import { describe, expect, it, vi } from 'vitest'
 import { backgroundContainerModule } from '@/background/ioc'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
-import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
 import { SourceCapabilityService } from '@/background/services/providers/SourceCapabilityService'
-import type { MatchEpisodeInput } from '@/common/anime/dto'
+import type {
+  MatchEpisodeInput,
+  MatchEpisodeMetadata,
+} from '@/common/anime/dto'
 import { LoggerSymbol } from '@/common/Logger'
-import type { SeasonMap } from '@/common/seasonMap/SeasonMap'
 import { createTestContainer } from '@/tests/createTestContainer'
 import { makeProviderConfig, makeSeasonInsert } from '@/tests/factories'
 import { silentLogger } from '@/tests/silentLogger'
@@ -16,7 +18,8 @@ import { SearchMatchingStrategy } from './SearchMatchingStrategy'
 /**
  * Search matching sends the bare show title as the keyword and uses the
  * season the page parser found to pick among the results: exactly one result
- * on that season is mapped and resolved, otherwise the user disambiguates with
+ * on that season is resolved and proposed as the mapping, otherwise the user
+ * disambiguates with
  * the season's results listed first. Among several results on the season, a
  * TV entry wins over movies and OVAs, and a result with fewer episodes than
  * the page's episode is ruled out. When nothing is on the season, the search
@@ -46,7 +49,6 @@ function build(
     }
     return seasonKeywordResults
   })
-  const add = vi.fn(async (_map: SeasonMap) => undefined)
   const resolveEpisode = vi.fn(async (season: Season, episode: number) => ({
     title: `${season.title} ${episode}`,
     season,
@@ -65,29 +67,51 @@ function build(
         timeUpdated: 0,
       })),
   }
-  const episodeResolver = { resolveEpisode }
+  const episodeResolver = {
+    match: async (
+      season: Season,
+      episode: number,
+      metadata: MatchEpisodeMetadata
+    ) => ({
+      status: 'success' as const,
+      data: await resolveEpisode(season, episode),
+      metadata,
+    }),
+  }
 
   const strategy = createTestContainer(
     [backgroundContainerModule],
     [
       { identifier: SourceCapabilityService, value: sourceCapabilities },
       { identifier: SeasonService, value: seasonService },
-      { identifier: TitleMappingService, value: { add } },
       { identifier: EpisodeResolutionService, value: episodeResolver },
       { identifier: LoggerSymbol, value: silentLogger },
     ]
   ).get(SearchMatchingStrategy)
-  return { strategy, search, add, resolveEpisode }
+  return { strategy, search, resolveEpisode }
 }
 
-function input(overrides: Partial<MatchEpisodeInput> = {}): MatchEpisodeInput {
+function input({
+  season = 2,
+  episodeNumber = 3,
+}: { season?: number | null; episodeNumber?: number } = {}): MatchEpisodeInput {
   return {
-    mapKey: 'Show S2',
+    identity: toIdentity({
+      title: 'Show',
+      season: season === null ? undefined : { kind: 'number', n: season },
+    }),
     title: 'Show',
-    episodeNumber: 3,
-    seasonDecorator: 'S2',
-    ...overrides,
+    episodeNumber,
   }
+}
+
+function proposalOf(
+  result: Awaited<ReturnType<SearchMatchingStrategy['match']>>
+) {
+  if (result?.status !== 'success') {
+    throw new Error(`expected success, got ${result?.status}`)
+  }
+  return result.metadata.proposal
 }
 
 function titles(result: Awaited<ReturnType<SearchMatchingStrategy['match']>>) {
@@ -108,7 +132,7 @@ describe('SearchMatchingStrategy', () => {
   })
 
   it('maps and resolves the only result on the wanted season', async () => {
-    const { strategy, add, resolveEpisode } = build([
+    const { strategy, resolveEpisode } = build([
       insert('Show'),
       insert('Show 第二季'),
       insert('Show 3rd Season'),
@@ -117,8 +141,10 @@ describe('SearchMatchingStrategy', () => {
     const result = await strategy.match(input())
 
     expect(result?.status).toBe('success')
-    expect(add).toHaveBeenCalledTimes(1)
-    expect(add.mock.calls[0][0]).toMatchObject({ key: 'Show S2' })
+    expect(proposalOf(result)).toMatchObject({
+      seasonId: 2,
+      via: 'auto-search',
+    })
     expect(resolveEpisode).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Show 第二季' }),
       3
@@ -141,7 +167,7 @@ describe('SearchMatchingStrategy', () => {
   })
 
   it('disambiguates with the wanted season first when several match', async () => {
-    const { strategy, add } = build([
+    const { strategy } = build([
       insert('Show'),
       insert('Show Season 2'),
       insert('Show 3rd Season'),
@@ -156,16 +182,14 @@ describe('SearchMatchingStrategy', () => {
       'Show',
       'Show 3rd Season',
     ])
-    expect(add).not.toHaveBeenCalled()
   })
 
   it('disambiguates when no result is on the wanted season, even a single one', async () => {
-    const { strategy, add } = build([insert('Show')])
+    const { strategy } = build([insert('Show')])
 
-    const result = await strategy.match(input({ seasonDecorator: '第四季' }))
+    const result = await strategy.match(input({ season: 4 }))
 
     expect(titles(result)).toEqual(['Show'])
-    expect(add).not.toHaveBeenCalled()
   })
 
   it('counts a result without a season marker as season 1', async () => {
@@ -174,7 +198,7 @@ describe('SearchMatchingStrategy', () => {
       insert('Show'),
     ])
 
-    const result = await strategy.match(input({ seasonDecorator: 'S1' }))
+    const result = await strategy.match(input({ season: 1 }))
 
     expect(result?.status).toBe('success')
     expect(resolveEpisode).toHaveBeenCalledWith(
@@ -186,9 +210,7 @@ describe('SearchMatchingStrategy', () => {
   it('auto-maps a single result when the page has no season', async () => {
     const { strategy, resolveEpisode } = build([insert('Show 第二季')])
 
-    const result = await strategy.match(
-      input({ seasonDecorator: undefined, mapKey: 'Show' })
-    )
+    const result = await strategy.match(input({ season: null }))
 
     expect(result?.status).toBe('success')
     expect(resolveEpisode).toHaveBeenCalledWith(
@@ -200,9 +222,7 @@ describe('SearchMatchingStrategy', () => {
   it('disambiguates several results when the page has no season', async () => {
     const { strategy } = build([insert('Show'), insert('Show 第二季')])
 
-    const result = await strategy.match(
-      input({ seasonDecorator: undefined, mapKey: 'Show' })
-    )
+    const result = await strategy.match(input({ season: null }))
 
     expect(titles(result)).toEqual(['Show', 'Show 第二季'])
   })
@@ -215,7 +235,7 @@ describe('SearchMatchingStrategy', () => {
       insert('Show 第二季', { type: 'tvseries' }),
     ])
 
-    const result = await strategy.match(input({ seasonDecorator: 'S1' }))
+    const result = await strategy.match(input({ season: 1 }))
 
     expect(result?.status).toBe('success')
     expect(resolveEpisode).toHaveBeenCalledWith(
@@ -258,7 +278,7 @@ describe('SearchMatchingStrategy', () => {
   })
 
   it('searches again with the season in the keyword when nothing is on the season', async () => {
-    const { strategy, search, add, resolveEpisode } = build(
+    const { strategy, search, resolveEpisode } = build(
       [insert('Show'), insert('Show: Arc Name')],
       [insert('Show: Arc Name')]
     )
@@ -267,7 +287,7 @@ describe('SearchMatchingStrategy', () => {
 
     expect(search).toHaveBeenLastCalledWith({ keyword: 'Show S2' })
     expect(result?.status).toBe('success')
-    expect(add.mock.calls[0][0]).toMatchObject({ key: 'Show S2' })
+    expect(proposalOf(result)).toMatchObject({ via: 'auto-search' })
     expect(resolveEpisode).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Show: Arc Name' }),
       3
@@ -275,7 +295,7 @@ describe('SearchMatchingStrategy', () => {
   })
 
   it('disambiguates with the first results when the season keyword is still ambiguous', async () => {
-    const { strategy, add } = build(
+    const { strategy } = build(
       [insert('Show'), insert('Show: Arc Name')],
       [insert('Show: Arc Name'), insert('Show: Other Arc')]
     )
@@ -283,7 +303,6 @@ describe('SearchMatchingStrategy', () => {
     const result = await strategy.match(input())
 
     expect(titles(result)).toEqual(['Show', 'Show: Arc Name'])
-    expect(add).not.toHaveBeenCalled()
   })
 
   it('narrows the season keyword results by episode count', async () => {
@@ -305,18 +324,15 @@ describe('SearchMatchingStrategy', () => {
   })
 
   it('ignores a season keyword result that names another season', async () => {
-    const { strategy, add } = build([insert('Show')], [insert('Show 第二季')])
+    const { strategy } = build([insert('Show')], [insert('Show 第二季')])
 
-    const result = await strategy.match(
-      input({ seasonDecorator: 'S3', mapKey: 'Show S3' })
-    )
+    const result = await strategy.match(input({ season: 3 }))
 
     expect(titles(result)).toEqual(['Show'])
-    expect(add).not.toHaveBeenCalled()
   })
 
   it('disambiguates with the first results when the season keyword search fails', async () => {
-    const { strategy, add } = build(
+    const { strategy } = build(
       [insert('Show'), insert('Show: Arc Name')],
       new Error('429 Too Many Requests')
     )
@@ -324,7 +340,6 @@ describe('SearchMatchingStrategy', () => {
     const result = await strategy.match(input())
 
     expect(titles(result)).toEqual(['Show', 'Show: Arc Name'])
-    expect(add).not.toHaveBeenCalled()
   })
 
   it('reports notFound when the search returns nothing', async () => {
