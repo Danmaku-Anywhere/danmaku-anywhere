@@ -2,9 +2,7 @@ import {
   bundledCatalogIndex,
   bundledManifestRaw,
 } from '@/background/services/providers/bundledCatalog'
-import ddpBangumi from '../../e2e/fixtures/ddp-bangumi.json'
-import ddpSearch from '../../e2e/fixtures/ddp-search.json'
-import { createPreviewComments } from './previewComments'
+import { dandanplay } from './previewDandanplay'
 
 type MockHandler = (url: URL) => Response | undefined
 
@@ -21,32 +19,6 @@ function catalog(url: URL): Response | undefined {
     const id = file.replace(/^src\/manifests\//, '').replace(/\.json$/, '')
     const raw = bundledManifestRaw(id)
     return raw ? json(raw) : json({ error: `no manifest ${file}` }, 404)
-  }
-  return undefined
-}
-
-function dandanplay(url: URL): Response | undefined {
-  if (!url.pathname.includes('/ddp/api/v2/')) {
-    return undefined
-  }
-  // The bangumi fixture is Frieren's, so other shows would list its episodes.
-  if (url.pathname.includes('/search/anime')) {
-    return json({
-      ...ddpSearch,
-      animes: ddpSearch.animes.filter(
-        ({ animeId }) => animeId === ddpBangumi.bangumi.animeId
-      ),
-    })
-  }
-  if (url.pathname.includes('/bangumi/')) {
-    return json(ddpBangumi)
-  }
-  if (url.pathname.includes('/comment/')) {
-    const comments = createPreviewComments().map((comment, index) => ({
-      cid: index + 1,
-      ...comment,
-    }))
-    return json({ count: comments.length, comments })
   }
   return undefined
 }
@@ -72,9 +44,8 @@ function fixtureCover(url: URL): Response | undefined {
 }
 
 // The preview has no backend and a page cannot call provider sites, so the
-// background's requests are answered here: the source catalog from the
-// manifests bundled into the build, DanDanPlay and its covers from the e2e
-// fixtures. Anything else fails at once, the way an unreachable source would.
+// background's requests are answered here. Anything else fails at once, the
+// way an unreachable source would.
 export function installMockNetwork(backendUrl: string) {
   const realFetch = globalThis.fetch.bind(globalThis)
   const backendOrigin = new URL(backendUrl).origin

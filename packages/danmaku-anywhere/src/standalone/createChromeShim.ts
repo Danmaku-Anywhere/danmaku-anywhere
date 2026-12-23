@@ -13,6 +13,7 @@ import type {
   StorageAreasApi,
   StorageKeys,
 } from '@/common/platform/StorageAreasApi'
+import type { TabUpdatedListener } from '@/common/platform/TabsApi'
 import { type ContextRole, NoReceiverError, StandaloneBus } from './bus'
 import { createFakeEvent, type FakeEvent } from './fakeEvent'
 import { getStandaloneStorageArea } from './standaloneStorage'
@@ -110,6 +111,9 @@ function runSerializedFunction(source: string, args: unknown[]): unknown {
 
 interface ChromeShim {
   bus: StandaloneBus
+  // A real tab reports same-document navigations itself; the page has to
+  // call this.
+  setTabUrl: (url: string) => void
   lifecycle: {
     onInstalled: FakeEvent<(details: chrome.runtime.InstalledDetails) => void>
     onStartup: FakeEvent<() => void>
@@ -161,6 +165,25 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     lastAccessed: Date.now(),
   }
 
+  const onTabUpdated = createFakeEvent<TabUpdatedListener>()
+
+  function applyTabUrl(url: string) {
+    if (tab.url === url) {
+      return
+    }
+    tab.url = url
+    void onTabUpdated.dispatch(STANDALONE_TAB_ID, { url }, tab)
+  }
+
+  function setTabUrl(url: string) {
+    applyTabUrl(url)
+    bus.emit('tabUpdated', { url })
+  }
+
+  bus.on('tabUpdated', (payload) => {
+    applyTabUrl((payload as { url: string }).url)
+  })
+
   const origin = new URL(tabUrl).origin
   const getURL = (path: string) =>
     new URL(path.replace(/^\//, ''), `${origin}/`).href
@@ -171,7 +194,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
         id: STANDALONE_EXTENSION_ID,
         tab,
         frameId: 0,
-        url: tabUrl,
+        url: tab.url,
         origin,
       }
     }
@@ -360,7 +383,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     },
     update: unavailable('tabs.update'),
     remove: unavailable('tabs.remove'),
-    onUpdated: createFakeEvent(),
+    onUpdated: onTabUpdated,
     onActivated: createFakeEvent(),
     onRemoved: createFakeEvent(),
   }
@@ -420,6 +443,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     return {
       bus,
       lifecycle,
+      setTabUrl,
       platform: { runtime, storage: storageAreas, i18n },
     }
   }
@@ -478,7 +502,7 @@ export function createChromeShim(options: ShimOptions): ChromeShim {
     fontSettings: { getFontList: async () => [] },
   }
 
-  return { bus, lifecycle, platform: extensionPlatform }
+  return { bus, lifecycle, setTabUrl, platform: extensionPlatform }
 }
 
 function byArea(
