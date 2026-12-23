@@ -4,18 +4,15 @@ import { useActiveConfig } from '@/content/controller/common/context/useActiveCo
 import { useStore } from '@/content/controller/store/store'
 
 export const useSyncIntegrationManualMode = () => {
-  const activeConfig = useActiveConfig()
-
+  const { mode } = useActiveConfig()
   const { toggleManualMode, isManual } = useStore.use.danmaku()
 
+  // Keyed on the mode alone, so editing the site's rules does not resume a
+  // tab the user paused.
   useEffect(() => {
-    if (activeConfig.mode !== 'manual') {
-      toggleManualMode(false)
-    } else {
-      toggleManualMode(true)
-    }
-    Logger.debug(`Using mode: ${activeConfig.mode}`)
-  }, [activeConfig])
+    toggleManualMode(mode === 'manual')
+    Logger.debug(`Using mode: ${mode}`)
+  }, [mode, toggleManualMode])
 
   return isManual
 }

@@ -61,6 +61,11 @@ interface PopupStoreState {
   tab: PopupTab
   setTab: (tab: PopupTab) => void
 
+  // The title mapping page opens on this mapping, then clears it.
+  focusedMappingId?: string
+  showMapping: (id: string) => void
+  clearMappingFocus: () => void
+
   highlighterPortal: HTMLElement | null
   setHighlighterPortal: (portal: HTMLElement | null) => void
 
@@ -133,6 +138,14 @@ const usePopupStoreBase = create<PopupStoreState>((set, get) => ({
   tab: PopupTab.Mount,
   setTab: (tab) => {
     set({ tab })
+  },
+
+  focusedMappingId: undefined,
+  showMapping: (id) => {
+    set({ focusedMappingId: id, tab: PopupTab.TitleMapping })
+  },
+  clearMappingFocus: () => {
+    set({ focusedMappingId: undefined })
   },
 
   highlighterPortal: null,
