@@ -3,8 +3,8 @@ import type { IntegrationPolicy } from '@/common/options/integrationPolicyStore/
 
 import type { MediaElements } from '@/content/controller/danmaku/integration/observers/MediaObserver'
 import { MediaObserver } from '@/content/controller/danmaku/integration/observers/MediaObserver'
-import { extractMediaInfo } from '@/content/controller/danmaku/integration/xPathPolicyOps/extractMediaInfo'
 import { matchNodesByXPathPolicy } from '@/content/controller/danmaku/integration/xPathPolicyOps/matchNodesByXPathPolicy'
+import { readMediaFields } from '@/content/controller/danmaku/integration/xPathPolicyOps/readMediaFields'
 
 const createTextMutationObserver = (
   element: Node,
@@ -104,40 +104,25 @@ export class XPathIntegrationObserver extends MediaObserver {
     })
   }
 
-  private parseMediaElements(elements: MediaElements) {
-    if (!this.policy) {
-      this.emit('error', new Error('Policy not found'))
-      return
-    }
-    const extractionResult = extractMediaInfo(elements, this.policy)
-
-    if (!extractionResult.success) {
-      // Forget the last media so the same media is reported again once the
-      // page recovers.
-      this.mediaInfo = undefined
-      this.emit('error', new Error(extractionResult.error))
-      this.logger.debug(
-        'Error while getting media info:',
-        extractionResult.error
-      )
-      return
-    }
-
-    this.updateMediaInfo(extractionResult.mediaInfo)
+  private reportMediaElements(
+    elements: MediaElements,
+    policy: IntegrationPolicy
+  ) {
+    this.emit('rawMediaChange', readMediaFields(elements, policy))
   }
 
   private async setupXpath(signal: AbortSignal) {
-    if (!this.policy) {
+    const policy = this.policy
+    if (!policy) {
       this.emit('error', new Error('Policy not found'))
       return
     }
     this.logger.debug('Discovering elements using XPath')
-    const elements = await this.discoverElements(this.policy, signal)
+    const elements = await this.discoverElements(policy, signal)
     if (!elements || signal.aborted) {
       this.logger.debug('Discovery finished after a reset, ignoring it')
       return
     }
-    this.emit('mediaElementsChange', elements)
     this.logger.debug('Elements discovered, setting up observers')
 
     // Observe each element for text changes
@@ -145,13 +130,13 @@ export class XPathIntegrationObserver extends MediaObserver {
     elementsKeys.forEach((key) => {
       if (elements[key]) {
         const observer = createTextMutationObserver(elements[key], () => {
-          this.parseMediaElements(elements)
+          this.reportMediaElements(elements, policy)
         })
         this.observerMap.set(key, observer)
       }
     })
 
-    this.parseMediaElements(elements)
+    this.reportMediaElements(elements, policy)
 
     // When the title element is removed, rerun setup
     const observer = createRemovalMutationObserver(elements.title, () => {

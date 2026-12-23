@@ -12,7 +12,7 @@ export class ObserverFactory {
   ): MediaObserver {
     switch (config.mode) {
       case 'ai':
-        return new AiIntegrationObserver(config)
+        return new AiIntegrationObserver()
       case 'xpath':
         return new XPathIntegrationObserver(policy)
       case 'manual':

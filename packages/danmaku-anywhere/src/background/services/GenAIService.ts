@@ -1,5 +1,4 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
-import type { ExtractTitleResponse } from '@danmaku-anywhere/backend-sdk/genAi'
 import { runTask } from '@danmaku-anywhere/backend-sdk/genAi'
 import { generateText, NoObjectGeneratedError, Output } from 'ai'
 import { inject, injectable } from 'inversify'
@@ -10,7 +9,10 @@ import { BUILT_IN_AI_PROVIDER_ID } from '@/common/options/aiProviderConfig/const
 import type { AiProviderConfigInput } from '@/common/options/aiProviderConfig/schema'
 import { AiProviderConfigService } from '@/common/options/aiProviderConfig/service'
 import type { MountConfigAiConfig } from '@/common/options/mountConfig/schema'
-import type { TestAiProviderResponse } from '@/common/rpcClient/background/types'
+import type {
+  ExtractedTitle,
+  TestAiProviderResponse,
+} from '@/common/rpcClient/background/types'
 import { serializeError } from '@/common/utils/serializeError'
 import { tryCatch } from '@/common/utils/tryCatch'
 import { invariant } from '@/common/utils/utils'
@@ -30,7 +32,7 @@ export class GenAIService {
   async extractTitle(
     input: string,
     options: MountConfigAiConfig
-  ): Promise<ExtractTitleResponse['result']> {
+  ): Promise<ExtractedTitle> {
     const { providerId, maxInputLength, prompt } = options
     this.logger.debug('Extract title', { options })
 
@@ -98,8 +100,7 @@ export class GenAIService {
     return {
       isShow: output.isShow,
       title: output.title ?? '',
-      episode: output.episode ?? 0,
-      episodeTitle: '',
+      episode: output.episode ?? undefined,
     }
   }
 

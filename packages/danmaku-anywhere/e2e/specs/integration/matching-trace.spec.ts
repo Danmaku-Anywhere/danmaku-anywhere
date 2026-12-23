@@ -53,6 +53,9 @@ test('a local episode shows every stage through showing comments', async ({
     uiTextPart('integration.trace.reason.nodesFound')
   )
   await expect(stageRow(window, 'parse')).toContainText('DA Integration Test')
+  await expect(stageRow(window, 'parse')).toContainText(
+    uiTextPart('integration.trace.parser.rules')
+  )
   await expect(stageRow(window, 'match')).toContainText(
     uiTextPart('anime.matchingStrategy.local')
   )
@@ -98,6 +101,9 @@ test('a show no source has stops at finding the episode', async ({
   const window = await openAutomationTab(page, integrationPage)
 
   await expect(stageRow(window, 'parse')).toContainText('DA Integration Test')
+  await expect(stageRow(window, 'parse')).toContainText(
+    uiTextPart('integration.trace.parser.rules')
+  )
   await expect(stageRow(window, 'match')).toContainText(
     uiTextPart('integration.trace.reason.notFound')
   )

@@ -194,10 +194,16 @@ function formatDuration(record: StageRecord) {
   return `${(ms / 1000).toFixed(1)} s`
 }
 
-function branchOf(record: StageRecord) {
-  const { source, strategy } = record.detail
+function branchOf(t: TFunction, record: StageRecord) {
+  const { source, parser, strategy } = record.detail
   if (strategy) {
     return MATCHING_STRATEGY_LABEL[strategy]()
+  }
+  if (parser === 'ai') {
+    return t('integration.trace.parser.ai', 'AI')
+  }
+  if (parser === 'rules') {
+    return t('integration.trace.parser.rules', 'Rules')
   }
   if (source) {
     return integrationData[source].label()
@@ -213,7 +219,7 @@ function StageRow({
   record?: StageRecord
 }) {
   const { t } = useTranslation()
-  const branch = record && branchOf(record)
+  const branch = record && branchOf(t, record)
   const duration = record && formatDuration(record)
 
   return (
