@@ -5,7 +5,12 @@ import { PlayerDanmakuState } from './playerDanmakuState'
 const comments = [{ p: '0,1,16777215', m: 'hi' }]
 
 function setup() {
-  const player = { mount: vi.fn(), unmount: vi.fn(), setVisible: vi.fn() }
+  const player = {
+    mount: vi.fn(),
+    unmount: vi.fn(),
+    setVisible: vi.fn(),
+    setSegment: vi.fn(),
+  }
   return { player, state: new PlayerDanmakuState(player) }
 }
 
@@ -16,6 +21,7 @@ function mount(version: number, session = 'a'): PlayerApplyCommand {
     contentVersion: version,
     content: { kind: 'mount', comments },
     visible: true,
+    segment: null,
   }
 }
 
@@ -26,6 +32,7 @@ function unmount(version: number): PlayerApplyCommand {
     contentVersion: version,
     content: { kind: 'unmount' },
     visible: true,
+    segment: null,
   }
 }
 
@@ -36,6 +43,7 @@ function hide(version: number, contentVersion: number): PlayerApplyCommand {
     contentVersion,
     content: { kind: 'keep' },
     visible: false,
+    segment: null,
   }
 }
 
@@ -103,6 +111,7 @@ describe('PlayerDanmakuState', () => {
       contentVersion: 0,
       content: { kind: 'unmount' },
       visible: true,
+      segment: null,
     })
 
     expect(player.unmount).toHaveBeenCalledTimes(1)

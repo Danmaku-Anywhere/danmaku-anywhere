@@ -20,6 +20,7 @@ import {
   DensityOffsetScrubber,
   type DragMode,
 } from '@/content/player/densityPlot/DensityOffsetScrubber'
+import { formatEpisodeTime } from '@/content/player/densityPlot/formatTime'
 import { OffsetChip } from '@/content/player/densityPlot/OffsetChip'
 import {
   OffsetChipMenu,
@@ -30,11 +31,21 @@ import {
   applyOffset,
   type OffsetTarget,
 } from '@/content/player/densityPlot/OffsetGesture'
+import {
+  clampSegmentStart,
+  SegmentDrag,
+  type SegmentTarget,
+} from '@/content/player/densityPlot/SegmentDrag'
 import type { DensityPoint } from '@/content/player/densityPlot/types'
 import { PlayerIdleService } from '@/content/player/idle/PlayerIdleService'
+import { EpisodeClock } from '@/content/player/segment/EpisodeClock'
 import { VideoEventService } from '@/content/player/videoEvent/VideoEventService'
 
 const HINT_MS = 4500
+const REVEAL_MS = 3000
+const KEY_ADJUST_MS = 1200
+const KEY_STEP_SEC = 1
+const KEY_FAST_STEP_SEC = 10
 // The alignment strip is about half this tall, and the chip opens it in place.
 const MIN_PLAYER_WIDTH = 360
 const MIN_PLAYER_HEIGHT = 240
@@ -47,6 +58,10 @@ export interface DensityOffsetHandlers {
   preview: (offsetMs: number) => void
   commit: (offsetMs: number) => void
   hideChip: () => void
+  previewSegmentStart: (startSec: number) => void
+  /** null leaves segment mode. */
+  commitSegmentStart: (startSec: number | null) => void
+  stepSegmentOverlap: (stepSec: number) => void
 }
 
 @injectable('Singleton')
@@ -64,6 +79,24 @@ export class DanmakuDensityService {
     preview: (offsetMs) => this.previewOffset(offsetMs),
     commit: (offsetMs) => this.offsetHandlers?.commit(offsetMs),
   }
+  private readonly segmentTarget: SegmentTarget = {
+    getStart: () => this.episodeClock.startSec,
+    preview: (startSec) => {
+      // A drag can outlast the mode, and must not turn it back on.
+      if (this.episodeClock.isSegmented) {
+        this.offsetHandlers?.previewSegmentStart(startSec)
+      }
+    },
+    commit: (startSec) => {
+      if (this.episodeClock.isSegmented) {
+        this.offsetHandlers?.commitSegmentStart(startSec)
+      }
+    },
+  }
+  private segmented = false
+  private lastCommentSec = 0
+  private revealTimer: ReturnType<typeof setTimeout> | undefined
+  private keyTimer: ReturnType<typeof setTimeout> | undefined
   private readonly chip: OffsetChip
   private readonly menu: OffsetChipMenu
   private readonly strip: AlignmentStrip
@@ -86,6 +119,7 @@ export class DanmakuDensityService {
   private idleUnsubscribe: (() => void) | null = null
 
   private readonly boundHandleTimeUpdate: (event: Event) => void
+  private readonly boundHandleLoaded: (event: Event) => void
   private readonly boundHandleSeeked: () => void
   private readonly boundHandleResize: () => void
 
@@ -96,13 +130,16 @@ export class DanmakuDensityService {
     private readonly layoutService: DanmakuLayoutService,
     @inject(PlayerIdleService)
     private readonly playerIdle: PlayerIdleService,
+    @inject(EpisodeClock) private readonly episodeClock: EpisodeClock,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[DanmakuDensityService]')
     this.chipStore = new OffsetChipStore(location.hostname)
     this.boundHandleTimeUpdate = this.handleTimeUpdate.bind(this)
+    this.boundHandleLoaded = this.handleLoaded.bind(this)
     this.boundHandleSeeked = this.handleSeeked.bind(this)
     this.boundHandleResize = debounce(this.handleResize.bind(this), 100)
+    this.episodeClock.onChange(() => this.handleSegmentChange())
     this.chart = new DanmakuDensityChart(this.layoutService.wrapper, {
       height: this.chartHeight,
       colors: {
@@ -161,19 +198,16 @@ export class DanmakuDensityService {
     this.chip.syncHandle.addEventListener('pointerenter', (event) => {
       this.hovering = true
       this.syncRaised()
-      this.hint(
-        event,
-        i18n.t(
-          'densityPlot.chipSyncTip',
-          'Drag sideways to adjust the time offset · Double-click to reset'
-        )
-      )
+      this.hint(event, this.syncTip())
     })
     this.chip.syncHandle.addEventListener('pointerleave', () => {
       this.hovering = false
       this.syncRaised()
       this.endHint()
     })
+    this.chip.syncHandle.addEventListener('keydown', (event) =>
+      this.handleSyncKey(event)
+    )
     this.chip.moveHandle.addEventListener('pointerenter', (event) => {
       this.hint(event, i18n.t('densityPlot.chipMoveTip', 'Drag to move'))
     })
@@ -192,6 +226,19 @@ export class DanmakuDensityService {
       }
       this.openMenu()
     })
+  }
+
+  private syncTip() {
+    if (this.segmented) {
+      return i18n.t(
+        'densityPlot.segmentTip',
+        'Segment mode · Drag sideways to set where in the episode this video starts'
+      )
+    }
+    return i18n.t(
+      'densityPlot.chipSyncTip',
+      'Drag sideways to adjust the time offset · Double-click to reset'
+    )
   }
 
   private hint(event: PointerEvent, text: string) {
@@ -223,10 +270,16 @@ export class DanmakuDensityService {
       return
     }
     this.chipEnabled = enabled
-    if (!this.active) {
+    this.syncChip()
+  }
+
+  /** Segment mode shows the chip whatever the setting, or nothing could end it. */
+  private syncChip() {
+    const wanted = this.active && (this.chipEnabled || this.segmented)
+    if (wanted === (this.scrubber !== null)) {
       return
     }
-    if (enabled) {
+    if (wanted) {
       this.mountChip()
       this.syncVisibility()
     } else {
@@ -243,9 +296,110 @@ export class DanmakuDensityService {
       return
     }
     this.offsetMs = offsetMs
-    this.chart.setOffset(offsetMs / 1000)
+    this.applyChartOffset()
     this.updateChipLabel()
     this.strip.render()
+  }
+
+  /** Segment mode leaves the saved offset out. */
+  private applyChartOffset() {
+    this.chart.setOffset(this.segmented ? 0 : this.offsetMs / 1000)
+  }
+
+  private handleSegmentChange() {
+    this.currentVideo =
+      this.videoEventService.getVideoElement() ?? this.currentVideo
+    const { isSegmented } = this.episodeClock
+    if (isSegmented !== this.segmented) {
+      this.segmented = isSegmented
+      this.menu.close()
+      this.strip.close()
+      this.applyChartOffset()
+      this.syncActive()
+      this.syncChip()
+    }
+    this.updateChipLabel()
+    this.menu.refresh()
+    if (this.isAdjustingSegment()) {
+      this.markSegment()
+      return
+    }
+    this.tryComputeAndRender()
+    this.reveal()
+  }
+
+  /** Shows the chip for a moment, so that a new start does not go unnoticed. */
+  private reveal() {
+    clearTimeout(this.revealTimer)
+    this.revealTimer = undefined
+    if (this.segmented) {
+      this.revealTimer = setTimeout(() => {
+        this.revealTimer = undefined
+        this.syncVisibility()
+      }, REVEAL_MS)
+    }
+    this.syncVisibility()
+  }
+
+  /** While the start is being set, the curve spans the whole episode. */
+  private isAdjustingSegment() {
+    return (
+      this.segmented &&
+      (this.dragging === 'sync' || this.keyTimer !== undefined)
+    )
+  }
+
+  private episodeSec() {
+    const duration = this.currentVideo?.duration ?? 0
+    return Math.max(
+      this.lastCommentSec,
+      Number.isFinite(duration) ? duration : 0
+    )
+  }
+
+  private markSegment() {
+    const video = this.currentVideo
+    if (!video?.duration || !this.isAdjustingSegment()) {
+      this.chart.setSegment(null)
+      return
+    }
+    const { startSec } = this.episodeClock
+    this.chart.setSegment({ startSec, endSec: startSec + video.duration })
+    this.updateProgress()
+  }
+
+  private updateProgress() {
+    const time = this.currentVideo?.currentTime ?? 0
+    this.chart.updateProgress(
+      this.isAdjustingSegment() ? this.episodeClock.toEpisodeTime(time) : time
+    )
+  }
+
+  private handleSyncKey(event: KeyboardEvent) {
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (!this.segmented || direction === undefined) {
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    const wasAdjusting = this.isAdjustingSegment()
+    clearTimeout(this.keyTimer)
+    this.keyTimer = setTimeout(() => {
+      this.keyTimer = undefined
+      this.syncRaised()
+      this.tryComputeAndRender()
+    }, KEY_ADJUST_MS)
+    if (!wasAdjusting) {
+      this.syncRaised()
+      this.tryComputeAndRender()
+    }
+    const step = event.shiftKey ? KEY_FAST_STEP_SEC : KEY_STEP_SEC
+    const startSec = clampSegmentStart(
+      this.episodeClock.startSec + direction * step,
+      this.episodeSec()
+    )
+    this.segmentTarget.preview(startSec)
+    this.segmentTarget.commit(startSec)
   }
 
   private previewOffset(offsetMs: number) {
@@ -255,7 +409,12 @@ export class DanmakuDensityService {
 
   setComments(comments: CommentEntity[]) {
     this.comments = comments
+    this.lastCommentSec = comments.reduce(
+      (last, comment) => Math.max(last, Number.parseFloat(comment.p) || 0),
+      0
+    )
     this.tryComputeAndRender()
+    this.reveal()
   }
 
   clear() {
@@ -263,12 +422,14 @@ export class DanmakuDensityService {
     this.data = []
     this.menu.close()
     this.strip.close()
+    clearTimeout(this.revealTimer)
+    this.revealTimer = undefined
     this.chart.updateData([], 0)
     this.chip.setVisible(false)
   }
 
   private syncActive() {
-    const shouldBeActive = this.enabled
+    const shouldBeActive = this.enabled || this.segmented
     if (shouldBeActive === this.active) {
       return
     }
@@ -276,10 +437,8 @@ export class DanmakuDensityService {
     if (shouldBeActive) {
       this.logger.debug('Showing density plot')
       this.chart.setup()
-      this.chart.setOffset(this.offsetMs / 1000)
-      if (this.chipEnabled) {
-        this.mountChip()
-      }
+      this.applyChartOffset()
+      this.syncChip()
       this.currentVideo ??= this.videoEventService.getVideoElement()
       this.tryComputeAndRender()
       this.setupEventListeners()
@@ -296,6 +455,8 @@ export class DanmakuDensityService {
       this.dragging !== null ||
       this.menuOpen ||
       this.strip.isOpen() ||
+      this.revealTimer !== undefined ||
+      this.keyTimer !== undefined ||
       this.playerIdle.getActive()
     if (visible) {
       this.chart.show()
@@ -324,7 +485,10 @@ export class DanmakuDensityService {
   }
 
   private syncRaised() {
-    const raised = this.dragging === 'sync' || (this.hovering && !this.dragging)
+    const raised =
+      this.dragging === 'sync' ||
+      this.keyTimer !== undefined ||
+      (this.hovering && !this.dragging)
     this.chart.setRaised(raised)
     this.chart.setPlayheadLabel(
       raised ? i18n.t('densityPlot.playhead', 'Video position') : null
@@ -335,16 +499,25 @@ export class DanmakuDensityService {
     this.chip.mount()
     this.applyChipPosition()
     this.updateChipLabel()
-    this.chip.setTitles(
-      i18n.t('densityPlot.chipMoveAria', 'Move the time offset control'),
-      i18n.t('densityPlot.chipSyncAria', 'Danmaku time offset'),
-      i18n.t('densityPlot.chipOptionsAria', 'Time offset options')
-    )
     this.scrubber ??= new DensityOffsetScrubber({
       node: this.chip.node,
       width: () => this.chart.width(),
       duration: () => this.currentVideo?.duration ?? Number.NaN,
       ...this.offsetTarget,
+      startSegmentDrag: (start) => {
+        if (!this.segmented) {
+          return null
+        }
+        return new SegmentDrag(this.segmentTarget, start, () => ({
+          width: this.chart.width(),
+          episodeSec: this.episodeSec(),
+        }))
+      },
+      resetOffset: () => {
+        if (!this.segmented) {
+          applyOffset(this.offsetTarget, 0)
+        }
+      },
       isMoveHandle: (target) =>
         target instanceof Node && this.chip.moveHandle.contains(target),
       isButton: (target) =>
@@ -372,7 +545,7 @@ export class DanmakuDensityService {
         close: () => this.menu.close(),
       },
       tap: (pointerType) => {
-        if (pointerType === 'touch') {
+        if (pointerType === 'touch' && !this.segmented) {
           this.openStrip()
         }
       },
@@ -403,10 +576,20 @@ export class DanmakuDensityService {
     }
     this.chip.setDragging(mode)
     this.syncRaised()
+    if (this.segmented) {
+      if (mode === 'sync') {
+        this.chip.syncHandle.focus({ preventScroll: true })
+      }
+      this.tryComputeAndRender()
+    }
     this.syncVisibility()
   }
 
   private showDragHint(fine: boolean) {
+    if (this.segmented) {
+      this.chip.hideBubble()
+      return
+    }
     if (fine) {
       this.chip.showBubble(i18n.t('densityPlot.chipFine', 'Fine adjustment'))
       return
@@ -434,7 +617,36 @@ export class DanmakuDensityService {
     if (this.dragging || this.scrubber?.isDragging()) {
       return
     }
-    const items: OffsetChipMenuItem[] = [
+    this.menuOpen = true
+    this.chip.hideBubble()
+    this.chip.setMenuOpen(true)
+    this.syncVisibility()
+    this.menu.open(
+      this.chip.node,
+      this.chipPosition().side,
+      i18n.t('densityPlot.chipOptionsAria', 'Time offset options'),
+      this.menuItems()
+    )
+  }
+
+  private menuItems(): OffsetChipMenuItem[] {
+    const resetPosition = {
+      label: i18n.t('densityPlot.menuResetPosition', 'Reset position'),
+      disabled: this.savedChipPosition === null,
+      onSelect: () => this.resetChipPosition(),
+    }
+    if (this.segmented) {
+      return [
+        {
+          label: i18n.t('densityPlot.segmentOff', 'Exit segment mode'),
+          onSelect: () => this.offsetHandlers?.commitSegmentStart(null),
+        },
+        this.overlapStepper(),
+        'separator',
+        resetPosition,
+      ]
+    }
+    return [
       {
         label: i18n.t('densityPlot.menuOpenStrip', 'Open alignment view'),
         disabled: !this.canOpenStrip(),
@@ -446,10 +658,15 @@ export class DanmakuDensityService {
         disabled: this.offsetMs === 0,
         onSelect: () => applyOffset(this.offsetTarget, 0),
       },
+      resetPosition,
+      'separator',
       {
-        label: i18n.t('densityPlot.menuResetPosition', 'Reset position'),
-        disabled: this.savedChipPosition === null,
-        onSelect: () => this.resetChipPosition(),
+        label: i18n.t('densityPlot.segmentOn', 'Turn on segment mode'),
+        title: i18n.t(
+          'densityPlot.segmentOnDetail',
+          'For an episode split into several videos: danmaku carry on from one to the next'
+        ),
+        onSelect: () => this.offsetHandlers?.commitSegmentStart(0),
       },
       'separator',
       {
@@ -461,16 +678,35 @@ export class DanmakuDensityService {
         onSelect: () => this.offsetHandlers?.hideChip(),
       },
     ]
-    this.menuOpen = true
-    this.chip.hideBubble()
-    this.chip.setMenuOpen(true)
-    this.syncVisibility()
-    this.menu.open(
-      this.chip.node,
-      this.chipPosition().side,
-      i18n.t('densityPlot.chipOptionsAria', 'Time offset options'),
-      items
-    )
+  }
+
+  private overlapStepper(): OffsetChipMenuItem {
+    return {
+      kind: 'stepper',
+      label: i18n.t('densityPlot.segmentOverlap', 'Overlap per part'),
+      title: i18n.t(
+        'densityPlot.segmentOverlapDetail',
+        'How many seconds each video repeats from the one before'
+      ),
+      lessLabel: i18n.t(
+        'densityPlot.segmentOverlapLess',
+        'Overlap 1 second less'
+      ),
+      moreLabel: i18n.t(
+        'densityPlot.segmentOverlapMore',
+        'Overlap 1 second more'
+      ),
+      value: () => {
+        const seconds = this.episodeClock.overlapSec
+        return {
+          text: i18n.t('densityPlot.segmentOverlapValue', '{{seconds}}s', {
+            seconds,
+          }),
+          atMin: seconds === 0,
+        }
+      },
+      onStep: (step) => this.offsetHandlers?.stepSegmentOverlap(step),
+    }
   }
 
   private resetChipPosition() {
@@ -541,6 +777,25 @@ export class DanmakuDensityService {
   }
 
   private updateChipLabel() {
+    const { segmented } = this
+    this.chip.setSegmented(
+      segmented ? i18n.t('densityPlot.segmentPrefix', 'Seg') : null
+    )
+    this.chip.setTitles(
+      i18n.t('densityPlot.chipMoveAria', 'Move the time offset control'),
+      segmented
+        ? i18n.t(
+            'densityPlot.segmentAria',
+            'Where in the episode this video starts'
+          )
+        : i18n.t('densityPlot.chipSyncAria', 'Danmaku time offset'),
+      i18n.t('densityPlot.chipOptionsAria', 'Time offset options')
+    )
+    if (segmented) {
+      const start = formatEpisodeTime(this.episodeClock.startSec)
+      this.chip.setLabel(start, false, start)
+      return
+    }
     this.chip.setLabel(
       this.chipText(this.offsetMs),
       this.offsetMs !== 0,
@@ -581,7 +836,7 @@ export class DanmakuDensityService {
     )
     this.videoEventService.addVideoEventListener(
       'loadedmetadata',
-      this.boundHandleTimeUpdate
+      this.boundHandleLoaded
     )
 
     this.idleUnsubscribe = this.playerIdle.subscribe(() => {
@@ -606,16 +861,16 @@ export class DanmakuDensityService {
     )
     this.videoEventService.removeVideoEventListener(
       'loadedmetadata',
-      this.boundHandleTimeUpdate
+      this.boundHandleLoaded
     )
     this.idleUnsubscribe?.()
     this.idleUnsubscribe = null
     this.cleanupVideoResizeObserver()
   }
 
-  private computeBins(duration: number) {
+  private computeBins(duration: number, startSec: number) {
     const binSize = densityBinSize(duration)
-    this.data = computeDensityBins(this.comments, duration, binSize)
+    this.data = computeDensityBins(this.comments, duration, binSize, startSec)
     if (this.strip.isOpen()) {
       this.strip.updateData(this.stripData(duration), duration)
     }
@@ -628,9 +883,12 @@ export class DanmakuDensityService {
       return
     }
 
-    this.computeBins(duration)
-    this.chart.updateData(this.data, duration)
-    this.chart.updateProgress(active.currentTime)
+    const adjusting = this.isAdjustingSegment()
+    const span = adjusting ? this.episodeSec() : duration
+    this.computeBins(span, adjusting ? 0 : this.episodeClock.startSec)
+    this.chart.updateData(this.data, span)
+    this.markSegment()
+    this.updateProgress()
     this.syncVisibility()
   }
 
@@ -638,7 +896,7 @@ export class DanmakuDensityService {
     if (!this.currentVideo) {
       return
     }
-    this.chart.updateProgress(this.currentVideo.currentTime)
+    this.updateProgress()
     this.strip.updateProgress(this.currentVideo.currentTime)
   }
 
@@ -651,8 +909,16 @@ export class DanmakuDensityService {
     if (this.data.length === 0) {
       this.tryComputeAndRender()
     } else {
-      this.chart.updateProgress(this.currentVideo.currentTime)
+      this.updateProgress()
       this.strip.updateProgress(this.currentVideo.currentTime)
+    }
+  }
+
+  private handleLoaded(event: Event) {
+    this.handleTimeUpdate(event)
+    if (this.segmented) {
+      this.tryComputeAndRender()
+      this.reveal()
     }
   }
 

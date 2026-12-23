@@ -74,6 +74,7 @@ export class OffsetChip {
   readonly optionsButton: HTMLButtonElement
   private readonly text: HTMLSpanElement
   private readonly bubble: HTMLDivElement
+  private readonly prefix: HTMLSpanElement
   private readonly docks: Record<ChipSide, HTMLDivElement>
   private bubbleTimer: ReturnType<typeof setTimeout> | undefined
   private grabX = 0
@@ -101,7 +102,9 @@ export class OffsetChip {
     sync.setAttribute('role', 'slider')
     this.text = document.createElement('span')
     this.text.className = 'da-offset-chip-value'
-    sync.append(chevron('left'), this.text, chevron('right'))
+    this.prefix = document.createElement('span')
+    this.prefix.className = 'da-offset-chip-prefix'
+    sync.append(chevron('left'), this.prefix, this.text, chevron('right'))
 
     const options = document.createElement('button')
     options.type = 'button'
@@ -156,6 +159,17 @@ export class OffsetChip {
     this.text.textContent = text
     this.syncHandle.setAttribute('aria-valuetext', ariaText)
     this.node.classList.toggle('da-offset-chip-shifted', shifted)
+  }
+
+  /** Segment mode: `prefix` replaces the arrows, and the value takes focus. */
+  setSegmented(prefix: string | null) {
+    this.prefix.textContent = prefix
+    this.node.classList.toggle('da-offset-chip-segmented', prefix !== null)
+    if (prefix === null) {
+      this.syncHandle.removeAttribute('tabindex')
+    } else {
+      this.syncHandle.tabIndex = 0
+    }
   }
 
   setTitles(move: string, sync: string, options: string) {

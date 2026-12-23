@@ -4,7 +4,13 @@ import { featuredEpisode, watchPath } from './catalog'
 export type Route =
   | { name: 'home' }
   | { name: 'series'; showId: string }
-  | { name: 'watch'; showId: string; season: number; episode: number }
+  | {
+      name: 'watch'
+      showId: string
+      season: number
+      episode: number
+      part: number
+    }
   | { name: 'notFound' }
 
 export const NAVIGATE_EVENT = 'mock-site:navigate'
@@ -30,11 +36,12 @@ export function parseRoute(pathname: string): Route {
   if (parts[0] === 'series' && parts.length === 2) {
     return { name: 'series', showId: parts[1] }
   }
-  if (parts[0] === 'watch' && parts.length === 4) {
+  if (parts[0] === 'watch' && (parts.length === 4 || parts.length === 5)) {
     const season = parseNumber(parts[2])
     const episode = parseNumber(parts[3])
-    if (season !== undefined && episode !== undefined) {
-      return { name: 'watch', showId: parts[1], season, episode }
+    const part = parseNumber(parts[4] ?? '1')
+    if (season && episode && part) {
+      return { name: 'watch', showId: parts[1], season, episode, part }
     }
   }
   return { name: 'notFound' }

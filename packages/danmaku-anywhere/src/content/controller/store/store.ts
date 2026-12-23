@@ -9,6 +9,15 @@ import { playerRpcClient } from '@/common/rpcClient/background/client'
 import type { VideoInfo } from '@/common/rpcClient/background/types'
 import { createSelectors } from '@/common/utils/createSelectors'
 import type { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
+import {
+  createSegmentTrack,
+  followEpisodes,
+  type SegmentTrack,
+} from '@/content/controller/danmaku/segment/segmentTrack'
+import {
+  readSegmentTrack,
+  writeSegmentTrack,
+} from '@/content/controller/danmaku/segment/segmentTrackStorage'
 
 enableMapSet()
 
@@ -17,6 +26,8 @@ export type { VideoInfo }
 interface DanmakuContent {
   episodes: GenericEpisode[]
   frameId: number
+  /** The user picked these, so they start with the current video. */
+  chosen?: boolean
 }
 
 export interface FrameState {
@@ -60,6 +71,20 @@ interface StoreState {
     mountedFrameId?: number
     setContent: (content: DanmakuContent | undefined) => void
     setVisible: (visible: boolean) => void
+
+    /**
+     * Where the video is in an episode that the site plays as several. null
+     * while segment mode is off.
+     */
+    segmentTrack: SegmentTrack | null
+    setSegmented: (segmented: boolean) => void
+    updateSegments: (update: (track: SegmentTrack) => SegmentTrack) => void
+
+    /**
+     * Whether the danmaku stay mounted while the page has no video, as it can
+     * between two segments. Automatic matching mounts them again by itself.
+     */
+    outlivesVideo: () => boolean
 
     /**
      * Whether danmaku should be visible
@@ -152,6 +177,13 @@ function writeContent(
     state.danmaku.comments = []
     return
   }
+  const { segmentTrack } = state.danmaku
+  if (segmentTrack) {
+    state.danmaku.segmentTrack = followEpisodes(
+      content.chosen ? { ...segmentTrack, episodeKey: null } : segmentTrack,
+      content.episodes
+    )
+  }
   state.danmaku.isMounted = true
   state.danmaku.mountedFrameId = content.frameId
   state.danmaku.episodes = content.episodes
@@ -193,6 +225,36 @@ const useStoreBase = create<StoreState>()(
           state.danmaku.isVisible = visible
         })
       },
+
+      segmentTrack: readSegmentTrack(),
+      setSegmented: (segmented) => {
+        const { episodes, segmentTrack } = get().danmaku
+        if (segmented === (segmentTrack !== null)) {
+          return
+        }
+        set((state) => {
+          state.danmaku.version += 1
+          state.danmaku.segmentTrack = segmented
+            ? followEpisodes(createSegmentTrack(), episodes ?? [])
+            : null
+        })
+      },
+      updateSegments: (update) => {
+        const { segmentTrack } = get().danmaku
+        if (!segmentTrack) {
+          return
+        }
+        const next = update(segmentTrack)
+        set((state) => {
+          state.danmaku.version += 1
+          state.danmaku.segmentTrack = next
+        })
+      },
+      outlivesVideo: () => {
+        const { isManual, segmentTrack } = get().danmaku
+        return isManual && segmentTrack !== null
+      },
+
       isVisible: true,
 
       comments: [],
@@ -313,8 +375,9 @@ const useStoreBase = create<StoreState>()(
           )
         }
 
+        const keepsMount = get().danmaku.outlivesVideo()
         set((state) => {
-          if (state.danmaku.mountedFrameId === frameId) {
+          if (state.danmaku.mountedFrameId === frameId && !keepsMount) {
             writeContent(state, undefined)
           }
           state.frame.allFrames.delete(frameId)
@@ -369,5 +432,11 @@ const useStoreBase = create<StoreState>()(
     },
   }))
 )
+
+useStoreBase.subscribe(({ danmaku }, previous) => {
+  if (danmaku.segmentTrack !== previous.danmaku.segmentTrack) {
+    writeSegmentTrack(danmaku.segmentTrack)
+  }
+})
 
 export const useStore = createSelectors(useStoreBase)

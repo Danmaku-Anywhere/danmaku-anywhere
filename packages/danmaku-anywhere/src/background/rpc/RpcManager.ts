@@ -509,6 +509,22 @@ export class RpcManager {
           relayFrameClient['relay:event:videoStateChange'],
           { fireAndForget: true }
         ),
+        'relay:event:segmentVideoLoaded': relayPassThrough(
+          relayFrameClient['relay:event:segmentVideoLoaded'],
+          { fireAndForget: true }
+        ),
+        'relay:event:segmentVideoFinished': relayPassThrough(
+          relayFrameClient['relay:event:segmentVideoFinished'],
+          { fireAndForget: true }
+        ),
+        'relay:event:segmentEdited': relayPassThrough(
+          relayFrameClient['relay:event:segmentEdited'],
+          { fireAndForget: true }
+        ),
+        'relay:event:segmentOverlapStep': relayPassThrough(
+          relayFrameClient['relay:event:segmentOverlapStep'],
+          { fireAndForget: true }
+        ),
         'relay:event:preloadNextEpisode': relayPassThrough(
           relayFrameClient['relay:event:preloadNextEpisode'],
           { fireAndForget: true }

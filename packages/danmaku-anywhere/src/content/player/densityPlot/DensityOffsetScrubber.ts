@@ -2,9 +2,8 @@ import {
   type ContextMenuControl,
   routeContextMenu,
 } from '@/common/contextMenu/routeContextMenu'
-import { scrubSpeed } from '@/common/scrub/ScrubDrag'
+import { type ScrubSpeed, scrubSpeed } from '@/common/scrub/ScrubDrag'
 import {
-  applyOffset,
   OffsetScrub,
   type OffsetTarget,
 } from '@/content/player/densityPlot/OffsetGesture'
@@ -12,10 +11,18 @@ import {
 const DRAG_START_PX = 4
 const TAP_MAX_MS = 500
 
+/** What a drag of the value changes, from the press until it lets go. */
+export interface SyncDrag {
+  move: (x: number, speed: ScrubSpeed, time: number) => void
+  finish: () => void
+}
+
 export interface DensityOffsetScrubberHost extends OffsetTarget {
   node: HTMLElement
   width: () => number
   duration: () => number
+  /** In segment mode, the drag that takes the place of the offset's. */
+  startSegmentDrag: (start: { x: number; time: number }) => SyncDrag | null
   /** Whether a press on `target` grabs the chip to move it, not to sync. */
   isMoveHandle: (target: EventTarget | null) => boolean
   /** Whether `target` is a button of its own that the chip leaves alone. */
@@ -32,6 +39,8 @@ export interface DensityOffsetScrubberHost extends OffsetTarget {
   dropChip: (dx: number, dy: number) => void
   /** A move that was interrupted: the chip goes back to where it was. */
   cancelMove: () => void
+  /** Asked for by a double-click on the value. */
+  resetOffset: () => void
   /** Opened by a right-click. */
   menu: ContextMenuControl
   /** A quick press on the value that let go without moving. */
@@ -47,7 +56,7 @@ type Drag = {
   startY: number
   startTime: number
   started: boolean
-} & ({ mode: 'move' } | { mode: 'sync'; offset: OffsetScrub; fine: boolean })
+} & ({ mode: 'move' } | { mode: 'sync'; sync: SyncDrag; fine: boolean })
 
 /**
  * Turns input on the offset chip into offset changes, chip moves and its
@@ -111,12 +120,23 @@ export class DensityOffsetScrubber {
     this.drag = {
       ...start,
       mode: 'sync',
-      offset: new OffsetScrub(this.host, event.clientX, () => ({
-        width: this.host.width(),
-        duration: this.host.duration(),
-      })),
+      sync: this.startSyncDrag(event),
       fine: false,
     }
+  }
+
+  private startSyncDrag(event: PointerEvent): SyncDrag {
+    const segmentDrag = this.host.startSegmentDrag({
+      x: event.clientX,
+      time: event.timeStamp,
+    })
+    if (segmentDrag) {
+      return segmentDrag
+    }
+    return new OffsetScrub(this.host, event.clientX, () => ({
+      width: this.host.width(),
+      duration: this.host.duration(),
+    }))
   }
 
   private handlePointerMove = (event: PointerEvent) => {
@@ -144,7 +164,7 @@ export class DensityOffsetScrubber {
       this.host.setFine(fine)
     }
     this.host.pull(fine ? 0 : dx)
-    drag.offset.move(event.clientX, speed)
+    drag.sync.move(event.clientX, speed, event.timeStamp)
   }
 
   private handlePointerUp = (event: PointerEvent) => {
@@ -167,8 +187,8 @@ export class DensityOffsetScrubber {
       )
       return
     }
-    drag.offset.move(event.clientX, scrubSpeed(event))
-    drag.offset.finish()
+    drag.sync.move(event.clientX, scrubSpeed(event), event.timeStamp)
+    drag.sync.finish()
   }
 
   private handlePointerCancel = (event: PointerEvent) => {
@@ -195,7 +215,7 @@ export class DensityOffsetScrubber {
       this.host.cancelMove()
       return
     }
-    drag.offset.finish()
+    drag.sync.finish()
   }
 
   private end(pointerId: number) {
@@ -230,6 +250,6 @@ export class DensityOffsetScrubber {
     }
     event.preventDefault()
     event.stopPropagation()
-    applyOffset(this.host, 0)
+    this.host.resetOffset()
   }
 }

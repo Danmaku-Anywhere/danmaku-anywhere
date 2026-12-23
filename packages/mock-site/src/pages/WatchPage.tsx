@@ -3,6 +3,7 @@ import {
   catalog,
   type EpisodeRef,
   episodeTotal,
+  episodeVideos,
   firstEpisode,
   nextEpisode,
   seriesPath,
@@ -19,14 +20,22 @@ import { markers } from '../selectors'
 import { useSettings } from '../SettingsProvider'
 import { useClipUrl } from '../useClipUrl'
 
-export function WatchPage({ current }: { current: EpisodeRef }) {
+interface WatchPageProps {
+  current: EpisodeRef
+  part: number
+}
+
+export function WatchPage({ current, part }: WatchPageProps) {
   const { t, lang } = useSettings()
   const [theater, setTheater] = useState(false)
   const { show, season, episode, number } = current
   const episodeTitle = episode.title[lang]
-  const clipUrl = useClipUrl(episode.video)
-  const src = clipUrl && `${clipUrl}#${show.id}-${season.number}-${number}`
+  const parts = episodeVideos(episode)
+  const split = parts.length > 1
+  const clipUrl = useClipUrl(parts[part - 1])
   const episodeKey = `${show.id}-${season.number}-${number}`
+  const videoKey = split ? `${episodeKey}-part${part}` : episodeKey
+  const src = clipUrl && `${clipUrl}#${videoKey}`
   const others = catalog.shows.filter(({ id }) => id !== show.id).slice(0, 4)
   const next = nextEpisode(current)
   const nextPath = next ? watchPath(next) : undefined
@@ -34,6 +43,12 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
   function playNext() {
     if (nextPath) {
       navigate(nextPath)
+    }
+  }
+
+  function playNextPart() {
+    if (part < parts.length) {
+      navigate(watchPath(current, part + 1))
     }
   }
 
@@ -49,6 +64,8 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
           theater={theater}
           onToggleTheater={() => setTheater(!theater)}
           onNext={nextPath ? playNext : undefined}
+          loop={!split}
+          onEnded={playNextPart}
         />
         <div className="ms-watch-info">
           <div className="ms-watch-heading">
@@ -76,6 +93,9 @@ export function WatchPage({ current }: { current: EpisodeRef }) {
               </Link>
             </div>
           </div>
+          {split && (
+            <PartTabs current={current} part={part} count={parts.length} />
+          )}
           <p className="ms-meta">
             <span>{show.year}</span>
             <span>{t.airs(t.days[show.airDay], show.airTime)}</span>
@@ -141,6 +161,7 @@ function EpisodeRow({
 }) {
   const { t, lang } = useSettings()
   const { episode, number } = target
+  const partCount = episodeVideos(episode).length
   return (
     <Link
       to={watchPath(target)}
@@ -154,6 +175,7 @@ function EpisodeRow({
         <strong>{episode.title[lang]}</strong>
         <span className="ms-muted">
           {playing ? t.nowPlaying : t.episodeName(number)}
+          {partCount > 1 && ` · ${t.partCount(partCount)}`}
         </span>
       </span>
       {playing && (
@@ -187,6 +209,31 @@ function EpisodeLine({ season, episode, title }: EpisodeLineProps) {
       {t.episodeSuffix}
       {suffix}
     </p>
+  )
+}
+
+interface PartTabsProps {
+  current: EpisodeRef
+  part: number
+  count: number
+}
+
+function PartTabs({ current, part, count }: PartTabsProps) {
+  const { t } = useSettings()
+  const numbers = Array.from({ length: count }, (_, index) => index + 1)
+  return (
+    <nav className="ms-tabs" aria-label={t.parts}>
+      {numbers.map((number) => (
+        <Link
+          key={number}
+          to={watchPath(current, number)}
+          className="ms-tab"
+          aria-current={number === part ? 'page' : undefined}
+        >
+          {t.part(number)}
+        </Link>
+      ))}
+    </nav>
   )
 }
 

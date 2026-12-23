@@ -63,7 +63,7 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
           signal: run.signal,
         })
       }
-      return mountOutcome(episode, run.signal)
+      return mountOutcome(episode, { signal: run.signal })
     }
   )
 }
