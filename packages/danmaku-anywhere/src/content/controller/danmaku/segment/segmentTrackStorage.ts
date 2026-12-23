@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import type { SegmentTrack } from './segmentTrack'
+import { takeFinishedVideo } from '@/content/common/finishedVideo'
+import { finishVideo, type SegmentTrack } from './segmentTrack'
 
 const STORAGE_KEY = 'danmaku-anywhere-segment'
 
@@ -24,13 +25,17 @@ function isReload() {
  */
 export function readSegmentTrack(): SegmentTrack | null {
   try {
+    const finishedSec = takeFinishedVideo()
     const stored = sessionStorage.getItem(STORAGE_KEY)
     if (!stored) {
       return null
     }
     const track = zSegmentTrack.parse(JSON.parse(stored))
     // A reload plays the same video again, so its length must not be added.
-    return isReload() ? { ...track, finishedSec: null } : track
+    if (isReload()) {
+      return { ...track, finishedSec: null }
+    }
+    return finishedSec === null ? track : finishVideo(track, finishedSec)
   } catch {
     return null
   }

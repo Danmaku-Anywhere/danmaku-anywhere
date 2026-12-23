@@ -148,7 +148,11 @@ export async function sendVisibility(visible: boolean) {
 export function sendSegmentUpdate(
   update: (track: SegmentTrack) => SegmentTrack
 ) {
-  useStore.getState().danmaku.updateSegments(update)
+  const { segmentTrack, updateSegments } = useStore.getState().danmaku
+  if (!segmentTrack) {
+    return
+  }
+  updateSegments(update)
   void broadcast(false)
 }
 

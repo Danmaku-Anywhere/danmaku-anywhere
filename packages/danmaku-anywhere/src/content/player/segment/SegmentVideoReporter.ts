@@ -19,6 +19,7 @@ export interface SegmentVideoHandlers {
 @injectable('Singleton')
 export class SegmentVideoReporter {
   private handlers: SegmentVideoHandlers | null = null
+  private isListening = false
   private finishedVideo: HTMLVideoElement | null = null
 
   constructor(
@@ -28,10 +29,11 @@ export class SegmentVideoReporter {
   ) {}
 
   start(handlers: SegmentVideoHandlers) {
-    if (this.handlers) {
+    this.handlers = handlers
+    if (this.isListening) {
       return
     }
-    this.handlers = handlers
+    this.isListening = true
     this.videoNodeObs.addEventListener('videoNodeChange', (video) =>
       this.reportLoaded(video)
     )
@@ -46,6 +48,11 @@ export class SegmentVideoReporter {
     if (video) {
       this.reportLoaded(video)
     }
+  }
+
+  stop() {
+    this.handlers = null
+    this.finishedVideo = null
   }
 
   private on(
@@ -71,11 +78,15 @@ export class SegmentVideoReporter {
   }
 
   private checkFinished(video: HTMLVideoElement) {
-    if (this.finishedVideo === video || !this.isAtEnd(video)) {
+    if (
+      !this.handlers ||
+      this.finishedVideo === video ||
+      !this.isAtEnd(video)
+    ) {
       return
     }
     this.finishedVideo = video
-    this.handlers?.finished(video.duration)
+    this.handlers.finished(video.duration)
   }
 
   private checkRewound(video: HTMLVideoElement) {

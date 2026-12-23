@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DA Harness - ad that never loads</title>
+  </head>
+  <body>
+    <video width="640" height="360" muted></video>
+    <script>
+      const video = document.querySelector('video')
+      video.src = URL.createObjectURL(new MediaSource())
+      video.play().catch(() => {})
+    </script>
+  </body>
+</html>
