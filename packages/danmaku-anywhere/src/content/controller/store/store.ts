@@ -121,8 +121,6 @@ interface StoreState {
     active: boolean
     activate: () => void
     deactivate: () => void
-    foundElements: boolean
-    setFoundElements: (foundElements: boolean) => void
     errorMessage?: string
     setErrorMessage: (errMessage?: string) => void
     mediaInfo?: MediaInfo
@@ -307,11 +305,6 @@ const useStoreBase = create<StoreState>()(
           state.integration.active = false
         })
       },
-      foundElements: false,
-      setFoundElements: (foundElements) =>
-        set((state) => {
-          state.integration.foundElements = foundElements
-        }),
       errorMessage: undefined,
       setErrorMessage: (errMessage) => {
         set((state) => {
@@ -326,7 +319,6 @@ const useStoreBase = create<StoreState>()(
       resetIntegration: () =>
         set((state) => {
           state.integration.mediaInfo = undefined
-          state.integration.foundElements = false
           state.integration.errorMessage = undefined
         }),
     },

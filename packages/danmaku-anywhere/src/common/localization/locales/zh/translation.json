@@ -435,8 +435,6 @@
       }
     },
     "steps": {
-      "aiRequest": "AI请求",
-      "aiRequestPass": "AI请求成功",
       "checkMountConfigPermissive": "检查网址模式",
       "checkMountConfigPermissiveFail": "网址模式过于宽松，请将其限定到视频页面",
       "checkVideo": "检查视频",
@@ -449,13 +447,48 @@
       "enableAiPass": "AI已启用",
       "integrationEnabled": "启用自动模式",
       "integrationEnabledFail": "未启用自动模式",
-      "integrationEnabledPass": "自动模式已启用",
-      "matchNodes": "匹配节点",
-      "matchNodesFail": "未匹配到节点",
-      "matchNodesPass": "匹配节点成功",
-      "mediaInfo": "视频信息",
-      "parseMediaInfo": "解析视频信息",
-      "parseMediaInfoPass": "视频信息解析成功"
+      "integrationEnabledPass": "自动模式已启用"
+    },
+    "trace": {
+      "attempt": "第 {{n}} 次尝试",
+      "copied": "已复制运行记录（不含标题）",
+      "copy": "复制这次运行的记录，用于反馈问题。不包含标题和错误信息。",
+      "copyLabel": "复制运行记录",
+      "droppedAttempts_other": "更早的 {{count}} 次尝试未显示",
+      "latest": "最新",
+      "reason": {
+        "cancelled": "已停止，页面已切换",
+        "captureFailed": "无法读取页面：{{error}}",
+        "fetched_other": "{{count}} 条弹幕",
+        "fetchFailed": "获取失败：{{error}}",
+        "fetching": "正在获取弹幕",
+        "localEpisode": "本地文件，无需获取",
+        "matchFailed": "查找失败：{{error}}",
+        "matching": "正在查找剧集",
+        "mounted": "弹幕已显示",
+        "mountFailed": "播放器未能加载弹幕：{{error}}",
+        "mounting": "正在把弹幕发送到播放器",
+        "needsSelection_other": "有 {{count}} 季可能匹配，请选择",
+        "nodesFound": "已找到标题元素",
+        "noMedia": "页面上没有找到节目",
+        "notFound": "没有找到匹配的剧集",
+        "pageRead": "已读取页面",
+        "parseFailed": "无法解析标题：{{error}}",
+        "parsing": "AI 正在读取标题",
+        "seasonsOffered_other": "有 {{count}} 季可能匹配",
+        "unchanged": "已保存的弹幕已是最新",
+        "waitingForNodes": "正在等待标题元素出现",
+        "waitingForPage": "正在等待页面加载完成"
+      },
+      "run": "运行",
+      "stage": {
+        "capture": "读取页面",
+        "fetch": "获取弹幕",
+        "match": "查找剧集",
+        "mount": "显示弹幕",
+        "parse": "解析标题",
+        "selection": "选择季"
+      }
     }
   },
   "integrationPolicyPage": {

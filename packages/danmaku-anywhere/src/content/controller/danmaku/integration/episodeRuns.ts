@@ -1,4 +1,5 @@
 export interface EpisodeRun {
+  readonly id: number
   // Aborts when a newer run starts or the integration stops watching the page.
   readonly signal: AbortSignal
   isCurrent: () => boolean
@@ -13,12 +14,14 @@ type RunListener = (current: EpisodeRun | undefined) => void
  */
 export class EpisodeRuns {
   private active: { run: EpisodeRun; controller: AbortController } | undefined
+  private nextId = 1
   private readonly listeners = new Set<RunListener>()
 
   begin(): EpisodeRun {
     this.abortCurrent()
     const controller = new AbortController()
     const run: EpisodeRun = {
+      id: this.nextId++,
       signal: controller.signal,
       isCurrent: () => !controller.signal.aborted,
     }

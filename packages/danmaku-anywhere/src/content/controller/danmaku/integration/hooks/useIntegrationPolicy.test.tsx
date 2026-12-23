@@ -20,6 +20,10 @@ import { useUnmountDanmaku } from '@/content/controller/common/hooks/useUnmountD
 import { MediaInfo } from '@/content/controller/danmaku/integration/models/MediaInfo'
 import { MediaObserver } from '@/content/controller/danmaku/integration/observers/MediaObserver'
 import { ObserverFactory } from '@/content/controller/danmaku/integration/observers/ObserverFactory'
+import {
+  type StageRecord,
+  useMatchingTrace,
+} from '@/content/controller/danmaku/integration/trace/useMatchingTrace'
 import { PopupTab, usePopup } from '@/content/controller/store/popupStore'
 import { useStore } from '@/content/controller/store/store'
 import { useIntegrationPolicy } from './useIntegrationPolicy'
@@ -320,6 +324,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   useStore.setState(initialStore, true)
   usePopup.setState(initialPopup, true)
+  useMatchingTrace.getState().reset()
   useToast.setState({ notifications: [] })
   sharedQueryClient.clear()
   useStore.getState().frame.addFrame({ frameId: 0, url: 'https://a.test/' })
@@ -917,6 +922,9 @@ describe('useIntegrationPolicy', () => {
     expect(rpc.episodeMatch).not.toHaveBeenCalled()
     expect(rpc.unmount).not.toHaveBeenCalled()
     expect(mountedState().titles).toEqual(['Picked'])
+    const stages = useMatchingTrace.getState().observation?.stages ?? []
+    const parse = stages.find((record) => record.stage === 'parse')
+    expect(parse).toMatchObject({ status: 'cancelled' })
   })
 
   it('drops an AI parse error that arrives after the user picked danmaku', async () => {
@@ -1054,5 +1062,228 @@ describe('useIntegrationPolicy', () => {
     expect(openToasts()).toEqual([
       { severity: 'success', message: 'Mounted Show B Episode 1: 3 comments' },
     ])
+  })
+})
+
+describe('matching trace', () => {
+  function rows(stages: StageRecord[]) {
+    return stages.map(({ stage, status, reason }) => ({
+      stage,
+      status,
+      reason,
+    }))
+  }
+
+  function latestRun() {
+    return useMatchingTrace.getState().runs.at(-1)
+  }
+
+  function findNodes() {
+    act(() => {
+      currentObserver().emit('mediaElementsChange', {
+        title: document.createElement('span'),
+        episode: null,
+        season: null,
+        episodeTitle: null,
+      })
+    })
+  }
+
+  function matchedBy(strategy: string, episode: object) {
+    return {
+      data: { status: 'success', data: episode, metadata: { strategy } },
+    }
+  }
+
+  it('records every stage of a matched episode through mount', async () => {
+    start()
+    expect(rows(useMatchingTrace.getState().observation?.stages ?? [])).toEqual(
+      [{ stage: 'capture', status: 'waiting', reason: 'waitingForNodes' }]
+    )
+
+    rpc.episodeMatch.mockResolvedValueOnce(
+      matchedBy('mapping', sourceEpisode('Show A'))
+    )
+    rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
+    findNodes()
+    showEpisode('Show A')
+    await settle()
+
+    const run = latestRun()
+    expect(rows(run?.observation ?? [])).toEqual([
+      { stage: 'capture', status: 'ok', reason: 'nodesFound' },
+      { stage: 'parse', status: 'ok', reason: 'parsed' },
+    ])
+    expect(rows(run?.attempts[0].stages ?? [])).toEqual([
+      { stage: 'match', status: 'ok', reason: 'resolved' },
+      { stage: 'fetch', status: 'ok', reason: 'fetched' },
+      { stage: 'mount', status: 'ok', reason: 'mounted' },
+    ])
+    expect(run?.attempts[0].stages.map((s) => s.detail)).toEqual([
+      { strategy: 'mapping', season: 'Show A', episode: 'Episode 1' },
+      { commentCount: 5 },
+      {},
+    ])
+  })
+
+  it('skips fetching for a local episode', async () => {
+    start()
+    rpc.episodeMatch.mockResolvedValueOnce(
+      matchedBy('local', localEpisode('Show A'))
+    )
+    showEpisode('Show A')
+    await settle()
+
+    expect(rows(latestRun()?.attempts[0].stages ?? [])).toEqual([
+      { stage: 'match', status: 'ok', reason: 'resolved' },
+      { stage: 'fetch', status: 'skipped', reason: 'localEpisode' },
+      { stage: 'mount', status: 'ok', reason: 'mounted' },
+    ])
+  })
+
+  it('records a picked season as the next attempt of the same run', async () => {
+    start()
+    rpc.episodeMatch.mockResolvedValueOnce(ambiguous('Show A', 'Show A Movie'))
+    showEpisode('Show A')
+    await settle()
+
+    expect(rows(latestRun()?.attempts[0].stages ?? [])).toEqual([
+      { stage: 'match', status: 'waiting', reason: 'needsSelection' },
+    ])
+
+    const { selection } = usePopup.getState()
+    rpc.episodeMatch.mockResolvedValueOnce({
+      data: { status: 'notFound', data: null, cause: 'none' },
+    })
+    await act(async () => {
+      await selection?.apply(selection.seasons[1])
+    })
+    rpc.episodeMatch.mockResolvedValueOnce(matched(sourceEpisode('Show A')))
+    rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
+    await act(async () => {
+      await selection?.apply(selection.seasons[0])
+    })
+
+    const run = latestRun()
+    expect(useMatchingTrace.getState().runs).toHaveLength(1)
+    expect(
+      run?.attempts.map((attempt) => ({
+        n: attempt.n,
+        trigger: attempt.trigger,
+        stages: rows(attempt.stages),
+      }))
+    ).toEqual([
+      {
+        n: 1,
+        trigger: 'initial',
+        stages: [{ stage: 'match', status: 'ok', reason: 'seasonsOffered' }],
+      },
+      {
+        n: 2,
+        trigger: 'picked',
+        stages: [
+          { stage: 'selection', status: 'ok', reason: 'seasonPicked' },
+          { stage: 'match', status: 'failed', reason: 'notFound' },
+        ],
+      },
+      {
+        n: 3,
+        trigger: 'picked',
+        stages: [
+          { stage: 'selection', status: 'ok', reason: 'seasonPicked' },
+          { stage: 'match', status: 'ok', reason: 'resolved' },
+          { stage: 'fetch', status: 'ok', reason: 'fetched' },
+          { stage: 'mount', status: 'ok', reason: 'mounted' },
+        ],
+      },
+    ])
+    expect(run?.attempts[2].stages[0].detail.season).toBe('Show A')
+  })
+
+  it('keeps a match in flight running after a passing observer error', async () => {
+    start()
+    const matchA = deferred<unknown>()
+    rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
+    findNodes()
+    showEpisode('Show A')
+    await settle()
+
+    reportError('No title')
+    expect(rows(useMatchingTrace.getState().observation?.stages ?? [])).toEqual(
+      [
+        { stage: 'capture', status: 'ok', reason: 'nodesFound' },
+        { stage: 'parse', status: 'failed', reason: 'parseFailed' },
+      ]
+    )
+    expect(rows(latestRun()?.attempts[0].stages ?? [])).toEqual([
+      { stage: 'match', status: 'running', reason: 'matching' },
+    ])
+
+    matchA.resolve(matched(localEpisode('Show A')))
+    await settle()
+    expect(latestRun()?.attempts[0].stages.at(-1)).toMatchObject({
+      stage: 'mount',
+      status: 'ok',
+    })
+  })
+
+  it('cancels only the unfinished stages of a run the page moved on from', async () => {
+    start()
+    const matchA = deferred<unknown>()
+    rpc.episodeMatch.mockReturnValueOnce(matchA.promise)
+    showEpisode('Show A')
+    await settle()
+
+    rpc.episodeMatch.mockResolvedValueOnce(matched(localEpisode('Show B')))
+    showEpisode('Show B')
+    await settle()
+    matchA.resolve(matched(localEpisode('Show A')))
+    await settle()
+
+    const [first, second] = useMatchingTrace.getState().runs
+    expect(rows(first.attempts[0].stages)).toEqual([
+      { stage: 'match', status: 'cancelled', reason: 'matching' },
+    ])
+    expect(second.attempts[0].stages.at(-1)).toMatchObject({
+      stage: 'mount',
+      status: 'ok',
+    })
+
+    setVideo(false, 1)
+    expect(latestRun()?.attempts[0].stages.at(-1)).toMatchObject({
+      stage: 'mount',
+      status: 'ok',
+    })
+  })
+
+  it('keeps the error of an AI parse that failed', () => {
+    start()
+    reportParsing(true)
+    reportError('quota exceeded')
+    reportParsing(false)
+
+    const parse = useMatchingTrace.getState().observation?.stages.at(-1)
+    expect(parse).toMatchObject({
+      stage: 'parse',
+      status: 'failed',
+      reason: 'parseFailed',
+      detail: { error: 'quota exceeded' },
+    })
+  })
+
+  it('records an AI parse that ends without a show', () => {
+    start()
+    reportParsing(true)
+    expect(rows(useMatchingTrace.getState().observation?.stages ?? [])).toEqual(
+      [
+        { stage: 'capture', status: 'ok', reason: 'pageRead' },
+        { stage: 'parse', status: 'running', reason: 'parsing' },
+      ]
+    )
+
+    reportParsing(false)
+    expect(
+      rows(useMatchingTrace.getState().observation?.stages ?? []).at(-1)
+    ).toEqual({ stage: 'parse', status: 'failed', reason: 'noMedia' })
   })
 })
