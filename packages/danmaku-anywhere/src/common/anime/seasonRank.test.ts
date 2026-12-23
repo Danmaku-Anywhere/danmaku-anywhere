@@ -76,6 +76,14 @@ describe('rankBySeason', () => {
     })
   })
 
+  it('does not read a title that is only a number as a season', () => {
+    const eightySix = { title: '86' }
+    expect(rankBySeason([eightySix, second], 1)).toEqual({
+      matches: [eightySix],
+      others: [second],
+    })
+  })
+
   it('reads the season from an alternative title when the title has none', () => {
     expect(rankBySeason([show, altOnly], 2)).toEqual({
       matches: [altOnly],
