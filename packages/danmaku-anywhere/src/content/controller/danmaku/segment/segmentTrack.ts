@@ -6,6 +6,7 @@ import { isCustomEpisode } from '@/common/danmaku/utils'
 const WHOLE_EPISODE_RATIO = 0.8
 // Anything shorter is taken for an ad.
 const MIN_SEGMENT_SEC = 60
+const MAX_OVERLAP_SEC = 30
 
 /**
  * How far a site that plays one episode as several videos has got through it.
@@ -17,6 +18,10 @@ export interface SegmentTrack {
   startSec: number
   /** Length of the current video, once it has played to its end. */
   finishedSec: number | null
+  /** How much of the video before it each video repeats. */
+  overlapSec: number
+  /** How many videos were added to `startSec` since it was last set. */
+  addedVideos: number
   episodeKey: string | null
   /** When the episode's last danmaku shows. */
   danmakuSec: number
@@ -26,6 +31,8 @@ export function createSegmentTrack(): SegmentTrack {
   return {
     startSec: 0,
     finishedSec: null,
+    overlapSec: 0,
+    addedVideos: 0,
     episodeKey: null,
     danmakuSec: 0,
   }
@@ -53,8 +60,30 @@ function lastDanmakuSec(episodes: GenericEpisode[]) {
   return last
 }
 
+/** Sets when the current video starts, leaving nothing to correct in it. */
+export function moveStart(track: SegmentTrack, startSec: number): SegmentTrack {
+  return { ...track, startSec, addedVideos: 0 }
+}
+
+/** The change also applies to the videos already added to the start. */
+export function stepOverlap(
+  track: SegmentTrack,
+  stepSec: number
+): SegmentTrack {
+  const overlapSec = Math.min(
+    MAX_OVERLAP_SEC,
+    Math.max(0, track.overlapSec + stepSec)
+  )
+  const change = overlapSec - track.overlapSec
+  return {
+    ...track,
+    overlapSec,
+    startSec: track.startSec - change * track.addedVideos,
+  }
+}
+
 function restart(track: SegmentTrack): SegmentTrack {
-  return { ...track, startSec: 0, finishedSec: null }
+  return { ...moveStart(track, 0), finishedSec: null }
 }
 
 /** Another episode starts over; the same one carries on where it was. */
@@ -93,9 +122,14 @@ export function loadVideo(
   if (isWholeEpisode(track, durationSec)) {
     return restart(track)
   }
-  const { startSec, finishedSec } = track
+  const { startSec, finishedSec, overlapSec, addedVideos } = track
   if (finishedSec === null) {
     return track
   }
-  return { ...track, startSec: startSec + finishedSec, finishedSec: null }
+  return {
+    ...track,
+    startSec: startSec + finishedSec - overlapSec,
+    finishedSec: null,
+    addedVideos: addedVideos + 1,
+  }
 }

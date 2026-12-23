@@ -1,4 +1,5 @@
 import { injectable } from 'inversify'
+import type { PlayerSegment } from '@/common/rpcClient/background/types'
 
 /**
  * Converts between the video's own time and the episode's, which danmaku are
@@ -7,16 +8,21 @@ import { injectable } from 'inversify'
  */
 @injectable('Singleton')
 export class EpisodeClock {
-  private segmentStartSec: number | null = null
+  private segment: PlayerSegment | null = null
   private listeners = new Set<() => void>()
 
   get isSegmented() {
-    return this.segmentStartSec !== null
+    return this.segment !== null
   }
 
   /** When in the episode the video starts. */
   get startSec() {
-    return this.segmentStartSec ?? 0
+    return this.segment?.startSec ?? 0
+  }
+
+  /** How much of the video before it each video repeats. */
+  get overlapSec() {
+    return this.segment?.overlapSec ?? 0
   }
 
   toEpisodeTime(videoSec: number) {
@@ -28,11 +34,14 @@ export class EpisodeClock {
   }
 
   /** null leaves segment mode. */
-  setSegmentStart(startSec: number | null) {
-    if (startSec === this.segmentStartSec) {
+  setSegment(segment: PlayerSegment | null) {
+    if (
+      segment?.startSec === this.segment?.startSec &&
+      segment?.overlapSec === this.segment?.overlapSec
+    ) {
       return
     }
-    this.segmentStartSec = startSec
+    this.segment = segment
     for (const listener of this.listeners) {
       listener()
     }

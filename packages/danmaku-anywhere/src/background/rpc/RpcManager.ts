@@ -521,6 +521,10 @@ export class RpcManager {
           relayFrameClient['relay:event:segmentEdited'],
           { fireAndForget: true }
         ),
+        'relay:event:segmentOverlapStep': relayPassThrough(
+          relayFrameClient['relay:event:segmentOverlapStep'],
+          { fireAndForget: true }
+        ),
         'relay:event:preloadNextEpisode': relayPassThrough(
           relayFrameClient['relay:event:preloadNextEpisode'],
           { fireAndForget: true }

@@ -180,7 +180,7 @@ function writeContent(
   const { segmentTrack } = state.danmaku
   if (segmentTrack) {
     state.danmaku.segmentTrack = followEpisodes(
-      content.chosen ? createSegmentTrack() : segmentTrack,
+      content.chosen ? { ...segmentTrack, episodeKey: null } : segmentTrack,
       content.episodes
     )
   }

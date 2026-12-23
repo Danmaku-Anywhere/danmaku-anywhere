@@ -368,12 +368,32 @@
   cursor: pointer;
 }
 
-.da-offset-chip-menu-item:hover:not(:disabled),
+.da-offset-chip-menu-item:hover:not(:disabled, [aria-disabled="true"]),
 .da-offset-chip-menu-item:focus-visible {
   background: color-mix(in srgb, var(--da-text) 12%, transparent);
   outline: none;
 }
 
+.da-offset-chip-menu-stepper {
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  color: var(--da-text);
+  white-space: nowrap;
+}
+
+.da-offset-chip-menu-stepper-label {
+  margin-right: auto;
+  padding-right: 10px;
+}
+
+.da-offset-chip-menu-stepper-value {
+  min-width: 32px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.da-offset-chip-menu-step[aria-disabled="true"],
 .da-offset-chip-menu-item:disabled {
   color: var(--da-text-muted);
   cursor: default;

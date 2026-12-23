@@ -6,6 +6,8 @@ const STORAGE_KEY = 'danmaku-anywhere-segment'
 const zSegmentTrack = z.object({
   startSec: z.number(),
   finishedSec: z.number().nullable(),
+  overlapSec: z.number(),
+  addedVideos: z.number(),
   episodeKey: z.string().nullable(),
   danmakuSec: z.number(),
 }) satisfies z.ZodType<SegmentTrack>

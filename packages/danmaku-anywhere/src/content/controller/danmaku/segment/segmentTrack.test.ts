@@ -4,7 +4,9 @@ import {
   finishVideo,
   followEpisodes,
   loadVideo,
+  moveStart,
   type SegmentTrack,
+  stepOverlap,
 } from './segmentTrack'
 
 const EPISODE_SEC = 1440
@@ -96,5 +98,70 @@ describe('segment track', () => {
     load(200)
 
     expect(track.startSec).toBe(180)
+  })
+
+  describe('when each video repeats the end of the one before', () => {
+    function overlap(sec: number) {
+      track = stepOverlap(track, sec)
+    }
+
+    it('takes the overlap off every video that follows', () => {
+      overlap(5)
+      expect(track.startSec).toBe(0)
+
+      finish(170)
+      load(175)
+      finish(175)
+      load(175)
+
+      expect(track.startSec).toBe(335)
+    })
+
+    it('corrects the videos already carried over', () => {
+      finish(170)
+      load(175)
+      finish(175)
+      load(175)
+      overlap(5)
+      expect(track.startSec).toBe(335)
+
+      overlap(-5)
+      expect(track.startSec).toBe(345)
+    })
+
+    it('leaves a start that was set by hand, then counts from there', () => {
+      finish(170)
+      load(175)
+      track = moveStart(track, 300)
+      overlap(5)
+      expect(track.startSec).toBe(300)
+
+      finish(175)
+      load(175)
+      overlap(1)
+      expect(track.startSec).toBe(469)
+    })
+
+    it('stays between none and half a minute', () => {
+      finish(180)
+      load(180)
+      overlap(-1)
+      expect(track).toMatchObject({ overlapSec: 0, startSec: 180 })
+
+      overlap(100)
+      expect(track).toMatchObject({ overlapSec: 30, startSec: 150 })
+    })
+
+    it('is kept for the next episode', () => {
+      overlap(5)
+      finish(180)
+      load(180)
+      mount(2)
+      expect(track.startSec).toBe(0)
+
+      finish(180)
+      load(180)
+      expect(track.startSec).toBe(175)
+    })
   })
 })

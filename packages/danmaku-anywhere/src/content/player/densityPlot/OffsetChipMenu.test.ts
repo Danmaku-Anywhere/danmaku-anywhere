@@ -22,7 +22,7 @@ function setup(mode: ShadowRootMode) {
   const items = [
     ...parent.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
   ]
-  return { menu, anchor, options, items, onSelect }
+  return { menu, anchor, parent, options, items, onSelect }
 }
 
 function press(target: EventTarget, type = 'pointerdown', button = 0) {
@@ -95,6 +95,38 @@ describe.each<ShadowRootMode>(['closed', 'open'])(
       })
       document.body.dispatchEvent(arrow)
       expect(arrow.defaultPrevented).toBe(false)
+    })
+
+    it('stays open while a number is stepped, and shows the new one', () => {
+      const { menu, anchor, parent } = setup(mode)
+      let value = 0
+      menu.open(anchor, 'left', 'Options', [
+        {
+          kind: 'stepper',
+          label: 'Overlap',
+          lessLabel: 'Less',
+          moreLabel: 'More',
+          value: () => ({ text: `${value}s`, atMin: value === 0 }),
+          onStep: (step) => {
+            value += step
+          },
+        },
+      ])
+      const row = parent.querySelector('[role="group"]')
+      const [less, more] = row?.querySelectorAll('button') ?? []
+      expect(less.getAttribute('aria-disabled')).toBe('true')
+      less.click()
+      expect(value).toBe(0)
+
+      more.click()
+      more.click()
+      menu.refresh()
+      expect(menu.isOpen()).toBe(true)
+      expect(row?.textContent).toContain('2s')
+
+      less.click()
+      menu.refresh()
+      expect(row?.textContent).toContain('1s')
     })
   }
 )

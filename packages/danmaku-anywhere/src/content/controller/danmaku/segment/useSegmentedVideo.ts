@@ -1,7 +1,7 @@
 import { useEventCallback } from '@mui/material'
 import { sendSegmentUpdate } from '@/content/controller/common/danmakuCommands'
 import { useStore } from '@/content/controller/store/store'
-import { finishVideo, loadVideo } from './segmentTrack'
+import { finishVideo, loadVideo, moveStart, stepOverlap } from './segmentTrack'
 
 /** Follows the videos of an episode while segment mode is on. */
 export function useSegmentedVideo() {
@@ -30,9 +30,18 @@ export function useSegmentedVideo() {
     const { setSegmented, updateSegments } = useStore.getState().danmaku
     setSegmented(startSec !== null)
     if (startSec !== null) {
-      updateSegments((track) => ({ ...track, startSec }))
+      updateSegments((track) => moveStart(track, startSec))
     }
   })
 
-  return { handleVideoLoaded, handleVideoFinished, handleSegmentEdited }
+  const handleOverlapStep = useEventCallback((stepSec: number) => {
+    sendSegmentUpdate((track) => stepOverlap(track, stepSec))
+  })
+
+  return {
+    handleVideoLoaded,
+    handleVideoFinished,
+    handleSegmentEdited,
+    handleOverlapStep,
+  }
 }

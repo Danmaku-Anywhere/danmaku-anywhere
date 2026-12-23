@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlayerApplyCommand } from '@/common/rpcClient/background/types'
+import { stepOverlap } from '@/content/controller/danmaku/segment/segmentTrack'
 import { useStore } from '@/content/controller/store/store'
 import { PlayerDanmakuState } from '@/content/player/playerDanmakuState'
 import {
@@ -89,7 +90,7 @@ function playerFor(commands: PlayerApplyCommand[]): Shown {
     setVisible: (visible) => {
       shown.visible = visible
     },
-    setSegmentStart: () => undefined,
+    setSegment: () => undefined,
   })
   state.adopt(CONTROLLER_SESSION)
   for (const command of commands) {
@@ -399,7 +400,7 @@ describe('on a site that plays an episode as several videos', () => {
   }
 
   function lastStart(frameId: number) {
-    return sentTo(frameId).at(-1)?.data.segmentStartSec
+    return sentTo(frameId).at(-1)?.data.segment?.startSec
   }
 
   it('carries on when the same episode is mounted again', async () => {
@@ -427,6 +428,17 @@ describe('on a site that plays an episode as several videos', () => {
     expect(lastStart(0)).toBe(0)
   })
 
+  it('keeps the overlap between videos when the user picks danmaku', async () => {
+    await sendMount([episode('A')])
+    sendSegmentUpdate((track) => stepOverlap(track, 5))
+    await sendMount([episode('A')], { chosen: true })
+
+    expect(sentTo(0).at(-1)?.data.segment).toEqual({
+      startSec: 0,
+      overlapSec: 5,
+    })
+  })
+
   it('brings the segment along when the danmaku move to another frame', async () => {
     const episodes = [episode('A')]
     await sendMount(episodes)
@@ -447,7 +459,7 @@ describe('on a site that plays an episode as several videos', () => {
 
     expect(sentTo(0).at(-1)?.data).toMatchObject({
       content: { kind: 'mount', comments: [{ m: 'A' }] },
-      segmentStartSec: 540,
+      segment: { startSec: 540, overlapSec: 0 },
     })
   })
 })

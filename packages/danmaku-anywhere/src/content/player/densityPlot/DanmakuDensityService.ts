@@ -61,6 +61,7 @@ export interface DensityOffsetHandlers {
   previewSegmentStart: (startSec: number) => void
   /** null leaves segment mode. */
   commitSegmentStart: (startSec: number | null) => void
+  stepSegmentOverlap: (stepSec: number) => void
 }
 
 @injectable('Singleton')
@@ -318,6 +319,7 @@ export class DanmakuDensityService {
       this.syncChip()
     }
     this.updateChipLabel()
+    this.menu.refresh()
     if (this.isAdjustingSegment()) {
       this.markSegment()
       return
@@ -639,6 +641,7 @@ export class DanmakuDensityService {
           label: i18n.t('densityPlot.segmentOff', 'Exit segment mode'),
           onSelect: () => this.offsetHandlers?.commitSegmentStart(null),
         },
+        this.overlapStepper(),
         'separator',
         resetPosition,
       ]
@@ -675,6 +678,35 @@ export class DanmakuDensityService {
         onSelect: () => this.offsetHandlers?.hideChip(),
       },
     ]
+  }
+
+  private overlapStepper(): OffsetChipMenuItem {
+    return {
+      kind: 'stepper',
+      label: i18n.t('densityPlot.segmentOverlap', 'Overlap per part'),
+      title: i18n.t(
+        'densityPlot.segmentOverlapDetail',
+        'How many seconds each video repeats from the one before'
+      ),
+      lessLabel: i18n.t(
+        'densityPlot.segmentOverlapLess',
+        'Overlap 1 second less'
+      ),
+      moreLabel: i18n.t(
+        'densityPlot.segmentOverlapMore',
+        'Overlap 1 second more'
+      ),
+      value: () => {
+        const seconds = this.episodeClock.overlapSec
+        return {
+          text: i18n.t('densityPlot.segmentOverlapValue', '{{seconds}}s', {
+            seconds,
+          }),
+          atMin: seconds === 0,
+        }
+      },
+      onStep: (step) => this.offsetHandlers?.stepSegmentOverlap(step),
+    }
   }
 
   private resetChipPosition() {

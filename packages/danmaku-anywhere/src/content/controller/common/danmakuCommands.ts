@@ -34,12 +34,16 @@ function commandFor(frameId: number, withContent: boolean): PlayerApplyCommand {
     comments,
     segmentTrack,
   } = useStore.getState().danmaku
+  const segment = segmentTrack && {
+    startSec: segmentTrack.startSec,
+    overlapSec: segmentTrack.overlapSec,
+  }
   const command = {
     session: CONTROLLER_SESSION.id,
     version,
     contentVersion,
     visible: isVisible,
-    segmentStartSec: segmentTrack?.startSec ?? null,
+    segment,
   }
   if (!withContent) {
     return { ...command, content: { kind: 'keep' } }

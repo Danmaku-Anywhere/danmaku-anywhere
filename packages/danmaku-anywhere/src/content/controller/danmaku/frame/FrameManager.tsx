@@ -49,8 +49,12 @@ export const FrameManager = () => {
 
   useMigrateDanmaku()
 
-  const { handleVideoLoaded, handleVideoFinished, handleSegmentEdited } =
-    useSegmentedVideo()
+  const {
+    handleVideoLoaded,
+    handleVideoFinished,
+    handleSegmentEdited,
+    handleOverlapStep,
+  } = useSegmentedVideo()
 
   const reEvaluateActiveFrame = useEventCallback(() => {
     const frame = useStore.getState().frame
@@ -180,6 +184,9 @@ export const FrameManager = () => {
         },
         'relay:event:segmentEdited': async ({ data }) => {
           handleSegmentEdited(data)
+        },
+        'relay:event:segmentOverlapStep': async ({ data }) => {
+          handleOverlapStep(data)
         },
         'relay:event:preloadNextEpisode': async ({ frameId }) => {
           handlePreloadNext(frameId)

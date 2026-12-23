@@ -16,7 +16,8 @@ import { applyProfile } from '../../setup/profile'
  * turned on in the offset chip's menu, the second video shows the danmaku from
  * 3:00 onwards, whether the page swaps the video or loads a new page, and a
  * later part is lined up with the chip's time. The saved offset is left out.
- * Danmaku picked by hand carry on until picked again. Turned off, every video
+ * An overlap set in the menu comes off every video. Danmaku picked by hand
+ * carry on until picked again. Turned off, every video
  * starts over. Asserts the danmaku on screen, and the time and prefix on the
  * chip.
  */
@@ -212,24 +213,60 @@ test('danmaku are lined up by hand when starting on a later video', async ({
   })
 })
 
-test('segment mode outlasts page loads, and a reload does not advance it', async ({
+test('an overlap set in the menu comes off this video and the next', async ({
   context,
   page,
   da,
 }) => {
-  const integrationPage = await openPart(context, page, da, 1, 'page')
+  const integrationPage = await openPart(context, page, da, 1)
   await turnOnSegments(page, integrationPage)
-  await seek(page, SEGMENT_SEC - 0.2)
-  await page.waitForURL('**/?part=2*')
-  await expect(integrationPage.offsetChipValue()).toHaveText('3:00', {
+  await playToEnd(page, 2)
+  await expect(integrationPage.offsetChipValue()).toHaveText('3:00')
+
+  await wakePlayer(page)
+  await integrationPage.offsetChipOptions().click()
+  const more = integrationPage
+    .offsetChipMenu()
+    .getByRole('menuitem', { name: uiText('densityPlot.segmentOverlapMore') })
+  await more.click({ clickCount: 5 })
+  await expect(
+    integrationPage
+      .offsetChipMenu()
+      .getByText(uiText('densityPlot.segmentOverlapValue', { seconds: 5 }))
+  ).toBeVisible()
+  await expect(integrationPage.offsetChipValue()).toHaveText('2:55')
+
+  await playToEnd(page, 3)
+  await expect(integrationPage.offsetChipValue()).toHaveText('5:50')
+  await seek(page, COMMENT_AT_SEC + 5)
+  await expect(integrationPage.commentElements()).toHaveText(['part 3'], {
     timeout: 15_000,
   })
-  await seek(page, COMMENT_AT_SEC)
-  await expect(integrationPage.commentElements()).toHaveText(['part 2'])
+})
 
-  await page.reload()
-  await expect(integrationPage.offsetChipValue()).toHaveText('3:00', {
-    timeout: 15_000,
+test.describe('when each video has its own page', () => {
+  // The pause at the end of a video can reach the page after it has gone.
+  test.use({ expectedConsoleErrors: ['Receiving end does not exist'] })
+
+  test('segment mode outlasts page loads, and a reload does not advance it', async ({
+    context,
+    page,
+    da,
+  }) => {
+    const integrationPage = await openPart(context, page, da, 1, 'page')
+    await turnOnSegments(page, integrationPage)
+    await seek(page, SEGMENT_SEC - 0.9)
+    await page.waitForURL('**/?part=2*')
+    await expect(integrationPage.offsetChipValue()).toHaveText('3:00', {
+      timeout: 15_000,
+    })
+    await seek(page, COMMENT_AT_SEC)
+    await expect(integrationPage.commentElements()).toHaveText(['part 2'])
+
+    await page.reload()
+    await expect(integrationPage.offsetChipValue()).toHaveText('3:00', {
+      timeout: 15_000,
+    })
   })
 })
 
