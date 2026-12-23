@@ -89,7 +89,7 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
           reason: 'localEpisode',
         })
         recordStage(run.id, 'mount', { status: 'running', reason: 'mounting' })
-        outcome = await mountOutcome(episode, run.signal)
+        outcome = await mountOutcome(episode, { signal: run.signal })
       } else {
         recordStage(run.id, 'fetch', { status: 'running', reason: 'fetching' })
         outcome = await loadMutation.mutateAsync({

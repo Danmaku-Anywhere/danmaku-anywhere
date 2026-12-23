@@ -17,5 +17,5 @@ export function installStandalonePlatform(options: InstallOptions) {
   }
   const shim = createChromeShim({ ...options, manifest })
   installPlatform(shim.platform)
-  return { bus: shim.bus, lifecycle: shim.lifecycle }
+  return { bus: shim.bus, lifecycle: shim.lifecycle, setTabUrl: shim.setTabUrl }
 }

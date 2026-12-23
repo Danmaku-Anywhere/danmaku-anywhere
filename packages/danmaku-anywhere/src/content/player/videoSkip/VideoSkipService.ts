@@ -6,6 +6,7 @@ import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { getTrackingService } from '@/common/telemetry/getTrackingService'
 import { SkipButton } from '@/content/player/components/SkipButton/SkipButton'
 import { DanmakuLayoutService } from '@/content/player/danmakuLayout/DanmakuLayoutService'
+import { EpisodeClock } from '@/content/player/segment/EpisodeClock'
 import { SkipTarget } from '@/content/player/videoSkip/SkipTarget'
 import { VideoEventService } from '../videoEvent/VideoEventService'
 import { parseCommentsForJumpTargets } from './videoSkipParser'
@@ -30,6 +31,7 @@ export class VideoSkipService {
     private videoEventService: VideoEventService,
     @inject(DanmakuLayoutService)
     private layoutManager: DanmakuLayoutService,
+    @inject(EpisodeClock) private episodeClock: EpisodeClock,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('[VideoSkipService]')
@@ -70,7 +72,9 @@ export class VideoSkipService {
       this.activeButton.root.unmount()
       this.activeButton = null
     }
-    const time = this.currentVideo?.currentTime ?? 120
+    const time = this.episodeClock.toEpisodeTime(
+      this.currentVideo?.currentTime ?? 120
+    )
     const target = new SkipTarget({
       startTime: time,
       endTime: time + 90,
@@ -109,7 +113,7 @@ export class VideoSkipService {
 
     const video = event.target as HTMLVideoElement
     this.currentVideo = video
-    const currentTime = video.currentTime
+    const currentTime = this.episodeClock.toEpisodeTime(video.currentTime)
 
     for (const target of this.jumpTargets) {
       if (
@@ -171,7 +175,7 @@ export class VideoSkipService {
   private jumpToTime(targetTime: number) {
     if (this.currentVideo) {
       this.logger.debug(`Jumping to time: ${targetTime}s`)
-      this.currentVideo.currentTime = targetTime
+      this.currentVideo.currentTime = this.episodeClock.toVideoTime(targetTime)
     }
   }
 
