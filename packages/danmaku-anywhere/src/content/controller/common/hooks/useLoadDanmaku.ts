@@ -8,6 +8,7 @@ import { useFetchDanmaku } from '@/common/danmaku/queries/useFetchDanmaku'
 import { isSourceEpisode } from '@/common/danmaku/utils'
 import { useCanRefetchDanmaku } from '@/common/providers/useSourceCapabilities'
 import {
+  type MountOptions,
   type MountResult,
   sendMount,
 } from '@/content/controller/common/danmakuCommands'
@@ -30,6 +31,7 @@ export type ChosenMountResult =
 interface LoadDanmakuInput {
   request: DanmakuFetchDto
   signal?: AbortSignal
+  chosen?: boolean
 }
 
 interface RefreshOptions {
@@ -99,12 +101,12 @@ export const useLoadDanmaku = () => {
   const mountMutation = useMutation({
     mutationFn: ({
       episodes,
-      signal,
+      options,
     }: {
       episodes: GenericEpisode[]
-      signal?: AbortSignal
+      options: MountOptions
     }) => {
-      return sendMount(episodes, signal)
+      return sendMount(episodes, options)
     },
   })
 
@@ -116,19 +118,19 @@ export const useLoadDanmaku = () => {
   const mount = useEventCallback(
     (
       episodes: GenericEpisode[],
-      { signal }: { signal?: AbortSignal } = {}
+      options: MountOptions = {}
     ): Promise<MountResult> => {
-      return mountMutation.mutateAsync({ episodes, signal })
+      return mountMutation.mutateAsync({ episodes, options })
     }
   )
 
   const mountOutcome = useEventCallback(
     async (
       episode: GenericEpisode,
-      signal?: AbortSignal
+      options?: MountOptions
     ): Promise<LoadOutcome> => {
       try {
-        const result = await mount([episode], { signal })
+        const result = await mount([episode], options)
         if (result.status === 'cancelled') {
           return result
         }
@@ -144,6 +146,7 @@ export const useLoadDanmaku = () => {
     mutationFn: async ({
       request,
       signal,
+      chosen,
     }: LoadDanmakuInput): Promise<LoadOutcome> => {
       let fetched: DanmakuFetchResult
       try {
@@ -165,7 +168,7 @@ export const useLoadDanmaku = () => {
       if (keptStored && isOnlyMounted(episode)) {
         return { status: 'unchanged', keptStored }
       }
-      return mountOutcome(episode, signal)
+      return mountOutcome(episode, { signal, chosen })
     },
   })
 
@@ -192,7 +195,7 @@ export const useLoadDanmaku = () => {
       preemptAutomatic()
       let result: MountResult
       try {
-        result = await mount(episodes)
+        result = await mount(episodes, { chosen: true })
       } catch (error) {
         toast.error(describeMountError(error))
         return { status: 'failed', error }
@@ -224,7 +227,7 @@ export const useLoadDanmaku = () => {
 
   const load = useEventCallback(async (request: DanmakuFetchDto) => {
     preemptAutomatic()
-    const outcome = await loadMutation.mutateAsync({ request })
+    const outcome = await loadMutation.mutateAsync({ request, chosen: true })
     show(describeOutcome(outcome, { onRefresh: refreshFromToast }))
     return outcome
   })

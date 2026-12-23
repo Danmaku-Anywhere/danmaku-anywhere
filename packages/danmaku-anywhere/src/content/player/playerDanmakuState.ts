@@ -2,6 +2,7 @@ import type { CommentEntity } from '@danmaku-anywhere/danmaku-model'
 import type {
   ControllerSession,
   PlayerApplyCommand,
+  PlayerSegment,
 } from '@/common/rpcClient/background/types'
 
 function startedLater(a: ControllerSession, b: ControllerSession) {
@@ -15,6 +16,7 @@ interface DanmakuPlayer {
   mount: (comments: CommentEntity[]) => void
   unmount: () => void
   setVisible: (visible: boolean) => void
+  setSegment: (segment: PlayerSegment | null) => void
 }
 
 /**
@@ -54,6 +56,7 @@ export class PlayerDanmakuState {
     contentVersion,
     content,
     visible,
+    segment,
   }: PlayerApplyCommand) {
     if (session !== this.session?.id) {
       return
@@ -61,6 +64,7 @@ export class PlayerDanmakuState {
     if (version > this.version) {
       this.version = version
       this.player.setVisible(visible)
+      this.player.setSegment(segment)
     }
     if (content.kind === 'keep' || contentVersion <= this.contentVersion) {
       return

@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlayerApplyCommand } from '@/common/rpcClient/background/types'
+import { stepOverlap } from '@/content/controller/danmaku/segment/segmentTrack'
 import { useStore } from '@/content/controller/store/store'
 import { PlayerDanmakuState } from '@/content/player/playerDanmakuState'
 import {
   CONTROLLER_SESSION,
   sendMount,
+  sendSegmentUpdate,
   sendUnmount,
   sendVisibility,
   syncFrame,
@@ -62,9 +64,9 @@ function sentTo(frameId: number) {
   return sent.filter((command) => command.frameId === frameId)
 }
 
-function episode(title: string) {
+function episode(title: string, id = 1) {
   return {
-    id: 1,
+    id,
     title,
     comments: [{ p: '0,1,16777215', m: title }],
     commentCount: 1,
@@ -88,6 +90,7 @@ function playerFor(commands: PlayerApplyCommand[]): Shown {
     setVisible: (visible) => {
       shown.visible = visible
     },
+    setSegment: () => undefined,
   })
   state.adopt(CONTROLLER_SESSION)
   for (const command of commands) {
@@ -173,7 +176,11 @@ describe('sendMount', () => {
     const controller = new AbortController()
     controller.abort()
 
-    expect(await sendMount([episode('A')], controller.signal)).toEqual({
+    expect(
+      await sendMount([episode('A')], {
+        signal: controller.signal,
+      })
+    ).toEqual({
       status: 'cancelled',
     })
     expect(rpc.apply).not.toHaveBeenCalled()
@@ -182,7 +189,9 @@ describe('sendMount', () => {
 
   it('takes the danmaku back down when the caller gives up during the mount', async () => {
     const controller = new AbortController()
-    const pending = sendMount([episode('A')], controller.signal)
+    const pending = sendMount([episode('A')], {
+      signal: controller.signal,
+    })
     controller.abort()
     deliverAll()
     await vi.waitFor(() => {
@@ -372,5 +381,85 @@ describe('removing the frame that shows the danmaku', () => {
     useStore.getState().frame.removeFrame(0)
 
     expect(useStore.getState().danmaku.isMounted).toBe(false)
+  })
+})
+
+describe('on a site that plays an episode as several videos', () => {
+  beforeEach(() => {
+    rpc.apply.mockImplementation(
+      (input: { frameId: number; data: PlayerApplyCommand }) => {
+        sent.push({ ...input, deliver: () => undefined, fail: () => undefined })
+        return Promise.resolve({ data: undefined })
+      }
+    )
+    useStore.getState().danmaku.setSegmented(true)
+  })
+
+  function atPart4() {
+    sendSegmentUpdate((track) => ({ ...track, startSec: 540 }))
+  }
+
+  function lastStart(frameId: number) {
+    return sentTo(frameId).at(-1)?.data.segment?.startSec
+  }
+
+  it('carries on when the same episode is mounted again', async () => {
+    await sendMount([episode('A')])
+    atPart4()
+    await sendUnmount()
+    await sendMount([episode('A')])
+
+    expect(lastStart(0)).toBe(540)
+  })
+
+  it('starts over with the current video when the user picks danmaku', async () => {
+    await sendMount([episode('A')])
+    atPart4()
+    await sendMount([episode('A')], { chosen: true })
+
+    expect(lastStart(0)).toBe(0)
+  })
+
+  it('starts over when another episode is matched', async () => {
+    await sendMount([episode('A')])
+    atPart4()
+    await sendMount([episode('B', 2)])
+
+    expect(lastStart(0)).toBe(0)
+  })
+
+  it('keeps the overlap between videos when the user picks danmaku', async () => {
+    await sendMount([episode('A')])
+    sendSegmentUpdate((track) => stepOverlap(track, 5))
+    await sendMount([episode('A')], { chosen: true })
+
+    expect(sentTo(0).at(-1)?.data.segment).toEqual({
+      startSec: 0,
+      overlapSec: 5,
+    })
+  })
+
+  it('brings the segment along when the danmaku move to another frame', async () => {
+    const episodes = [episode('A')]
+    await sendMount(episodes)
+    atPart4()
+    activate(1)
+    await sendMount(episodes)
+
+    expect(lastStart(1)).toBe(540)
+  })
+
+  it('keeps danmaku mounted in manual mode when their frame reloads', async () => {
+    useStore.getState().danmaku.toggleManualMode(true)
+    await sendMount([episode('A')])
+    atPart4()
+    useStore.getState().frame.removeFrame(0)
+    startFrame(0)
+    await syncFrame(0)
+
+    expect(sentTo(0).at(-1)?.data).toMatchObject({
+      content: { kind: 'mount', comments: [{ m: 'A' }] },
+      segment: { startSec: 540, overlapSec: 0 },
+    })
   })
 })

@@ -131,6 +131,11 @@ export class DaClient {
   mount = {
     current: (tabId?: number): Promise<MountMirror | undefined> =>
       this.sw.evaluate((id) => self.__da.mount.current(id), tabId),
+    mountCustom: (episodeId: number, tabId?: number): Promise<void> =>
+      this.sw.evaluate(([e, id]) => self.__da.mount.mountCustom(e, id), [
+        episodeId,
+        tabId,
+      ] as const),
     waitForMount: (tabId?: number, timeoutMs?: number): Promise<MountMirror> =>
       this.sw.evaluate(([id, t]) => self.__da.mount.waitForMount(id, t), [
         tabId,

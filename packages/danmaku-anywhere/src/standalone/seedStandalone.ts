@@ -1,86 +1,116 @@
 import type { Integration } from '@danmaku-anywhere/integration-policy'
-import { container } from '@/background/ioc'
-import { DanmakuService } from '@/background/services/persistence/DanmakuService'
+import { selectors } from '@danmaku-anywhere/mock-site/selectors'
 import { BUILT_IN_AI_PROVIDER_ID } from '@/common/options/aiProviderConfig/constant'
 import {
   zIntegration,
   zIntegrationPolicy,
 } from '@/common/options/integrationPolicyStore/schema'
 import { LATEST_INTEGRATION_POLICY_VERSION } from '@/common/options/integrationPolicyStore/version'
+import type { MountConfig } from '@/common/options/mountConfig/schema'
 import { LATEST_MOUNT_CONFIG_VERSION } from '@/common/options/mountConfig/version'
 import { platform } from '@/common/platform/platform'
-import { createPreviewComments } from './previewComments'
-import {
-  PREVIEW_EPISODE_TITLE,
-  PREVIEW_INTEGRATION_ID,
-  PREVIEW_MOUNT_CONFIG_ID,
-} from './previewPage'
+import { PREVIEW_INTEGRATION_ID, PREVIEW_MOUNT_CONFIG_ID } from './previewPage'
 
-const SEEDED_KEY = 'standaloneSeeded'
+const SEED_VERSION_KEY = 'standaloneSeedVersion'
+const LEGACY_SEEDED_KEY = 'standaloneSeeded'
+const SEED_VERSION = 2
+const LEGACY_IDS = [
+  'standalone-preview-integration',
+  'standalone-preview-mount',
+]
 
-function previewIntegration(): Integration {
+type SeedState = 'current' | 'outdated' | 'none'
+
+interface VersionedList<T> {
+  data: T[]
+  version: number
+}
+
+export function previewIntegration(): Integration {
   const empty = { selector: [], regex: [] }
   return {
     version: zIntegration.shape.version.value,
     id: PREVIEW_INTEGRATION_ID,
-    name: 'Preview page',
+    name: 'Preview site',
     policy: {
       version: zIntegrationPolicy.shape.version.value,
-      title: {
-        selector: [{ value: '//*[@data-testid="da-title"]', quick: true }],
+      title: { selector: [{ value: selectors.title, quick: true }], regex: [] },
+      season: {
+        selector: [{ value: selectors.season, quick: true }],
         regex: [],
       },
       episode: {
-        selector: [{ value: '//*[@data-testid="da-episode"]', quick: true }],
+        selector: [{ value: selectors.episode, quick: true }],
         regex: [],
       },
-      season: empty,
       episodeTitle: empty,
       options: {},
     },
   }
 }
 
-export async function isSeeded(): Promise<boolean> {
-  const { [SEEDED_KEY]: seeded } = await platform.storage.local.get(SEEDED_KEY)
-  return seeded === true
+function previewMountConfig(origin: string): MountConfig {
+  return {
+    id: PREVIEW_MOUNT_CONFIG_ID,
+    patterns: [`${origin}/*`],
+    mediaQuery: selectors.video,
+    enabled: true,
+    name: 'Preview site',
+    mode: 'xpath',
+    integration: PREVIEW_INTEGRATION_ID,
+    ai: { providerId: BUILT_IN_AI_PROVIDER_ID },
+  }
 }
 
-export async function markSeeded(): Promise<void> {
-  await platform.storage.local.set({ [SEEDED_KEY]: true })
+// A list stored at another version is replaced, since its shape may differ.
+function withPreviewEntry<T extends { id: string }>(
+  stored: VersionedList<T> | undefined,
+  version: number,
+  entry: T
+): VersionedList<T> {
+  const ownIds = [...LEGACY_IDS, entry.id]
+  const kept =
+    stored?.version === version
+      ? stored.data.filter(({ id }) => !ownIds.includes(id))
+      : []
+  return { data: [...kept, entry], version }
+}
+
+export async function seedState(): Promise<SeedState> {
+  const stored = await platform.storage.local.get([
+    SEED_VERSION_KEY,
+    LEGACY_SEEDED_KEY,
+  ])
+  if (stored[SEED_VERSION_KEY] === SEED_VERSION) {
+    return 'current'
+  }
+  if (stored[SEED_VERSION_KEY] !== undefined || stored[LEGACY_SEEDED_KEY]) {
+    return 'outdated'
+  }
+  return 'none'
 }
 
 export async function seedStandalone(tabUrl: string): Promise<void> {
   const origin = new URL(tabUrl).origin
+  const { xpathPolicy } = await platform.storage.local.get('xpathPolicy')
+  const { mountConfig } = await platform.storage.sync.get('mountConfig')
   await platform.storage.local.set({
-    xpathPolicy: {
-      data: [previewIntegration()],
-      version: LATEST_INTEGRATION_POLICY_VERSION,
-    },
+    xpathPolicy: withPreviewEntry(
+      xpathPolicy as VersionedList<Integration> | undefined,
+      LATEST_INTEGRATION_POLICY_VERSION,
+      previewIntegration()
+    ),
   })
   await platform.storage.sync.set({
-    mountConfig: {
-      data: [
-        {
-          id: PREVIEW_MOUNT_CONFIG_ID,
-          patterns: [`${origin}/*`],
-          mediaQuery: 'video',
-          enabled: true,
-          name: 'Preview page',
-          mode: 'xpath',
-          integration: PREVIEW_INTEGRATION_ID,
-          ai: { providerId: BUILT_IN_AI_PROVIDER_ID },
-        },
-      ],
-      version: LATEST_MOUNT_CONFIG_VERSION,
-    },
+    mountConfig: withPreviewEntry(
+      mountConfig as VersionedList<MountConfig> | undefined,
+      LATEST_MOUNT_CONFIG_VERSION,
+      previewMountConfig(origin)
+    ),
   })
+}
 
-  const comments = createPreviewComments()
-  await container.get(DanmakuService).addCustom({
-    title: PREVIEW_EPISODE_TITLE,
-    comments,
-    commentCount: comments.length,
-    schemaVersion: 4,
-  })
+export async function markSeeded(): Promise<void> {
+  await platform.storage.local.set({ [SEED_VERSION_KEY]: SEED_VERSION })
+  await platform.storage.local.remove(LEGACY_SEEDED_KEY)
 }

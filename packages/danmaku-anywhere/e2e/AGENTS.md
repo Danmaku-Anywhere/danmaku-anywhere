@@ -49,6 +49,7 @@ It does not build for you, because a build started inside the runner would surfa
 - `pnpm test:e2e:changed` is the inner loop, but it only follows direct imports. A leaf POM reached through `Popup` selects one spec, and a content script no spec imports selects none, which reads exactly like passing. After touching a leaf POM or product code, name the covering specs by path.
 - `pnpm test:e2e:smoke` runs the `@smoke` band (install, mount, search). The most to run before pushing.
 - `pnpm test:e2e` is the full sweep, CI only. The `occlusion-cross-origin` specs are load-sensitive and flake locally under parallel workers.
+- `pnpm test:e2e:preview` drives the standalone preview page instead of the packed extension. It has its own config in `e2e/preview/`, builds and serves the preview itself, and runs in `quality-preview.yml`. Run it after touching `src/standalone/` or `packages/mock-site`.
 - `pnpm test:e2e:ui` is Playwright UI mode for a human; it needs a display.
 - `pnpm test:e2e:verify <spec>` is the evidence run: full trace and HTML report (`pnpm exec playwright show-report`). Use it on the spec a PR adds.
 
