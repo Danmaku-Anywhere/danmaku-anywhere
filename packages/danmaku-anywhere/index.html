@@ -1,86 +1,226 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh">
   <head>
     <meta charset="UTF-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <link rel="icon" type="image/png" href="./favicon.ico" />
-    <title>Danmaku Anywhere (Standalone)</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d1a'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='%23ffc83d'/%3E%3Cg fill='%23fff' stroke='%230b0d1a' stroke-width='2.4' paint-order='stroke'%3E%3Crect x='14' y='9' width='15' height='4.4' rx='2.2'/%3E%3Crect x='3' y='18.6' width='15' height='4.4' rx='2.2'/%3E%3C/g%3E%3C/svg%3E" />
+    <title>Danmaku Anywhere preview</title>
     <style>
-      html,
       body {
+        --chrome-bg: #e9ebf0;
+        --chrome-fg: #1f2128;
+        --chrome-muted: #5f6470;
+        --chrome-field: #ffffff;
+        --chrome-hover: rgba(31, 33, 40, 0.1);
+        --chrome-line: #cfd2d9;
+
         margin: 0;
-        background: #111;
-        color: #eee;
-        font-family: system-ui, sans-serif;
-      }
-      .preview-layout {
+        height: 100vh;
         display: flex;
-        flex-wrap: wrap;
-        gap: 24px;
-        padding: 24px;
-        align-items: flex-start;
+        flex-direction: column;
+        background: var(--chrome-bg);
       }
-      .preview-player {
-        flex: 1 1 560px;
-        min-width: 0;
+      body:has(.ms-root[data-theme="dark"]) {
+        --chrome-bg: #262836;
+        --chrome-fg: #e8eaf2;
+        --chrome-muted: #a3a8ba;
+        --chrome-field: #171923;
+        --chrome-hover: rgba(232, 234, 242, 0.12);
+        --chrome-line: #12131b;
       }
-      .preview-player h1 {
-        margin: 0 0 4px;
-        font-size: 20px;
+      @media (prefers-color-scheme: dark) {
+        body:not(:has(.ms-root)) {
+          --chrome-bg: #262836;
+          --chrome-fg: #e8eaf2;
+          --chrome-muted: #a3a8ba;
+          --chrome-field: #171923;
+          --chrome-hover: rgba(232, 234, 242, 0.12);
+          --chrome-line: #12131b;
+        }
       }
-      .preview-player video {
-        display: block;
-        width: 100%;
-        margin-top: 12px;
-        background: #000;
-      }
-      .preview-status {
-        margin-top: 12px;
-        color: #ff8a80;
+      #mock-site {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
       }
       .preview-toolbar {
+        flex: none;
         display: flex;
-        gap: 8px;
         align-items: center;
-        margin-top: 12px;
-        font-size: 13px;
-        color: #aaa;
+        gap: 6px;
+        height: 44px;
+        padding: 0 8px;
+        box-sizing: border-box;
+        background: var(--chrome-bg);
+        color: var(--chrome-fg);
+        font: 13px system-ui, sans-serif;
+        border-bottom: 1px solid var(--chrome-line);
+      }
+      .preview-nav {
+        display: flex;
+        gap: 2px;
+      }
+      .preview-omnibox {
+        flex: 1;
+        min-width: 0;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 14px 0 10px;
+        box-sizing: border-box;
+        border: 1px solid transparent;
+        border-radius: 16px;
+        background: var(--chrome-field);
+        color: var(--chrome-muted);
+      }
+      .preview-omnibox:hover {
+        border-color: var(--chrome-line);
+      }
+      .preview-omnibox svg {
+        flex: none;
+      }
+      .preview-address {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .preview-address strong {
+        color: var(--chrome-fg);
+        font-weight: 500;
+      }
+      .preview-toolbar button {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 32px;
+        min-width: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 16px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        transition: background-color 0.15s;
+      }
+      .preview-toolbar button:hover:not(:disabled),
+      .preview-extension[aria-expanded="true"] {
+        background: var(--chrome-hover);
+      }
+      .preview-toolbar button:focus-visible {
+        outline: 2px solid #4c8dff;
+        outline-offset: -2px;
+      }
+      .preview-toolbar button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .preview-toolbar .preview-reset {
+        padding: 0 12px 0 10px;
+        font-weight: 500;
+      }
+      @media (max-width: 560px) {
+        .preview-toolbar .preview-reset {
+          padding: 0;
+        }
+        .preview-reset span {
+          display: none;
+        }
+      }
+      .preview-divider {
+        flex: none;
+        width: 1px;
+        height: 20px;
+        background: var(--chrome-line);
       }
       .preview-popup {
-        flex: 0 0 500px;
+        inset: 46px 8px auto auto;
+        margin: 0;
+        padding: 0;
+        width: 500px;
         height: 600px;
-        border: 1px solid #333;
-        border-radius: 8px;
+        max-width: calc(100vw - 16px);
+        max-height: calc(100vh - 54px);
+        border: 1px solid var(--chrome-line);
+        border-radius: 12px;
         overflow: hidden;
         background: #fff;
+        box-shadow:
+          0 2px 6px rgba(0, 0, 0, 0.18),
+          0 16px 40px rgba(0, 0, 0, 0.32);
       }
       .preview-popup iframe {
         width: 100%;
         height: 100%;
         border: 0;
       }
+      .preview-status {
+        flex: none;
+        margin: 0;
+        padding: 8px 12px;
+        background: #fce8e6;
+        color: #a50e0e;
+        font: 13px system-ui, sans-serif;
+      }
     </style>
   </head>
   <body>
-    <div class="preview-layout">
-      <main class="preview-player">
-        <h1 data-testid="da-title">Danmaku Anywhere Preview</h1>
-        <span data-testid="da-episode">Episode 1</span>
-        <video controls muted playsinline></video>
-        <div class="preview-toolbar">
-          <label>
-            Video
-            <select id="preview-video"></select>
-          </label>
-          <button data-preview-action="reset" type="button">Reset preview</button>
-          <span>Clears this preview's storage and danmaku, then reloads.</span>
-        </div>
-        <p id="preview-status" class="preview-status" role="alert" hidden></p>
-      </main>
-      <aside class="preview-popup">
-        <iframe id="popup-frame" title="Danmaku Anywhere popup"></iframe>
-      </aside>
+    <div class="preview-toolbar">
+      <div class="preview-nav">
+        <button data-preview-action="back" type="button" aria-label="Back" title="Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5M11 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <button data-preview-action="forward" type="button" aria-label="Forward" title="Forward">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+        <button data-preview-action="reload" type="button" aria-label="Reload" title="Reload">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
+          </svg>
+        </button>
+      </div>
+      <div class="preview-omnibox">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="9" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
+        <span class="preview-address" id="preview-address"></span>
+      </div>
+      <button
+        class="preview-reset"
+        data-preview-action="reset"
+        type="button"
+        aria-label="Reset preview"
+        title="Clears this preview's storage and danmaku, then reloads"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+        </svg>
+        <span>Reset preview</span>
+      </button>
+      <span class="preview-divider"></span>
+      <button
+        class="preview-extension"
+        data-preview-action="popup"
+        type="button"
+        aria-label="Danmaku Anywhere"
+        title="Danmaku Anywhere"
+        aria-expanded="false"
+        disabled
+      >
+        <img src="/normal_32.png" alt="" width="20" height="20" />
+      </button>
     </div>
+    <p id="preview-status" class="preview-status" role="alert" hidden></p>
+    <div id="mock-site"></div>
     <script src="/src/standalone/contentEntry.ts" type="module"></script>
   </body>
 </html>

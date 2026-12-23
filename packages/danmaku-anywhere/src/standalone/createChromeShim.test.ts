@@ -6,7 +6,8 @@ import { createChromeShim } from './createChromeShim'
  * contexts do: runtime messages from the page reach the background and get
  * its async reply, tab messages from the background reach the page, and the
  * background's storage calls land in the page's storage and come back as
- * change events. A shim on another session hears none of it.
+ * change events. A navigation in the page moves the background's tab to the
+ * new url. A shim on another session hears none of it.
  */
 
 const manifest: chrome.runtime.ManifestV3 = {
@@ -33,6 +34,33 @@ function createPair(sessionId: string) {
 }
 
 describe('createChromeShim', () => {
+  it('reports a page navigation without reload to the background as the tab url', async () => {
+    const sessionId = crypto.randomUUID()
+    const background = createChromeShim({
+      role: 'background',
+      sessionId,
+      tabUrl,
+      manifest,
+    })
+    const content = createChromeShim({
+      role: 'content',
+      sessionId,
+      tabUrl,
+      manifest,
+    })
+    const updated = new Promise<string | undefined>((resolve) => {
+      background.platform.tabs.onUpdated.addListener((_tabId, changeInfo) =>
+        resolve(changeInfo.url)
+      )
+    })
+
+    content.setTabUrl('https://preview.test/watch/show/1/2')
+
+    await expect(updated).resolves.toBe('https://preview.test/watch/show/1/2')
+    const [tab] = await background.platform.tabs.query({ active: true })
+    expect(tab.url).toBe('https://preview.test/watch/show/1/2')
+  })
+
   it('delivers a page message to the background and returns its async reply', async () => {
     const { background, content } = createPair(crypto.randomUUID())
     background.runtime.onMessage.addListener(

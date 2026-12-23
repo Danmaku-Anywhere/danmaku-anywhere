@@ -1,0 +1,63 @@
+<!--
+  An episode split into 3-minute videos, moving to the next part when one
+  ends. `?part=4` opens the page on the fourth part. `?swap=element` leaves the
+  page without a <video> for a second before the next part, and `?swap=page`
+  loads the page again for every part, as an embedded player would.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DA Harness - segmented episode</title>
+    <style>
+      body {
+        margin: 0;
+        background: #111;
+        color: #eee;
+      }
+      video {
+        display: block;
+        width: 960px;
+        height: 540px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 data-testid="da-title">DA Integration Test</h1>
+    <span data-testid="da-episode">Episode 1</span>
+    <script>
+      const params = new URLSearchParams(location.search)
+      const swap = params.get('swap')
+      let part = Number(params.get('part') ?? 1)
+
+      function play(video) {
+        video.src = `/media/segment.webm?part=${part}`
+      }
+
+      function addVideo() {
+        const video = document.createElement('video')
+        video.autoplay = true
+        video.muted = true
+        video.playsInline = true
+        video.addEventListener('ended', () => {
+          part += 1
+          if (swap === 'page') {
+            params.set('part', part)
+            location.search = params
+            return
+          }
+          if (swap === 'element') {
+            video.remove()
+            setTimeout(addVideo, 1000)
+            return
+          }
+          play(video)
+        })
+        play(video)
+        document.body.append(video)
+      }
+
+      addVideo()
+    </script>
+  </body>
+</html>
