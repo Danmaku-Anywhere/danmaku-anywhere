@@ -278,6 +278,17 @@ describe('sendMount', () => {
   })
 })
 
+describe('sendSegmentUpdate', () => {
+  it('leaves the players alone while segment mode is off', () => {
+    sendSegmentUpdate((track) => track)
+    expect(sent).toEqual([])
+
+    useStore.getState().danmaku.setSegmented(true)
+    sendSegmentUpdate((track) => track)
+    expect(sent.map((command) => command.frameId)).toEqual([0, 1])
+  })
+})
+
 describe('sendUnmount', () => {
   it('clears the store before the players answer', async () => {
     const mounting = sendMount([episode('A')])

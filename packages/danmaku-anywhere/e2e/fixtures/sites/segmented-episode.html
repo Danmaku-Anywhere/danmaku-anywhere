@@ -40,6 +40,9 @@
         video.muted = true
         video.playsInline = true
         video.addEventListener('ended', () => {
+          if (swap === 'none') {
+            return
+          }
           part += 1
           if (swap === 'page') {
             params.set('part', part)
@@ -57,7 +60,21 @@
         document.body.append(video)
       }
 
-      addVideo()
+      function playAfterAd() {
+        const ad = document.createElement('iframe')
+        ad.src = '/ad'
+        ad.width = 660
+        ad.height = 380
+        document.body.append(ad)
+        setTimeout(addVideo, 2000)
+        window.addEventListener('ad-over', () => ad.remove())
+      }
+
+      if (params.has('ad') && part > 1) {
+        playAfterAd()
+      } else {
+        addVideo()
+      }
     </script>
   </body>
 </html>

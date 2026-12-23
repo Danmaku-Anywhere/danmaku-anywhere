@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { storeFinishedVideo } from '@/content/common/finishedVideo'
 import { createSegmentTrack } from './segmentTrack'
 import { readSegmentTrack, writeSegmentTrack } from './segmentTrackStorage'
 
@@ -26,6 +27,28 @@ describe('stored segment track', () => {
     arriveBy('reload')
     writeSegmentTrack(TRACK)
     expect(readSegmentTrack()).toEqual({ ...TRACK, finishedSec: null })
+  })
+
+  it('counts a finished video the controller never heard about, once', () => {
+    arriveBy('navigate')
+    const track = { ...TRACK, finishedSec: null }
+    writeSegmentTrack(track)
+    storeFinishedVideo(175)
+    expect(readSegmentTrack()).toEqual({ ...track, finishedSec: 175 })
+    expect(readSegmentTrack()).toEqual(track)
+  })
+
+  it('drops that finished video on a reload, or when it was taken back', () => {
+    const track = { ...TRACK, finishedSec: null }
+    writeSegmentTrack(track)
+    storeFinishedVideo(175)
+    arriveBy('reload')
+    expect(readSegmentTrack()).toEqual(track)
+
+    arriveBy('navigate')
+    storeFinishedVideo(175)
+    storeFinishedVideo(null)
+    expect(readSegmentTrack()).toEqual(track)
   })
 
   it('is off once cleared, or when the page wrote something else there', () => {

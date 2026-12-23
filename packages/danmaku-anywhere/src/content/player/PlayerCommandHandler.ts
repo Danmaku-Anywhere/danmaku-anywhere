@@ -13,6 +13,7 @@ import type {
   PlayerRelayCommands,
   PlayerSegment,
 } from '@/common/rpcClient/background/types'
+import { storeFinishedVideo } from '@/content/common/finishedVideo'
 import { createPopoverRoot } from '@/content/common/host/createPopoverRoot'
 import { injectCss } from '@/content/common/injectCss'
 import danmakuComponentCss from '@/content/player/components/DanmakuComponent.css?inline'
@@ -412,22 +413,32 @@ export class PlayerCommandHandler {
   private setSegment(segment: PlayerSegment | null) {
     this.episodeClock.setSegment(segment)
     if (segment === null) {
+      this.segmentReporter.stop()
       return
     }
     this.segmentReporter.start({
       loaded: (durationSec) => {
+        this.storeFinished(null)
         void playerRpcClient.controller['relay:event:segmentVideoLoaded']({
           frameId: this.frameId,
           data: durationSec,
         })
       },
       finished: (durationSec) => {
+        this.storeFinished(durationSec)
         void playerRpcClient.controller['relay:event:segmentVideoFinished']({
           frameId: this.frameId,
           data: durationSec,
         })
       },
     })
+  }
+
+  private storeFinished(durationSec: number | null) {
+    const isTopFrame = this.frameId === 0
+    if (isTopFrame && (durationSec === null || this.manager.isMounted)) {
+      storeFinishedVideo(durationSec)
+    }
   }
 
   private unmount() {

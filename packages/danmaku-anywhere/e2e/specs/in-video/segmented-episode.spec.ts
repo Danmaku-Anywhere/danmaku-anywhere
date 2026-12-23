@@ -16,6 +16,8 @@ import { applyProfile } from '../../setup/profile'
  * turned on in the offset chip's menu, the second video shows the danmaku from
  * 3:00 onwards, whether the page swaps the video or loads a new page, and a
  * later part is lined up with the chip's time. The saved offset is left out.
+ * The length of a finished video still counts when the message about it is
+ * lost or an ad is active first, and does not count on a reload.
  * An overlap set in the menu comes off every video. Danmaku picked by hand
  * carry on until picked again. Turned off, every video
  * starts over. Asserts the danmaku on screen, and the time and prefix on the
@@ -79,10 +81,30 @@ async function openPart(
   await integrationPage.open(
     `${PAGE_URL}?part=${part}&swap=${swap}`,
     'segmented-episode.html',
-    { extraFixtures: { '/native/?part=*': 'segmented-episode.html' } }
+    {
+      extraFixtures: {
+        '/native/?part=*': 'segmented-episode.html',
+        '/ad': 'segmented-episode-ad.html',
+      },
+    }
   )
   await da.mount.waitForMount(undefined, 15_000)
   return integrationPage
+}
+
+async function loseFinishedMessages(context: BrowserContext) {
+  const [worker] = context.serviceWorkers()
+  await worker.evaluate(() => {
+    const send = chrome.tabs.sendMessage.bind(chrome.tabs)
+    chrome.tabs.sendMessage = async (
+      tabId: number,
+      message: { method?: string }
+    ) => {
+      if (message.method !== 'relay:event:segmentVideoFinished') {
+        return send(tabId, message)
+      }
+    }
+  })
 }
 
 function videoIn(page: Page | FrameLocator) {
@@ -248,11 +270,7 @@ test.describe('when each video has its own page', () => {
   // The pause at the end of a video can reach the page after it has gone.
   test.use({ expectedConsoleErrors: ['Receiving end does not exist'] })
 
-  test('segment mode outlasts page loads, and a reload does not advance it', async ({
-    context,
-    page,
-    da,
-  }) => {
+  test('segment mode outlasts page loads', async ({ context, page, da }) => {
     const integrationPage = await openPart(context, page, da, 1, 'page')
     await turnOnSegments(page, integrationPage)
     await seek(page, SEGMENT_SEC - 0.9)
@@ -262,12 +280,69 @@ test.describe('when each video has its own page', () => {
     })
     await seek(page, COMMENT_AT_SEC)
     await expect(integrationPage.commentElements()).toHaveText(['part 2'])
+  })
 
-    await page.reload()
+  test('a page that closes before its end is reported still counts', async ({
+    context,
+    page,
+    da,
+  }) => {
+    const integrationPage = await openPart(context, page, da, 1, 'page')
+    await turnOnSegments(page, integrationPage)
+    await loseFinishedMessages(context)
+    await seek(page, SEGMENT_SEC - 0.9)
+    await page.waitForURL('**/?part=2*')
     await expect(integrationPage.offsetChipValue()).toHaveText('3:00', {
       timeout: 15_000,
     })
+    await seek(page, COMMENT_AT_SEC)
+    await expect(integrationPage.commentElements()).toHaveText(['part 2'])
   })
+
+  test('a video that loads behind an ad still carries on', async ({
+    context,
+    page,
+    da,
+  }) => {
+    const integrationPage = await openPart(context, page, da, 1, 'page&ad=1')
+    await turnOnSegments(page, integrationPage)
+    await seek(page, SEGMENT_SEC - 0.9)
+    await page.waitForURL('**/?part=2*')
+    await expect
+      .poll(() =>
+        videoIn(page).evaluate((video: HTMLVideoElement) => video.currentTime)
+      )
+      .toBeGreaterThan(1)
+    await page.evaluate(() => window.dispatchEvent(new Event('ad-over')))
+    await expect(integrationPage.offsetChipValue()).toHaveText('3:00', {
+      timeout: 15_000,
+    })
+    await seek(page, COMMENT_AT_SEC)
+    await expect(integrationPage.commentElements()).toHaveText(['part 2'])
+  })
+})
+
+test('reloading the page at the end of a video does not count it', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPart(context, page, da, 1, 'none')
+  await turnOnSegments(page, integrationPage)
+  await seek(page, SEGMENT_SEC - 0.9)
+  await expect
+    .poll(() =>
+      videoIn(page).evaluate((video: HTMLVideoElement) => video.ended)
+    )
+    .toBe(true)
+
+  await page.reload()
+  await da.mount.waitForMount(undefined, 15_000)
+  await seek(page, COMMENT_AT_SEC)
+  await expect(integrationPage.commentElements()).toHaveText(['part 1'], {
+    timeout: 15_000,
+  })
+  await expect(integrationPage.offsetChipValue()).toHaveText('0:00')
 })
 
 test('the saved offset is left out until segment mode ends', async ({
