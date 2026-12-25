@@ -1,10 +1,11 @@
 import { clarity, type Core } from 'clarity-js'
 
-export abstract class TrackingService {
-  abstract identify(userId: string): void
-  abstract track(name: string, attributes?: object): void
-  abstract tag(key: string, value: string): void
-  abstract init(): void
+export interface TrackingService {
+  identify(userId: string): void
+  track(name: string, attributes?: object): void
+  tag(key: string, value: string): void
+  init(): void
+  stop(): void
 }
 
 export class NoopTrackingService implements TrackingService {
@@ -23,6 +24,10 @@ export class NoopTrackingService implements TrackingService {
   init(): void {
     // noop
   }
+
+  stop(): void {
+    // noop
+  }
 }
 
 export class CombinedTrackingService implements TrackingService {
@@ -33,6 +38,11 @@ export class CombinedTrackingService implements TrackingService {
   }
 
   track(name: string, attributes?: object) {
+    // Attributes can carry the title or address of the page.
+    if (!this.clarityOptions.content) {
+      clarity.event(name, '')
+      return
+    }
     try {
       clarity.event(name, JSON.stringify(attributes))
     } catch {
@@ -45,6 +55,19 @@ export class CombinedTrackingService implements TrackingService {
   }
 
   init() {
-    clarity.start(this.clarityOptions)
+    this.startWith(this.clarityOptions)
+  }
+
+  // Clarity also stops by itself after a navigation or five idle minutes, then
+  // restarts with its last options. Its stop() does nothing in between, so leave
+  // it without an upload address, which the patched start() needs to restart.
+  stop() {
+    this.startWith({ ...this.clarityOptions, track: false, upload: undefined })
+    clarity.stop()
+  }
+
+  private startWith(options: Core.Config) {
+    clarity.stop()
+    clarity.start(options)
   }
 }

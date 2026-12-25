@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  clarity-js@0.8.77: 8f20cf6adb406dc2cb7c0600be7ab49047db12e2f683872d3c8c06ab1932d19d
+
 importers:
 
   .:
@@ -139,7 +142,7 @@ importers:
         version: 1.7.28(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
       clarity-js:
         specifier: ^0.8.77
-        version: 0.8.77
+        version: 0.8.77(patch_hash=8f20cf6adb406dc2cb7c0600be7ab49047db12e2f683872d3c8c06ab1932d19d)
       d3:
         specifier: ^7.9.2
         version: 7.9.2
@@ -7873,7 +7876,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  clarity-js@0.8.77: {}
+  clarity-js@0.8.77(patch_hash=8f20cf6adb406dc2cb7c0600be7ab49047db12e2f683872d3c8c06ab1932d19d): {}
 
   cli-boxes@3.0.0: {}
 
