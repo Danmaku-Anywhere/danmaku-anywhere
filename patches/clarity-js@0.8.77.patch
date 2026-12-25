@@ -1,0 +1,161 @@
+diff --git a/build/clarity.module.js b/build/clarity.module.js
+index 4339425d1f0b1950ca18c7933a0d349207ce35eb..98c782e62c77e48af666492b4d79e80d62115d50 100644
+--- a/build/clarity.module.js
++++ b/build/clarity.module.js
+@@ -249,6 +249,9 @@ function url$1(input, electron, truncate) {
+         result = "https://" /* Data.Constant.HTTPS */ + "Electron" /* Data.Constant.Electron */;
+     }
+     else {
++        if (!config$2.content && input) {
++            result = input = input.split(/[?#]/)[0];
++        }
+         var drop_1 = config$2.drop;
+         if (drop_1 && drop_1.length > 0 && input && input.indexOf("?") > 0) {
+             var _a = input.split("?"), path = _a[0], query = _a[1];
+@@ -2461,7 +2464,7 @@ function encode$4 (type, timer, ts) {
+                                     break;
+                                 case "attributes":
+                                     for (attr in data[key]) {
+-                                        if (data[key][attr] !== undefined) {
++                                        if (data[key][attr] !== undefined && (config$2.content || isLayoutAttribute(attr, data))) {
+                                             tokens.push(attribute(attr, data[key][attr], privacy, data.tag));
+                                         }
+                                     }
+@@ -2505,7 +2508,36 @@ function size(value) {
+     }
+     return value.metadata.size;
+ }
++// With content off, only attributes that describe layout are sent. The rest can hold page text or addresses.
++var LayoutAttributes = [
++    "class", "id", "style", "type", "rel", "media", "dir", "lang", "role", "hidden", "open", "slot",
++    "width", "height", "size", "sizes", "rows", "cols", "span", "colspan", "rowspan", "align", "valign", "border", "cellpadding", "cellspacing",
++    "checked", "disabled", "selected", "multiple", "readonly", "contenteditable", "controls",
++    "xmlns", "viewBox", "preserveAspectRatio", "d", "points", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "dx", "dy", "fx", "fy",
++    "transform", "fill", "fill-opacity", "fill-rule", "clip-path", "clip-rule", "opacity", "offset", "stop-color", "stop-opacity",
++    "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset",
++    "gradientUnits", "gradientTransform", "patternUnits", "text-anchor", "font-size", "font-family", "font-weight"
++];
++function isLayoutAttribute(key, data) {
++    if (key === "href") {
++        return data.tag === "LINK" && /\bstylesheet\b/i.test(data.attributes.rel);
++    }
++    // Clarity's own attributes start with an asterisk, and a doctype's attributes only name the document type.
++    return key[0] === "*" || data.tag.endsWith("*D") || LayoutAttributes.includes(key);
++}
++function css(value) {
++    if (config$2.content) {
++        return value;
++    }
++    return value
++        .replace(/\/\*[^]*?\*\//g, "")
++        .replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/gi, "url()")
++        .replace(/"[^"]*"|'[^']*'/g, '""');
++}
+ function attribute(key, value, privacy, tag) {
++    if (key === "style") {
++        value = css(value);
++    }
+     if (key === "href" /* Constant.Href */ && tag === "LINK" /* Constant.LinkTag */) {
+         return key + "=" + value;
+     }
+@@ -3130,7 +3162,7 @@ function processNode (node, source, timestamp) {
+                     domFn(node, parent, htmlData, source);
+                     break;
+                 case "SCRIPT":
+-                    if ("type" /* Constant.Type */ in attributes && attributes["type" /* Constant.Type */] === "application/ld+json" /* Constant.JsonLD */) {
++                    if (config$2.content && "type" /* Constant.Type */ in attributes && attributes["type" /* Constant.Type */] === "application/ld+json" /* Constant.JsonLD */) {
+                         try {
+                             ld(JSON.parse(element.text.replace(newlineRegex, "" /* Constant.Empty */)));
+                         }
+@@ -3147,7 +3179,7 @@ function processNode (node, source, timestamp) {
+                     var key = ("property" /* Constant.Property */ in attributes ?
+                         "property" /* Constant.Property */ :
+                         ("name" /* Constant.Name */ in attributes ? "name" /* Constant.Name */ : null));
+-                    if (key && "content" /* Constant.Content */ in attributes) {
++                    if (config$2.content && key && "content" /* Constant.Content */ in attributes) {
+                         var content = attributes["content" /* Constant.Content */];
+                         switch (attributes[key]) {
+                             case "og:title" /* Constant.ogTitle */:
+@@ -3273,7 +3305,7 @@ function getStyleValue(style) {
+     if (value.length === 0 || dataset > 0 || style.id.length > 0) {
+         value = getCssRules(style.sheet);
+     }
+-    return value;
++    return css(value);
+ }
+ function getCssRules(sheet) {
+     var value = "" /* Constant.Empty */;
+@@ -3293,7 +3325,7 @@ function getCssRules(sheet) {
+             value += cssRules[i].cssText;
+         }
+     }
+-    return value;
++    return css(value);
+ }
+ function getAttributes(element) {
+     var output = {};
+@@ -3621,7 +3653,7 @@ function privacy(node, value, parent) {
+             var pTag = parent && parent.data ? parent.data.tag : "" /* Constant.Empty */;
+             var pSelector_1 = parent && parent.selector ? parent.selector[1 /* Selector.Default */] : "" /* Constant.Empty */;
+             var tags = ["STYLE" /* Constant.StyleTag */, "TITLE" /* Constant.TitleTag */, "svg:style" /* Constant.SvgStyle */];
+-            metadata.privacy = tags.includes(pTag) || override.some(function (x) { return pSelector_1.includes(x); }) ? 0 /* Privacy.None */ : current;
++            metadata.privacy = (config$2.content && tags.includes(pTag)) || override.some(function (x) { return pSelector_1.includes(x); }) ? 0 /* Privacy.None */ : current;
+             break;
+         case current === 1 /* Privacy.Sensitive */:
+             // In a mode where we mask sensitive information by default, look through class names to aggressively mask content
+@@ -4019,7 +4051,7 @@ function encode$3 (type, ts) {
+                         cTarget = metadata$1(entry.data.target, entry.event, entry.data.text);
+                         tokens = [entry.time, entry.event];
+                         cHash = cTarget.hash ? cTarget.hash.join("." /* Constant.Dot */) : "" /* Constant.Empty */;
+-                        tokens.push(cTarget.id, entry.data.x, entry.data.y, entry.data.eX, entry.data.eY, entry.data.button, entry.data.reaction, entry.data.context, text$1(entry.data.text, "click", cTarget.privacy), url$1(entry.data.link), cHash, entry.data.trust, entry.data.isFullText, entry.data.w, entry.data.h, entry.data.tag, entry.data.class, entry.data.id, entry.data.source);
++                        tokens.push(cTarget.id, entry.data.x, entry.data.y, entry.data.eX, entry.data.eY, entry.data.button, entry.data.reaction, entry.data.context, text$1(entry.data.text, "click", cTarget.privacy), config$2.content ? url$1(entry.data.link) : null, cHash, entry.data.trust, entry.data.isFullText, entry.data.w, entry.data.h, entry.data.tag, entry.data.class, entry.data.id, entry.data.source);
+                         queue(tokens);
+                         track$2(entry.time, entry.event, cHash, entry.data.x, entry.data.y, entry.data.reaction, entry.data.context);
+                     }
+@@ -4609,7 +4641,7 @@ function response(payload) {
+                 }
+                 break;
+             case "EXTRACT" /* Constant.Extract */:
+-                if (parts.length > 1) {
++                if (config$2.content && parts.length > 1) {
+                     trigger$2(parts[1]);
+                 }
+                 break;
+@@ -4619,7 +4651,7 @@ function response(payload) {
+                 }
+                 break;
+             case "MODULE" /* Constant.Module */:
+-                if (parts.length > 1) {
++                if (config$2.content && parts.length > 1) {
+                     event(parts[1]);
+                 }
+                 break;
+@@ -4638,7 +4670,9 @@ function response(payload) {
+ var history$3 = {};
+ var data$8;
+ function start$g() {
+-    bind(window, "error", handler);
++    if (config$2.content) {
++        bind(window, "error", handler);
++    }
+     history$3 = {};
+ }
+ function handler(error) {
+@@ -5259,7 +5293,7 @@ function start$8() {
+     var timezone = (_c = (typeof Intl !== 'undefined' && ((_b = (_a = Intl === null || Intl === void 0 ? void 0 : Intl.DateTimeFormat()) === null || _a === void 0 ? void 0 : _a.resolvedOptions()) === null || _b === void 0 ? void 0 : _b.timeZone))) !== null && _c !== void 0 ? _c : '';
+     var timezoneOffset = "" + new Date().getTimezoneOffset();
+     var ancestorOrigins = window.location.ancestorOrigins ? Array.from(window.location.ancestorOrigins).toString() : '';
+-    var title = document && document.title ? document.title : "" /* Constant.Empty */;
++    var title = config$2.content && document && document.title ? document.title : "" /* Constant.Empty */;
+     electron = ua.indexOf("Electron" /* Constant.Electron */) > 0 ? 1 /* BooleanFlag.True */ : 0 /* BooleanFlag.False */;
+     // Populate ids for this page
+     var s = session();
+@@ -5273,7 +5307,7 @@ function start$8() {
+     log(0 /* Dimension.UserAgent */, ua);
+     log(3 /* Dimension.PageTitle */, title);
+     log(1 /* Dimension.Url */, url$1(location.href, !!electron));
+-    log(2 /* Dimension.Referrer */, document.referrer);
++    log(2 /* Dimension.Referrer */, config$2.content ? document.referrer : "");
+     log(15 /* Dimension.TabId */, tab());
+     log(16 /* Dimension.PageLanguage */, document.documentElement.lang);
+     log(17 /* Dimension.DocumentDirection */, document.dir);

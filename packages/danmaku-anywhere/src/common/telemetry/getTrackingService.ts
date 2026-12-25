@@ -30,7 +30,9 @@ export const createTrackingService = (
     projectId: isPopup ? 'sh0awpf0za' : 'sh39frrlqn',
     upload: 'https://m.clarity.ms/collect',
     track: true,
-    content: true,
+    content: isPopup,
+    // Sends a hash of every value typed into a form field.
+    fraud: isPopup,
   }
 
   const service = new CombinedTrackingService(clarityOptions)
