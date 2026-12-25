@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_DEV_SERVER_URL: string
   readonly VITE_DA_BRANCH: string
   readonly VERSION: string
+  readonly VITE_TMDB_TOKEN?: string
 }
 
 interface ImportMeta {
