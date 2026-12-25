@@ -110,7 +110,28 @@ function buildSelection(
   }
 }
 
-const selectionPropagation = { descendants: true, parents: true }
+// Deleting a selected season also deletes its hidden episodes, follow and
+// title mapping, so a season is selected only through its own checkbox and
+// never because all of its visible episodes are.
+const selectionPropagation = { descendants: true }
+
+function containsAny(item: ExtendedTreeItem, ids: Set<string>): boolean {
+  const children = item.children ?? []
+  return children.some((child) => ids.has(child.id) || containsAny(child, ids))
+}
+
+function withoutPartlyUntickedParents(
+  ids: string[],
+  previousIds: string[],
+  treeItemMap: Map<string, ExtendedTreeItem>
+): string[] {
+  const selected = new Set(ids)
+  const unticked = new Set(previousIds.filter((id) => !selected.has(id)))
+  return ids.filter((id) => {
+    const item = treeItemMap.get(id)
+    return !item || !containsAny(item, unticked)
+  })
+}
 
 export interface DanmakuTreeApi {
   getSelectedEpisodes: () => DanmakuSelection
@@ -225,7 +246,11 @@ export const DanmakuTree = ({
     ids: string | string[] | null
   ) => {
     if (multiselect) {
-      const newIds = Array.isArray(ids) ? ids : ids ? [ids] : []
+      const newIds = withoutPartlyUntickedParents(
+        Array.isArray(ids) ? ids : ids ? [ids] : [],
+        selectedNodeIds,
+        treeItemMap
+      )
       setSelectedNodeIds(newIds)
       onSelectionChange?.(newIds)
       return

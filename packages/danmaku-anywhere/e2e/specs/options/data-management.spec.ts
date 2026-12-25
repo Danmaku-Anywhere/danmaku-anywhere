@@ -8,7 +8,8 @@ import { applyProfile } from '../../setup/profile'
  * Data Management "Purge Now". With the retention policy on, it first asks for
  * confirmation and names how many episodes will go, deletes only those once
  * confirmed, and reports the count in episodes. Cancelling deletes nothing.
- * With the policy off the button is disabled and the page says why.
+ * With the policy off the button is disabled and the page says why. Wiping the
+ * library names everything it takes, follows included, and removes them.
  */
 
 const DAY = 24 * 60 * 60 * 1000
@@ -25,6 +26,8 @@ test.beforeEach(async ({ context }) => {
   )
 })
 const PURGE_NOW = uiText('optionsPage.retentionPolicy.purgeNow')
+const DANGER_ZONE = uiText('optionsPage.dataManagement.dangerZone')
+const WIPE = uiText('optionsPage.dataManagement.wipeDanmakuData')
 
 async function seedEpisodes(da: import('../../setup/daClient').DaClient) {
   const season = await da.season.add(makeExampleSeason())
@@ -108,4 +111,36 @@ test('purge now is disabled while the retention policy is off', async ({
     page.getByText(uiTextPart('optionsPage.retentionPolicy.purgeDisabled'))
   ).toBeVisible()
   expect(await da.episode.get(old[0].id)).toBeDefined()
+})
+
+test('wiping the library warns that follows go too, and removes them', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    providers: { example: { enabled: true } },
+  })
+  const { recent } = await seedEpisodes(da)
+  await da.bookmark.add(recent.seasonId, [])
+
+  const popup = await Popup.open(page, extensionId, '/options/data-management')
+  await page.getByRole('button', { name: DANGER_ZONE }).click()
+  await page.getByRole('button', { name: WIPE }).click()
+  await popup.dialog.expectBody(
+    uiTextPart('optionsPage.dataManagement.wipeData.confirm1')
+  )
+  await popup.dialog.confirm()
+  await expect(
+    page.getByText(uiTextPart('optionsPage.dataManagement.wipeData.confirm1'))
+  ).toBeHidden()
+  await popup.dialog.expectBody(
+    uiText('optionsPage.dataManagement.wipeData.confirm2')
+  )
+  await popup.dialog.confirm()
+
+  await popup.toast.expectSuccess(uiText('common.success'))
+  expect(await da.bookmark.list()).toEqual([])
+  expect(await da.episode.get(recent.id)).toBeUndefined()
 })
