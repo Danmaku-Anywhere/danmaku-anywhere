@@ -26,8 +26,6 @@
 
 <p align="center">
   <img src="./assets/readme-hero.webp" width="100%" alt="启用自动匹配后，点击下一话，扩展会自动匹配新一集并装填弹幕。">
-  <br>
-  <sub>启用自动匹配后，点击下一话，扩展会自动匹配新一集并装填弹幕。</sub>
 </p>
 
 ## 目录
@@ -90,8 +88,8 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="./assets/readme-style.webp" width="100%" alt="弹幕设置中的不透明度和字体大小">
-      <p><strong>弹幕样式</strong><br>可调整弹幕的不透明度、字体大小和速度。</p>
+      <img src="./assets/readme-sources.webp" width="100%" alt="弹幕源页面列出的弹弹play 和自定义弹幕源">
+      <p><strong>弹幕源</strong><br>默认使用弹弹play，开箱即用；也可添加兼容弹弹play API 的服务器，或添加自己的自定义弹幕源。</p>
     </td>
     <td width="50%" valign="top">
       <img src="./assets/readme-filter.webp" width="100%" alt="同一集左右两侧不同弹幕设置的效果对比">
@@ -100,9 +98,7 @@
   </tr>
 </table>
 
-- **弹幕源**：默认可用弹弹play，也可添加兼容弹弹play API 的服务器，或从弹幕源目录导入其他来源。
-- **只需浏览器**：无需桌面客户端，支持扩展的安卓浏览器也能使用。
-- **时间对齐**：弹幕提前或延后时，可拖动画面上的控件调整时间偏移。
+**只需浏览器**：无需桌面客户端，支持扩展的安卓浏览器也能使用。
 
 <a id="contributing"></a>
 
