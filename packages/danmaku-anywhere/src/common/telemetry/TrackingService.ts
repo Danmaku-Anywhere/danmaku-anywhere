@@ -58,12 +58,11 @@ export class CombinedTrackingService implements TrackingService {
     this.startWith(this.clarityOptions)
   }
 
-  // Clarity stops by itself after a navigation or five idle minutes and keeps
-  // a timer or listeners that start it again with its last options. Its stop()
-  // does nothing in that state, so start it once with an upload that goes
-  // nowhere: that removes the listeners and silences a restart by the timer.
+  // Clarity also stops by itself after a navigation or five idle minutes, then
+  // restarts with its last options. Its stop() does nothing in between, so leave
+  // it without an upload address, which the patched start() needs to restart.
   stop() {
-    this.startWith({ ...this.clarityOptions, upload: () => undefined })
+    this.startWith({ ...this.clarityOptions, track: false, upload: undefined })
     clarity.stop()
   }
 

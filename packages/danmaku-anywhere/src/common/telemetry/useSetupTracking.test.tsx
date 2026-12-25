@@ -23,9 +23,13 @@ const PAGE_HEAD = `
   <script type="application/ld+json">
     {"@type":"Article","headline":"leak-headline","creator":"leak-creator"}
   </script>
+  <base href="https://example.com/leak-base/">
+  <link rel="stylesheet" href="https://example.com/style.css?token=leak-css-token">
+  <link rel="stylesheet" href="data:text/css,leak-css-data">
+  <link rel="canonical" href="https://example.com/leak-canonical">
 `
 
-const PAGE_BODY = `
+const PAGE_BODY = String.raw`
   <h1>leak-heading</h1>
   <a id="link" href="https://example.com/leak-href?q=leak-href-query">leak-link-text</a>
   <div contenteditable="true">leak-editable</div>
@@ -37,22 +41,41 @@ const PAGE_BODY = `
   <div style="background-image: url(https://example.com/leak-background.png)"></div>
   <iframe srcdoc="<p>leak-srcdoc</p>"></iframe>
   <track label="leak-label">
-  <style>/* don't */ h1::after { content: 'leak-css'; background: url(leak-css.png) }</style>
+  <h2 id="leak-id">Early life</h2>
+  <div data-clarity-unmask="true"><p>leak-unmasked</p></div>
+  <div data-clarity-region="leak-region"><button id="in-region">Go</button></div>
+  <svg>
+    <title>leak-svg-title</title>
+    <path fill="url(https://example.com/leak-fill?q=1#a)" />
+  </svg>
+  <div style="--name: leak-property; color: red" *if="leak-template"></div>
+  <style>
+    /* don't */
+    h1::after { content: 'leak-css'; background: url(leak-css-image.png) }
+    q::before { content: "\"" }
+    q::after { content: "leak-after-escape" }
+    i { background: url( "https://example.com/a)leak-parenthesis.png" ) }
+    b { background: url(https://example.com/a\)leak-escaped.png) }
+  </style>
+  <style id="sheet">h1::before { content: "leak-sheet-rule" }</style>
 `
 
 let uploads: string[]
+let serverResponse: string
 let root: Root
 let container: HTMLElement
 let stopRecorder: () => void
 
 class FakeXhr {
-  status = 0
-  readyState = 0
-  withCredentials = false
+  status = 200
+  readyState = 4
+  responseText = serverResponse
+  onreadystatechange?: () => void
   open = vi.fn()
   setRequestHeader = vi.fn()
   send(body: string) {
     uploads.push(body)
+    this.onreadystatechange?.()
   }
 }
 
@@ -100,6 +123,28 @@ async function uploaded() {
   return uploads.join('\n')
 }
 
+function clearCookies() {
+  for (const cookie of document.cookie.split('; ')) {
+    document.cookie = `${cookie.split('=')[0]}=; max-age=0; path=/`
+  }
+}
+
+function leaks(payload: string) {
+  return [...new Set(payload.match(/leak-[\w-]+/g) ?? [])]
+}
+
+function usePage() {
+  document.querySelector<HTMLElement>('#link')?.click()
+  document.querySelector<HTMLElement>('#leak-id')?.click()
+  document.querySelector<HTMLElement>('#in-region')?.click()
+  window.dispatchEvent(
+    new ErrorEvent('error', {
+      message: 'leak-error',
+      filename: 'https://example.com/app.js?v=leak-script-query',
+    })
+  )
+}
+
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -115,12 +160,15 @@ beforeEach(() => {
   vi.stubGlobal('XMLHttpRequest', FakeXhr)
   vi.stubGlobal('CompressionStream', undefined)
   document.elementFromPoint = () => null
-  for (const cookie of document.cookie.split('; ')) {
-    document.cookie = `${cookie.split('=')[0]}=; max-age=0; path=/`
-  }
+  clearCookies()
   uploads = []
+  serverResponse = ''
   options.data = { enableAnalytics: true, id: 'test-user' }
-  window.history.replaceState(null, '', '/watch?q=leak-query#leak-fragment')
+  window.history.replaceState(
+    null,
+    '',
+    `${window.location.origin}/watch?q=leak-query#leak-fragment`
+  )
   vi.spyOn(document, 'referrer', 'get').mockReturnValue(
     'https://example.com/search?q=leak-referrer'
   )
@@ -142,19 +190,27 @@ afterEach(() => {
 describe('analytics on a web page', () => {
   it('uploads the page structure and address without any page content', async () => {
     await setup('controller')
-    document.querySelector<HTMLElement>('#link')?.click()
-    window.dispatchEvent(
-      new ErrorEvent('error', {
-        message: 'leak-error',
-        filename: 'https://example.com/app.js?v=leak-script-query',
-      })
-    )
+    usePage()
 
     const payload = await uploaded()
 
     expect(payload).toContain('/watch')
     expect(payload).toContain('H1')
-    expect(payload.match(/leak-[\w-]+/g) ?? []).toEqual([])
+    expect(leaks(payload)).toEqual([])
+  })
+
+  it('ignores server commands that read the page or load a script into it', async () => {
+    serverResponse = [
+      'EXTRACT 1|h1 {"1":"h1"}',
+      'MODULE https://example.com/module.js 1',
+    ].join('\n')
+    await setup('controller')
+    await uploaded()
+    uploads = []
+    usePage()
+
+    expect(leaks(await uploaded())).toEqual([])
+    expect(document.querySelector('script[src]')).toBeNull()
   })
 
   it('uploads nothing derived from what is typed into the page', async () => {
@@ -193,11 +249,32 @@ describe('analytics in the popup', () => {
   it('still uploads the popup content and event values', async () => {
     const { getTrackingService } = await setup('popup')
     getTrackingService().track('search', { keyword: 'popup-keyword' })
+    usePage()
 
     const payload = await uploaded()
 
-    expect(payload).toContain('leak-heading')
     expect(payload).toContain('popup-keyword')
+    expect(leaks(payload)).toEqual(
+      expect.arrayContaining([
+        'leak-query',
+        'leak-title',
+        'leak-og-title',
+        'leak-headline',
+        'leak-referrer',
+        'leak-heading',
+        'leak-link-text',
+        'leak-href',
+        'leak-image',
+        'leak-poster',
+        'leak-id',
+        'leak-region',
+        'leak-unmasked',
+        'leak-fill',
+        'leak-css',
+        'leak-sheet-rule',
+        'leak-error',
+      ])
+    )
   })
 })
 
@@ -224,12 +301,14 @@ describe('turning analytics off', () => {
     const { setAnalytics } = await setup('controller')
     await uploaded()
 
-    window.history.pushState(null, '', '/next')
+    window.history.pushState(null, '', `${window.location.origin}/next`)
     setAnalytics(false)
     uploads = []
+    clearCookies()
     await useThePage()
 
     expect(uploads).toEqual([])
+    expect(document.cookie).not.toContain('_cl')
   })
 
   it('stops a recorder that is waiting for an idle user to come back', async () => {
