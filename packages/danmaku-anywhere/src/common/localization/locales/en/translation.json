@@ -510,6 +510,10 @@
     "clearFilter": "Clear filter",
     "confirmDeleteMultiple_one": "Are you sure you want to delete {{count}} item?",
     "confirmDeleteMultiple_other": "Are you sure you want to delete {{count}} items?",
+    "confirmDeleteOtherEpisodes_one": "{{count}} other selected episode is deleted too.",
+    "confirmDeleteOtherEpisodes_other": "{{count}} other selected episodes are deleted too.",
+    "confirmDeleteSeasons_one": "Delete {{count}} whole season? All of its episodes are deleted, including any the filter hides, along with its follow and title mapping. This cannot be undone.",
+    "confirmDeleteSeasons_other": "Delete {{count}} whole seasons? All of their episodes are deleted, including any the filter hides, along with their follows and title mappings. This cannot be undone.",
     "emptyMountHint": "Search for the show, download an episode, then click it to mount it on this video.",
     "episodeCount": {
       "downloaded_one": "{{count}} episode downloaded",
@@ -614,7 +618,7 @@
       "dangerZone": "Danger zone",
       "wipeDanmakuData": "Wipe Danmaku Data",
       "wipeData": {
-        "confirm1": "Are you sure you want to wipe all danmaku, seasons, and mapping data? This action cannot be undone.",
+        "confirm1": "Are you sure you want to wipe all danmaku, seasons, follows and title mappings? This action cannot be undone.",
         "confirm2": "Are you sure? This action cannot be undone.",
         "description": "Permanently delete all stored danmaku. This cannot be undone.",
         "includeCustomEpisodes": "Also delete local danmaku"

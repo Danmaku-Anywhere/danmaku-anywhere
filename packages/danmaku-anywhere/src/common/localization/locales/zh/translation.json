@@ -493,6 +493,8 @@
     },
     "clearFilter": "清除筛选",
     "confirmDeleteMultiple_other": "确定要删除{{count}}个弹幕吗？",
+    "confirmDeleteOtherEpisodes_other": "另外选中的 {{count}} 集弹幕也会一并删除。",
+    "confirmDeleteSeasons_other": "确定要删除整部番剧（共 {{count}} 部）吗？其全部剧集（包括被筛选隐藏的）、关注和标题映射都会一并删除。此操作无法恢复。",
     "emptyMountHint": "搜索这部番剧，下载一集，然后点击它即可装填到当前视频。",
     "episodeCount": {
       "downloaded_other": "已下载 {{count}} 集",
@@ -594,7 +596,7 @@
       "dangerZone": "危险操作",
       "wipeDanmakuData": "清空弹幕库",
       "wipeData": {
-        "confirm1": "确定要清空所有弹幕、番剧和映射吗？此操作无法恢复。",
+        "confirm1": "确定要清空所有弹幕、番剧、关注和标题映射吗？此操作无法恢复。",
         "confirm2": "此操作无法恢复，确定要继续吗？",
         "description": "永久删除所有已存储的弹幕，此操作无法撤销。",
         "includeCustomEpisodes": "同时清空本地弹幕"

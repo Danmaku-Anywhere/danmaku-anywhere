@@ -2,6 +2,7 @@ import type { GenericEpisodeLite } from '@danmaku-anywhere/danmaku-model'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteSeason } from '@/common/anime/queries/useDeleteSeason'
+import { SeasonDeleteMessage } from '@/common/components/DanmakuSelector/SeasonDeleteMessage'
 import type { DanmakuTreeApi } from '@/common/components/DanmakuSelector/tree/DanmakuTree'
 import { useDialog } from '@/common/components/Dialog/dialogStore'
 import { useDeleteEpisode } from '@/common/danmaku/queries/useDeleteEpisode'
@@ -80,23 +81,29 @@ export const useDanmakuTreeActions = ({
   const handleDelete = () => {
     const { episodes, customEpisodes, seasons } = getSelection()
 
-    if (
-      episodes.length === 0 &&
-      customEpisodes.length === 0 &&
-      seasons.length === 0
-    ) {
+    const episodeCount = episodes.length + customEpisodes.length
+
+    if (episodeCount === 0 && seasons.length === 0) {
       return
     }
 
+    const content =
+      seasons.length > 0 ? (
+        <SeasonDeleteMessage
+          seasonCount={seasons.length}
+          otherEpisodeCount={episodeCount}
+        />
+      ) : (
+        t(
+          'mountPage.confirmDeleteMultiple',
+          'Are you sure you want to delete {{count}} items?',
+          { count: episodeCount }
+        )
+      )
+
     dialog.delete({
       title: t('common.confirmDeleteTitle', 'Confirm delete'),
-      content: t(
-        'mountPage.confirmDeleteMultiple',
-        'Are you sure you want to delete {{count}} items?',
-        {
-          count: episodes.length + customEpisodes.length + seasons.length,
-        }
-      ),
+      content,
       onConfirm: async () => {
         if (seasons.length > 0) {
           await Promise.all(

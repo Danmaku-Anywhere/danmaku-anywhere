@@ -1,11 +1,13 @@
 import { Popup } from '../../pom/Popup'
 import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
+import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
  * Per-item delete on the DanmakuTree (/mount) via the context menu:
- *   - Season delete cascades to its episodes: row vanishes, DB cleared.
+ *   - Season delete warns that its episodes, follow and title mapping go too,
+ *     then cascades to its episodes: row vanishes, DB cleared.
  *   - Episode delete removes one row: parent + sibling stay intact.
  *
  * Both paths route through the shared confirm Dialog (`popup.dialog`).
@@ -30,6 +32,9 @@ test('mount tree: delete season removes it + cascades episodes', async ({
   const seasonItem = await popup.mount.waitForSeason(season.id)
 
   await popup.mount.openItemMenu(seasonItem, 'delete')
+  await popup.dialog.expectBody(
+    uiText('mountPage.confirmDeleteSeasons', { count: 1 })
+  )
   await popup.dialog.confirm()
 
   await expect(seasonItem).toBeHidden()
