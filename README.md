@@ -84,25 +84,25 @@
       <p><strong>查找弹幕</strong><br>在扩展中搜索番剧，下载指定集数的弹幕。开启自动化后，扩展会识别正在播放的番剧和集数，自动查找并装填弹幕。</p>
     </td>
     <td width="50%" valign="top">
-      <img src="./assets/readme-align.webp" width="100%" alt="视频画面上的对齐视图和弹幕密度曲线">
-      <p><strong>时间对齐</strong><br>弹幕提前或延后时，可拖动画面上的控件调整时间偏移，也可打开“对齐视图”，拖动弹幕密度曲线进行对齐。</p>
+      <img src="./assets/readme-library.webp" width="100%" alt="弹幕库中按番剧整理的弹幕列表">
+      <p><strong>弹幕库</strong><br>下载过的弹幕保存在本机，可关注番剧。支持导入 XML、JSON、ZIP 文件或整个文件夹，也可导出为 XML 或备份文件。</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="./assets/readme-style.webp" width="100%" alt="弹幕屏蔽规则列表">
-      <p><strong>样式与过滤</strong><br>可调整弹幕的不透明度、字体大小、速度和显示区域，按文本或正则表达式屏蔽弹幕，也可对重复弹幕去重或折叠。</p>
+      <img src="./assets/readme-style.webp" width="100%" alt="弹幕设置中的不透明度和字体大小">
+      <p><strong>弹幕样式</strong><br>可调整弹幕的不透明度、字体大小和速度。</p>
     </td>
     <td width="50%" valign="top">
-      <img src="./assets/readme-library.webp" width="100%" alt="弹幕库中按番剧整理的弹幕列表">
-      <p><strong>弹幕库</strong><br>下载过的弹幕保存在本机，可关注番剧。支持导入 XML、JSON、ZIP 文件或整个文件夹，也可导出为 XML 或备份文件。</p>
+      <img src="./assets/readme-filter.webp" width="100%" alt="同一集左右两侧不同弹幕设置的效果对比">
+      <p><strong>屏蔽与折叠</strong><br>可按文本或正则表达式屏蔽弹幕，对重复弹幕去重或折叠，也可缩小显示区域。图中同一集用了两种设置，左侧弹幕密集，右侧更清爽。</p>
     </td>
   </tr>
 </table>
 
 - **弹幕源**：默认可用弹弹play，也可添加兼容弹弹play API 的服务器，或从弹幕源目录导入其他来源。
 - **只需浏览器**：无需桌面客户端，支持扩展的安卓浏览器也能使用。
-- **分段视频**：一集被拆成几段视频时，开启“分段模式”，弹幕会接着上一段继续播放。
+- **时间对齐**：弹幕提前或延后时，可拖动画面上的控件调整时间偏移。
 
 <a id="contributing"></a>
 
