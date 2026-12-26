@@ -17,53 +17,24 @@ const truncateString = (value: string, maxLength: number) => {
   return value
 }
 
-const getHtmlByTag = (tag: string) => {
-  const html: string[] = []
-  const nodes = document.querySelectorAll(tag)
-
-  // Filter out bloated information to reduce the size of the message
-  const filterNodeAttributes = (node: Element): string => {
-    if (!(node instanceof HTMLElement)) {
-      return node.outerHTML
+// Filter out bloated information to reduce the size of the message
+const truncateAttributes = (element: Element) => {
+  for (const { name, value } of Array.from(element.attributes)) {
+    if (name === 'href' || name === 'src' || name === 'class') {
+      element.setAttribute(name, truncateString(value, 20))
+    } else if (name.startsWith('data-')) {
+      element.setAttribute(name, truncateString(value, 5))
     }
-
-    const element = node
-    const clone = element.cloneNode(true) as HTMLElement
-
-    if (element.hasAttributes()) {
-      for (const attr of Array.from(element.attributes)) {
-        if (
-          attr.name.toLowerCase() === 'href' ||
-          attr.name.toLowerCase() === 'src' ||
-          attr.name.toLowerCase() === 'class'
-        ) {
-          clone.setAttribute(attr.name, truncateString(attr.value, 20))
-        } else if (attr.name.toLowerCase().startsWith('data-')) {
-          clone.setAttribute(attr.name, truncateString(attr.value, 5))
-        }
-      }
-    }
-
-    if (element.children.length > 0) {
-      const filteredChildrenHTML: string[] = []
-
-      for (const child of element.children) {
-        filteredChildrenHTML.push(filterNodeAttributes(child))
-      }
-
-      clone.innerHTML = filteredChildrenHTML.join('')
-    }
-
-    return clone.outerHTML
   }
+}
 
-  nodes.forEach((node) => {
-    if (node instanceof Element) {
-      html.push(filterNodeAttributes(node))
-    }
+const getHtmlByTag = (tag: string) => {
+  return Array.from(document.querySelectorAll(tag), (node) => {
+    const clone = node.cloneNode(true) as Element
+    truncateAttributes(clone)
+    clone.querySelectorAll('*').forEach(truncateAttributes)
+    return clone.outerHTML
   })
-
-  return html
 }
 
 const getPageMeta = () => {

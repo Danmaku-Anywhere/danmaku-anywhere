@@ -63,6 +63,7 @@ describe('AiIntegrationObserver', () => {
 
   afterEach(() => {
     observer.destroy()
+    document.body.innerHTML = ''
     vi.useRealTimers()
   })
 
@@ -124,5 +125,19 @@ describe('AiIntegrationObserver', () => {
     await settle()
 
     expect(events).toEqual([['parsingChange', true]])
+  })
+
+  it('sends heading text that sits next to a child element', async () => {
+    document.body.innerHTML =
+      '<h1 class="a-class-name-longer-than-twenty">Show A <span>S2</span> Episode 3</h1>'
+    rpc.extractTitle.mockResolvedValue({ data: { isShow: false } })
+
+    observer.run()
+    await vi.advanceTimersByTimeAsync(2000)
+
+    const [{ text }] = rpc.extractTitle.mock.calls[0]
+    expect(text).toContain(
+      '<h1 class="a-class-name-longer-...">Show A <span>S2</span> Episode 3</h1>'
+    )
   })
 })
