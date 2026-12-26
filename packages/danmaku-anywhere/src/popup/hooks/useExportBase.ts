@@ -85,8 +85,13 @@ export const useExportWithFormat = (formatter: ExportFormatter) => {
       // Add custom episodes
       customEpisodes.forEach((ep) => {
         const formatted = formatter.formatEpisode(ep)
+        const path = formatted.name
+          .split('/')
+          .filter(Boolean)
+          .map(sanitizeFilename)
+          .join('/')
         files.push({
-          name: `custom/${sanitizeFilename(formatted.name)}`,
+          name: `custom/${path}`,
           data: formatted.data,
         })
       })

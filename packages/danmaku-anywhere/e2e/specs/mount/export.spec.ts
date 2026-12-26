@@ -1,4 +1,5 @@
 import { readFile } from 'fs/promises'
+import JSZip from 'jszip'
 import { Popup } from '../../pom/Popup'
 import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
@@ -9,7 +10,8 @@ import { applyProfile } from '../../setup/profile'
  *   - `export`: downloads a `.xml` payload with the `<i>` root + comments.
  *   - `exportBackup`: downloads a `.json` payload with title + commentCount.
  *
- * Single-episode seasons only; multi-episode exports zip (out of scope).
+ * Exporting local danmaku downloads a zip that keeps the folders of their
+ * titles, so same-named files in different folders do not replace each other.
  */
 
 function makeEpisode(seasonId: number) {
@@ -88,4 +90,38 @@ test('mount tree: season exportBackup downloads a JSON payload', async ({
   expect(parsed.commentCount).toBe(2)
   expect(Array.isArray(parsed.comments)).toBe(true)
   expect(parsed.comments).toHaveLength(2)
+})
+
+test('mount tree: local danmaku export keeps folders in the zip', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {})
+  for (const folder of ['Show A/S1', 'Show B']) {
+    await da.episode.addCustom({
+      title: `${folder}/01`,
+      comments: [{ p: '1,1,16777215', m: folder }],
+      commentCount: 1,
+      schemaVersion: 4,
+    })
+  }
+
+  const popup = await Popup.open(page, extensionId, '/mount')
+  const downloadPromise = page.waitForEvent('download', { timeout: 20_000 })
+  await popup.mount.openItemMenu(
+    popup.mount.treeItem('season-custom'),
+    'export'
+  )
+  const download = await downloadPromise
+
+  const zip = await JSZip.loadAsync(await readFile(await download.path()))
+  const files = Object.values(zip.files)
+    .filter((file) => !file.dir)
+    .map((file) => file.name)
+  expect(files.sort()).toEqual([
+    'custom/Show A/S1/01.xml',
+    'custom/Show B/01.xml',
+  ])
 })

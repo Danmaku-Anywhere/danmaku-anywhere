@@ -68,10 +68,18 @@ const zXmlParsedEntry = z
     }
   })
 
+// The parser returns a lone <d> as an object instead of a one-item array.
+const zXmlParsedEntries = z.preprocess((entries) => {
+  if (entries === undefined || Array.isArray(entries)) {
+    return entries
+  }
+  return [entries]
+}, z.array(zXmlParsedEntry))
+
 export const zXmlParsedJson = z
   .object({
     i: z.object({
-      d: z.array(zXmlParsedEntry).transform((comments) =>
+      d: zXmlParsedEntries.transform((comments) =>
         comments.filter(
           (
             comment
