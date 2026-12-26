@@ -4,7 +4,10 @@ import type { KeyboardEvent } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { formatHotkeyCombo } from '@/common/options/extensionOptions/hotkeys'
+import {
+  formatHotkeyCombo,
+  hotkeyNameFromCode,
+} from '@/common/options/extensionOptions/hotkeys'
 import { getOS } from '@/common/utils/utils'
 
 interface HotkeyInputProps {
@@ -38,16 +41,17 @@ const Kbd = ({ children }: { children: string }) => {
   )
 }
 
-export const HotkeyInput = ({ onKeyChange, value }: HotkeyInputProps) => {
+export const HotkeyInput = ({
+  onKeyChange,
+  value: key = '',
+}: HotkeyInputProps) => {
   const { t } = useTranslation()
-  const [key, setKey] = useState(value ?? '')
   const [editing, setEditing] = useState(false)
 
   const isMacOs = getOS() === 'MacOS'
 
   const handleKeyChange = (key: string) => {
     onKeyChange?.(key)
-    setKey(key)
     setEditing(false)
   }
 
@@ -56,10 +60,10 @@ export const HotkeyInput = ({ onKeyChange, value }: HotkeyInputProps) => {
     e.stopPropagation()
 
     const modifiers: string[] = []
-    const key = e.key.toLowerCase()
+    const key = hotkeyNameFromCode(e.nativeEvent.code)
 
-    // check if the key is a modifier key, modifier keys can't be used alone
-    if (['control', 'shift', 'alt', 'meta'].includes(key)) {
+    // Some on-screen keyboards send no code, and a modifier can't be used alone.
+    if (!key || ['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) {
       return
     }
 

@@ -78,4 +78,21 @@ export const zStoredAiProviderConfig = z.discriminatedUnion('provider', [
 
 export type AiProviderConfigInput = z.input<typeof zAiProviderConfig>
 export type AiProviderConfig = z.infer<typeof zAiProviderConfig>
+
+/** Turns a parsed config back into what the form edits, with JSON as text. */
+export function toAiProviderConfigInput(
+  config: AiProviderConfig
+): AiProviderConfigInput {
+  if (config.provider === 'built-in' || !config.settings.providerOptions) {
+    return config
+  }
+  const providerOptions = Object.fromEntries(
+    Object.entries(config.settings.providerOptions).map(([key, value]) => [
+      key,
+      JSON.stringify(value, null, 2),
+    ])
+  )
+  return { ...config, settings: { ...config.settings, providerOptions } }
+}
+
 export type AiProviderConfigOptions = Options<AiProviderConfig[]>

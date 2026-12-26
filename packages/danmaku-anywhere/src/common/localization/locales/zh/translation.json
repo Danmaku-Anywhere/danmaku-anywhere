@@ -783,6 +783,7 @@
         "pattern": "必须匹配模式 {{pattern}}",
         "required": "此项为必填项",
         "requiredAlternatives": "请填写{{fields}}",
+        "reservedHeader": "不能使用 {{name}} 请求头，请换一个名称",
         "url": "不是有效的 URL"
       }
     },

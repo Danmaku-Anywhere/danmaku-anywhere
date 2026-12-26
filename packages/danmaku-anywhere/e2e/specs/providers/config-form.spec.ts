@@ -100,6 +100,41 @@ test('enforces the schema required constraint on auth headers', async ({
   })
 })
 
+test('rejects an auth header name that requests cannot carry', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    customProviders: [
+      {
+        ...customDdp,
+        configValues: {
+          baseUrl: 'https://compat.example.invalid',
+          auth: {
+            enabled: true,
+            headers: [{ key: 'X-Token', value: 'secret' }],
+          },
+        },
+      },
+    ],
+  })
+
+  const popup = await Popup.open(page, extensionId, '/providers')
+  await popup.providers.edit('My DDP Server')
+  await popup.providers.fillField('auth.headers.0.key', 'Authorization')
+  await popup.providers.save()
+
+  await expect(
+    popup.providers.schemaInput('auth.headers.0.key')
+  ).toHaveAttribute('aria-invalid', 'true')
+  const saved = await da.providerConfig.get('custom-ddp-form')
+  expect(saved?.configValues.auth).toMatchObject({
+    headers: [{ key: 'X-Token' }],
+  })
+})
+
 test('edits a manifest source via the generic form', async ({
   context,
   page,

@@ -1,6 +1,9 @@
 import { produce } from 'immer'
 
-import type { AllHotkeys } from '@/common/options/extensionOptions/hotkeys'
+import {
+  type AllHotkeys,
+  defaultKeymap,
+} from '@/common/options/extensionOptions/hotkeys'
 import { useExtensionOptions } from '@/common/options/extensionOptions/useExtensionOptions'
 
 export const useHotkeyOptions = () => {
@@ -19,6 +22,10 @@ export const useHotkeyOptions = () => {
     )
   }
 
+  const resetHotkeys = async () => {
+    return partialUpdate({ hotkeys: defaultKeymap })
+  }
+
   const getKeyCombo = (label: AllHotkeys) => {
     return hotkeys[label]?.key ?? ''
   }
@@ -26,6 +33,7 @@ export const useHotkeyOptions = () => {
   return {
     hotkeys,
     updateHotkey,
+    resetHotkeys,
     getKeyCombo,
     ...rest,
   }

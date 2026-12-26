@@ -354,6 +354,21 @@ describe('validateConfigValues', () => {
     expect(errors).toMatchObject([{ path: 'auth.headers.0.value' }])
   })
 
+  it('rejects auth header names the engine refuses to send', () => {
+    const withHeader = (key: string, enabled = true) => {
+      return validateConfigValues(ddpSchema, {
+        baseUrl: 'https://example.test',
+        auth: { enabled, headers: [{ key, value: 'secret' }] },
+      })
+    }
+
+    for (const name of ['Authorization', 'cookie', 'User-Agent', 'Host']) {
+      expect(withHeader(name)).toMatchObject([{ path: 'auth.headers.0.key' }])
+    }
+    expect(withHeader('X-Token')).toEqual([])
+    expect(withHeader('Authorization', false)).toEqual([])
+  })
+
   it('ignores stored keys the schema does not know about', () => {
     const schema: ConfigSchema = {
       type: 'object',
