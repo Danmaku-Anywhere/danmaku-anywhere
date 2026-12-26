@@ -1,3 +1,6 @@
+import { IS_DA_E2E } from '@/common/constants'
+import shadowCss from '@/content/common/host/shadow.css?inline'
+
 const copyStyles = (pipWindow: Window) => {
   // Copy all style sheets.
   const styleSheets = [...document.styleSheets]
@@ -45,8 +48,25 @@ export const createPipWindow = async () => {
   return pipWindow
 }
 
-export const moveElement = (element: HTMLElement, root: HTMLElement) => {
-  const parent = element.parentElement
+/** A place for the player's overlay, shielded from the copied page styles. */
+export const createPipShadowRoot = (pipWindow: Window) => {
+  const host = pipWindow.document.createElement('div')
+  host.style.setProperty('position', 'absolute', 'important')
+  host.style.setProperty('z-index', '2147483647', 'important')
+  host.style.setProperty('left', '0', 'important')
+  host.style.setProperty('top', '0', 'important')
+  pipWindow.document.body.appendChild(host)
+
+  const root = host.attachShadow({ mode: IS_DA_E2E ? 'open' : 'closed' })
+  const style = pipWindow.document.createElement('style')
+  style.textContent = shadowCss
+  root.appendChild(style)
+  return root
+}
+
+export const moveElement = (element: HTMLElement, root: Node) => {
+  // The parent can be a shadow root, which parentElement leaves out.
+  const parent = element.parentNode
   root.appendChild(element)
 
   return () => {

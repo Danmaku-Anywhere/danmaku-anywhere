@@ -155,7 +155,7 @@ export class VideoSkipService {
     const root = createRoot(mountNode)
     root.render(
       createElement(SkipButton, {
-        target,
+        skipToSec: this.episodeClock.toVideoTime(target.endTime),
         onClick: () => {
           getTrackingService().track('clickSkipButton', { target })
           this.jumpToTime(target.endTime)

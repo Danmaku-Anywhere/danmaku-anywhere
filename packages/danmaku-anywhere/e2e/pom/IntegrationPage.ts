@@ -367,6 +367,10 @@ export class IntegrationPage {
 
   // The danmaku timeline at the bottom of the player, its density curve and
   // the offset chip above it.
+  skipButton(): Locator {
+    return this.inPlayer('.da-skip-button-wrapper .da-text-button')
+  }
+
   densityChart(): Locator {
     return this.inPlayer('.da-density-chart')
   }
