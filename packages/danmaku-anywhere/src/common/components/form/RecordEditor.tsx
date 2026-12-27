@@ -28,10 +28,6 @@ type FormValues = {
   entries: Entry[]
 }
 
-function toEntries(record: Record<string, string>): Entry[] {
-  return Object.entries(record).map(([key, value]) => ({ key, value }))
-}
-
 export const RecordEditor = ({
   value = {},
   onChange,
@@ -43,7 +39,10 @@ export const RecordEditor = ({
   const { t } = useTranslation()
   const { control, subscribe } = useForm<FormValues>({
     defaultValues: {
-      entries: toEntries(value),
+      entries: Object.entries(value).map(([key, text]) => ({
+        key,
+        value: text,
+      })),
     },
     mode: 'onChange',
   })

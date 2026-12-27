@@ -62,8 +62,11 @@ export const HotkeyInput = ({
     const modifiers: string[] = []
     const key = hotkeyNameFromCode(e.nativeEvent.code)
 
-    // Some on-screen keyboards send no code, and a modifier can't be used alone.
-    if (!key || ['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) {
+    // Some on-screen keyboards send no code.
+    if (
+      !key ||
+      ['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'].includes(e.key)
+    ) {
       return
     }
 

@@ -6,7 +6,6 @@ import {
 } from '@danmaku-anywhere/integration-policy'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ILogger } from '@/common/Logger'
-import { zAiProviderConfig } from '@/common/options/aiProviderConfig/schema'
 import { AiProviderConfigService } from '@/common/options/aiProviderConfig/service'
 import { DanmakuOptionsService } from '@/common/options/danmakuOptions/service'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
@@ -106,8 +105,9 @@ describe('backup round trip', () => {
       enabled: true,
       configValues: { apiBaseUrl: 'https://api.example.com' },
     })
-    const aiProvider = zAiProviderConfig.parse({
+    await aiProviderConfigService.create({
       id: 'ai-1',
+      isBuiltIn: false,
       name: 'Custom AI',
       enabled: true,
       provider: 'openai-compatible',
@@ -116,13 +116,12 @@ describe('backup round trip', () => {
         apiKey: 'sk-test',
         model: 'test-model',
         providerOptions: {
-          reasoning: '{"effort":"low"}',
-          budget: '5',
-          tag: 'null',
+          reasoning: { effort: 'low' },
+          budget: 5,
+          tag: null,
         },
       },
     })
-    await aiProviderConfigService.create(aiProvider)
     const integrationInput = createIntegrationInput('test integration')
     integrationInput.policy.title.selector = [{ value: '//h1', quick: false }]
     await integrationPolicyService.import(zIntegration.parse(integrationInput))

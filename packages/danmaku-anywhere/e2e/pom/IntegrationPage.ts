@@ -365,12 +365,12 @@ export class IntegrationPage {
     return this.page.locator(full)
   }
 
-  // The danmaku timeline at the bottom of the player, its density curve and
-  // the offset chip above it.
   skipButton(): Locator {
     return this.inPlayer('.da-skip-button-wrapper .da-text-button')
   }
 
+  // The danmaku timeline at the bottom of the player, its density curve and
+  // the offset chip above it.
   densityChart(): Locator {
     return this.inPlayer('.da-density-chart')
   }

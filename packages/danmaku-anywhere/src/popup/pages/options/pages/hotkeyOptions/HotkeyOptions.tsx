@@ -21,7 +21,11 @@ export const HotkeyOptions = () => {
       <OptionsPageToolBar
         title={t('optionsPage.pages.hotkeys', 'Hotkeys')}
         rightElement={
-          <Button size="small" onClick={() => void resetHotkeys()}>
+          <Button
+            size="small"
+            color="inherit"
+            onClick={() => void resetHotkeys()}
+          >
             {t('common.reset', 'Reset')}
           </Button>
         }

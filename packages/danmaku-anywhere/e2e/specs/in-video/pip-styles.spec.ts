@@ -1,4 +1,3 @@
-import type { BrowserContext } from '@playwright/test'
 import { defaultDanmakuOptions } from '../../../src/common/options/danmakuOptions/constant'
 import { LATEST_DANMAKU_OPTIONS_VERSION } from '../../../src/common/options/danmakuOptions/version'
 import type {} from '../../../src/common/types/pip'
@@ -34,14 +33,6 @@ function danmakuOptions(customCss: string) {
     data: { ...defaultDanmakuOptions, useCustomCss: true, customCss },
     version: LATEST_DANMAKU_OPTIONS_VERSION,
   }
-}
-
-async function setCustomCss(context: BrowserContext, customCss: string) {
-  const [sw] = context.serviceWorkers()
-  await sw.evaluate(
-    (value) => chrome.storage.sync.set({ danmakuOptions: value }),
-    danmakuOptions(customCss)
-  )
 }
 
 function readPipDanmaku() {
@@ -109,7 +100,11 @@ test('danmaku keep their look in the picture-in-picture window', async ({
     letterSpacing: '3px',
   })
 
-  await setCustomCss(context, '.da-danmaku { letter-spacing: 6px; }')
+  await da.storage.setRaw(
+    'sync',
+    'danmakuOptions',
+    danmakuOptions('.da-danmaku { letter-spacing: 6px; }')
+  )
   await expect.poll(pipLook).toMatchObject({ letterSpacing: '6px' })
 
   await page.evaluate(() => {

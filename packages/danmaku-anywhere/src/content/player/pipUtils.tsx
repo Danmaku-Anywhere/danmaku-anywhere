@@ -48,7 +48,7 @@ export const createPipWindow = async () => {
   return pipWindow
 }
 
-/** A place for the player's overlay, shielded from the copied page styles. */
+/** The shadow root keeps the copied page styles off the player's overlay. */
 export const createPipShadowRoot = (pipWindow: Window) => {
   const host = pipWindow.document.createElement('div')
   host.style.setProperty('position', 'absolute', 'important')
@@ -57,6 +57,7 @@ export const createPipShadowRoot = (pipWindow: Window) => {
   host.style.setProperty('top', '0', 'important')
   pipWindow.document.body.appendChild(host)
 
+  // Open shadow only in e2e so Playwright selectors can pierce.
   const root = host.attachShadow({ mode: IS_DA_E2E ? 'open' : 'closed' })
   const style = pipWindow.document.createElement('style')
   style.textContent = shadowCss

@@ -12,7 +12,8 @@ import { applyProfile } from '../../setup/profile'
  * and a manifest source, asserting the schema-driven fields show,
  * a save toast appears, and the edited values land in stored configValues.
  * Also asserts the schema's `required` constraint blocks saving an empty
- * auth header until it is filled, and that configSchema constraints
+ * auth header until it is filled, that a header name requests cannot carry
+ * is refused, and that configSchema constraints
  * (format: uri, minimum) surface as field errors and block saving until
  * the values are fixed. Field titles localize with the UI language,
  * so they are matched against both the English source and the zh override.

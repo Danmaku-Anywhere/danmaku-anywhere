@@ -97,13 +97,10 @@ describe('HotkeyInput', () => {
     expect(firesOn(record(init), init)).toBe(true)
   })
 
-  it('waits for another key while only a modifier is held', () => {
-    const recorded = record({
-      key: 'Shift',
-      code: 'ShiftLeft',
-      shiftKey: true,
-    })
-
-    expect(recorded).toBe('')
+  it.each<KeyPress>([
+    { key: 'Shift', code: 'ShiftLeft', shiftKey: true },
+    { key: 'AltGraph', code: 'AltRight', ctrlKey: true, altKey: true },
+  ])('waits for another key while only $key is held', (init) => {
+    expect(record(init)).toBe('')
   })
 })

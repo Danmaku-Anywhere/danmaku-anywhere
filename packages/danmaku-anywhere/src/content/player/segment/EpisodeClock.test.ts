@@ -22,4 +22,20 @@ describe('EpisodeClock', () => {
     clock.setSegment(null)
     expect(clock.toVideoTime(60)).toBe(80)
   })
+
+  it('seeks to the start when the offset puts a time before the video', () => {
+    const clock = new EpisodeClock()
+    clock.setOffset(-5_000)
+
+    expect(clock.toSeekTime(2)).toBe(0)
+    expect(clock.toSeekTime(12)).toBe(7)
+  })
+
+  it('has no seek time for an earlier segment', () => {
+    const clock = new EpisodeClock()
+    clock.setSegment({ startSec: 180, overlapSec: 0 })
+
+    expect(clock.toSeekTime(170)).toBeNull()
+    expect(clock.toSeekTime(190)).toBe(10)
+  })
 })

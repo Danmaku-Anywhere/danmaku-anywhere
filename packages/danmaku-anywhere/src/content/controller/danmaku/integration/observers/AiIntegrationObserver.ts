@@ -17,7 +17,8 @@ const truncateString = (value: string, maxLength: number) => {
   return value
 }
 
-// Filter out bloated information to reduce the size of the message
+// The page text is cut at 4000 characters, so long attributes would crowd out
+// the headings.
 const truncateAttributes = (element: Element) => {
   for (const { name, value } of Array.from(element.attributes)) {
     if (name === 'href' || name === 'src' || name === 'class') {

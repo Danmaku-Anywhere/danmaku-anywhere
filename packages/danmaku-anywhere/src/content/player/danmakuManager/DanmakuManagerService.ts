@@ -282,8 +282,8 @@ export class DanmakuManagerService {
 
   /** Seeks to `episodeSec`, unless it falls in an earlier segment. */
   seek(episodeSec: number) {
-    const time = this.episodeClock.toVideoTime(episodeSec)
-    if (this.video && time >= 0) {
+    const time = this.episodeClock.toSeekTime(episodeSec)
+    if (this.video && time !== null) {
       this.video.currentTime = time
     }
   }

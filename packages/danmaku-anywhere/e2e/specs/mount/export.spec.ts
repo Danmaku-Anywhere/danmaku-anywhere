@@ -7,11 +7,9 @@ import { expect, test } from '../../setup/fixtures'
 import { applyProfile } from '../../setup/profile'
 
 /**
- * Export actions on the DanmakuTree (/mount), via the season context menu:
- *   - `export`: downloads a `.xml` payload with the `<i>` root + comments.
- *   - `exportBackup`: downloads a `.json` payload with title + commentCount.
- *
- * Exporting several episodes downloads a zip. Local danmaku keep the folders of
+ * Export actions on the DanmakuTree (/mount), via the season context menu.
+ * One episode downloads as `.xml` with its comments, or as `.json` from
+ * `exportBackup`. Several download as a zip: local danmaku keep the folders of
  * their titles, episodes that would share a file name are all kept, and no
  * entry points outside the zip.
  */
@@ -105,44 +103,14 @@ test('mount tree: season exportBackup downloads a JSON payload', async ({
   expect(parsed.comments).toHaveLength(2)
 })
 
-test('mount tree: local danmaku export keeps folders in the zip', async ({
+test('mount tree: local danmaku export keeps folders and stays inside the zip', async ({
   context,
   page,
   extensionId,
   da,
 }) => {
   await applyProfile(context, da, {})
-  for (const folder of ['Show A/S1', 'Show B']) {
-    await da.episode.addCustom({
-      title: `${folder}/01`,
-      comments: [{ p: '1,1,16777215', m: folder }],
-      commentCount: 1,
-      schemaVersion: 4,
-    })
-  }
-
-  const popup = await Popup.open(page, extensionId, '/mount')
-  const downloadPromise = page.waitForEvent('download', { timeout: 20_000 })
-  await popup.mount.openItemMenu(
-    popup.mount.treeItem('season-custom'),
-    'export'
-  )
-  const download = await downloadPromise
-
-  expect(await zipEntryNames(download)).toEqual([
-    'custom/Show A/S1/01.xml',
-    'custom/Show B/01.xml',
-  ])
-})
-
-test('mount tree: local danmaku export keeps every file inside the zip', async ({
-  context,
-  page,
-  extensionId,
-  da,
-}) => {
-  await applyProfile(context, da, {})
-  for (const title of ['01', '/01', '../../02']) {
+  for (const title of ['Show A/S1/01', 'Show B/01', '01', '/01', '../../02']) {
     await da.episode.addCustom({
       title,
       comments: [{ p: '1,1,16777215', m: title }],
@@ -162,6 +130,8 @@ test('mount tree: local danmaku export keeps every file inside the zip', async (
     'custom/01 (2).xml',
     'custom/01.xml',
     'custom/02.xml',
+    'custom/Show A/S1/01.xml',
+    'custom/Show B/01.xml',
   ])
 })
 

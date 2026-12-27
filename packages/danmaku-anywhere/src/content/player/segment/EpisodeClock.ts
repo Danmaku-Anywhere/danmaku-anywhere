@@ -40,6 +40,15 @@ export class EpisodeClock {
     return episodeSec + this.danmakuDelayMs / 1000
   }
 
+  /** Where to seek the video, or null when the time is in an earlier segment. */
+  toSeekTime(episodeSec: number) {
+    const time = this.toVideoTime(episodeSec)
+    if (time >= 0) {
+      return time
+    }
+    return this.segment ? null : 0
+  }
+
   setOffset(offsetMs: number) {
     this.offsetMs = offsetMs
   }
