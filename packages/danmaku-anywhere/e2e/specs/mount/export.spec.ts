@@ -1,3 +1,4 @@
+import type { Download } from '@playwright/test'
 import { readFile } from 'fs/promises'
 import JSZip from 'jszip'
 import { Popup } from '../../pom/Popup'
@@ -10,9 +11,21 @@ import { applyProfile } from '../../setup/profile'
  *   - `export`: downloads a `.xml` payload with the `<i>` root + comments.
  *   - `exportBackup`: downloads a `.json` payload with title + commentCount.
  *
- * Exporting local danmaku downloads a zip that keeps the folders of their
- * titles, so same-named files in different folders do not replace each other.
+ * Exporting several episodes downloads a zip. Local danmaku keep the folders of
+ * their titles, episodes that would share a file name are all kept, and no
+ * entry points outside the zip.
  */
+
+async function zipEntryNames(download: Download) {
+  const zip = await JSZip.loadAsync(await readFile(await download.path()))
+  return (
+    Object.values(zip.files)
+      .filter((file) => !file.dir)
+      // JSZip resolves ".." segments on load and keeps the stored name here.
+      .map((file) => file.unsafeOriginalName ?? file.name)
+      .sort()
+  )
+}
 
 function makeEpisode(seasonId: number) {
   return makeExampleEpisode(seasonId, {
@@ -116,12 +129,69 @@ test('mount tree: local danmaku export keeps folders in the zip', async ({
   )
   const download = await downloadPromise
 
-  const zip = await JSZip.loadAsync(await readFile(await download.path()))
-  const files = Object.values(zip.files)
-    .filter((file) => !file.dir)
-    .map((file) => file.name)
-  expect(files.sort()).toEqual([
+  expect(await zipEntryNames(download)).toEqual([
     'custom/Show A/S1/01.xml',
     'custom/Show B/01.xml',
+  ])
+})
+
+test('mount tree: local danmaku export keeps every file inside the zip', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {})
+  for (const title of ['01', '/01', '../../02']) {
+    await da.episode.addCustom({
+      title,
+      comments: [{ p: '1,1,16777215', m: title }],
+      commentCount: 1,
+      schemaVersion: 4,
+    })
+  }
+
+  const popup = await Popup.open(page, extensionId, '/mount')
+  const downloadPromise = page.waitForEvent('download', { timeout: 20_000 })
+  await popup.mount.openItemMenu(
+    popup.mount.treeItem('season-custom'),
+    'export'
+  )
+
+  expect(await zipEntryNames(await downloadPromise)).toEqual([
+    'custom/01 (2).xml',
+    'custom/01.xml',
+    'custom/02.xml',
+  ])
+})
+
+test('mount tree: season export keeps episodes with the same title', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    providers: { example: { enabled: true } },
+  })
+
+  const season = await da.season.add(makeExampleSeason())
+  for (const indexedId of ['same-title-1', 'same-title-2']) {
+    await da.episode.add({
+      ...makeEpisode(season.id),
+      title: 'Special',
+      indexedId,
+    })
+  }
+
+  const popup = await Popup.open(page, extensionId, '/mount')
+  const seasonItem = await popup.mount.waitForSeason(season.id)
+  const downloadPromise = page.waitForEvent('download', { timeout: 20_000 })
+  await popup.mount.openItemMenu(seasonItem, 'export')
+
+  const names = await zipEntryNames(await downloadPromise)
+  expect(names.map((name) => name.split('/').at(-1))).toEqual([
+    'Special (2).xml',
+    'Special.xml',
   ])
 })

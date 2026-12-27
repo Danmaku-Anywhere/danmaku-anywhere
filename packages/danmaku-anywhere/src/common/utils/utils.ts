@@ -46,7 +46,7 @@ export const sleep = async (ms: number) => {
 }
 
 export const sanitizeFilename = (filename: string) => {
-  return filename.replace(/[<>:"\/|?*]+/g, '_')
+  return filename.replace(/[<>:"\\/|?*]+/g, '_')
 }
 
 // TODO: replace with wicg-file-system-access when it's available in Firefox
