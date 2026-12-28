@@ -9,7 +9,7 @@ import { applyProfile } from '../../setup/profile'
  * confirmation and names how many episodes will go, deletes only those once
  * confirmed, and reports the count in episodes. Cancelling deletes nothing.
  * With the policy off the button is disabled and the page says why. Wiping the
- * library names everything it takes, follows included, and removes them.
+ * library asks twice, then empties it: episodes, seasons and follows are gone.
  */
 
 const DAY = 24 * 60 * 60 * 1000
@@ -113,7 +113,7 @@ test('purge now is disabled while the retention policy is off', async ({
   expect(await da.episode.get(old[0].id)).toBeDefined()
 })
 
-test('wiping the library warns that follows go too, and removes them', async ({
+test('wiping the library asks twice, then removes episodes, seasons and follows', async ({
   context,
   page,
   extensionId,
@@ -125,7 +125,9 @@ test('wiping the library warns that follows go too, and removes them', async ({
   const { recent } = await seedEpisodes(da)
   await da.bookmark.add(recent.seasonId, [])
 
-  const popup = await Popup.open(page, extensionId, '/options/data-management')
+  const popup = await Popup.open(page, extensionId, '/mount')
+  await popup.mount.waitForSeason(recent.seasonId)
+  await Popup.open(page, extensionId, '/options/data-management')
   await page.getByRole('button', { name: DANGER_ZONE }).click()
   await page.getByRole('button', { name: WIPE }).click()
   await popup.dialog.expectBody(
@@ -142,5 +144,12 @@ test('wiping the library warns that follows go too, and removes them', async ({
 
   await popup.toast.expectSuccess(uiText('common.success'))
   expect(await da.bookmark.list()).toEqual([])
+  expect(await da.season.list()).toEqual([])
   expect(await da.episode.get(recent.id)).toBeUndefined()
+
+  await Popup.open(page, extensionId, '/mount')
+  await expect(
+    page.getByText(uiTextPart('mountPage.libraryEmpty'))
+  ).toBeVisible()
+  await expect(popup.mount.seasonItem(recent.seasonId)).toBeHidden()
 })
