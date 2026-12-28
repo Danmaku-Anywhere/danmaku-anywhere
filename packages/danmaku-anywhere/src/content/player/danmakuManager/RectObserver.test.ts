@@ -71,6 +71,25 @@ describe('RectObserver', () => {
     expect(seen).toEqual([[200, 120, 640, 360]])
   })
 
+  it('uses the scroll of the window the node is in, not the opener', () => {
+    vi.stubGlobal('scrollY', 900)
+    window.dispatchEvent(new Event('scroll'))
+    expect(seen.at(-1)).toEqual([200, 1020, 640, 360])
+
+    const frame = document.createElement('iframe')
+    document.body.appendChild(frame)
+    const pipWindow = frame.contentWindow
+    if (!pipWindow) {
+      throw new Error('the frame has no window')
+    }
+    Object.defineProperty(pipWindow, 'scrollY', { value: 5 })
+    pipWindow.document.body.appendChild(node)
+    vi.advanceTimersByTime(1000)
+    frame.remove()
+
+    expect(seen.at(-1)).toEqual([200, 125, 640, 360])
+  })
+
   it('stops checking after cleanup', () => {
     observer.cleanup()
     setBox(node, [0, 0, 1600, 900])

@@ -1,7 +1,9 @@
+import type { BrowserContext, Page } from '@playwright/test'
 import { defaultDanmakuOptions } from '../../../src/common/options/danmakuOptions/constant'
 import { LATEST_DANMAKU_OPTIONS_VERSION } from '../../../src/common/options/danmakuOptions/version'
 import type {} from '../../../src/common/types/pip'
 import { IntegrationPage } from '../../pom/IntegrationPage'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import {
   buildFixtureIntegrationPolicy,
@@ -15,7 +17,8 @@ import { applyProfile } from '../../setup/profile'
  * comments with custom letter spacing play on a real video, and Shift+P opens
  * the window. Asserts their colour, outline and spacing there, that a custom
  * CSS change reaches the open window, and that they are back on the page with
- * it once the window closes.
+ * it once the window closes. Also asserts that the overlay covers the video in
+ * the window when the page behind it is scrolled.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -32,6 +35,61 @@ function danmakuOptions(customCss: string) {
   return {
     data: { ...defaultDanmakuOptions, useCustomCss: true, customCss },
     version: LATEST_DANMAKU_OPTIONS_VERSION,
+  }
+}
+
+async function openPageWithDanmaku(
+  context: BrowserContext,
+  page: Page,
+  da: DaClient,
+  customCss: string
+) {
+  await applyProfile(context, da, {
+    extensionOptions: { matchLocalDanmaku: true },
+    rawStorage: [
+      {
+        area: 'sync',
+        key: 'danmakuOptions',
+        value: danmakuOptions(customCss),
+      },
+    ],
+  })
+  await da.episode.addCustom({
+    title: 'DA Harness Native Video',
+    comments: COMMENTS,
+    commentCount: COMMENTS.length,
+    schemaVersion: 4,
+  })
+  await seedXPathIntegration(da, {
+    patterns: [MOUNT_PATTERN],
+    policy: buildFixtureIntegrationPolicy(),
+  })
+  await da.mount.waitForRegistration(MOUNT_PATTERN, 5_000)
+
+  const integrationPage = new IntegrationPage(page)
+  await page.bringToFront()
+  await routeMedia(page, VIDEO_URL, 'media/segment-3min.webm')
+  await integrationPage.open(NATIVE_URL, 'native-video-file.html')
+  await da.mount.waitForMount(undefined, 15_000)
+  return integrationPage
+}
+
+function readPipOverlayGap() {
+  const pip = window.documentPictureInPicture?.window
+  const video = pip?.document.querySelector('video')
+  const overlay = Array.from(
+    pip?.document.querySelectorAll('*') ?? [],
+    (element) =>
+      element.shadowRoot?.querySelector('#danmaku-anywhere-manager-container')
+  ).find(Boolean)
+  if (!video || !overlay) {
+    return null
+  }
+  const videoRect = video.getBoundingClientRect()
+  const overlayRect = overlay.getBoundingClientRect()
+  return {
+    x: Math.round(overlayRect.x - videoRect.x),
+    y: Math.round(overlayRect.y - videoRect.y),
   }
 }
 
@@ -61,33 +119,12 @@ test('danmaku keep their look in the picture-in-picture window', async ({
   page,
   da,
 }) => {
-  await applyProfile(context, da, {
-    extensionOptions: { matchLocalDanmaku: true },
-    rawStorage: [
-      {
-        area: 'sync',
-        key: 'danmakuOptions',
-        value: danmakuOptions('.da-danmaku { letter-spacing: 3px; }'),
-      },
-    ],
-  })
-  await da.episode.addCustom({
-    title: 'DA Harness Native Video',
-    comments: COMMENTS,
-    commentCount: COMMENTS.length,
-    schemaVersion: 4,
-  })
-  await seedXPathIntegration(da, {
-    patterns: [MOUNT_PATTERN],
-    policy: buildFixtureIntegrationPolicy(),
-  })
-  await da.mount.waitForRegistration(MOUNT_PATTERN, 5_000)
-
-  const integrationPage = new IntegrationPage(page)
-  await page.bringToFront()
-  await routeMedia(page, VIDEO_URL, 'media/segment-3min.webm')
-  await integrationPage.open(NATIVE_URL, 'native-video-file.html')
-  await da.mount.waitForMount(undefined, 15_000)
+  const integrationPage = await openPageWithDanmaku(
+    context,
+    page,
+    da,
+    '.da-danmaku { letter-spacing: 3px; }'
+  )
   await integrationPage.setVideoTime(20)
   await integrationPage.playVideo()
   await expect(integrationPage.commentElements().first()).toBeVisible()
@@ -113,4 +150,20 @@ test('danmaku keep their look in the picture-in-picture window', async ({
   const comment = integrationPage.commentElements().first()
   await expect(comment).toBeVisible()
   await expect(comment).toHaveCSS('letter-spacing', '6px')
+})
+
+test('the overlay covers the picture-in-picture video when the page is scrolled', async ({
+  context,
+  page,
+  da,
+}) => {
+  await openPageWithDanmaku(context, page, da, '')
+  await page.addStyleTag({ content: 'body { height: 3000px; }' })
+  await page.evaluate(() => window.scrollTo(0, 400))
+  expect(await page.evaluate(() => window.scrollY)).toBe(400)
+
+  await page.keyboard.press('Shift+P')
+  await expect
+    .poll(() => page.evaluate(readPipOverlayGap))
+    .toEqual({ x: 0, y: 0 })
 })
