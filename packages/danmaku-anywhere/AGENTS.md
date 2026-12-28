@@ -28,6 +28,7 @@ Season identity is `(providerConfigId, indexedId)`, enforced by a unique Dexie i
 
 ## Gotchas
 
+- **Shared comments carry only what the setting names.** `buildCommentUpload` writes every uploaded field by hand. Adding one means changing the setting's text and `PRIVACY-POLICY.md` first.
 - `@crxjs/vite-plugin` has its own HMR behavior. Do not treat it as standard Vite.
 - **`offsetParent` works for in-player elements despite the shadow root.** They mount under the positioned `uiLayer` in the same tree, so `offsetParent`/`parentElement` resolve to it. AI reviewers reliably claim `offsetParent` is `null` "in shadow DOM" — it isn't here, and the info-panel e2e covers the positioning that would break if it were.
 - **In-player CSS uses `--da-*` tokens, never hardcoded colors.** The shadow `:host` is themed and supports light mode, so `rgba(255, 255, 255, ...)` vanishes on a light surface. Use `var(--da-text)` or `color-mix(in srgb, var(--da-text) N%, transparent)` (see `SkipButton.css`, `PlayerInfoPanel.css`).

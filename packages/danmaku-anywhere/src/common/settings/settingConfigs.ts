@@ -177,7 +177,7 @@ const advancedSettings: AdvancedSettingConfig[] = [
     description: () =>
       i18n.t(
         'optionsPage.shareCommentsDesc',
-        "When you download comments from a supported site, a copy is sent to the Danmaku Anywhere server and kept there. It holds the site, the episode id, the show's title and year, the episode's number and title, and the comments. It does not hold your account name, the page address, the commenters' ids or an id for you or this browser. Turning this off also drops anything still waiting to be sent."
+        "Sends a copy of the comments you download from supported sites to the Danmaku Anywhere server, which keeps it: the site, the episode id, the show's title and year, the episode's number and title, and the comments. Your account name, the page address, commenter ids and any id for this browser are never sent."
       ),
     category: 'advanced',
     group: 'privacy',

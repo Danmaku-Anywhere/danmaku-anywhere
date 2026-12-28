@@ -21,13 +21,13 @@ const FIRST_RETRY_MS = 5 * 60_000
 const REQUEST_TIMEOUT_MS = 25_000
 
 /**
- * Points at the stored episode rather than copying its comments. `lastChecked`
+ * Points at the stored episode rather than copying its comments. `timeUpdated`
  * tells the download that was queued from an import or a later download that
  * replaced it.
  */
 interface QueuedUpload {
   episodeId: number
-  lastChecked: number
+  timeUpdated: number
   queuedAt: number
 }
 
@@ -40,7 +40,7 @@ interface ShareQueue {
 const EMPTY_QUEUE: ShareQueue = { uploads: [], waitUntil: 0, failures: 0 }
 
 function isSameUpload(a: QueuedUpload, b: QueuedUpload): boolean {
-  return a.episodeId === b.episodeId && a.lastChecked === b.lastChecked
+  return a.episodeId === b.episodeId && a.timeUpdated === b.timeUpdated
 }
 
 function without(queue: ShareQueue, upload: QueuedUpload): QueuedUpload[] {
@@ -81,7 +81,7 @@ export class CommentShareService {
     this.extensionOptions.onChange((options) => {
       if (!options.shareComments) {
         this.sending?.abort()
-        void this.update()
+        void this.lock.runExclusive(() => this.empty())
       }
     })
     void this.update()
@@ -95,7 +95,7 @@ export class CommentShareService {
       }
       const upload: QueuedUpload = {
         episodeId: episode.id,
-        lastChecked: episode.lastChecked,
+        timeUpdated: episode.timeUpdated,
         queuedAt: Date.now(),
       }
       await this.update((queue) => ({
@@ -131,10 +131,7 @@ export class CommentShareService {
       const stored = await this.store.read()
       const current = stored ?? EMPTY_QUEUE
       if (!shareComments) {
-        if (current.uploads.length > 0) {
-          await this.store.set({ ...current, uploads: [] })
-        }
-        await this.schedule(false, 0)
+        await this.empty()
         return
       }
       const oldest = Date.now() - MAX_AGE_MS
@@ -147,6 +144,16 @@ export class CommentShareService {
       }
       await this.schedule(queue.uploads.length > 0, queue.waitUntil)
     })
+  }
+
+  // Leaves the wait in place, so turning sharing off and on again does not cut
+  // short what the server asked for.
+  private async empty(): Promise<void> {
+    const stored = await this.store.read()
+    if (stored && stored.uploads.length > 0) {
+      await this.store.set({ ...stored, uploads: [] })
+    }
+    await this.schedule(false, 0)
   }
 
   private async schedule(hasUploads: boolean, waitUntil: number) {
@@ -251,7 +258,7 @@ export class CommentShareService {
     const [episode] = await this.danmakuService.filter({
       ids: [upload.episodeId],
     })
-    if (!episode || episode.lastChecked !== upload.lastChecked) {
+    if (!episode || episode.timeUpdated !== upload.timeUpdated) {
       return null
     }
     return buildCommentUpload(episode)

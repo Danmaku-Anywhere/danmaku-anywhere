@@ -66,7 +66,7 @@ function makeStored(id: number, manifestId = 'tencent'): WithSeason<Episode> {
     ...makeEpisode({
       id,
       indexedId: `ep-${id}`,
-      lastChecked: NOW,
+      timeUpdated: NOW,
       comments: [{ p: '1,1,255,someone', m: 'hi' }],
       commentCount: 1,
     }),
@@ -307,7 +307,7 @@ describe('sending', () => {
     await add(makeStored(1))
     await add(makeStored(2))
     episodes.delete(1)
-    episodes.set(2, { ...makeStored(2), lastChecked: NOW - DAY })
+    episodes.set(2, { ...makeStored(2), timeUpdated: NOW + SECOND })
 
     await runAlarm()
     await runAlarm()
@@ -352,6 +352,17 @@ describe('turning sharing off', () => {
 
     setSharing(true)
     await settle()
+    expect(await queued()).toEqual([])
+  })
+
+  it('empties the queue even when sharing is back on by then', async () => {
+    const { add, setSharing } = start()
+    await add(makeStored(1))
+
+    setSharing(false)
+    setSharing(true)
+    await settle()
+
     expect(await queued()).toEqual([])
   })
 

@@ -36,6 +36,10 @@ test('a download is shared only after the user turns sharing on', async ({
     network: [
       mockExampleSource(),
       {
+        pattern: '**/auth/get-session*',
+        respond: (route) => route.fulfill({ json: null }),
+      },
+      {
         pattern: '**/ddp/collect/comments',
         respond: (route) => {
           uploads.push(route.request().postDataJSON())
