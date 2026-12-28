@@ -268,6 +268,21 @@ export class IntegrationPage {
     return this.page.getByTestId('controller-window')
   }
 
+  async dragControllerWindow(by: { x: number; y: number }): Promise<void> {
+    const box = await this.controllerWindow().boundingBox()
+    if (!box) {
+      throw new Error('IntegrationPage.dragControllerWindow: not laid out')
+    }
+    const x = box.x + box.width / 2
+    const y = box.y + 20
+    // The window does not follow the move that starts a drag.
+    await this.page.mouse.move(x - 1, y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(x, y)
+    await this.page.mouse.move(x + by.x, y + by.y, { steps: 10 })
+    await this.page.mouse.up()
+  }
+
   async openControllerTab(name: RegExp): Promise<void> {
     await this.page.keyboard.press('Alt+K')
     await this.controllerWindow().getByRole('tab', { name }).click()

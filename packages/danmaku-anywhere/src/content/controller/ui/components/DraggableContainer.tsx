@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type Ref,
   type RefObject,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -75,11 +76,18 @@ export const DraggableContainer = ({
 }: DraggableContainerProps) => {
   const [isDragging, setIsDragging] = useState(false)
   const [popperInst, setPopperInst] = useState<PopperInstance | null>(null)
+  // A new anchor replaces the instance before the state above catches up.
+  const latestPopper = useRef<PopperInstance | null>(null)
+  const trackPopper = useCallback((popper: PopperInstance | null) => {
+    latestPopper.current = popper
+    setPopperInst(popper)
+  }, [])
   const translate = useRef(initialOffset)
   const modifierRef = useRef(popperModifiers)
 
   const updatePosition = async (x: number, y: number) => {
-    if (!popperInst) {
+    const popper = latestPopper.current
+    if (!popper) {
       return
     }
 
@@ -90,18 +98,21 @@ export const DraggableContainer = ({
       translate.current.y,
     ]
 
-    await popperInst.setOptions((options) => {
+    await popper.setOptions((options) => {
       return {
         ...options,
         modifiers: modifierRef.current,
       }
     })
-    const state = await popperInst.update()
+    const state = await popper.update()
+    if (popper !== latestPopper.current) {
+      return
+    }
 
     // When overflowing, the translate values will not reflect the actual position, so we need to adjust it by the overflow amount
     if (state.modifiersData?.preventOverflow) {
-      translate.current.x += state.modifiersData.preventOverflow.x
-      translate.current.y -= state.modifiersData.preventOverflow.y
+      translate.current.x = x + state.modifiersData.preventOverflow.x
+      translate.current.y = y - state.modifiersData.preventOverflow.y
     }
   }
 
@@ -121,8 +132,18 @@ export const DraggableContainer = ({
     if (!popperInst) {
       return
     }
-    // apply the initial offset
-    void updatePosition(translate.current.x, translate.current.y)
+
+    function reposition() {
+      void updatePosition(translate.current.x, translate.current.y)
+    }
+
+    reposition()
+
+    // Popper does not notice its content growing, which would push the top out
+    // of the viewport.
+    const observer = new ResizeObserver(reposition)
+    observer.observe(popperInst.state.elements.popper)
+    return () => observer.disconnect()
   }, [popperInst])
 
   const bind = useDrag(
@@ -145,7 +166,7 @@ export const DraggableContainer = ({
     <Popper
       open={true}
       anchorEl={anchorEl}
-      popperRef={setPopperInst}
+      popperRef={trackPopper}
       placement="top-start"
       sx={{
         zIndex: 1402,

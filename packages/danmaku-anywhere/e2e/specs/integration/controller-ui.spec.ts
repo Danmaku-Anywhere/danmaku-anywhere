@@ -4,11 +4,12 @@ import { seedFixtureIntegration } from '../../setup/integration'
 
 /**
  * The in-page controller stays usable on awkward screens. The window fits a
- * short viewport, and opens near the bottom-left corner when there is no
- * floating button to open it from. The floating button hides while an iframe
- * is fullscreen, where it could not take clicks, and comes back on exit, and
- * hovering it shows no tooltip. Asserts the window's on-screen box, the
- * button's presence and the absence of a tooltip.
+ * short viewport, also when danmaku mounts and makes it taller, and follows the
+ * pointer when dragged, also after the button it opens from has moved. Without
+ * a button it opens near the bottom-left corner. The button hides while an
+ * iframe is fullscreen, where it could not take clicks, comes back on exit, and
+ * shows no tooltip on hover. Asserts the window's on-screen box, the button's
+ * presence and the absence of a tooltip.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -37,6 +38,74 @@ test('the window fits a short viewport', async ({ context, page, da }) => {
     expect(box.y).toBeGreaterThanOrEqual(0)
     expect(box.y + box.height).toBeLessThanOrEqual(580)
   }
+})
+
+for (const style of ['floating', 'edge'] as const) {
+  test(`the window grows and moves within the viewport (${style})`, async ({
+    context,
+    page,
+    da,
+  }) => {
+    const { episodeId } = await seedFixtureIntegration(
+      context,
+      da,
+      [MOUNT_PATTERN],
+      { floatingButton: style, matchLocalDanmaku: false }
+    )
+    await page.setViewportSize({ width: 1280, height: 700 })
+
+    const integrationPage = new IntegrationPage(page)
+    await page.bringToFront()
+    await integrationPage.open(NATIVE_URL, 'native-video.html')
+    await integrationPage.floatingButton().click({ timeout: 10_000 })
+    const window = integrationPage.controllerWindow()
+    await expect(window).toBeVisible()
+    const unmounted = await window.boundingBox()
+
+    await da.mount.mountCustom(episodeId)
+    await expect
+      .poll(async () => (await window.boundingBox())?.height)
+      .toBe((unmounted?.height ?? 0) + 48)
+    const mounted = await window.boundingBox()
+    expect(mounted?.y).toBe(8)
+
+    await page.setViewportSize({ width: 1280, height: 1000 })
+    await integrationPage.dragControllerWindow({ x: 300, y: 100 })
+    await expect
+      .poll(() => window.boundingBox())
+      .toMatchObject({ x: (mounted?.x ?? 0) + 300, y: 108 })
+  })
+}
+
+test('the window follows the pointer after the button has moved', async ({
+  context,
+  page,
+  da,
+}) => {
+  await seedFixtureIntegration(context, da, [MOUNT_PATTERN])
+  await page.setViewportSize({ width: 1280, height: 900 })
+
+  const integrationPage = new IntegrationPage(page)
+  await page.bringToFront()
+  await integrationPage.open(NATIVE_URL, 'native-video.html')
+  await da.mount.waitForMount(undefined, 15_000)
+
+  await integrationPage.dragFloatingButton({ x: 40, y: 60 })
+  await integrationPage.floatingButton().click()
+  await expect(integrationPage.controllerWindow()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+
+  await integrationPage.dragFloatingButton({ x: 40, y: 450 })
+  await integrationPage.floatingButton().click()
+  const window = integrationPage.controllerWindow()
+  await expect.poll(() => window.boundingBox()).toMatchObject({ y: 8 })
+  const opened = await window.boundingBox()
+
+  await integrationPage.dragControllerWindow({ x: 300, y: 100 })
+  await expect
+    .poll(() => window.boundingBox())
+    .toMatchObject({ x: (opened?.x ?? 0) + 300, y: 108 })
 })
 
 test('without the floating button the window opens near the bottom-left', async ({
