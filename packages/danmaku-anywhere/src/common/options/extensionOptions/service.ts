@@ -296,13 +296,11 @@ export class ExtensionOptionsService implements IStoreService {
           }),
       })
       .version(LATEST_EXTENSION_OPTIONS_VERSION, {
-        upgrade: (data) => {
-          const { showFloatingButton, ...rest } = data
-          return {
-            ...rest,
-            floatingButton: showFloatingButton === false ? 'off' : 'floating',
-          }
-        },
+        upgrade: (data) => ({
+          ...data,
+          floatingButton:
+            data.showFloatingButton === false ? 'off' : 'floating',
+        }),
       })
   }
 

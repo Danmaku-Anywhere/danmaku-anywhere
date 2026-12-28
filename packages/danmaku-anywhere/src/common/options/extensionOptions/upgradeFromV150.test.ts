@@ -52,6 +52,7 @@ describe('extensionOptions upgrade from the v1.5.0 fixture', () => {
         ...fixture.data.hotkeys,
         openSearchPanel: defaultKeymap.openSearchPanel,
       },
+      showFloatingButton: true,
       floatingButton: 'floating',
       autoBookmark: false,
       infoPanel: {},

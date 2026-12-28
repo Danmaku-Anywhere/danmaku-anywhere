@@ -152,13 +152,16 @@ describe('extensionOptions upgrade chain (v22 to v29)', () => {
     it.each([
       [true, 'floating'],
       [false, 'off'],
-    ])('turns a switch set to %s into %s', (shown, floatingButton) => {
-      const options = createV21Options()
+    ])(
+      'turns a switch set to %s into %s and keeps the switch',
+      (shown, floatingButton) => {
+        const options = createV21Options({ showFloatingButton: shown })
 
-      const result = upgrade({ ...options, showFloatingButton: shown }, 28)
+        const result = upgrade(options, 28)
 
-      expect(result.data).toEqual({ ...options, floatingButton })
-    })
+        expect(result.data).toEqual({ ...options, floatingButton })
+      }
+    )
   })
 
   describe('v25 hotkeys defensive merge', () => {

@@ -110,9 +110,10 @@ function assertExtensionOptions(
   seeded: OptionsSnapshot,
   upgraded: OptionsSnapshot
 ): void {
-  const stored = seeded.extensionOptions?.data as Record<string, unknown>
-  const { showFloatingButton, ...before } = stored
-  expect(showFloatingButton, 'the fixture turned the button off').toBe(false)
+  const before = seeded.extensionOptions?.data as Record<string, unknown>
+  expect(before.showFloatingButton, 'the fixture turned the button off').toBe(
+    false
+  )
   const after = upgraded.extensionOptions?.data as Record<string, unknown>
   expect(upgraded.extensionOptions?.version).toBe(
     LATEST_EXTENSION_OPTIONS_VERSION

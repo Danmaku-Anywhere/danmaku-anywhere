@@ -156,6 +156,12 @@ export const extensionOptionsSchema = z.object({
   floatingButton: z.enum(['floating', 'edge', 'off']),
 
   /**
+   * @deprecated Replaced by floatingButton in version 29. Synced options keep
+   * it because devices still on version 28 hide the button without it.
+   */
+  showFloatingButton: z.boolean().optional(),
+
+  /**
    * Auto-bookmark a show when preloading its next episode, so non-bookmarked
    * shows can preload. Off by default.
    */
