@@ -39,6 +39,8 @@ const PAGE_BODY = String.raw`
   <img src="https://example.com/leak-image.png" alt="leak-alt">
   <video poster="https://example.com/leak-poster.png"></video>
   <div style="background-image: url(https://example.com/leak-background.png)"></div>
+  <div style="background: url(https://example.com/a\)leak-unclosed-address"></div>
+  <div style='background: url("https://example.com/a)leak-unclosed-quote'></div>
   <iframe srcdoc="<p>leak-srcdoc</p>"></iframe>
   <track label="leak-label">
   <h2 id="leak-id">Early life</h2>
@@ -69,6 +71,7 @@ const PAGE_BODY = String.raw`
 const replaceSync = CSSStyleSheet.prototype.replaceSync
 
 let uploads: string[]
+let uploadAddresses: string[]
 let serverResponse: string
 let root: Root
 let container: HTMLElement
@@ -79,11 +82,51 @@ class FakeXhr {
   readyState = 4
   responseText = serverResponse
   onreadystatechange?: () => void
-  open = vi.fn()
   setRequestHeader = vi.fn()
+  open(_method: string, address: string) {
+    uploadAddresses.push(address)
+  }
   send(body: string) {
     uploads.push(body)
     this.onreadystatechange?.()
+  }
+}
+
+class FakePerformanceObserver {
+  static supportedEntryTypes = ['resource']
+  disconnect = vi.fn()
+  constructor(
+    private callback: (list: { getEntries: () => object[] }) => void
+  ) {}
+  observe() {
+    const name = 'https://leak-host.example.com/a.js'
+    this.callback({ getEntries: () => [{ entryType: 'resource', name }] })
+  }
+}
+
+class FakeKeyframeEffect {
+  constructor(public target: Element | null) {}
+  getKeyframes() {
+    return [{ backgroundImage: 'url(https://example.com/leak-keyframe.png)' }]
+  }
+  getTiming() {
+    return { duration: 100 }
+  }
+}
+
+function stubAnimation() {
+  // Clarity replaces these methods, so each test needs a class of its own.
+  class FakeAnimation {
+    constructor(public effect: FakeKeyframeEffect) {}
+    play() {
+      return undefined
+    }
+  }
+  vi.stubGlobal('KeyframeEffect', FakeKeyframeEffect)
+  vi.stubGlobal('Animation', FakeAnimation)
+  return function animate(selector: string) {
+    const target = document.querySelector(selector)
+    new FakeAnimation(new FakeKeyframeEffect(target)).play()
   }
 }
 
@@ -149,6 +192,18 @@ function clickedClasses(payload: string) {
   )
 }
 
+// jsdom gives the frame its address but never loads a document into it.
+function addFrame(address: string) {
+  const frame = document.createElement('iframe')
+  frame.src = address
+  document.body.append(frame)
+  const page = frame.contentDocument as Document
+  vi.spyOn(page, 'readyState', 'get').mockReturnValue('complete')
+  const html = page.createElement('html')
+  html.innerHTML = '<head></head><body class="framed-section"></body>'
+  page.append(html)
+}
+
 function usePage() {
   document.querySelector<HTMLElement>('#link')?.click()
   document.querySelector<HTMLElement>('#leak-id')?.click()
@@ -176,6 +231,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('XMLHttpRequest', FakeXhr)
   vi.stubGlobal('CompressionStream', undefined)
+  vi.stubGlobal('PerformanceObserver', FakePerformanceObserver)
   document.elementFromPoint = () => null
   clearCookies()
   // Clarity hooks this method once per window, and vi.resetModules() leaves the
@@ -183,6 +239,7 @@ beforeEach(() => {
   CSSStyleSheet.prototype.replaceSync = replaceSync
   Reflect.deleteProperty(Reflect.get(window, '__clr') ?? {}, 'replaceSync')
   uploads = []
+  uploadAddresses = []
   serverResponse = ''
   options.data = { enableAnalytics: true, id: 'test-user' }
   window.history.replaceState(
@@ -235,12 +292,14 @@ describe('analytics on a web page', () => {
     expect(payload).toContain('--da-text: #123456')
   })
 
-  it('redacts a stylesheet that a script replaces', async () => {
+  it('redacts a stylesheet that a script adds and replaces', async () => {
     const sheet = new CSSStyleSheet()
-    sheet.replaceSync('i { content: "leak-adopted" }')
+    sheet.replaceSync('i { content: "leak-adopted"; color: blue }')
     document.adoptedStyleSheets = [sheet]
     await setup('controller')
-    await uploaded()
+    const initial = await uploaded()
+    expect(initial).toContain('color: blue')
+    expect(leaks(initial)).toEqual([])
     uploads = []
 
     sheet.replaceSync('b { content: "leak-replaced"; color: red }')
@@ -249,6 +308,47 @@ describe('analytics on a web page', () => {
     const payload = await uploaded()
     expect(payload).toContain('color: red')
     expect(leaks(payload)).toEqual([])
+  })
+
+  it('reads an unclosed address in a style without blocking the page', async () => {
+    const broken = document.createElement('div')
+    broken.setAttribute('style', `background: url(${' '.repeat(3000)}`)
+    document.body.append(broken)
+    await setup('controller')
+
+    expect(await uploaded()).toContain('background: url()')
+  })
+
+  it('leaves out the address of a frame from the same site', async () => {
+    addFrame('/leak-frame')
+    await setup('controller')
+
+    const payload = await uploaded()
+
+    expect(payload).toContain('framed-section')
+    expect(leaks(payload)).toEqual([])
+  })
+
+  it('leaves out the keyframes of an animation', async () => {
+    const animate = stubAnimation()
+    await setup('controller')
+    await uploaded()
+    uploads = []
+
+    animate('#link')
+    usePage()
+
+    expect(leaks(await uploaded())).toEqual([])
+  })
+
+  it('ignores an upload address that the page puts in the session cookie', async () => {
+    document.cookie = `_clsk=session^${Date.now()}^1^1^collect^evil.test; path=/`
+    await setup('controller')
+    await uploaded()
+
+    expect([...new Set(uploadAddresses)]).toEqual([
+      'https://m.clarity.ms/collect',
+    ])
   })
 
   it('reports its own failures without their message', async () => {
@@ -314,9 +414,16 @@ describe('analytics on a web page', () => {
 
 describe('analytics in the popup', () => {
   it('still uploads the popup content and event values', async () => {
+    addFrame('/leak-frame')
+    const animate = stubAnimation()
     const { getTrackingService } = await setup('popup')
     getTrackingService().track('search', { keyword: 'popup-keyword' })
     usePage()
+    await uploaded()
+    animate('#link')
+    await vi.waitFor(() => {
+      expect(uploads.join()).toContain('leak-keyframe')
+    }, 5000)
 
     const payload = await uploaded()
 
@@ -340,6 +447,8 @@ describe('analytics in the popup', () => {
         'leak-css',
         'leak-sheet-rule',
         'leak-error',
+        'leak-host',
+        'leak-frame',
       ])
     )
   })

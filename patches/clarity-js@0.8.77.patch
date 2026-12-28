@@ -1,5 +1,5 @@
 diff --git a/build/clarity.module.js b/build/clarity.module.js
-index 4339425d1f0b1950ca18c7933a0d349207ce35eb..fe2a17b6d808fbf2f7b2f584603f857932d54e0c 100644
+index 4339425d1f0b1950ca18c7933a0d349207ce35eb..236b6d0bf3de8f179dbc580f177741120dcc0643 100644
 --- a/build/clarity.module.js
 +++ b/build/clarity.module.js
 @@ -249,6 +249,9 @@ function url$1(input, electron, truncate) {
@@ -76,7 +76,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..fe2a17b6d808fbf2f7b2f584603f8579
 +function elementId(id) {
 +    return config$2.content || id.startsWith("danmaku-anywhere") ? id : "";
 +}
-+var cssContent = /\/\*[^]*?(?:\*\/|$)|url\(\s*(?:"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|(?:\\[^]|[^)\\"'])*)\s*\)|url\([^)]*\)?|"(?:\\[^]|[^"\\\n])*"?|'(?:\\[^]|[^'\\\n])*'?/gi;
++var cssContent = /\/\*[^]*?(?:\*\/|$)|url\(\s*(?:"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?)?(?:\\[^]|[^)\\])*\)?|"(?:\\[^]|[^"\\\n])*"?|'(?:\\[^]|[^'\\\n])*'?/gi;
 +function css(value) {
 +    if (config$2.content) {
 +        return value;

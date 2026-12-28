@@ -55,7 +55,6 @@ export class CombinedTrackingService implements TrackingService {
   }
 
   init() {
-    clarity.stop()
     clarity.start(this.clarityOptions)
   }
 
