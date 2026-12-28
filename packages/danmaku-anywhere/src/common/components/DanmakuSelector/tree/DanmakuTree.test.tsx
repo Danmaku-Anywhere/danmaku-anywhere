@@ -160,19 +160,6 @@ function toggle(itemId: string, { shiftKey = false } = {}) {
   })
 }
 
-function pressSpace(itemId: string, { shiftKey = false } = {}) {
-  act(() => {
-    treeItem(itemId).dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: ' ',
-        bubbles: true,
-        cancelable: true,
-        shiftKey,
-      })
-    )
-  })
-}
-
 function selectAll() {
   act(() => {
     tree.current?.selectAll()
@@ -242,27 +229,21 @@ describe('DanmakuTree multi-select', () => {
     expect(selection()).toMatchObject({ seasons: [], episodes: [1, 3] })
   })
 
-  it.each([
-    ['its checkbox', toggle],
-    ['Space', pressSpace],
-  ])(
-    'clears a season whose visible episodes are all ticked with %s, then selects it',
-    (_, toggleItem) => {
-      library.episodes = [
-        ...library.episodes,
-        { ...makeEpisodeLite(4, 'Alpha'), seasonId: 2, season: otherSeason },
-      ]
-      library.seasons = [season, otherSeason]
-      render('alpha')
-      selectAll()
+  it('clears a season whose visible episodes are all ticked, then selects it', () => {
+    library.episodes = [
+      ...library.episodes,
+      { ...makeEpisodeLite(4, 'Alpha'), seasonId: 2, season: otherSeason },
+    ]
+    library.seasons = [season, otherSeason]
+    render('alpha')
+    selectAll()
 
-      toggleItem('season-1')
-      expect(selection()).toMatchObject({ seasons: [], episodes: [4] })
+    toggle('season-1')
+    expect(selection()).toMatchObject({ seasons: [], episodes: [4] })
 
-      toggleItem('season-1')
-      expect(selection()).toMatchObject({ seasons: [1], episodes: [4] })
-    }
-  )
+    toggle('season-1')
+    expect(selection()).toMatchObject({ seasons: [1], episodes: [4] })
+  })
 
   it('selects a season that has only some of its episodes ticked', () => {
     render()

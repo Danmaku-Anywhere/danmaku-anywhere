@@ -106,17 +106,21 @@ export const DanmakuTreeItem = forwardRef(function CustomTreeItem(
   }
 
   // A row whose visible episodes are all ticked shows the partial mark, and the
-  // tree would select the whole row on the next toggle. The user is taking it
+  // tree would select the whole row on the next click. The user is taking it
   // out of the selection, so untick the episodes instead.
-  function clearFullyTickedRow(
-    event: React.SyntheticEvent & TreeViewCancellableEvent
-  ): boolean {
+  function handleCheckboxChange(
+    event: React.ChangeEvent<HTMLInputElement> & TreeViewCancellableEvent
+  ) {
+    const { nativeEvent } = event
+    if (nativeEvent instanceof MouseEvent && nativeEvent.shiftKey) {
+      return
+    }
     const api = apiRef?.current
     if (!item || !api || !status.indeterminate) {
-      return false
+      return
     }
     if (!areAllEpisodesTicked(item, api)) {
-      return false
+      return
     }
     event.defaultMuiPrevented = true
     api.setItemSelection({
@@ -125,25 +129,6 @@ export const DanmakuTreeItem = forwardRef(function CustomTreeItem(
       keepExistingSelection: true,
       shouldBeSelected: false,
     })
-    return true
-  }
-
-  function handleCheckboxChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const { nativeEvent } = event
-    if (nativeEvent instanceof MouseEvent && nativeEvent.shiftKey) {
-      return
-    }
-    clearFullyTickedRow(event)
-  }
-
-  function handleKeyDown(event: React.KeyboardEvent<HTMLLIElement>) {
-    // The keydown also reaches the rows this one is nested in.
-    if (event.target !== event.currentTarget) {
-      return
-    }
-    if (event.key === ' ' && !event.shiftKey && clearFullyTickedRow(event)) {
-      event.preventDefault()
-    }
   }
 
   const handleContextMenu = (event: React.MouseEvent) => {
@@ -218,7 +203,6 @@ export const DanmakuTreeItem = forwardRef(function CustomTreeItem(
           ...other,
           onMouseEnter: handleMouseEnter,
           onMouseLeave: handleMouseLeave,
-          onKeyDown: handleKeyDown,
           sx: {
             borderBottom: (theme) =>
               isCustomSeasonItem
