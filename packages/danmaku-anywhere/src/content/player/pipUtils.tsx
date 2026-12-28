@@ -80,6 +80,9 @@ export const moveElement = (element: HTMLElement, root: Node) => {
   root.appendChild(element)
 
   return () => {
+    // The page may have dropped the placeholder, and then replaceWith leaves
+    // the element in the picture-in-picture document.
+    document.adoptNode(element)
     placeholder.replaceWith(element)
   }
 }

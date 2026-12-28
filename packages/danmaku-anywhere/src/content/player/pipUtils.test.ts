@@ -62,6 +62,8 @@ describe('moveElement', () => {
 
     expect(childNames()).toEqual(['VIDEO', 'NAV'])
     expect(player.firstChild).toBe(rebuilt)
+    expect(video.isConnected).toBe(false)
+    expect(video.ownerDocument).toBe(document)
   })
 
   it('returns to a shadow root', () => {

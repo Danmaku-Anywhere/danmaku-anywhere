@@ -20,10 +20,11 @@ import { applyProfile } from '../../setup/profile'
  * it once the window closes. Also asserts that the overlay covers the video in
  * the window when the page behind it is scrolled, that holding Shift+P keeps
  * the window open, and that pressing it again brings the video and danmaku
- * back. A last case uses a site with a strict content security policy: files
+ * back. The last cases use a site with a strict content security policy: files
  * its style sheet names by relative address still resolve, the extension's
  * fonts load from the extension, and the site's control bar, which follows the
- * video, can be clicked after the window closes.
+ * video, can be clicked after the window closes. When the site puts a new video
+ * in its player while the window is open, danmaku play over that one afterwards.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -89,6 +90,23 @@ async function openPageWithDanmaku(
   await routeMedia(page, VIDEO_URL, 'media/segment-3min.webm')
   await integrationPage.open(NATIVE_URL, 'native-video-file.html')
   await da.mount.waitForMount(undefined, 15_000)
+  return integrationPage
+}
+
+async function openControlBarPage(
+  context: BrowserContext,
+  page: Page,
+  da: DaClient
+) {
+  await seedDanmaku(context, da, '', `${SERVER_ORIGIN}/*`)
+  await page.bringToFront()
+  await page.goto(CONTROL_BAR_URL)
+  await da.mount.waitForMount(undefined, 15_000)
+  const integrationPage = new IntegrationPage(page)
+  await integrationPage.setVideoTime(20)
+  await integrationPage.playVideo()
+  await expect(integrationPage.commentElements().first()).toBeVisible()
+  await context.unrouteAll()
   return integrationPage
 }
 
@@ -240,16 +258,7 @@ test.describe('on a site served over the network', () => {
     page,
     da,
   }) => {
-    await seedDanmaku(context, da, '', `${SERVER_ORIGIN}/*`)
-    await page.bringToFront()
-    await page.goto(CONTROL_BAR_URL)
-    await da.mount.waitForMount(undefined, 15_000)
-    const integrationPage = new IntegrationPage(page)
-    await integrationPage.setVideoTime(20)
-    await integrationPage.playVideo()
-    await expect(integrationPage.commentElements().first()).toBeVisible()
-
-    await context.unrouteAll()
+    const integrationPage = await openControlBarPage(context, page, da)
     const siteFonts: string[] = []
     context.on('request', (request) => {
       const url = request.url()
@@ -272,5 +281,32 @@ test.describe('on a site served over the network', () => {
     const siteButton = page.getByTestId('da-site-control')
     await siteButton.click()
     await expect(siteButton).toBeFocused()
+  })
+
+  test('danmaku play on a video the site swapped in behind the window', async ({
+    context,
+    page,
+    da,
+  }) => {
+    const integrationPage = await openControlBarPage(context, page, da)
+    await page.keyboard.press('Shift+P')
+    await expect.poll(() => page.evaluate(readPipDanmaku)).not.toBeNull()
+
+    await page.evaluate(() => {
+      const pip = window.documentPictureInPicture?.window
+      const newVideo = pip?.document.querySelector('video')?.cloneNode()
+      if (!newVideo) {
+        throw new Error('no video in the picture-in-picture window')
+      }
+      document.querySelector('.player')?.replaceChildren(newVideo)
+    })
+    await integrationPage.setVideoTime(40)
+
+    await page.keyboard.press('Shift+P')
+    await expect(integrationPage.video()).toHaveCount(1)
+    const videoBox = await integrationPage.videoBox()
+    const overlay = page.locator('#danmaku-anywhere-manager-container')
+    await expect.poll(() => overlay.boundingBox()).toEqual(videoBox)
+    await expect(integrationPage.commentElements().first()).toBeVisible()
   })
 })
