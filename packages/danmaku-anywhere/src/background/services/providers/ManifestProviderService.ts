@@ -20,6 +20,7 @@ import {
 } from '@/common/providers/sourceCapabilities'
 import { findEpisodeByNumber } from './common/findEpisodeByNumber'
 import type {
+  DownloadedComments,
   OmitSeasonId,
   ParseUrlResult,
   SeasonSearchParams,
@@ -222,7 +223,7 @@ export class ManifestProviderService implements SourceProvider {
   async getDanmaku(
     request: DanmakuFetchByMeta,
     signal?: AbortSignal
-  ): Promise<CommentEntity[]> {
+  ): Promise<DownloadedComments> {
     const { meta } = request
     this.logger.debug(
       'Get danmaku via manifest',
@@ -267,7 +268,7 @@ export class ManifestProviderService implements SourceProvider {
     if (comments.length === 0 && failure !== undefined) {
       throw failure
     }
-    return comments
+    return { comments, complete: failure === undefined }
   }
 
   async findEpisode(

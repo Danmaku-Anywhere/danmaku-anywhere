@@ -292,10 +292,16 @@ export class ExtensionOptionsService implements IStoreService {
             draft.infoPanel = {}
           }),
       })
-      .version(LATEST_EXTENSION_OPTIONS_VERSION, {
+      .version(28, {
         upgrade: (data) =>
           produce<ExtensionOptions>(data, (draft) => {
             draft.playerOptions.showOffsetChip ??= true
+          }),
+      })
+      .version(LATEST_EXTENSION_OPTIONS_VERSION, {
+        upgrade: (data) =>
+          produce<ExtensionOptions>(data, (draft) => {
+            draft.shareComments = false
           }),
       })
   }

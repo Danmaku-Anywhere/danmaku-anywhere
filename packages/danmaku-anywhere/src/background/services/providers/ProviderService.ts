@@ -9,6 +9,7 @@ import { inject, injectable } from 'inversify'
 import { BookmarkService } from '@/background/services/persistence/BookmarkService'
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
+import { CommentShareService } from '@/background/services/sharing/CommentShareService'
 import type { SeasonQueryFilter, SeasonSearchRequest } from '@/common/anime/dto'
 import type {
   DanmakuFetchByMeta,
@@ -80,7 +81,9 @@ export class ProviderService {
     @inject(SourceCapabilityService)
     private sourceCapabilities: SourceCapabilityService,
     @inject(SourceCooldownService)
-    private sourceCooldowns: SourceCooldownService
+    private sourceCooldowns: SourceCooldownService,
+    @inject(CommentShareService)
+    private commentShare: CommentShareService
   ) {
     invariant(
       isServiceWorker(),
@@ -228,7 +231,7 @@ export class ProviderService {
       'danmaku'
     )
 
-    const comments = await service.getDanmaku(resolved, signal)
+    const { comments, complete } = await service.getDanmaku(resolved, signal)
 
     if (comments.length === 0 && !hasStoredComments) {
       throw new SourceError(
@@ -257,7 +260,11 @@ export class ProviderService {
       return { episode: { ...episode, season }, keptStored }
     }
 
-    return { episode: { ...episode, season } }
+    const downloaded = { ...episode, season }
+    if (complete) {
+      await this.commentShare.add(downloaded)
+    }
+    return { episode: downloaded }
   }
 
   async parseUrl(text: string): Promise<WithSeason<EpisodeMeta>> {

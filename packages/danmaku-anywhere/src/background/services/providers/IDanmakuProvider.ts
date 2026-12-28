@@ -19,6 +19,12 @@ export interface ParseUrlResult {
   seasonInsert: SeasonInsert
 }
 
+export interface DownloadedComments {
+  comments: CommentEntity[]
+  // False when part of the download failed and was skipped.
+  complete: boolean
+}
+
 export interface SourceProvider {
   getStatus(): Promise<SourceStatus>
 
@@ -35,7 +41,7 @@ export interface SourceProvider {
   getDanmaku(
     request: DanmakuFetchByMeta,
     signal?: AbortSignal
-  ): Promise<CommentEntity[]>
+  ): Promise<DownloadedComments>
 
   findEpisode(
     season: Season,

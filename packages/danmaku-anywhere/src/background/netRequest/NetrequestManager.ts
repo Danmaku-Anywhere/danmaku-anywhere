@@ -1,5 +1,6 @@
 import { inject, injectable } from 'inversify'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
+import { COMMENT_UPLOAD_URL } from '@/common/options/providerConfig/constant'
 import { platform } from '@/common/platform/platform'
 import { getSelfDomain } from './getSelfDomain'
 
@@ -36,6 +37,7 @@ enum ResourceType {
 }
 
 const PROXY_RULE_ID = 3 // keep old id
+const COMMENT_SHARE_RULE_ID = 4
 
 // declarativeNetRequest rejects the whole update if any header SET op carries
 // an undefined value, so only emit headers whose value is present and skip the
@@ -73,6 +75,22 @@ function buildProxyRules(
         resourceTypes: [ResourceType.XMLHTTPREQUEST],
       },
     },
+    // Firefox gives every install its own extension host, so the referer would
+    // identify the user. Shared comments are sent without it.
+    {
+      id: COMMENT_SHARE_RULE_ID,
+      priority: 2,
+      action: {
+        type: RuleActionType.MODIFY_HEADERS,
+        requestHeaders: [
+          { header: 'Referer', operation: HeaderOperation.REMOVE },
+        ],
+      },
+      condition: {
+        urlFilter: `|${COMMENT_UPLOAD_URL}`,
+        resourceTypes: [ResourceType.XMLHTTPREQUEST],
+      },
+    },
   ]
 }
 
@@ -90,7 +108,7 @@ export class NetRequestManager {
     platform.runtime.onInstalled.addListener(async () => {
       try {
         await platform.declarativeNetRequest.updateDynamicRules({
-          removeRuleIds: [PROXY_RULE_ID],
+          removeRuleIds: [PROXY_RULE_ID, COMMENT_SHARE_RULE_ID],
           addRules: this.rules,
         })
         this.logger.debug('Updated net request dynamic rules')

@@ -109,9 +109,9 @@ function makeProvider(
       if (typeof comments !== 'number') {
         await comments
         signal?.throwIfAborted()
-        return makeComments(5)
+        return { comments: makeComments(5), complete: true }
       }
-      return makeComments(comments)
+      return { comments: makeComments(comments), complete: true }
     },
   }
 }

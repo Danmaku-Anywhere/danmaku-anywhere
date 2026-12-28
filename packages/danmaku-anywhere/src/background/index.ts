@@ -10,6 +10,7 @@ import { MountConfigTabReloader } from '@/background/scripting/MountConfigTabRel
 import { ScriptingManager } from '@/background/scripting/ScriptingManager'
 import { BuildSwapReloader } from '@/background/selfReload/BuildSwapReloader'
 import { ProviderService } from '@/background/services/providers/ProviderService'
+import { CommentShareService } from '@/background/services/sharing/CommentShareService'
 import { OptionsManager } from '@/background/syncOptions/OptionsManager'
 import { UpgradeFailureBadge } from '@/background/syncOptions/UpgradeFailureBadge'
 import { deferredConfigureStore } from '@/background/utils/deferredConfigureStore'
@@ -41,6 +42,7 @@ container.get(RpcManager).setup()
 container.get(NetRequestManager).setup()
 setupCookieReplay()
 container.get(AlarmManager).setup()
+container.get(CommentShareService).setup()
 container.get(BuildSwapReloader).setup()
 container.get(PortsManager).setup()
 

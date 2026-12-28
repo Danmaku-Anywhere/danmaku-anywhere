@@ -8,6 +8,8 @@ import type { ProviderConfig } from './schema'
 
 export const PROXY_DDP_BASE_URL = `${import.meta.env.VITE_PROXY_URL}/ddp`
 
+export const COMMENT_UPLOAD_URL = `${PROXY_DDP_BASE_URL}/collect/comments`
+
 export interface AutoImportProvider {
   manifestId: string
   configValues: Record<string, unknown>

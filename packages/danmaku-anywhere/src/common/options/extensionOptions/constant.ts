@@ -31,5 +31,6 @@ export const defaultExtensionOptions: ExtensionOptions = {
   restrictInitiatorDomain: true,
   showFloatingButton: true,
   autoBookmark: false,
+  shareComments: false,
   infoPanel: {},
 }

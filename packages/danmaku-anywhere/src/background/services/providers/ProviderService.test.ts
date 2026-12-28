@@ -3,6 +3,7 @@ import type { ManifestRunner } from '@danmaku-anywhere/dango'
 import {
   type CommentEntity,
   DanmakuSourceType,
+  type Episode,
   type EpisodeMeta,
   type WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
@@ -12,6 +13,7 @@ import { backgroundContainerModule } from '@/background/ioc'
 import { BookmarkService } from '@/background/services/persistence/BookmarkService'
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
+import { CommentShareService } from '@/background/services/sharing/CommentShareService'
 import { DANMAKU_DB_NAME, DanmakuAnywhereDb } from '@/common/db/db'
 import { Language } from '@/common/localization/language'
 import { LoggerSymbol } from '@/common/Logger'
@@ -32,7 +34,7 @@ import { makeSeason, makeSeasonInsert } from '@/tests/factories'
 import { type FakeExtensionRuntimeApi } from '@/tests/platform/createFakeExtensionRuntimeApi'
 import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { silentLogger } from '@/tests/silentLogger'
-import type { SourceProvider } from './IDanmakuProvider'
+import type { DownloadedComments, SourceProvider } from './IDanmakuProvider'
 import { ManifestRegistry } from './ManifestRegistry'
 import { DanmakuProviderFactory } from './ProviderFactory'
 import { ProviderService } from './ProviderService'
@@ -88,7 +90,7 @@ function makeProvider(overrides: Partial<ProviderDouble> = {}): ProviderDouble {
     getStatus: available(MANIFEST_CAPABILITIES),
     search: vi.fn(async () => []),
     getEpisodes: vi.fn(async () => []),
-    getDanmaku: vi.fn(async () => []),
+    getDanmaku: vi.fn(async () => downloaded(0)),
     ...overrides,
   }
 }
@@ -102,6 +104,7 @@ interface ServiceDoubles {
   bookmarkService?: unknown
   logger?: unknown
   extensionOptions?: unknown
+  commentShare?: unknown
 }
 
 // Every ProviderService test builds the service through a real container so
@@ -135,6 +138,10 @@ function buildService(doubles: ServiceDoubles = {}) {
       value: doubles.registry ?? {},
     },
     { identifier: BookmarkService, value: doubles.bookmarkService ?? {} },
+    {
+      identifier: CommentShareService,
+      value: doubles.commentShare ?? { add: async () => undefined },
+    },
     { identifier: LoggerSymbol, value: doubles.logger ?? silentLogger },
     {
       identifier: ExtensionOptionsService,
@@ -151,6 +158,10 @@ function comments(count: number): CommentEntity[] {
     p: `${i},1,16777215`,
     m: `comment ${i}`,
   }))
+}
+
+function downloaded(count: number): DownloadedComments {
+  return { comments: comments(count), complete: true }
 }
 
 function build(
@@ -359,7 +370,9 @@ describe('ProviderService fetch paths', () => {
 
     it('serves cached danmaku without fetching or resolving the config', async () => {
       const cached = { id: 5, comments: comments(1), commentCount: 1 }
-      const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
+      const provider = makeProvider({
+        getDanmaku: vi.fn(async () => downloaded(0)),
+      })
       const { service } = build(iqiyiConfig, provider, {
         existingDanmaku: [cached],
       })
@@ -377,7 +390,9 @@ describe('ProviderService fetch paths', () => {
     it.each([{ automatic: false }, { automatic: true }])(
       'reports an empty download instead of saving it ($automatic)',
       async (options) => {
-        const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
+        const provider = makeProvider({
+          getDanmaku: vi.fn(async () => downloaded(0)),
+        })
         const { service, danmakuService } = build(iqiyiConfig, provider)
 
         await expect(
@@ -392,7 +407,7 @@ describe('ProviderService fetch paths', () => {
 
     it('asks the source again when the stored episode is empty', async () => {
       const provider = makeProvider({
-        getDanmaku: vi.fn(async () => comments(2)),
+        getDanmaku: vi.fn(async () => downloaded(2)),
       })
       const { service } = build(iqiyiConfig, provider, {
         existingDanmaku: [{ id: 5, comments: [], commentCount: 0 }],
@@ -409,7 +424,7 @@ describe('ProviderService fetch paths', () => {
 
     it('leaves a busy source alone unless the user asks for it', async () => {
       const provider = makeProvider({
-        getDanmaku: vi.fn(async () => comments(2)),
+        getDanmaku: vi.fn(async () => downloaded(2)),
       })
       const { service } = build(iqiyiConfig, provider)
       const retryAt = await new SourceCooldownService().start(iqiyiConfig, '60')
@@ -433,7 +448,7 @@ describe('ProviderService fetch paths', () => {
 
     it('saves a non-empty result from an automatic fetch', async () => {
       const provider = makeProvider({
-        getDanmaku: vi.fn(async () => comments(2)),
+        getDanmaku: vi.fn(async () => downloaded(2)),
       })
       const { service, danmakuService } = build(iqiyiConfig, provider)
 
@@ -449,7 +464,9 @@ describe('ProviderService fetch paths', () => {
     })
 
     it('throws a source-removed error when forcing an orphaned season', async () => {
-      const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
+      const provider = makeProvider({
+        getDanmaku: vi.fn(async () => downloaded(0)),
+      })
       const { service } = build(iqiyiConfig, provider, {
         configMissing: true,
       })
@@ -630,14 +647,20 @@ describe('ProviderService.getDanmaku against persisted episodes', () => {
       })
     }
 
-    const first = Promise.withResolvers<CommentEntity[]>()
-    const second = Promise.withResolvers<CommentEntity[]>()
+    const first = Promise.withResolvers<DownloadedComments>()
+    const second = Promise.withResolvers<DownloadedComments>()
     const getDanmaku = vi
       .fn<SourceProvider['getDanmaku']>()
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise)
     const getAll = vi.fn<ProviderConfigService['getAll']>(async () => [config])
+    const shared: WithSeason<Episode>[] = []
     const service = buildService({
+      commentShare: {
+        add: async (episode: WithSeason<Episode>) => {
+          shared.push(episode)
+        },
+      },
       danmakuService,
       providerConfigService: { getAll },
       factory: vi.fn(() => makeProvider({ getDanmaku })),
@@ -651,8 +674,8 @@ describe('ProviderService.getDanmaku against persisted episodes', () => {
       })
     }
 
-    async function refetch(fetched: CommentEntity[]) {
-      first.resolve(fetched)
+    async function refetch(fetched: CommentEntity[], complete = true) {
+      first.resolve({ comments: fetched, complete })
       return fetch(true)
     }
 
@@ -664,8 +687,31 @@ describe('ProviderService.getDanmaku against persisted episodes', () => {
       return episode
     }
 
-    return { first, second, getDanmaku, fetch, refetch, stored }
+    return { first, second, getDanmaku, fetch, refetch, stored, shared }
   }
+
+  it('offers a finished download for sharing, with its show', async () => {
+    const { refetch, shared } = await setup(comments(3))
+
+    const { episode } = await refetch(comments(4))
+
+    expect(shared).toEqual([episode])
+    expect(shared[0].season).toBeDefined()
+  })
+
+  it('does not share stored, kept or partly failed comments', async () => {
+    const stored = await setup(comments(3))
+    await stored.fetch(false)
+    expect(stored.shared).toEqual([])
+
+    const kept = await setup(comments(3))
+    await kept.refetch(comments(2))
+    expect(kept.shared).toEqual([])
+
+    const partial = await setup(comments(3))
+    await partial.refetch(comments(4), false)
+    expect(partial.shared).toEqual([])
+  })
 
   it('keeps the stored episode when the refetch returns fewer comments', async () => {
     const { refetch, stored } = await setup(comments(5))
@@ -726,9 +772,9 @@ describe('ProviderService.getDanmaku against persisted episodes', () => {
     const refreshB = fetch(true)
     await vi.waitFor(() => expect(getDanmaku).toHaveBeenCalledTimes(2))
 
-    first.resolve(comments(6))
+    first.resolve({ comments: comments(6), complete: true })
     await expect(refreshA).resolves.not.toHaveProperty('keptStored')
-    second.resolve(comments(4))
+    second.resolve({ comments: comments(4), complete: true })
     await expect(refreshB).resolves.toMatchObject({
       keptStored: { fetchedCount: 4, storedCount: 6 },
     })
@@ -745,9 +791,9 @@ describe('ProviderService.getDanmaku against persisted episodes', () => {
     const fetchB = fetch(false)
     await vi.waitFor(() => expect(getDanmaku).toHaveBeenCalledTimes(2))
 
-    first.resolve(comments(6))
+    first.resolve({ comments: comments(6), complete: true })
     await expect(fetchA).resolves.not.toHaveProperty('keptStored')
-    second.resolve(comments(4))
+    second.resolve({ comments: comments(4), complete: true })
     await expect(fetchB).resolves.toMatchObject({
       keptStored: { fetchedCount: 4, storedCount: 6 },
     })

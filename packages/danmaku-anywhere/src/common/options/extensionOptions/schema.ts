@@ -160,6 +160,11 @@ export const extensionOptionsSchema = z.object({
    */
   autoBookmark: z.boolean(),
 
+  /**
+   * Send downloaded comments to our server. Opt-in.
+   */
+  shareComments: z.boolean(),
+
   infoPanel: z.object({
     /**
      * Absent until the user flips the setting, so a later build can change
