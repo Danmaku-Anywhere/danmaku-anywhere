@@ -103,6 +103,7 @@ export const AiProviderForm = ({
   const config = watch()
 
   const { isTesting, testConnection } = useTestConnection()
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
 
   function handleTestConnection() {
     testConnection(config)
@@ -159,7 +160,14 @@ export const AiProviderForm = ({
               helperText={t('ai.modelHelper', 'e.g. gpt-5-nano')}
             />
 
-            <OutlineAccordion elevation={0} disableGutters>
+            <OutlineAccordion
+              elevation={0}
+              disableGutters
+              expanded={isAdvancedOpen}
+              onChange={(_, expanded) => setIsAdvancedOpen(expanded)}
+              // The browser cannot point at a missing field while it is hidden.
+              onInvalidCapture={() => setIsAdvancedOpen(true)}
+            >
               <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                 <Typography>{t('common.advanced', 'Advanced')}</Typography>
               </AccordionSummary>

@@ -104,6 +104,7 @@ export const RecordEditor = ({
             )}
             rules={{
               required: t('form.required', 'This field is required'),
+              deps: `entries.${index}.value`,
             }}
           />
 

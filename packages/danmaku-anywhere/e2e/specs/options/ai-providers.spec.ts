@@ -10,9 +10,11 @@ import { applyProfile } from '../../setup/profile'
  * The built-in AI provider has nothing to configure, so its row says so and
  * clicking it does not open an editor. A provider with JSON provider options
  * can be added, and saved again after editing something else. An option that is
- * not valid JSON blocks Save until it is fixed. Asserts the row hint, that the
- * provider list stays on screen, the error on the option, the save toasts and
- * the stored options.
+ * not valid JSON blocks Save until it is fixed, and so does a new option that
+ * has no value yet. Saving with an unnamed option opens a collapsed Advanced
+ * section. Asserts the row hint, that the provider list stays on screen, the
+ * error on the option, the focused field, the save toasts and the stored
+ * options.
  */
 
 const PROVIDER_OPTIONS = { openaiCompatible: { reasoningEffort: 'low' } }
@@ -163,4 +165,59 @@ test('a provider option with invalid JSON blocks saving until it is fixed', asyn
       }),
     ]),
   })
+})
+
+test('a new provider option without a value says why saving is blocked', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await seedLocalModel(context, da)
+
+  await Popup.open(page, extensionId, '/ai-providers')
+  await page.getByText('Local model').click()
+  await page.getByText(uiText('common.advanced')).click()
+  await page
+    .getByRole('button', { name: uiText('common.add') })
+    .last()
+    .click()
+  const save = page.getByRole('button', { name: uiText('common.save') })
+  const error = page.getByText(uiText('providers.editor.manifest.invalidJson'))
+  await expect(error).toBeHidden()
+
+  await page.getByLabel(uiTextPart('common.key')).last().fill('vendor')
+  await expect(error).toBeVisible()
+  await expect(save).toBeDisabled()
+
+  await page.getByLabel(uiTextPart('common.valueJson')).last().fill('{}')
+  await expect(error).toBeHidden()
+  await expect(save).toBeEnabled()
+})
+
+test('saving opens the advanced section when a field in it is missing', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await seedLocalModel(context, da)
+
+  await Popup.open(page, extensionId, '/ai-providers')
+  await page.getByText('Local model').click()
+  const advanced = page.getByText(uiText('common.advanced'))
+  await advanced.click()
+  await page
+    .getByRole('button', { name: uiText('common.add') })
+    .last()
+    .click()
+  const key = page.getByLabel(uiTextPart('common.key')).last()
+  await expect(key).toBeVisible()
+  await advanced.click()
+  await expect(key).toBeHidden()
+
+  await page.getByRole('button', { name: uiText('common.save') }).click()
+
+  await expect(key).toBeVisible()
+  await expect(key).toBeFocused()
 })

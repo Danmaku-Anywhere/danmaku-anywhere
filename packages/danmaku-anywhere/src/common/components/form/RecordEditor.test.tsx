@@ -85,6 +85,19 @@ describe('RecordEditor', () => {
     expect(changes.at(-1)).toEqual({ vendor: '{"a":1}' })
   })
 
+  it('flags the blank value of a new JSON row once it has a key', async () => {
+    await renderEditor({}, 'json')
+    await clickButton(0)
+    expect(container.textContent).not.toContain('Invalid JSON')
+
+    await typeInto('input[name="entries.0.key"]', 'vendor')
+    expect(changes.at(-1)).toEqual({ vendor: '' })
+    expect(container.textContent).toContain('Invalid JSON')
+
+    await typeInto(VALUE, '{"a":1}')
+    expect(container.textContent).not.toContain('Invalid JSON')
+  })
+
   it('reports a new row that is removed again', async () => {
     await renderEditor({}, 'string')
     await clickButton(0)
