@@ -29,7 +29,7 @@ export class EpisodeMatchingService {
 
   /**
    * A tab has at most one match running: asking again for the same episode
-   * joins it, and moving on to another stops it before its next source.
+   * joins it, and moving on to another stops it.
    */
   async findMatchingEpisodes(
     input: MatchEpisodeInput,

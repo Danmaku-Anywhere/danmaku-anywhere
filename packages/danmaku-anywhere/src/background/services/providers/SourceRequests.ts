@@ -46,9 +46,13 @@ export class SourceRequests {
   ) {}
 
   async run<T>(
-    pipeline: (options: WatchedOptions) => Promise<T>
+    pipeline: (options: WatchedOptions) => Promise<T>,
+    cancel?: AbortSignal
   ): Promise<SourceRun<T>> {
     const controller = new AbortController()
+    const runSignal = cancel
+      ? AbortSignal.any([controller.signal, cancel])
+      : controller.signal
     let busy: SourceError | undefined
     let failure: unknown
 
@@ -75,10 +79,11 @@ export class SourceRequests {
     }
 
     try {
-      const output = await pipeline({ fetcher, signal: controller.signal })
+      const output = await pipeline({ fetcher, signal: runSignal })
       if (busy) {
         throw busy
       }
+      cancel?.throwIfAborted()
       return { output, failure }
     } catch (error) {
       throw busy ?? error

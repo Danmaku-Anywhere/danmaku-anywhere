@@ -78,4 +78,20 @@ describe('SourceRequests', () => {
 
     expect(failure).toMatchObject({ name: 'NetworkError' })
   })
+
+  it('sends nothing more once the caller cancels', async () => {
+    const { requests, fetchLike } = build(async () => makeHttpResponse(200))
+    const cancel = new AbortController()
+
+    const run = requests.run(async ({ fetcher, signal }) => {
+      for (let segment = 0; segment < 3 && !signal?.aborted; segment++) {
+        await fetcher?.(`https://source.example/${segment}`)
+        cancel.abort()
+      }
+      return ['partial']
+    }, cancel.signal)
+
+    await expect(run).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetchLike).toHaveBeenCalledTimes(1)
+  })
 })

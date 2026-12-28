@@ -7,6 +7,7 @@ import type {
   SourceAttemptReason,
 } from '@/common/anime/dto'
 import type { MatchingStrategyType } from '@/common/anime/MatchingStrategyType'
+import { namedSeasonOf, splitSeason } from '@/common/anime/seasonRank'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import {
@@ -36,6 +37,23 @@ interface Step {
   season?: Season
   // The source at the top of the user's list, tried for an unmapped title.
   first: boolean
+}
+
+/**
+ * What to look for in the sources nobody chose a season in. A season chosen in
+ * another source says which show this is better than the page does: a page
+ * titled "Show" can be mapped to its second season.
+ */
+function wantedShow(input: NumberedInput, chosen?: Season): NumberedInput {
+  if (!chosen) {
+    return input
+  }
+  const season = namedSeasonOf(chosen)
+  return {
+    ...input,
+    title: splitSeason(chosen.title).name,
+    seasonDecorator: season === null ? undefined : `S${season}`,
+  }
 }
 
 function attemptFromError(
@@ -90,7 +108,10 @@ export class SourceMatchingService {
     let year: number | undefined
     let offer: { seasons: Season[]; step: Step } | undefined
 
-    for (const step of await this.plan(input)) {
+    const steps = await this.plan(input)
+    const wanted = wantedShow(input, steps[0]?.season)
+
+    for (const step of steps) {
       if (signal.aborted) {
         break
       }
@@ -102,7 +123,7 @@ export class SourceMatchingService {
 
       const known =
         step.season ??
-        (await this.searchStrategy.findKnownSeason(input, config, year))
+        (await this.searchStrategy.findKnownSeason(wanted, config, year))
       const stored = known
         ? await this.episodeResolver.findStored(known, input.episodeNumber)
         : null
@@ -123,7 +144,7 @@ export class SourceMatchingService {
 
       this.logger.debug(`Trying ${config.name}`)
       try {
-        const found = await this.findSeason(step, input, year)
+        const found = await this.findSeason(step, wanted, year)
         if (found.status === 'ambiguous') {
           if (step.first) {
             return { status: 'disambiguation', data: found.seasons, metadata }
@@ -151,13 +172,19 @@ export class SourceMatchingService {
         }
 
         // Saves the comments, so the page's own fetch reads them from storage.
-        await this.providerService.getDanmaku({
-          type: 'by-meta',
-          meta: episode,
-          options: { automatic: true },
-        })
+        await this.providerService.getDanmaku(
+          {
+            type: 'by-meta',
+            meta: episode,
+            options: { automatic: true },
+          },
+          signal
+        )
         return { status: 'success', data: episode, metadata }
       } catch (error) {
+        if (signal.aborted) {
+          break
+        }
         this.logger.warn(`${config.name} gave no comments:`, error)
         attempts.push(attemptFromError(config.id, error))
       }

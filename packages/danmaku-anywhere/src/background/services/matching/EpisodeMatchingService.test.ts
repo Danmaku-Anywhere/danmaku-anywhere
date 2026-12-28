@@ -38,7 +38,7 @@ interface FakeSource {
   // Titles the search returns, with the season's year.
   shows?: { title: string; year?: number }[]
   episodes?: number[]
-  comments?: number | Error
+  comments?: number | Error | Promise<void>
   search?: Error | Promise<void>
 }
 
@@ -100,11 +100,16 @@ function makeProvider(
       )
       return episode ? { ...episode, seasonId: season.id, season } : null
     },
-    getDanmaku: async () => {
+    getDanmaku: async (_request, signal) => {
       log.push(`${config.id} danmaku`)
       const { comments = 5 } = source
       if (comments instanceof Error) {
         throw comments
+      }
+      if (typeof comments !== 'number') {
+        await comments
+        signal?.throwIfAborted()
+        return makeComments(5)
       }
       return makeComments(comments)
     },
@@ -335,13 +340,37 @@ describe('EpisodeMatchingService over several sources', () => {
       a: {},
       b: { comments: 0 },
     })
-    await addSeason('b', 'Chosen by hand', 'Show')
+    await addSeason('b', 'Show', 'Show')
 
     const result = await service.findMatchingEpisodes(input())
 
     expect(outcome(result)).toMatchObject({ from: 'a' })
     expect(log.slice(0, 2)).toEqual(['b episodes', 'b danmaku'])
     expect(await mappedSources()).toEqual(['b'])
+  })
+
+  it('looks for the season the user mapped, not the one the page suggests', async () => {
+    const { service, addSeason } = await build({
+      a: { comments: 0 },
+      b: { shows: [{ title: 'Show' }] },
+      c: { shows: [{ title: 'Show' }, { title: 'Show S2' }] },
+    })
+    await addSeason('a', 'Show 第二季', 'Show')
+
+    const result = await service.findMatchingEpisodes(input())
+
+    expect(outcome(result)).toMatchObject({
+      from: 'c',
+      attempts: [
+        { providerConfigId: 'a', reason: 'noComments' },
+        { providerConfigId: 'b', reason: 'noMatch' },
+      ],
+    })
+    expect(
+      result.status === 'success' &&
+        'season' in result.data &&
+        result.data.season.title
+    ).toBe('Show S2')
   })
 
   it('uses the season the user just picked and remembers it', async () => {
@@ -403,6 +432,23 @@ describe('EpisodeMatchingService runs per tab', () => {
     expect((await older).status).toBe('notFound')
     expect(outcome(await newer)).toMatchObject({ title: 'b episode 3' })
     expect(log.filter((line) => line === 'b search')).toHaveLength(1)
+  })
+
+  it('cancels a download when the tab moves on', async () => {
+    const gate = Promise.withResolvers<void>()
+    const { service, log } = await build({
+      a: { comments: gate.promise },
+      b: {},
+    })
+
+    const older = service.findMatchingEpisodes(input(), TAB)
+    await vi.waitFor(() => expect(log).toContain('a danmaku'))
+    const newer = service.findMatchingEpisodes(input({ episodeNumber: 3 }), TAB)
+    gate.resolve()
+
+    expect((await older).status).toBe('notFound')
+    expect(outcome(await newer)).toMatchObject({ title: 'a episode 3' })
+    expect(log).not.toContain('b search')
   })
 
   it('runs again once the last match has finished', async () => {

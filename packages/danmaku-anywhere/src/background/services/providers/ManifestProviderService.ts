@@ -219,7 +219,10 @@ export class ManifestProviderService implements SourceProvider {
     }))
   }
 
-  async getDanmaku(request: DanmakuFetchByMeta): Promise<CommentEntity[]> {
+  async getDanmaku(
+    request: DanmakuFetchByMeta,
+    signal?: AbortSignal
+  ): Promise<CommentEntity[]> {
     const { meta } = request
     this.logger.debug(
       'Get danmaku via manifest',
@@ -233,8 +236,13 @@ export class ManifestProviderService implements SourceProvider {
       ...meta.params,
       ...meta.providerIds,
     })
-    const { output, failure } = await this.requests.run((options) =>
-      runner.runDanmaku<unknown>(inputs, { ...DANMAKU_RUN_OPTIONS, ...options })
+    const { output, failure } = await this.requests.run(
+      (options) =>
+        runner.runDanmaku<unknown>(inputs, {
+          ...DANMAKU_RUN_OPTIONS,
+          ...options,
+        }),
+      signal
     )
     if (!Array.isArray(output)) {
       throw new Error(

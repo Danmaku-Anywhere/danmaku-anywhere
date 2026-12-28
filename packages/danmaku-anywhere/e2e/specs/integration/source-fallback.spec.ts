@@ -129,5 +129,5 @@ test('when no source has the show, one toast says why for each', async ({
   await toast.expectError(
     uiTextPart('integration.attempt.noMatch', { source: SECOND })
   )
-  expect(await toast.bySeverity('error').count()).toBe(1)
+  await expect(toast.bySeverity('error')).toHaveCount(1)
 })

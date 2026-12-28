@@ -187,7 +187,10 @@ export class ProviderService {
     return { type: 'by-meta', meta, options: request.options }
   }
 
-  async getDanmaku(request: DanmakuFetchRequest): Promise<DanmakuFetchResult> {
+  async getDanmaku(
+    request: DanmakuFetchRequest,
+    signal?: AbortSignal
+  ): Promise<DanmakuFetchResult> {
     const resolved = await this.resolveMeta(request)
     const { options = {}, meta } = resolved
 
@@ -225,7 +228,7 @@ export class ProviderService {
       'danmaku'
     )
 
-    const comments = await service.getDanmaku(resolved)
+    const comments = await service.getDanmaku(resolved, signal)
 
     if (comments.length === 0 && !hasStoredComments) {
       throw new SourceError(
