@@ -117,7 +117,16 @@ export const DraggableContainer = ({
     }
   }
 
-  const dragBy = async (x: number, y: number) => {
+  const reposition = () => {
+    return updatePosition(wantedOffset.current.x, wantedOffset.current.y)
+  }
+
+  const dragBy = async (x: number, y: number, isStart: boolean) => {
+    if (isStart) {
+      // Popper moves the container on its own when the viewport changes, which
+      // leaves translate out of date.
+      await reposition()
+    }
     await updatePosition(translate.current.x + x, translate.current.y + y)
     wantedOffset.current = translate.current
   }
@@ -140,27 +149,23 @@ export const DraggableContainer = ({
       return
     }
 
-    function reposition() {
-      void updatePosition(wantedOffset.current.x, wantedOffset.current.y)
-    }
-
-    reposition()
+    void reposition()
 
     // Popper does not notice its content growing, which would push the top out
     // of the viewport.
-    const observer = new ResizeObserver(reposition)
+    const observer = new ResizeObserver(() => void reposition())
     observer.observe(popperInst.state.elements.popper)
     return () => observer.disconnect()
   }, [popperInst])
 
   const bind = useDrag(
-    ({ down, tap, event, delta: [mx, my] }) => {
+    ({ down, first, tap, event, delta: [mx, my] }) => {
       if (tap) {
         onTap?.(event as PointerEvent)
       }
       if (down) {
         setIsDragging(true)
-        void dragBy(mx, -my)
+        void dragBy(mx, -my, first)
       } else {
         setIsDragging(false)
         onDragEnd?.({ x: translate.current.x, y: translate.current.y })

@@ -6,11 +6,11 @@ import { seedFixtureIntegration } from '../../setup/integration'
  * The in-page controller stays usable on awkward screens. The window fits a
  * short viewport, also when danmaku mounts and makes it taller, and returns to
  * its place once there is room again. It follows the pointer when dragged, also
- * after the button it opens from has moved. Without a button it opens near the
- * bottom-left corner. The button hides while an iframe is fullscreen, where it
- * could not take clicks, comes back on exit, and shows no tooltip on hover.
- * Asserts the window's on-screen box, the button's presence and the absence of
- * a tooltip.
+ * after the viewport or the button it opens from has changed. Without a button
+ * it opens near the bottom-left corner. The button hides while an iframe is
+ * fullscreen, where it could not take clicks, comes back on exit, and shows no
+ * tooltip on hover. Asserts the window's on-screen box, the button's presence
+ * and the absence of a tooltip.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -113,11 +113,23 @@ test('the window returns to where it was dragged', async ({
 
   await page.setViewportSize({ width: 1280, height: 500 })
   await expect.poll(async () => (await window.boundingBox())?.y).toBe(8)
-  await page.setViewportSize({ width: 1280, height: 900 })
+  for (let height = 520; height <= 900; height += 20) {
+    await page.setViewportSize({ width: 1280, height })
+  }
   await expect.poll(() => window.boundingBox()).toEqual(dragged)
 
+  await integrationPage.dragControllerWindow({ x: 50, y: 40 })
+  const draggedAgain = {
+    ...dragged,
+    x: (dragged?.x ?? 0) + 50,
+    y: (dragged?.y ?? 0) + 40,
+  }
+  await expect.poll(() => window.boundingBox()).toEqual(draggedAgain)
+
   await integrationPage.dragControllerWindow({ x: 0, y: -400 })
-  await expect.poll(() => window.boundingBox()).toEqual({ ...dragged, y: 8 })
+  await expect
+    .poll(() => window.boundingBox())
+    .toEqual({ ...draggedAgain, y: 8 })
   const top = await window.boundingBox()
 
   await da.mount.mountCustom(episodeId)
