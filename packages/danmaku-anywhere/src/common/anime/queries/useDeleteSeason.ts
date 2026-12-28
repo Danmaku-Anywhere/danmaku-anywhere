@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/common/components/Toast/toastStore'
 import {
+  bookmarkQueryKeys,
   episodeQueryKeys,
   seasonMapQueryKeys,
   seasonQueryKeys,
@@ -19,6 +20,7 @@ export const useDeleteSeason = () => {
         seasonQueryKeys.all(),
         episodeQueryKeys.all(),
         seasonMapQueryKeys.all(),
+        bookmarkQueryKeys.all(),
       ],
     },
     onSuccess: () => {
