@@ -36,11 +36,6 @@ export const createPipWindow = async () => {
     throw new Error('Picture-in-Picture is not supported')
   }
 
-  // Close the PIP window if it is already open.
-  if (documentPictureInPicture.window) {
-    documentPictureInPicture.window.close()
-  }
-
   const pipWindow = await documentPictureInPicture.requestWindow()
 
   copyStyles(pipWindow)

@@ -344,8 +344,8 @@ export class PlayerCommandHandler {
           this.logger.debug('Controller ready, re-sending playerReady')
           this.sendPlayerReady()
         },
-        'relay:command:enterPip': async () => {
-          await this.enterPip()
+        'relay:command:togglePip': async () => {
+          await this.togglePip()
         },
         'relay:command:debugSkipButton': async () => {
           this.videoSkip.debugShowSkipButton()
@@ -453,7 +453,13 @@ export class PlayerCommandHandler {
     this.density.clear()
   }
 
-  private async enterPip() {
+  private async togglePip() {
+    const openWindow = window.documentPictureInPicture?.window
+    if (openWindow) {
+      openWindow.close()
+      return
+    }
+
     const pipWindow = await createPipWindow()
 
     const delayResize = () => {

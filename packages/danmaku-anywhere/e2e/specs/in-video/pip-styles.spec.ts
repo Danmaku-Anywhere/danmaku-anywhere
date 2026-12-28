@@ -18,7 +18,8 @@ import { applyProfile } from '../../setup/profile'
  * the window. Asserts their colour, outline and spacing there, that a custom
  * CSS change reaches the open window, and that they are back on the page with
  * it once the window closes. Also asserts that the overlay covers the video in
- * the window when the page behind it is scrolled.
+ * the window when the page behind it is scrolled, and that pressing Shift+P
+ * again closes the window and brings the video and danmaku back.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -166,4 +167,26 @@ test('the overlay covers the picture-in-picture video when the page is scrolled'
   await expect
     .poll(() => page.evaluate(readPipOverlayGap))
     .toEqual({ x: 0, y: 0 })
+})
+
+test('pressing the shortcut again brings the video back to the page', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPageWithDanmaku(context, page, da, '')
+  await integrationPage.setVideoTime(20)
+  await integrationPage.playVideo()
+  await expect(integrationPage.commentElements().first()).toBeVisible()
+
+  await page.keyboard.press('Shift+P')
+  await expect.poll(() => page.evaluate(readPipDanmaku)).not.toBeNull()
+  await expect(integrationPage.video()).toHaveCount(0)
+
+  await page.keyboard.press('Shift+P')
+  await expect(integrationPage.video()).toBeVisible()
+  await expect(integrationPage.commentElements().first()).toBeVisible()
+  expect(
+    await page.evaluate(() => window.documentPictureInPicture?.window ?? null)
+  ).toBeNull()
 })

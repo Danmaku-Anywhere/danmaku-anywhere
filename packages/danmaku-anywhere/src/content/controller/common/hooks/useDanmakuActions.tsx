@@ -17,24 +17,24 @@ import type { ContextMenuItemProps } from '@/content/controller/ui/floatingButto
 function usePip() {
   const { activeFrame } = useStore.use.frame()
 
-  const enterPip = () => {
+  const togglePip = () => {
     if (activeFrame === undefined) {
       return
     }
-    playerRpcClient.player['relay:command:enterPip']({
+    playerRpcClient.player['relay:command:togglePip']({
       frameId: activeFrame.frameId,
     })
   }
 
   return {
-    enterPip,
+    togglePip,
   }
 }
 
 export function useDanmakuActions(): ContextMenuItemProps[] {
   const { t } = useTranslation()
   const { isMounted, isVisible } = useStore.use.danmaku()
-  const { enterPip } = usePip()
+  const { togglePip } = usePip()
   const hasVideo = useStore((state) => state.hasVideo)
   const unmountMutation = useUnmountDanmaku()
   const showDanmakuMutation = useShowDanmaku()
@@ -74,7 +74,7 @@ export function useDanmakuActions(): ContextMenuItemProps[] {
       hotkey: getKeyCombo('toggleEnableDanmaku'),
     },
     {
-      action: () => enterPip(),
+      action: () => togglePip(),
       disabled: () => !hasVideo(),
       icon: () => <PictureInPicture fontSize="small" />,
       label: () => t('common.pip', 'Picture-in-Picture'),
