@@ -12,7 +12,7 @@ export const HotkeyBinding = ({
     enabled: !!hotkey && !disabled?.(),
     // The library only looks inside custom elements for the real target, and
     // the extension's UI lives in a shadow root under a plain div.
-    ignoreEventWhen: isTypingInto,
+    ignoreEventWhen: (event) => event.repeat || isTypingInto(event),
   })
 
   return null
