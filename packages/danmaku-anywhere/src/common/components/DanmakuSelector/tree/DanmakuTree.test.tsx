@@ -1,5 +1,6 @@
 import {
   type Bookmark,
+  type CustomEpisodeLite,
   DanmakuSourceType,
   type EpisodeLite,
   type Season,
@@ -16,11 +17,14 @@ import { DanmakuTree, type DanmakuTreeApi } from './DanmakuTree'
  * What a multi-select in the library tree hands to the delete action. Ticking
  * episodes selects only those episodes, even when they are the only ones the
  * tree shows for their season; the season is selected only by its own
- * checkbox, and unticking any of its episodes lets go of it again.
+ * checkbox, and unticking any of its episodes lets go of it again. Toggling a
+ * row whose visible episodes are all ticked clears them first, so excluding a
+ * show after "Select all" never picks up its hidden episodes.
  */
 
 const library = vi.hoisted(() => ({
   episodes: [] as WithSeason<EpisodeLite>[],
+  customEpisodes: [] as CustomEpisodeLite[],
   seasons: [] as Season[],
   bookmarks: [] as Bookmark[],
 }))
@@ -30,7 +34,7 @@ vi.mock('@/common/danmaku/queries/useEpisodes', () => ({
 }))
 
 vi.mock('@/common/danmaku/queries/useCustomEpisodes', () => ({
-  useCustomEpisodeLiteSuspense: () => ({ data: [] }),
+  useCustomEpisodeLiteSuspense: () => ({ data: library.customEpisodes }),
 }))
 
 vi.mock('@/common/anime/queries/useGetAllSeasonsSuspense', () => ({
@@ -66,12 +70,17 @@ vi.mock('@/common/options/localMatchingRule/useLocalMatchingRule', () => ({
 
 vi.mock('./usePersistedExpandedItems', () => ({
   usePersistedExpandedItems: () => ({
-    expandedItems: ['season-1'],
+    expandedItems: ['season-1', 'season-2', 'season-custom', 'folder-Show'],
     handleExpandedItemsChange: vi.fn(),
   }),
 }))
 
 const season = makeSeason({ id: 1, title: 'Show' })
+const otherSeason = makeSeason({
+  id: 2,
+  title: 'Zeta show',
+  indexedId: 'season-2',
+})
 
 function makeEpisodeLite(id: number, title: string): WithSeason<EpisodeLite> {
   const { comments: _, ...lite } = makeEpisode({
@@ -80,6 +89,32 @@ function makeEpisodeLite(id: number, title: string): WithSeason<EpisodeLite> {
     indexedId: `ep-${id}`,
   })
   return { ...lite, season }
+}
+
+function makeCustomEpisodeLite(id: number, title: string): CustomEpisodeLite {
+  return {
+    id,
+    title,
+    commentCount: 0,
+    schemaVersion: 4,
+    version: 1,
+    timeUpdated: 0,
+  }
+}
+
+function makeBookmark(episodeIds: number[]): Bookmark {
+  return {
+    id: 1,
+    seasonId: 1,
+    episodes: episodeIds.map((n) => ({
+      title: `Episode ${n}`,
+      indexedId: `ep-${n}`,
+      providerIds: {},
+    })),
+    lastRefreshed: 0,
+    timeUpdated: 0,
+    version: 1,
+  }
 }
 
 let root: Root
@@ -93,7 +128,7 @@ function render(filter = '') {
         <DanmakuTree
           ref={tree}
           filter={filter}
-          typeFilter={[DanmakuSourceType.DanDanPlay]}
+          typeFilter={[DanmakuSourceType.DanDanPlay, DanmakuSourceType.MacCMS]}
           onSelect={vi.fn()}
           onViewDanmaku={vi.fn()}
           onImport={vi.fn()}
@@ -106,15 +141,41 @@ function render(filter = '') {
   })
 }
 
-function toggle(itemId: string) {
-  const checkbox = container.querySelector<HTMLInputElement>(
-    `[data-testid="tree-item-${itemId}"] input[type="checkbox"]`
+function treeItem(itemId: string): HTMLElement {
+  const item = container.querySelector<HTMLElement>(
+    `[data-testid="tree-item-${itemId}"]`
   )
-  if (!checkbox) {
-    throw new Error(`No checkbox for ${itemId}`)
+  if (!item) {
+    throw new Error(`No tree item ${itemId}`)
   }
+  return item
+}
+
+function toggle(itemId: string, { shiftKey = false } = {}) {
+  const checkbox = treeItem(itemId).querySelector('input[type="checkbox"]')
   act(() => {
-    checkbox.click()
+    checkbox?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey })
+    )
+  })
+}
+
+function pressSpace(itemId: string, { shiftKey = false } = {}) {
+  act(() => {
+    treeItem(itemId).dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: ' ',
+        bubbles: true,
+        cancelable: true,
+        shiftKey,
+      })
+    )
+  })
+}
+
+function selectAll() {
+  act(() => {
+    tree.current?.selectAll()
   })
 }
 
@@ -123,6 +184,7 @@ function selection() {
   return {
     seasons: selected?.seasons.map((s) => s.id),
     episodes: selected?.episodes.map((ep) => ep.id).sort(),
+    customEpisodes: selected?.customEpisodes.map((ep) => ep.id).sort(),
   }
 }
 
@@ -134,6 +196,7 @@ beforeEach(() => {
     makeEpisodeLite(2, 'Beta'),
     makeEpisodeLite(3, 'Gamma'),
   ]
+  library.customEpisodes = []
   library.bookmarks = []
   container = document.createElement('div')
   document.body.append(container)
@@ -152,36 +215,23 @@ describe('DanmakuTree multi-select', () => {
     render('alpha')
     toggle('episode-1')
 
-    expect(selection()).toEqual({ seasons: [], episodes: [1] })
+    expect(selection()).toMatchObject({ seasons: [], episodes: [1] })
   })
 
   it('leaves a followed season out when its only downloaded episode is ticked', () => {
     library.episodes = [makeEpisodeLite(1, 'Alpha')]
-    library.bookmarks = [
-      {
-        id: 1,
-        seasonId: 1,
-        episodes: [1, 2, 3, 4, 5].map((n) => ({
-          title: `Episode ${n}`,
-          indexedId: `ep-${n}`,
-          providerIds: {},
-        })),
-        lastRefreshed: 0,
-        timeUpdated: 0,
-        version: 1,
-      },
-    ]
+    library.bookmarks = [makeBookmark([1, 2, 3, 4, 5])]
     render()
     toggle('episode-1')
 
-    expect(selection()).toEqual({ seasons: [], episodes: [1] })
+    expect(selection()).toMatchObject({ seasons: [], episodes: [1] })
   })
 
   it('selects the season when its own checkbox is ticked', () => {
     render()
     toggle('season-1')
 
-    expect(selection()).toEqual({ seasons: [1], episodes: [] })
+    expect(selection()).toMatchObject({ seasons: [1], episodes: [] })
   })
 
   it('lets go of a ticked season when one of its episodes is unticked', () => {
@@ -189,6 +239,80 @@ describe('DanmakuTree multi-select', () => {
     toggle('season-1')
     toggle('episode-2')
 
-    expect(selection()).toEqual({ seasons: [], episodes: [1, 3] })
+    expect(selection()).toMatchObject({ seasons: [], episodes: [1, 3] })
+  })
+
+  it.each([
+    ['its checkbox', toggle],
+    ['Space', pressSpace],
+  ])(
+    'clears a season whose visible episodes are all ticked with %s, then selects it',
+    (_, toggleItem) => {
+      library.episodes = [
+        ...library.episodes,
+        { ...makeEpisodeLite(4, 'Alpha'), seasonId: 2, season: otherSeason },
+      ]
+      library.seasons = [season, otherSeason]
+      render('alpha')
+      selectAll()
+
+      toggleItem('season-1')
+      expect(selection()).toMatchObject({ seasons: [], episodes: [4] })
+
+      toggleItem('season-1')
+      expect(selection()).toMatchObject({ seasons: [1], episodes: [4] })
+    }
+  )
+
+  it('selects a season that has only some of its episodes ticked', () => {
+    render()
+    toggle('episode-1')
+    toggle('season-1')
+
+    expect(selection()).toMatchObject({ seasons: [1], episodes: [] })
+  })
+
+  it('selects a followed season that has nothing downloaded', () => {
+    library.episodes = []
+    library.bookmarks = [makeBookmark([1, 2])]
+    render()
+    toggle('season-1')
+
+    expect(selection()).toMatchObject({ seasons: [1], episodes: [] })
+  })
+
+  it('keeps ticked episodes when a shift range reaches their season', () => {
+    library.episodes = [
+      makeEpisodeLite(1, 'Alpha'),
+      { ...makeEpisodeLite(4, 'Delta'), seasonId: 2, season: otherSeason },
+    ]
+    library.seasons = [season, otherSeason]
+    render()
+    toggle('episode-4')
+    toggle('episode-1')
+    toggle('season-2', { shiftKey: true })
+
+    expect(selection()).toMatchObject({ seasons: [2], episodes: [1] })
+  })
+
+  it('clears the local folders whose files are all ticked, nested ones included', () => {
+    library.episodes = []
+    library.customEpisodes = [
+      makeCustomEpisodeLite(1, 'Show/a.xml'),
+      makeCustomEpisodeLite(2, 'Show/Extras/b.xml'),
+      makeCustomEpisodeLite(3, 'c.xml'),
+    ]
+    render()
+    selectAll()
+
+    toggle('folder-Show')
+    expect(selection()).toMatchObject({ customEpisodes: [3] })
+
+    toggle('folder-Show/Extras')
+    toggle('season-custom')
+    expect(selection()).toMatchObject({ customEpisodes: [1, 2, 3] })
+
+    toggle('season-custom')
+    expect(selection()).toMatchObject({ customEpisodes: [] })
   })
 })

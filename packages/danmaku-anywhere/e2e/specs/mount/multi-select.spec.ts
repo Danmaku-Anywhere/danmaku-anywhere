@@ -10,7 +10,8 @@ import { applyProfile } from '../../setup/profile'
  * the only thing deleted, even when a filter or a followed show's missing
  * downloads leave no other episode to tick: the hidden episodes, the season
  * and the follow stay in the tree and the DB. Ticking the season's own
- * checkbox deletes all of it, and the confirmation says so first.
+ * checkbox deletes all of it, and the confirmation says so first. After
+ * "Select all", one click on a season takes it out of the selection.
  */
 
 async function seedSeason(da: DaClient, episodeCount: number) {
@@ -146,6 +147,45 @@ test('mount tree: deleting the only downloaded episode of a followed show keeps 
   expect(await da.episode.get(episodes[0].id)).toBeUndefined()
   expect(await da.season.get(season.id)).toBeDefined()
   expect(await da.bookmark.bySeason(season.id)).toBeDefined()
+})
+
+test('mount tree: one click takes a season out after selecting all', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    providers: { example: { enabled: true } },
+  })
+  const { season, episodes } = await seedSeason(da, 3)
+  const other = await da.season.add(
+    makeExampleSeason({ indexedId: 'other-show', title: 'Other show' })
+  )
+  const otherEpisode = await da.episode.add(makeExampleEpisode(other.id))
+
+  const popup = await Popup.open(page, extensionId, '/mount')
+  const seasonItem = await popup.mount.waitForSeason(season.id)
+  await popup.mount.filter('Ep1')
+
+  await popup.mount.enterMultiSelect()
+  await popup.mount.selectAll()
+  await expect(seasonItem).toHaveAttribute('aria-checked', 'mixed')
+  await popup.mount.itemCheckbox(seasonItem).click()
+  await expect(seasonItem).toHaveAttribute('aria-checked', 'false')
+
+  await popup.mount.bulkDelete()
+  await popup.dialog.expectBody(
+    uiText('mountPage.confirmDeleteMultiple', { count: 1 })
+  )
+  await popup.dialog.confirm()
+
+  await expect(popup.mount.seasonItem(other.id)).toBeHidden()
+  await expect(seasonItem).toBeVisible()
+  expect(await da.episode.get(otherEpisode.id)).toBeUndefined()
+  for (const ep of episodes) {
+    expect(await da.episode.get(ep.id)).toBeDefined()
+  }
 })
 
 test('mount tree: ticking a season warns that all of it goes, then deletes it', async ({

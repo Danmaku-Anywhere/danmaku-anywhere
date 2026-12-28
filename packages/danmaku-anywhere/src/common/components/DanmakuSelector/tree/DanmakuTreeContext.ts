@@ -10,6 +10,9 @@ import type { NamingRule } from '@/common/options/localMatchingRule/schema'
 
 // The API is not exported by the library, so we need to define it here
 export interface MUITreePublicApi {
+  getItemSelection: (
+    itemId: string
+  ) => 'selected' | 'indeterminate' | 'unselected'
   setItemSelection: (props: {
     event?: SyntheticEvent
     itemId: string
