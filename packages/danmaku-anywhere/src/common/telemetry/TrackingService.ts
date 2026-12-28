@@ -55,19 +55,14 @@ export class CombinedTrackingService implements TrackingService {
   }
 
   init() {
-    this.startWith(this.clarityOptions)
+    clarity.stop()
+    clarity.start(this.clarityOptions)
   }
 
   // Clarity also stops by itself after a navigation or five idle minutes, then
-  // restarts with its last options. Its stop() does nothing in between, so leave
-  // it without an upload address, which the patched start() needs to restart.
+  // restarts with its last options. Discarding makes the patched recorder
+  // forget its upload address, so it neither sends what is left nor restarts.
   stop() {
-    this.startWith({ ...this.clarityOptions, track: false, upload: undefined })
-    clarity.stop()
-  }
-
-  private startWith(options: Core.Config) {
-    clarity.stop()
-    clarity.start(options)
+    clarity.stop(true)
   }
 }

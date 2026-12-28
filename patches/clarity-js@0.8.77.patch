@@ -1,5 +1,5 @@
 diff --git a/build/clarity.module.js b/build/clarity.module.js
-index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff214621671 100644
+index 4339425d1f0b1950ca18c7933a0d349207ce35eb..fe2a17b6d808fbf2f7b2f584603f857932d54e0c 100644
 --- a/build/clarity.module.js
 +++ b/build/clarity.module.js
 @@ -249,6 +249,9 @@ function url$1(input, electron, truncate) {
@@ -12,6 +12,24 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
          var drop_1 = config$2.drop;
          if (drop_1 && drop_1.length > 0 && input && input.indexOf("?") > 0) {
              var _a = input.split("?"), path = _a[0], query = _a[1];
+@@ -1264,7 +1267,7 @@ function handler$4(event, root, evt) {
+                 w: l ? l.w : 0,
+                 h: l ? l.h : 0,
+                 tag: getElementAttribute(t, "tagName").substring(0, 10 /* Setting.ClickTag */),
+-                class: getElementAttribute(t, "className").substring(0, 50 /* Setting.ClickClass */),
++                class: css(getElementAttribute(t, "className")).substring(0, 50 /* Setting.ClickClass */),
+                 id: getElementAttribute(t, "id").substring(0, 25 /* Setting.ClickId */),
+                 source: config$2.diagnostics && !evt.isTrusted ? source() : 0 /* ClickSource.Undefined */
+             }
+@@ -2094,7 +2097,7 @@ function proxyStyleMethod(win, method, operation) {
+         win.CSSStyleSheet.prototype[method] = function () {
+             if (active()) {
+                 if (createdSheetIds.includes(this[styleSheetId])) {
+-                    trackStyleChange(time(), this[styleSheetId], operation, arguments[0]);
++                    trackStyleChange(time(), this[styleSheetId], operation, css("" + arguments[0]));
+                 }
+             }
+             return win.__clr[method].apply(this, arguments);
 @@ -2266,7 +2269,7 @@ function overrideAnimationHelper(name) {
      };
  }
@@ -30,7 +48,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
                                              tokens.push(attribute(attr, data[key][attr], privacy, data.tag));
                                          }
                                      }
-@@ -2505,7 +2508,49 @@ function size(value) {
+@@ -2505,7 +2508,79 @@ function size(value) {
      }
      return value.metadata.size;
  }
@@ -63,24 +81,54 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
 +    if (config$2.content) {
 +        return value;
 +    }
-+    return value.replace(cssContent, function (match) {
++    return dropCustomValues(value.replace(cssContent, function (match) {
 +        if (match.startsWith("/*")) {
 +            return "";
 +        }
 +        return /^url/i.test(match) ? "url()" : '""';
-+    });
++    }));
++}
++// The extension's own theme is in --da-* properties, and a replay needs it.
++var customProperty = /(^|[{};([\s])--(?!da-)(?:\\[^]|[-\w\u0080-\uffff])*\s*:/g;
++function dropCustomValues(value) {
++    var output = "";
++    var end = 0;
++    var match;
++    customProperty.lastIndex = 0;
++    while ((match = customProperty.exec(value))) {
++        output += value.slice(end, customProperty.lastIndex);
++        end = customValueEnd(value, customProperty.lastIndex);
++        customProperty.lastIndex = end;
++    }
++    return output + value.slice(end);
++}
++function customValueEnd(value, index) {
++    var depth = 0;
++    for (; index < value.length; index++) {
++        var c = value[index];
++        if (c === "\\") {
++            index++;
++        }
++        else if ("([{".includes(c)) {
++            depth++;
++        }
++        else if (depth === 0 && ";)]}".includes(c)) {
++            break;
++        }
++        else if (")]}".includes(c)) {
++            depth--;
++        }
++    }
++    return index;
 +}
  function attribute(key, value, privacy, tag) {
 +    if (!config$2.content) {
 +        value = key === "href" ? url$1(value) : css(value);
-+        if (key === "style") {
-+            value = value.replace(/(^|;)\s*--[^;]*/g, "$1");
-+        }
 +    }
      if (key === "href" /* Constant.Href */ && tag === "LINK" /* Constant.LinkTag */) {
          return key + "=" + value;
      }
-@@ -3130,7 +3175,7 @@ function processNode (node, source, timestamp) {
+@@ -3130,7 +3205,7 @@ function processNode (node, source, timestamp) {
                      domFn(node, parent, htmlData, source);
                      break;
                  case "SCRIPT":
@@ -89,7 +137,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
                          try {
                              ld(JSON.parse(element.text.replace(newlineRegex, "" /* Constant.Empty */)));
                          }
-@@ -3147,7 +3192,7 @@ function processNode (node, source, timestamp) {
+@@ -3147,7 +3222,7 @@ function processNode (node, source, timestamp) {
                      var key = ("property" /* Constant.Property */ in attributes ?
                          "property" /* Constant.Property */ :
                          ("name" /* Constant.Name */ in attributes ? "name" /* Constant.Name */ : null));
@@ -98,7 +146,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
                          var content = attributes["content" /* Constant.Content */];
                          switch (attributes[key]) {
                              case "og:title" /* Constant.ogTitle */:
-@@ -3165,13 +3210,13 @@ function processNode (node, source, timestamp) {
+@@ -3165,13 +3240,13 @@ function processNode (node, source, timestamp) {
                  case "HEAD":
                      var head = { tag: tag, attributes: attributes };
                      var l = insideFrame && ((_a = node.ownerDocument) === null || _a === void 0 ? void 0 : _a.location) ? node.ownerDocument.location : location;
@@ -114,7 +162,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
                          // We create "a" element so we can generate protocol and hostname for relative paths like "/path/"
                          var a = document.createElement("a");
                          a.href = attributes["href"];
-@@ -3273,7 +3318,7 @@ function getStyleValue(style) {
+@@ -3273,7 +3348,7 @@ function getStyleValue(style) {
      if (value.length === 0 || dataset > 0 || style.id.length > 0) {
          value = getCssRules(style.sheet);
      }
@@ -123,7 +171,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
  }
  function getCssRules(sheet) {
      var value = "" /* Constant.Empty */;
-@@ -3293,7 +3338,7 @@ function getCssRules(sheet) {
+@@ -3293,7 +3368,7 @@ function getCssRules(sheet) {
              value += cssRules[i].cssText;
          }
      }
@@ -132,7 +180,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
  }
  function getAttributes(element) {
      var output = {};
-@@ -3476,7 +3521,7 @@ function add(node, parent, data, source) {
+@@ -3476,7 +3551,7 @@ function add(node, parent, data, source) {
          privacyId = parentValue.metadata.privacy;
      }
      // If there's an explicit region attribute set on the element, use it to mark a region on the page
@@ -141,7 +189,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
          observe$1(node, data.attributes["data-clarity-region" /* Constant.RegionData */]);
          regionId = id;
      }
-@@ -3605,7 +3650,7 @@ function privacy(node, value, parent) {
+@@ -3605,7 +3680,7 @@ function privacy(node, value, parent) {
          case "data-clarity-mask" /* Constant.MaskData */ in attributes:
              metadata.privacy = 3 /* Privacy.TextImage */;
              break;
@@ -150,7 +198,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
              metadata.privacy = 0 /* Privacy.None */;
              break;
          case privacyMap.has(node):
-@@ -3621,7 +3666,7 @@ function privacy(node, value, parent) {
+@@ -3621,7 +3696,7 @@ function privacy(node, value, parent) {
              var pTag = parent && parent.data ? parent.data.tag : "" /* Constant.Empty */;
              var pSelector_1 = parent && parent.selector ? parent.selector[1 /* Selector.Default */] : "" /* Constant.Empty */;
              var tags = ["STYLE" /* Constant.StyleTag */, "TITLE" /* Constant.TitleTag */, "svg:style" /* Constant.SvgStyle */];
@@ -159,7 +207,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
              break;
          case current === 1 /* Privacy.Sensitive */:
              // In a mode where we mask sensitive information by default, look through class names to aggressively mask content
-@@ -4019,7 +4064,7 @@ function encode$3 (type, ts) {
+@@ -4019,7 +4094,7 @@ function encode$3 (type, ts) {
                          cTarget = metadata$1(entry.data.target, entry.event, entry.data.text);
                          tokens = [entry.time, entry.event];
                          cHash = cTarget.hash ? cTarget.hash.join("." /* Constant.Dot */) : "" /* Constant.Empty */;
@@ -168,7 +216,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
                          queue(tokens);
                          track$2(entry.time, entry.event, cHash, entry.data.x, entry.data.y, entry.data.reaction, entry.data.context);
                      }
-@@ -4609,7 +4654,7 @@ function response(payload) {
+@@ -4609,7 +4684,7 @@ function response(payload) {
                  }
                  break;
              case "EXTRACT" /* Constant.Extract */:
@@ -177,7 +225,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
                      trigger$2(parts[1]);
                  }
                  break;
-@@ -4619,7 +4664,7 @@ function response(payload) {
+@@ -4619,7 +4694,7 @@ function response(payload) {
                  }
                  break;
              case "MODULE" /* Constant.Module */:
@@ -186,7 +234,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
                      event(parts[1]);
                  }
                  break;
-@@ -4638,7 +4683,9 @@ function response(payload) {
+@@ -4638,7 +4713,9 @@ function response(payload) {
  var history$3 = {};
  var data$8;
  function start$g() {
@@ -197,7 +245,16 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
      history$3 = {};
  }
  function handler(error) {
-@@ -5259,7 +5306,7 @@ function start$8() {
+@@ -4677,7 +4754,7 @@ function encode$2 (type) {
+                     break;
+                 case 33 /* Event.Log */:
+                     if (data$7) {
+-                        tokens.push(data$7.code, data$7.name, data$7.message, data$7.stack, data$7.severity);
++                        tokens.push(data$7.code, data$7.name, config$2.content ? data$7.message : null, config$2.content ? data$7.stack : null, data$7.severity);
+                         queue(tokens, false);
+                     }
+                     break;
+@@ -5259,7 +5336,7 @@ function start$8() {
      var timezone = (_c = (typeof Intl !== 'undefined' && ((_b = (_a = Intl === null || Intl === void 0 ? void 0 : Intl.DateTimeFormat()) === null || _a === void 0 ? void 0 : _a.resolvedOptions()) === null || _b === void 0 ? void 0 : _b.timeZone))) !== null && _c !== void 0 ? _c : '';
      var timezoneOffset = "" + new Date().getTimezoneOffset();
      var ancestorOrigins = window.location.ancestorOrigins ? Array.from(window.location.ancestorOrigins).toString() : '';
@@ -206,7 +263,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
      electron = ua.indexOf("Electron" /* Constant.Electron */) > 0 ? 1 /* BooleanFlag.True */ : 0 /* BooleanFlag.False */;
      // Populate ids for this page
      var s = session();
-@@ -5268,12 +5315,12 @@ function start$8() {
+@@ -5268,12 +5345,12 @@ function start$8() {
      data$2 = { projectId: projectId, userId: u.id, sessionId: s.session, pageNum: s.count };
      // Override configuration based on what's in the session storage, unless it is blank (e.g. using upload callback, like in devtools)
      config$2.lean = config$2.track && s.upgrade !== null ? s.upgrade === 0 /* BooleanFlag.False */ : config$2.lean;
@@ -221,7 +278,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
      log(15 /* Dimension.TabId */, tab());
      log(16 /* Dimension.PageLanguage */, document.documentElement.lang);
      log(17 /* Dimension.DocumentDirection */, document.dir);
-@@ -6090,7 +6137,9 @@ function process(entries) {
+@@ -6090,7 +6167,9 @@ function process(entries) {
                  break;
              case "resource" /* Constant.Resource */:
                  var name_1 = entry.name;
@@ -232,7 +289,7 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
                  if (name_1 === config$2.upload || name_1 === config$2.fallback) {
                      max(28 /* Metric.UploadTime */, entry.duration);
                  }
-@@ -6160,6 +6209,10 @@ var modules = [
+@@ -6160,6 +6239,10 @@ var modules = [
  ];
  function start(config$1) {
      if (config$1 === void 0) { config$1 = null; }
@@ -243,3 +300,29 @@ index 4339425d1f0b1950ca18c7933a0d349207ce35eb..2bb7b2e980c230c5f82429a45f170ff2
      // Check that browser supports required APIs and we do not attempt to start Clarity multiple times
      if (check(config$1)) {
          config(config$1);
+@@ -6191,7 +6274,11 @@ function resume() {
+         event$1("clarity" /* Constant.Clarity */, "resume" /* Constant.Resume */);
+     }
+ }
+-function stop() {
++// With discard, what was not uploaded yet is dropped and nothing restarts the recorder.
++function stop(discard) {
++    if (discard === true) {
++        config$2.upload = null;
++    }
+     if (active()) {
+         // Stop modules in the reverse order of their initialization and start queuing up items again
+         modules.slice().reverse().forEach(function (x) { return measure(x.stop)(); });
+diff --git a/types/index.d.ts b/types/index.d.ts
+index 74a752b9df76a1fa25560e4a0d86cc88e26ec6aa..74c643256336d959f851b026d833ee90a98b3c85 100644
+--- a/types/index.d.ts
++++ b/types/index.d.ts
+@@ -7,7 +7,7 @@ import * as Performance from "./performance";
+ 
+ interface Clarity {
+   start: (config?: Core.Config) => void;
+-  stop: () => void;
++  stop: (discard?: boolean) => void;
+   pause: () => void;
+   resume: () => void;
+   upgrade: (key: string) => void;

@@ -49,6 +49,9 @@ const PAGE_BODY = String.raw`
     <path fill="url(https://example.com/leak-fill?q=1#a)" />
   </svg>
   <div style="--name: leak-property; color: red" *if="leak-template"></div>
+  <button id="styled" class="card--wide:hover before:content-['leak-class-text'] bg-[url(https://example.com/a/long/way/to/leak-class-image.png)] [--label:leak-class-property] flex">
+    Styled
+  </button>
   <style>
     /* don't */
     h1::after { content: 'leak-css'; background: url(leak-css-image.png) }
@@ -56,9 +59,14 @@ const PAGE_BODY = String.raw`
     q::after { content: "leak-after-escape" }
     i { background: url( "https://example.com/a)leak-parenthesis.png" ) }
     b { background: url(https://example.com/a\)leak-escaped.png) }
+    :root { --title: leak-variable; --nested: { a: b; leak-nested }; --last: leak-last }
+    .card--wide:hover { --Größe : leak-unicode; padding: 7px }
+    :host { --da-text: #123456 }
   </style>
   <style id="sheet">h1::before { content: "leak-sheet-rule" }</style>
 `
+
+const replaceSync = CSSStyleSheet.prototype.replaceSync
 
 let uploads: string[]
 let serverResponse: string
@@ -133,10 +141,19 @@ function leaks(payload: string) {
   return [...new Set(payload.match(/leak-[\w-]+/g) ?? [])]
 }
 
+function clickedClasses(payload: string) {
+  return payload.split('\n').flatMap((upload) =>
+    JSON.parse(upload)
+      .a.filter((event: unknown[]) => event[1] === 9)
+      .map((event: unknown[]) => event[18])
+  )
+}
+
 function usePage() {
   document.querySelector<HTMLElement>('#link')?.click()
   document.querySelector<HTMLElement>('#leak-id')?.click()
   document.querySelector<HTMLElement>('#in-region')?.click()
+  document.querySelector<HTMLElement>('#styled')?.click()
   window.dispatchEvent(
     new ErrorEvent('error', {
       message: 'leak-error',
@@ -161,6 +178,10 @@ beforeEach(() => {
   vi.stubGlobal('CompressionStream', undefined)
   document.elementFromPoint = () => null
   clearCookies()
+  // Clarity hooks this method once per window, and vi.resetModules() leaves the
+  // hook tied to the recorder of an earlier test.
+  CSSStyleSheet.prototype.replaceSync = replaceSync
+  Reflect.deleteProperty(Reflect.get(window, '__clr') ?? {}, 'replaceSync')
   uploads = []
   serverResponse = ''
   options.data = { enableAnalytics: true, id: 'test-user' }
@@ -184,6 +205,7 @@ afterEach(() => {
     root.unmount()
   })
   stopRecorder()
+  document.adoptedStyleSheets = []
   vi.useRealTimers()
 })
 
@@ -196,6 +218,51 @@ describe('analytics on a web page', () => {
 
     expect(payload).toContain('/watch')
     expect(payload).toContain('H1')
+    expect(leaks(payload)).toEqual([])
+  })
+
+  it('keeps the class names and layout styles a replay needs', async () => {
+    await setup('controller')
+    usePage()
+
+    const payload = await uploaded()
+
+    expect(payload).toContain('[--label:] flex"')
+    expect(clickedClasses(payload)).toContain(
+      'card--wide:hover before:content-[""] bg-[url()] [-'
+    )
+    expect(payload).toContain('.card--wide:hover { --Größe :; padding: 7px }')
+    expect(payload).toContain('--da-text: #123456')
+  })
+
+  it('redacts a stylesheet that a script replaces', async () => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('i { content: "leak-adopted" }')
+    document.adoptedStyleSheets = [sheet]
+    await setup('controller')
+    await uploaded()
+    uploads = []
+
+    sheet.replaceSync('b { content: "leak-replaced"; color: red }')
+    usePage()
+
+    const payload = await uploaded()
+    expect(payload).toContain('color: red')
+    expect(leaks(payload)).toEqual([])
+  })
+
+  it('reports its own failures without their message', async () => {
+    const broken = document.createElement('p')
+    Object.defineProperty(broken, 'attributes', {
+      get() {
+        throw new RangeError('leak-failure')
+      },
+    })
+    document.body.append(broken)
+    await setup('controller')
+
+    const payload = await uploaded()
+    expect(payload).toContain('RangeError')
     expect(leaks(payload)).toEqual([])
   })
 
@@ -286,12 +353,13 @@ describe('turning analytics off', () => {
     await wait(1500)
   }
 
-  it('stops the uploads without a reload', async () => {
+  it('stops the uploads without a reload and drops what was not sent yet', async () => {
     const { setAnalytics } = await setup('controller')
     await uploaded()
+    uploads = []
+    document.querySelector<HTMLElement>('#link')?.click()
 
     setAnalytics(false)
-    uploads = []
     await useThePage()
 
     expect(uploads).toEqual([])
@@ -302,8 +370,8 @@ describe('turning analytics off', () => {
     await uploaded()
 
     window.history.pushState(null, '', `${window.location.origin}/next`)
-    setAnalytics(false)
     uploads = []
+    setAnalytics(false)
     clearCookies()
     await useThePage()
 
