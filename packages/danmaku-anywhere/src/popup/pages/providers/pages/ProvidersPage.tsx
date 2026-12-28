@@ -5,6 +5,7 @@ import {
   InputAdornment,
   Stack,
   TextField,
+  Typography,
 } from '@mui/material'
 import { type ReactElement, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -189,6 +190,15 @@ export const ProvidersPage = (): ReactElement => {
     })
   }
 
+  const orderHint = (
+    <Typography variant="body2" color="text.secondary" sx={{ pb: 1 }}>
+      {t(
+        'providers.installed.orderHint',
+        'Automatic matching tries enabled sources from top to bottom until one has comments.'
+      )}
+    </Typography>
+  )
+
   return (
     <>
       <TabLayout>
@@ -206,18 +216,21 @@ export const ProvidersPage = (): ReactElement => {
         </TabToolbar>
         <TabBody>
           {reorderMode ? (
-            <InstalledList
-              configs={configs}
-              manifestById={manifestById}
-              reorderMode
-              filterActive={false}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-              onAddInstance={handleAddDanDanPlayProvider}
-              onAddDefaultInstance={handleAddDefaultInstance}
-              onViewSource={handleViewSource}
-              onDeleteManifest={handleDeleteManifest}
-            />
+            <>
+              {orderHint}
+              <InstalledList
+                configs={configs}
+                manifestById={manifestById}
+                reorderMode
+                filterActive={false}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onAddInstance={handleAddDanDanPlayProvider}
+                onAddDefaultInstance={handleAddDefaultInstance}
+                onViewSource={handleViewSource}
+                onDeleteManifest={handleDeleteManifest}
+              />
+            </>
           ) : (
             <Stack direction="column" sx={{ pb: 1.5 }}>
               <TextField
@@ -269,6 +282,7 @@ export const ProvidersPage = (): ReactElement => {
                   </Button>
                 ) : null}
               </SectionHeader>
+              {configs.length > 1 && !filterActive ? orderHint : null}
               <InstalledList
                 configs={visibleConfigs}
                 manifestById={manifestById}

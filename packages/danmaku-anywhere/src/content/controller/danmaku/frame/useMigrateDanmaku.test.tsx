@@ -26,6 +26,10 @@ vi.mock('@/common/rpcClient/background/client', () => ({
   },
 }))
 
+vi.mock('@/common/options/providerConfig/useProviderConfig', () => ({
+  useProviderConfig: () => ({ configs: [] }),
+}))
+
 vi.mock('@/content/controller/common/hooks/useDescribeSourceError', () => ({
   useDescribeSourceError: () => () => '',
 }))

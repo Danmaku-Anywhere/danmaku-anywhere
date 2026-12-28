@@ -191,6 +191,8 @@
       "hiddenWithHotkey": "Danmaku hidden ({{hotkey}} to show)",
       "mounted_one": "Mounted {{name}}: {{count}} comment",
       "mounted_other": "Mounted {{name}}: {{count}} comments",
+      "mountedFrom_one": "Mounted {{name}}: {{count}} comment from {{source}}",
+      "mountedFrom_other": "Mounted {{name}}: {{count}} comments from {{source}}",
       "mountedMultiple_one": "Mounted {{count}} selected danmaku",
       "mountedMultiple_other": "Mounted {{count}} selected danmaku",
       "mountError": "Failed to mount danmaku: {{message}}",
@@ -416,12 +418,23 @@
       "aiDisabledTooPermissive": "AI matching is off because this site's URL pattern is too broad",
       "finding": "Finding danmaku for {{name}}…",
       "matchError": "Failed to match episode: {{message}}",
+      "noDanmakuFound": "No danmaku found for {{title}}: {{reasons}}",
       "noEpisodeFound": "No episode found for {{title}}",
       "noIntegration": "Automation is not set up for this site yet. Finish it in the Automation tab.",
       "openSearch": "Open search page",
       "sourceUnreachable": "Couldn't reach {{source}}",
       "sourceUnreachableUnnamed": "Couldn't reach the danmaku source",
       "usingAI": "Using AI to parse show information"
+    },
+    "attempt": {
+      "busy": "{{source}} is busy",
+      "busyUntil": "{{source}} is busy until {{time}}",
+      "failed": "{{source}} ran into a problem",
+      "noComments": "{{source}} has no comments for this episode",
+      "noEpisode": "{{source}} does not have this episode",
+      "noMatch": "{{source}} has no sure match for this show",
+      "refused": "{{source}} can't fetch this right now",
+      "separator": "; "
     },
     "autoMode": "Auto Mode",
     "createConfig": "Set Up Automation",
@@ -817,8 +830,10 @@
     "error": {
       "danmakuUnsupported": "{{name}} cannot fetch danmaku",
       "episodesUnsupported": "{{name}} cannot list episodes",
+      "requestRefused": "{{name}} can't fetch this right now. Other shows and episodes may still work.",
       "searchUnsupported": "{{name}} cannot search",
       "seasonRefreshUnsupported": "{{name}} cannot refresh season details",
+      "sourceBusy": "{{name}} is getting too many requests right now. Try again after {{time}}.",
       "sourceUnavailable": "{{name}} can't be used right now"
     },
     "filter": {
@@ -838,6 +853,7 @@
       "instances_one": "{{count}} instance",
       "instances_other": "{{count}} instances",
       "none": "No sources installed",
+      "orderHint": "Automatic matching tries enabled sources from top to bottom until one has comments.",
       "reorder": "Reorder",
       "reorderDone": "Done",
       "title": "Installed"

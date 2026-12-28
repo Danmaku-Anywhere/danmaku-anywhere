@@ -189,6 +189,7 @@
       "hidden": "弹幕已隐藏",
       "hiddenWithHotkey": "弹幕已隐藏（按 {{hotkey}} 显示）",
       "mounted_other": "已装填 {{name}}：{{count}} 条弹幕",
+      "mountedFrom_other": "已装填 {{name}}：{{count}} 条弹幕，来自 {{source}}",
       "mountedMultiple_other": "已装填 {{count}} 个选中的弹幕",
       "mountError": "装填弹幕失败：{{message}}",
       "refetchKeptStored_other": "获取到 {{fetched}} 条弹幕，少于已保存的 {{stored}} 条，已保留原有弹幕。",
@@ -402,12 +403,23 @@
       "aiDisabledTooPermissive": "AI已禁用：网址模式过于宽松",
       "finding": "正在为 {{name}} 查找弹幕…",
       "matchError": "匹配剧集失败：{{message}}",
+      "noDanmakuFound": "未找到 {{title}} 的弹幕：{{reasons}}",
       "noEpisodeFound": "未找到匹配的剧集：{{title}}",
       "noIntegration": "此网站的自动化尚未设置完成，请在“自动化”页面完成设置",
       "openSearch": "打开搜索页面",
       "sourceUnreachable": "无法连接到 {{source}}",
       "sourceUnreachableUnnamed": "无法连接到弹幕源",
       "usingAI": "正在使用AI解析"
+    },
+    "attempt": {
+      "busy": "{{source}} 请求过多",
+      "busyUntil": "{{source}} 请求过多，{{time}} 后再试",
+      "failed": "{{source}} 出现问题",
+      "noComments": "{{source}} 没有这一集的弹幕",
+      "noEpisode": "{{source}} 没有这一集",
+      "noMatch": "{{source}} 没有可确定匹配的番剧",
+      "refused": "{{source}} 暂时无法获取此内容",
+      "separator": "；"
     },
     "autoMode": "自动模式",
     "createConfig": "设置自动化",
@@ -789,8 +801,10 @@
     "error": {
       "danmakuUnsupported": "{{name}} 不支持获取弹幕",
       "episodesUnsupported": "{{name}} 不支持获取剧集列表",
+      "requestRefused": "{{name}} 暂时无法获取此内容，其他作品和剧集可能仍然可用",
       "searchUnsupported": "{{name}} 不支持搜索",
       "seasonRefreshUnsupported": "{{name}} 不支持刷新番剧信息",
+      "sourceBusy": "{{name}} 目前请求过多，请在 {{time}} 后再试。",
       "sourceUnavailable": "{{name}} 暂时无法使用"
     },
     "filter": {
@@ -809,6 +823,7 @@
       "empty": "没有匹配的弹幕源",
       "instances_other": "{{count}} 个实例",
       "none": "未安装弹幕源",
+      "orderHint": "自动匹配会从上到下依次尝试已启用的弹幕源，直到找到弹幕。",
       "reorder": "排序",
       "reorderDone": "完成",
       "title": "已安装"

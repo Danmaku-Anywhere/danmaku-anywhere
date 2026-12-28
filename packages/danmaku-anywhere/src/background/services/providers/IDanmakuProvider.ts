@@ -32,7 +32,10 @@ export interface SourceProvider {
     seasonRemoteIds: Season['providerIds']
   ): Promise<OmitSeasonId<EpisodeMeta>[]>
 
-  getDanmaku(request: DanmakuFetchByMeta): Promise<CommentEntity[]>
+  getDanmaku(
+    request: DanmakuFetchByMeta,
+    signal?: AbortSignal
+  ): Promise<CommentEntity[]>
 
   findEpisode(
     season: Season,

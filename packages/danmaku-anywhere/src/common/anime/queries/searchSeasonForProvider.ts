@@ -1,12 +1,14 @@
 import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-model'
 import { Logger } from '@/common/Logger'
 import { describeSourceError } from '@/common/providers/describeSourceError'
+import { isUnreachableError } from '@/common/providers/SourceError'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { getTrackingService } from '@/common/telemetry/getTrackingService'
 import { isNetworkError } from '@/common/utils/networkError'
 
 export type ProviderSearchFailure =
   | { kind: 'network' }
+  | { kind: 'unreachable' }
   | { kind: 'other'; message: string }
 
 export type ProviderSeasonResult =
@@ -28,6 +30,9 @@ export async function searchSeasonForProvider(
     Logger.debug('searchSeasonForProvider error', { providerConfigId, error })
     if (isNetworkError(error)) {
       return { success: false, error: { kind: 'network' } }
+    }
+    if (isUnreachableError(error)) {
+      return { success: false, error: { kind: 'unreachable' } }
     }
     return {
       success: false,

@@ -156,6 +156,13 @@ export function SearchForm({
         { name: activeProvider?.name ?? '' }
       )
     }
+    if (failure.kind === 'unreachable') {
+      return t(
+        'integration.alert.sourceUnreachable',
+        "Couldn't reach {{source}}",
+        { source: activeProvider?.name ?? '' }
+      )
+    }
     return failure.message || t('error.unknown', 'Something went wrong.')
   }
 

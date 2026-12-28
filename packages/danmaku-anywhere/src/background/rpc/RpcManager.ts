@@ -131,8 +131,11 @@ export class RpcManager {
       episodeFetchBySeason: async (input: EpisodeFetchBySeasonParams) => {
         return this.providerService.fetchEpisodesBySeason(input.seasonId)
       },
-      episodeMatch: async (data) => {
-        return this.episodeMatchingService.findMatchingEpisodes(data)
+      episodeMatch: async (data, sender) => {
+        return this.episodeMatchingService.findMatchingEpisodes(
+          data,
+          sender.tab?.id
+        )
       },
       providerProbeLogin: async ({ manifestId }) => {
         return this.providerService.getLoginStatus(manifestId)

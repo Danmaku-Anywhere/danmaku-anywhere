@@ -27,6 +27,7 @@ import type {
 } from './IDanmakuProvider'
 import { resolveManifestInputs } from './manifestInputs'
 import type { ManifestRegistry } from './ManifestRegistry'
+import type { SourceRequests } from './SourceRequests'
 
 // Manifest output shapes: the canonical fields a search/episodes/danmaku
 // pipeline must emit. The host adds `manifestId` / `providerConfigId` /
@@ -118,7 +119,8 @@ export class ManifestProviderService implements SourceProvider {
   constructor(
     private readonly config: ManifestProviderConfig,
     private readonly registry: ManifestRegistry,
-    private readonly logger: ILogger
+    private readonly logger: ILogger,
+    private readonly requests: SourceRequests
   ) {}
 
   private stampSeason(row: ManifestSearchRow): SeasonInsert {
@@ -161,9 +163,11 @@ export class ManifestProviderService implements SourceProvider {
     this.logger.debug('Search via manifest', this.config.manifestId, params)
     const runner = await this.getRunner()
     const inputs = this.resolveInputs(runner, { q: params.keyword })
-    const rows = await runner.runSearch<ManifestSearchRow[]>(
-      inputs,
-      MANIFEST_RUN_OPTIONS
+    const { output: rows } = await this.requests.run((options) =>
+      runner.runSearch<ManifestSearchRow[]>(inputs, {
+        ...MANIFEST_RUN_OPTIONS,
+        ...options,
+      })
     )
     return rows.map((row) => this.stampSeason(row))
   }
@@ -178,9 +182,11 @@ export class ManifestProviderService implements SourceProvider {
     )
     const runner = await this.getRunner()
     const inputs = this.resolveInputs(runner, seasonRemoteIds)
-    const row = await runner.runSeason<ManifestSearchRow | null>(
-      inputs,
-      MANIFEST_RUN_OPTIONS
+    const { output: row } = await this.requests.run((options) =>
+      runner.runSeason<ManifestSearchRow | null>(inputs, {
+        ...MANIFEST_RUN_OPTIONS,
+        ...options,
+      })
     )
     if (row === null) {
       return null
@@ -198,9 +204,11 @@ export class ManifestProviderService implements SourceProvider {
     )
     const runner = await this.getRunner()
     const inputs = this.resolveInputs(runner, seasonRemoteIds)
-    const rows = await runner.runEpisodes<ManifestEpisodeRow[]>(
-      inputs,
-      MANIFEST_RUN_OPTIONS
+    const { output: rows } = await this.requests.run((options) =>
+      runner.runEpisodes<ManifestEpisodeRow[]>(inputs, {
+        ...MANIFEST_RUN_OPTIONS,
+        ...options,
+      })
     )
     const now = Date.now()
     return rows.map((row) => ({
@@ -211,7 +219,10 @@ export class ManifestProviderService implements SourceProvider {
     }))
   }
 
-  async getDanmaku(request: DanmakuFetchByMeta): Promise<CommentEntity[]> {
+  async getDanmaku(
+    request: DanmakuFetchByMeta,
+    signal?: AbortSignal
+  ): Promise<CommentEntity[]> {
     const { meta } = request
     this.logger.debug(
       'Get danmaku via manifest',
@@ -225,7 +236,14 @@ export class ManifestProviderService implements SourceProvider {
       ...meta.params,
       ...meta.providerIds,
     })
-    const output = await runner.runDanmaku<unknown>(inputs, DANMAKU_RUN_OPTIONS)
+    const { output, failure } = await this.requests.run(
+      (options) =>
+        runner.runDanmaku<unknown>(inputs, {
+          ...DANMAKU_RUN_OPTIONS,
+          ...options,
+        }),
+      signal
+    )
     if (!Array.isArray(output)) {
       throw new Error(
         `Danmaku output from manifest ${this.config.manifestId} is not an array, got ${describeType(output)}`
@@ -243,6 +261,11 @@ export class ManifestProviderService implements SourceProvider {
       throw new Error(
         `Every comment from manifest ${this.config.manifestId} was malformed, first: ${firstIssue}`
       )
+    }
+    // Failed segments are skipped, so an empty list can also mean that every
+    // one of them failed.
+    if (comments.length === 0 && failure !== undefined) {
+      throw failure
     }
     return comments
   }
@@ -271,10 +294,11 @@ export class ManifestProviderService implements SourceProvider {
   async parseUrl(url: string): Promise<ParseUrlResult | null> {
     this.logger.debug('Parse URL via manifest', this.config.manifestId, url)
     const runner = await this.getRunner()
-    const result = await runner.runParseUrl<ManifestParseUrlOutput>(
-      url,
-      undefined,
-      MANIFEST_RUN_OPTIONS
+    const { output: result } = await this.requests.run((options) =>
+      runner.runParseUrl<ManifestParseUrlOutput>(url, undefined, {
+        ...MANIFEST_RUN_OPTIONS,
+        ...options,
+      })
     )
     if (result === null) {
       return null

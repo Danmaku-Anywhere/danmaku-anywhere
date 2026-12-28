@@ -42,7 +42,7 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
         case 'failed':
           return { status: 'matchFailed', error: matched.error }
         case 'notFound':
-          return { status: 'notFound', title }
+          return { status: 'notFound', title, attempts: matched.attempts }
         case 'ambiguous':
           return { status: 'ambiguous', seasons: matched.seasons }
         case 'matched':
@@ -51,7 +51,7 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
 
       const { episode } = matched
       if (!isCustomEpisode(episode)) {
-        return loadMutation.mutateAsync({
+        const outcome = await loadMutation.mutateAsync({
           request: {
             type: 'by-meta',
             meta: episode,
@@ -62,6 +62,10 @@ export function useFindEpisodeDanmaku({ loadMutation, mountOutcome }: Loader) {
           },
           signal: run.signal,
         })
+        if (outcome.status === 'mounted') {
+          return { ...outcome, attempts: matched.attempts }
+        }
+        return outcome
       }
       return mountOutcome(episode, { signal: run.signal })
     }
