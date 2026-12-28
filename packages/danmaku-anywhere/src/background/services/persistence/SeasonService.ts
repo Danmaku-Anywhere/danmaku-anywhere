@@ -127,15 +127,18 @@ export class SeasonService {
           })
           .delete()
         await this.db.season.delete(id)
-        await this.db.seasonMap
+        const mappings = await this.db.seasonMap
           .where('seasonIds')
           .equals(id)
-          .modify((val) => {
-            const updated = SeasonMap.fromSnapshot(val).withoutSeasonId(id)
-            const snapshot = updated.toSnapshot()
-            val.seasonIds = snapshot.seasonIds
-            val.seasons = snapshot.seasons
-          })
+          .toArray()
+        for (const mapping of mappings) {
+          const updated = SeasonMap.fromSnapshot(mapping).withoutSeasonId(id)
+          if (updated.seasonIds.length === 0 && !updated.local) {
+            await this.db.seasonMap.delete(updated.key)
+          } else {
+            await this.db.seasonMap.put(updated.toSnapshot())
+          }
+        }
       }
     )
   }

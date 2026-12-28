@@ -162,6 +162,10 @@ export class MountPage {
     )
   }
 
+  itemCheckbox(item: Locator): Locator {
+    return item.getByRole('checkbox', { includeHidden: true }).first()
+  }
+
   async selectAll(): Promise<void> {
     await this.page.locator(SELECTORS.multiselectSelectAll).click()
   }

@@ -7,6 +7,7 @@ import { useBookmarkAdd } from '@/common/bookmark/queries/useBookmarkAdd'
 import { useBookmarkDeleteBySeason } from '@/common/bookmark/queries/useBookmarkDelete'
 import { useBookmarkRefresh } from '@/common/bookmark/queries/useBookmarkRefresh'
 import { useBookmarksSuspense } from '@/common/bookmark/queries/useBookmarks'
+import { SeasonDeleteMessage } from '@/common/components/DanmakuSelector/SeasonDeleteMessage'
 import { useDialog } from '@/common/components/Dialog/dialogStore'
 import { useDeleteEpisode } from '@/common/danmaku/queries/useDeleteEpisode'
 import { isCustomSeason } from '@/common/danmaku/utils'
@@ -76,9 +77,13 @@ export const SeasonContextMenuContainer = ({
   const handleDelete = () => {
     dialog.delete({
       title: t('common.confirmDeleteTitle', 'Confirm delete'),
-      content: t(
-        'danmakuPage.confirmDeleteMessage',
-        'Delete the selected danmaku?'
+      content: isCustomSeason(season) ? (
+        t(
+          'mountPage.confirmDeleteAllLocal',
+          'Delete all local danmaku? Every imported file in every folder is deleted, including any the filter hides. This cannot be undone.'
+        )
+      ) : (
+        <SeasonDeleteMessage seasonCount={1} />
       ),
       confirmText: t('common.delete', 'Delete'),
       onConfirm: async () => {

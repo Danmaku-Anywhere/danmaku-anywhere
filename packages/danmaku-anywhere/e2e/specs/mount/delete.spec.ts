@@ -1,15 +1,18 @@
 import { Popup } from '../../pom/Popup'
 import { makeExampleEpisode, makeExampleSeason } from '../../setup/exampleSeed'
 import { expect, test } from '../../setup/fixtures'
+import { uiText } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
 
 /**
- * Per-item delete on the DanmakuTree (/mount) via the context menu:
- *   - Season delete cascades to its episodes: row vanishes, DB cleared.
- *   - Episode delete removes one row: parent + sibling stay intact.
- *
- * Both paths route through the shared confirm Dialog (`popup.dialog`).
+ * Delete on the DanmakuTree (/mount) via the context menu, after a confirm.
+ *   - Season: warns that all of it goes, then the row, its DB records and its
+ *     entry on the title mapping page are gone.
+ *   - Local danmaku: warns that files the filter hides go too, and they do.
+ *   - Episode: only that row goes; its season and sibling stay.
  */
+
+const MAPPED_TITLE = 'Mapped page title'
 
 test('mount tree: delete season removes it + cascades episodes', async ({
   context,
@@ -29,13 +32,63 @@ test('mount tree: delete season removes it + cascades episodes', async ({
   const popup = await Popup.open(page, extensionId, '/mount')
   const seasonItem = await popup.mount.waitForSeason(season.id)
 
+  // Only the content script's floating panel creates title mappings, so this
+  // sends the message that panel sends.
+  await page.evaluate(
+    (input) => chrome.runtime.sendMessage({ method: 'seasonMapAdd', input }),
+    {
+      key: MAPPED_TITLE,
+      seasons: { [season.providerConfigId]: season.id },
+      seasonIds: [season.id],
+    }
+  )
+  await Popup.open(page, extensionId, '/title-mapping')
+  await expect(page.getByText(MAPPED_TITLE, { exact: true })).toBeVisible()
+  await Popup.open(page, extensionId, '/mount')
+
   await popup.mount.openItemMenu(seasonItem, 'delete')
+  await popup.dialog.expectBody(
+    uiText('mountPage.confirmDeleteSeasons', { count: 1 })
+  )
   await popup.dialog.confirm()
 
   await expect(seasonItem).toBeHidden()
 
   await expect.poll(() => da.season.get(season.id)).toBeUndefined()
   await expect.poll(() => da.episode.get(ep.id)).toBeUndefined()
+
+  await Popup.open(page, extensionId, '/title-mapping')
+  await expect(page.getByText(uiText('titleMapping.empty'))).toBeVisible()
+  await expect(page.getByText(MAPPED_TITLE, { exact: true })).toBeHidden()
+})
+
+test('mount tree: deleting local danmaku warns that hidden files go too', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {})
+  for (const title of ['Alpha.xml', 'Beta.xml']) {
+    await da.episode.addCustom({
+      title,
+      comments: [],
+      commentCount: 0,
+      schemaVersion: 4,
+    })
+  }
+
+  const popup = await Popup.open(page, extensionId, '/mount')
+  const localItem = popup.mount.treeItem('season-custom')
+  await popup.mount.filter('Alpha')
+  await expect(localItem.getByTestId('season-episode-count')).toHaveText('1')
+
+  await popup.mount.openItemMenu(localItem, 'delete')
+  await popup.dialog.expectBody(uiText('mountPage.confirmDeleteAllLocal'))
+  await popup.dialog.confirm()
+
+  await expect(localItem).toBeHidden()
+  await expect.poll(() => da.episode.listCustom()).toEqual([])
 })
 
 test('mount tree: delete single episode keeps season + siblings', async ({

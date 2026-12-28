@@ -28,7 +28,11 @@ import type { ExtendedTreeItem } from '@/common/components/DanmakuSelector/tree/
 import { DanmakuTreeItem } from '@/common/components/DanmakuSelector/tree/items/DanmakuTreeItem'
 import { useDanmakuTree } from '@/common/components/DanmakuSelector/tree/useDanmakuTree'
 import { usePersistedExpandedItems } from '@/common/components/DanmakuSelector/tree/usePersistedExpandedItems'
-import { isCustomEpisode, isCustomSeason } from '@/common/danmaku/utils'
+import {
+  isCustomEpisode,
+  isCustomSeason,
+  splitCustomEpisodePath,
+} from '@/common/danmaku/utils'
 import { useNamingRules } from '@/common/options/localMatchingRule/useLocalMatchingRule'
 import { EmptyDanmakuTree } from '../components/EmptyDanmakuTree'
 import { NoMatchingDanmaku } from '../components/NoMatchingDanmaku'
@@ -110,7 +114,59 @@ function buildSelection(
   }
 }
 
-const selectionPropagation = { descendants: true, parents: true }
+// Deleting a selected season also deletes its hidden episodes, follow and
+// title mapping, so a season is selected only through its own checkbox and
+// never because all of its visible episodes are.
+const selectionPropagation = { descendants: true }
+
+function containsAny(item: ExtendedTreeItem, ids: Set<string>): boolean {
+  const children = item.children ?? []
+  return children.some((child) => ids.has(child.id) || containsAny(child, ids))
+}
+
+// Works from the whole library, because a row's own children leave out what
+// the filter hides.
+function idsInRow(
+  row: ExtendedTreeItem,
+  episodes: EpisodeLite[],
+  customEpisodes: CustomEpisodeLite[]
+): Set<string> {
+  const ids = new Set([row.id])
+  if (row.kind === 'season' && !isCustomSeason(row.data)) {
+    for (const episode of episodes) {
+      if (episode.seasonId === row.data.id) {
+        ids.add(`episode-${episode.id}`)
+      }
+    }
+    return ids
+  }
+
+  const rowPath = row.kind === 'folder' ? `${row.folderPath}/` : ''
+  for (const episode of customEpisodes) {
+    const { parts, folderPath } = splitCustomEpisodePath(episode.title)
+    if (!`${folderPath}/`.startsWith(rowPath)) {
+      continue
+    }
+    ids.add(`custom-episode-${episode.id}`)
+    for (let depth = 1; depth <= parts.length; depth++) {
+      ids.add(`folder-${parts.slice(0, depth).join('/')}`)
+    }
+  }
+  return ids
+}
+
+function withoutPartlyUntickedParents(
+  ids: string[],
+  previousIds: string[],
+  treeItemMap: Map<string, ExtendedTreeItem>
+): string[] {
+  const selected = new Set(ids)
+  const unticked = new Set(previousIds.filter((id) => !selected.has(id)))
+  return ids.filter((id) => {
+    const item = treeItemMap.get(id)
+    return !item || !containsAny(item, unticked)
+  })
+}
 
 export interface DanmakuTreeApi {
   getSelectedEpisodes: () => DanmakuSelection
@@ -220,14 +276,40 @@ export const DanmakuTree = ({
     [selectedNodeIds, treeItemMap, onSelectionChange, treeItems]
   )
 
+  const changeSelection = (ids: string[]) => {
+    const newIds = withoutPartlyUntickedParents(
+      ids,
+      selectedNodeIds,
+      treeItemMap
+    )
+    setSelectedNodeIds(newIds)
+    onSelectionChange?.(newIds)
+  }
+
+  const untickRow = useEventCallback(
+    (event: SyntheticEvent, itemId: string) => {
+      // The tree starts the next shift range at the last item it changed itself.
+      apiRef.current?.setItemSelection({
+        event,
+        itemId,
+        keepExistingSelection: true,
+        shouldBeSelected: false,
+      })
+      const row = treeItemMap.get(itemId)
+      if (!row) {
+        return
+      }
+      const unticked = idsInRow(row, episodes, customEpisodes)
+      changeSelection(selectedNodeIds.filter((id) => !unticked.has(id)))
+    }
+  )
+
   const handleSelectedItemsChange = (
     event: SyntheticEvent | null,
     ids: string | string[] | null
   ) => {
     if (multiselect) {
-      const newIds = Array.isArray(ids) ? ids : ids ? [ids] : []
-      setSelectedNodeIds(newIds)
-      onSelectionChange?.(newIds)
+      changeSelection(Array.isArray(ids) ? ids : ids ? [ids] : [])
       return
     }
     if (!canMount) {
@@ -254,6 +336,7 @@ export const DanmakuTree = ({
     () => ({
       itemMap: treeItemMap,
       setViewingDanmaku: onViewDanmaku,
+      untickRow,
       apiRef: apiRef as RefObject<MUITreePublicApi>,
       isMultiSelect: multiselect,
       contextMenu,
@@ -264,6 +347,7 @@ export const DanmakuTree = ({
       treeItemMap,
       apiRef,
       onViewDanmaku,
+      untickRow,
       multiselect,
       contextMenu,
       namingRuleByFolderPath,

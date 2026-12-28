@@ -1,4 +1,5 @@
 import { styled } from '@mui/material'
+import type { TreeViewCancellableEvent } from '@mui/x-tree-view/models'
 import {
   TreeItemCheckbox,
   TreeItemContent,
@@ -15,7 +16,11 @@ import {
   type UseTreeItemParameters,
 } from '@mui/x-tree-view/useTreeItem'
 import { forwardRef, type Ref, useMemo, useState } from 'react'
-import { useDanmakuTreeContext } from '@/common/components/DanmakuSelector/tree/DanmakuTreeContext'
+import {
+  type MUITreePublicApi,
+  useDanmakuTreeContext,
+} from '@/common/components/DanmakuSelector/tree/DanmakuTreeContext'
+import type { ExtendedTreeItem } from '@/common/components/DanmakuSelector/tree/ExtendedTreeItem'
 import { EpisodeTreeItem } from '@/common/components/DanmakuSelector/tree/items/EpisodeTreeItem'
 import { SeasonTreeItem } from '@/common/components/DanmakuSelector/tree/items/SeasonTreeItem'
 import { DanmakuContextMenu } from '@/common/components/DanmakuSelector/tree/menus/DanmakuContextMenu'
@@ -34,6 +39,17 @@ const StyledTreeContent = styled(TreeItemContent)({
   // pan-y preserves native vertical scroll of the enclosing tree container
   touchAction: 'pan-y',
 })
+
+function areAllEpisodesTicked(
+  item: ExtendedTreeItem,
+  api: MUITreePublicApi
+): boolean {
+  if (item.kind === 'episode') {
+    return api.getItemSelection(item.id) === 'selected'
+  }
+  const children = item.children ?? []
+  return children.every((child) => areAllEpisodesTicked(child, api))
+}
 
 interface CustomTreeItemProps
   extends
@@ -64,6 +80,7 @@ export const DanmakuTreeItem = forwardRef(function CustomTreeItem(
     itemMap,
     apiRef,
     isMultiSelect,
+    untickRow,
     contextMenu,
     setContextMenu,
     namingRuleByFolderPath,
@@ -85,6 +102,30 @@ export const DanmakuTreeItem = forwardRef(function CustomTreeItem(
     if (isMultiSelect && !isSeason && item?.kind !== 'folder') {
       apiRef?.current?.setItemSelection({ itemId, keepExistingSelection: true })
     }
+  }
+
+  // A row whose visible episodes are all ticked shows the partial mark, and the
+  // tree would select the whole row on the next click. The user is taking it
+  // out of the selection, so untick the episodes instead.
+  function handleCheckboxChange(
+    event: React.ChangeEvent<HTMLInputElement> & TreeViewCancellableEvent
+  ) {
+    const { nativeEvent } = event
+    if (nativeEvent instanceof MouseEvent && nativeEvent.shiftKey) {
+      return
+    }
+    const api = apiRef?.current
+    if (!item || item.kind === 'episode' || !api) {
+      return
+    }
+    const isRowTicked =
+      status.selected ||
+      (status.indeterminate && areAllEpisodesTicked(item, api))
+    if (!isRowTicked) {
+      return
+    }
+    event.defaultMuiPrevented = true
+    untickRow(event, itemId)
   }
 
   const handleContextMenu = (event: React.MouseEvent) => {
@@ -182,7 +223,10 @@ export const DanmakuTreeItem = forwardRef(function CustomTreeItem(
           >
             <TreeItemIcon status={status} />
           </TreeItemIconContainer>
-          <TreeItemCheckbox {...getCheckboxProps()} size="small" />
+          <TreeItemCheckbox
+            {...getCheckboxProps({ onChange: handleCheckboxChange })}
+            size="small"
+          />
           <TreeItemLabel {...getLabelProps()}>{customLabel}</TreeItemLabel>
           <TreeItemDragAndDropOverlay {...getDragAndDropOverlayProps()} />
         </StyledTreeContent>

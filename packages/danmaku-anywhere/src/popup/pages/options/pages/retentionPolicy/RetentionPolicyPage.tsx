@@ -175,7 +175,7 @@ export const RetentionPolicyPage = () => {
           >
             {t(
               'optionsPage.dataManagement.wipeData.confirm1',
-              'Are you sure you want to wipe all danmaku, seasons, and mapping data? This action cannot be undone.'
+              'Are you sure you want to wipe all danmaku, seasons, follows and title mappings? This action cannot be undone.'
             )}
           </Typography>
           <FormControlLabel
