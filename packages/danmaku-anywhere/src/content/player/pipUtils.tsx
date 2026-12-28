@@ -1,6 +1,17 @@
 import { IS_DA_E2E } from '@/common/constants'
 import shadowCss from '@/content/common/host/shadow.css?inline'
 
+/** The copied rules lose the address of their sheet, which relative URLs need. */
+function resolveUrls(css: string, base: string) {
+  return css.replace(/url\("([^"\\]+)"\)/g, (match, url: string) => {
+    const isRelative = !url.startsWith('#') && !URL.canParse(url)
+    if (!isRelative || !URL.canParse(url, base)) {
+      return match
+    }
+    return `url("${new URL(url, base).href}")`
+  })
+}
+
 const copyStyles = (pipWindow: Window) => {
   // Copy all style sheets.
   const styleSheets = [...document.styleSheets]
@@ -12,7 +23,10 @@ const copyStyles = (pipWindow: Window) => {
         .join('')
       const style = document.createElement('style')
 
-      style.textContent = cssRules
+      style.textContent = resolveUrls(
+        cssRules,
+        styleSheet.href ?? document.baseURI
+      )
       pipWindow.document.head.appendChild(style)
     } catch {
       const link = document.createElement('link')
@@ -61,14 +75,11 @@ export const createPipShadowRoot = (pipWindow: Window) => {
 }
 
 export const moveElement = (element: HTMLElement, root: Node) => {
-  // The parent can be a shadow root, which parentElement leaves out.
-  const parent = element.parentNode
+  const placeholder = document.createComment('')
+  element.before(placeholder)
   root.appendChild(element)
 
   return () => {
-    if (!parent) {
-      element.remove()
-    }
-    parent?.appendChild(element)
+    placeholder.replaceWith(element)
   }
 }

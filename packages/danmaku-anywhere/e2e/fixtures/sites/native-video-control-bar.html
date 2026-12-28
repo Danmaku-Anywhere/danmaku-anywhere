@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DA Harness - video under the site's control bar</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; font-src 'self' data:"
+    />
+    <link rel="stylesheet" href="player/css/site.css" />
+  </head>
+  <body>
+    <h1 data-testid="da-title">DA Harness Native Video</h1>
+    <span data-testid="da-episode">Episode 1</span>
+    <div class="player">
+      <video
+        data-testid="da-video"
+        src="/media/segment-3min.webm"
+        autoplay
+        muted
+        loop
+        playsinline
+      ></video>
+      <div class="control-bar">
+        <button type="button" data-testid="da-site-control">Site control</button>
+      </div>
+    </div>
+  </body>
+</html>
