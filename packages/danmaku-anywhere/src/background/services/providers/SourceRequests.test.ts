@@ -49,6 +49,26 @@ describe('SourceRequests', () => {
     expect(await cooldowns.activeUntil(config)).toBeGreaterThan(Date.now())
   })
 
+  it('starts no cooldown when only this request was refused', async () => {
+    const { requests, cooldowns } = build(async () =>
+      makeHttpResponse(429, {
+        'retry-after': '40000',
+        'x-ddp-quota-refused': 'refused',
+      })
+    )
+
+    const run = requests.run(async ({ fetcher }) => {
+      await fetcher?.('https://source.example/comments')
+      return []
+    })
+
+    await expect(run).rejects.toMatchObject({
+      problem: 'requestRefused',
+      sourceName: 'Test source',
+    })
+    expect(await cooldowns.activeUntil(config)).toBeUndefined()
+  })
+
   it.each([
     [500, true],
     [403, true],

@@ -25,6 +25,12 @@ export function describeSourceError(error: unknown): string {
           time: formatRetryTime(sourceError.retryAt ?? Date.now()),
         }
       )
+    case 'requestRefused':
+      return i18n.t(
+        'providers.error.requestRefused',
+        "{{name}} can't fetch this right now. Other shows and episodes may still work.",
+        { name: sourceError.sourceName }
+      )
     case 'noComments':
       return i18n.t(
         'integration.attempt.noComments',
