@@ -38,6 +38,12 @@ function describeAttempt(
         '{{source}} is busy until {{time}}',
         { source, time: formatRetryTime(retryAt) }
       )
+    case 'refused':
+      return i18n.t(
+        'integration.attempt.refused',
+        "{{source}} can't fetch this right now",
+        { source }
+      )
     case 'unreachable':
       return i18n.t(
         'integration.alert.sourceUnreachable',

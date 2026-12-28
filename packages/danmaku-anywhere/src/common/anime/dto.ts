@@ -42,6 +42,7 @@ export type SourceAttemptReason =
   | 'noEpisode'
   | 'noComments'
   | 'busy'
+  | 'refused'
   | 'unreachable'
   | 'failed'
 

@@ -9,8 +9,13 @@ import { SourceError } from '@/common/providers/SourceError'
 import type { SourceCooldownService } from './SourceCooldownService'
 
 const TOO_MANY_REQUESTS = 429
+// Our proxy sends this with a 429 when it will not pass on this one request.
+// Its other answers still come from its own copies.
+const QUOTA_REFUSED_HEADER = 'x-ddp-quota-refused'
 // The browser stops a service worker whose fetch takes 30 seconds to answer.
 const REQUEST_TIMEOUT_MS = 20_000
+
+type ResponseHeaders = Awaited<ReturnType<FetchLike>>['headers']
 
 type WatchedOptions = Pick<RunOptions, 'fetcher' | 'signal'>
 
@@ -34,9 +39,14 @@ export function sourceBusyError(name: string, retryAt: number): SourceError {
   )
 }
 
+function requestRefusedError(name: string): SourceError {
+  return new SourceError('requestRefused', `${name} refused this request`, name)
+}
+
 /**
  * Watches the requests one source's pipelines send. The first 429 ends the
- * pipeline, so it sends nothing more, and starts the source's cooldown.
+ * pipeline, so it sends nothing more, and starts the source's cooldown unless
+ * only that request was refused.
  */
 export class SourceRequests {
   constructor(
@@ -53,7 +63,7 @@ export class SourceRequests {
     const runSignal = cancel
       ? AbortSignal.any([controller.signal, cancel])
       : controller.signal
-    let busy: SourceError | undefined
+    let stopped: SourceError | undefined
     let failure: unknown
 
     const fetcher: FetchLike = async (url, init) => {
@@ -62,12 +72,8 @@ export class SourceRequests {
       try {
         const response = await this.fetchLike(url, { ...init, signal })
         if (response.status === TOO_MANY_REQUESTS) {
-          const retryAt = await this.cooldowns.start(
-            this.config,
-            response.headers.get('retry-after')
-          )
-          busy = sourceBusyError(this.config.name, retryAt)
-          controller.abort(busy)
+          stopped = await this.explain(response.headers)
+          controller.abort(stopped)
         } else if (isFailure(response.status)) {
           failure = new HttpStatusError(response.status, url)
         }
@@ -80,13 +86,25 @@ export class SourceRequests {
 
     try {
       const output = await pipeline({ fetcher, signal: runSignal })
-      if (busy) {
-        throw busy
+      if (stopped) {
+        throw stopped
       }
       cancel?.throwIfAborted()
       return { output, failure }
     } catch (error) {
-      throw busy ?? error
+      throw stopped ?? error
     }
+  }
+
+  private async explain(headers: ResponseHeaders): Promise<SourceError> {
+    const { name } = this.config
+    if (headers.get(QUOTA_REFUSED_HEADER)) {
+      return requestRefusedError(name)
+    }
+    const retryAt = await this.cooldowns.start(
+      this.config,
+      headers.get('retry-after')
+    )
+    return sourceBusyError(name, retryAt)
   }
 }

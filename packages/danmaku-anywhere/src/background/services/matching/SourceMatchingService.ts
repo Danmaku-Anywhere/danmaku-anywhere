@@ -64,6 +64,9 @@ function attemptFromError(
   if (sourceError?.problem === 'sourceBusy') {
     return { providerConfigId, reason: 'busy', retryAt: sourceError.retryAt }
   }
+  if (sourceError?.problem === 'requestRefused') {
+    return { providerConfigId, reason: 'refused' }
+  }
   if (sourceError?.problem === 'noComments') {
     return { providerConfigId, reason: 'noComments' }
   }

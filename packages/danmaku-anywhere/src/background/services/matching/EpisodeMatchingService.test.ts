@@ -15,6 +15,7 @@ import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
 import { capabilitiesFromManifest } from '@/common/providers/sourceCapabilities'
+import { SourceError } from '@/common/providers/SourceError'
 import { SeasonMap } from '@/common/seasonMap/SeasonMap'
 import { createTestContainer } from '@/tests/createTestContainer'
 import { makeProviderConfig, makeSeasonInsert } from '@/tests/factories'
@@ -205,6 +206,23 @@ function outcome(result: MatchEpisodeResult) {
 }
 
 describe('EpisodeMatchingService over several sources', () => {
+  it('asks a source first again after it refused only one request', async () => {
+    const refused = new SourceError('requestRefused', 'refused', 'a')
+    const { service, sources } = await build({
+      a: { comments: refused },
+      b: {},
+    })
+
+    expect(outcome(await service.findMatchingEpisodes(input()))).toMatchObject({
+      from: 'b',
+      attempts: [{ providerConfigId: 'a', reason: 'refused' }],
+    })
+
+    sources.a.comments = 5
+    const next = await service.findMatchingEpisodes(input({ episodeNumber: 3 }))
+    expect(outcome(next)).toMatchObject({ from: 'a', attempts: [] })
+  })
+
   it('stops at the first source that has comments', async () => {
     const { service, log } = await build({ a: {}, b: {} })
 

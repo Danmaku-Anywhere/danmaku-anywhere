@@ -418,6 +418,7 @@
       "noComments": "{{source}} 没有这一集的弹幕",
       "noEpisode": "{{source}} 没有这一集",
       "noMatch": "{{source}} 没有可确定匹配的番剧",
+      "refused": "{{source}} 暂时无法获取此内容",
       "separator": "；"
     },
     "autoMode": "自动模式",
@@ -802,6 +803,7 @@
     "error": {
       "danmakuUnsupported": "{{name}} 不支持获取弹幕",
       "episodesUnsupported": "{{name}} 不支持获取剧集列表",
+      "requestRefused": "{{name}} 暂时无法获取此内容，其他作品和剧集可能仍然可用",
       "searchUnsupported": "{{name}} 不支持搜索",
       "seasonRefreshUnsupported": "{{name}} 不支持刷新番剧信息",
       "sourceBusy": "{{name}} 目前请求过多，请在 {{time}} 后再试。",

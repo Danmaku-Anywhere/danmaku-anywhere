@@ -4,6 +4,7 @@ export type SourceProblem =
   | 'sourceRemoved'
   | 'sourceUnavailable'
   | 'sourceBusy'
+  | 'requestRefused'
   | 'noComments'
   | 'noUrlParser'
   | 'searchUnsupported'
@@ -15,6 +16,7 @@ const SOURCE_PROBLEMS: readonly SourceProblem[] = [
   'sourceRemoved',
   'sourceUnavailable',
   'sourceBusy',
+  'requestRefused',
   'noComments',
   'noUrlParser',
   'searchUnsupported',

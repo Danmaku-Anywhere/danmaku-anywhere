@@ -433,6 +433,7 @@
       "noComments": "{{source}} has no comments for this episode",
       "noEpisode": "{{source}} does not have this episode",
       "noMatch": "{{source}} has no sure match for this show",
+      "refused": "{{source}} can't fetch this right now",
       "separator": "; "
     },
     "autoMode": "Auto Mode",
@@ -831,6 +832,7 @@
     "error": {
       "danmakuUnsupported": "{{name}} cannot fetch danmaku",
       "episodesUnsupported": "{{name}} cannot list episodes",
+      "requestRefused": "{{name}} can't fetch this right now. Other shows and episodes may still work.",
       "searchUnsupported": "{{name}} cannot search",
       "seasonRefreshUnsupported": "{{name}} cannot refresh season details",
       "sourceBusy": "{{name}} is getting too many requests right now. Try again after {{time}}.",
