@@ -191,7 +191,7 @@ export const ProvidersPage = (): ReactElement => {
   }
 
   const orderHint = (
-    <Typography variant="body2" color="text.secondary" sx={{ px: 1, pb: 1 }}>
+    <Typography variant="body2" color="text.secondary" sx={{ pb: 1 }}>
       {t(
         'providers.installed.orderHint',
         'Automatic matching tries enabled sources from top to bottom until one has comments.'
