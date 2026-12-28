@@ -3,7 +3,7 @@ import type { Hotkey } from '@/common/options/extensionOptions/schema'
 import { createLocalizationMap } from '@/common/utils/createLocalizationMap'
 import { properCase } from '@/common/utils/utils'
 
-export const createHotkey = (key: string, enabled = true) => {
+const createHotkey = (key: string, enabled = true) => {
   return {
     key,
     enabled,
@@ -82,9 +82,7 @@ interface GetKeySymbolMapOptions {
   isMacOs?: boolean
 }
 
-export const getKeySymbolMap = ({
-  isMacOs = false,
-}: GetKeySymbolMapOptions = {}) => {
+const getKeySymbolMap = ({ isMacOs = false }: GetKeySymbolMapOptions = {}) => {
   if (isMacOs) {
     return { ...keySymbols, ...macModifierSymbols }
   }

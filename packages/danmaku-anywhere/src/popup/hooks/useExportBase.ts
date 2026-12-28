@@ -19,7 +19,7 @@ import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { createDownload, downloadZip } from '@/common/utils/utils'
 import { exportPath, withUniqueNames } from './exportPath'
 
-export type ExportFilter = {
+type ExportFilter = {
   filter?: EpisodeQueryFilter
   customFilter?: CustomEpisodeQueryFilter
 }
