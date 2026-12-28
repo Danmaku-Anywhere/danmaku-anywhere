@@ -96,8 +96,6 @@ export const PopupUi = () => {
         </Suspense>
         {buttonStyle === 'floating' && (
           <FloatingButton
-            color="primary"
-            size="small"
             onOpen={handleOpen}
             isOpen={isOpen}
             ref={setButtonEl}

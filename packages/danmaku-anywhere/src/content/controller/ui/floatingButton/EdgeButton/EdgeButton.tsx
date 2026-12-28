@@ -104,10 +104,12 @@ const Face = styled('span', {
       borderRadius: '8px 0 0 8px',
     },
     // Emotion takes a selector that starts with a colon as a state of the face
-    // itself, hence the star.
+    // itself, hence the star. The two rings contrast with each other, so that
+    // one of them stands out on a light and on a dark page.
     '*:focus-visible > &': {
       outline: `2px solid ${theme.palette.secondaryInk}`,
       outlineOffset: 2,
+      boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
     },
     '*:active > &': { transform: 'scale(0.86)' },
     '[data-lifted] > &': {
@@ -279,9 +281,12 @@ export function EdgeButton({
             data-loading={isLoading ? '' : undefined}
             data-incomplete={isIncomplete ? '' : undefined}
             aria-label={t('floatingButton.label', 'Open Danmaku Anywhere')}
+            aria-expanded={isOpen}
             style={{
               top: hitAreaTop(place.y),
               pointerEvents: isVisible ? 'auto' : 'none',
+              // Fade hides what it faded out, and then Tab would skip it.
+              visibility: isPicking ? 'hidden' : 'visible',
             }}
             onPointerDownCapture={handlePointerDown}
             onContextMenu={handleContextMenu}

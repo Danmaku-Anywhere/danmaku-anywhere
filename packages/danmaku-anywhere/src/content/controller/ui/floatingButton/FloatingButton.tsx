@@ -1,4 +1,4 @@
-import type { FabProps, PopoverVirtualElement } from '@mui/material'
+import type { PopoverVirtualElement } from '@mui/material'
 import {
   Badge,
   ClickAwayListener,
@@ -20,7 +20,7 @@ import { useFabStatus } from './hooks/useFabStatus'
 import { usePersistedFabPosition } from './hooks/usePersistedFabPosition'
 import { keyboardToggleProps } from './keyboardToggleProps'
 
-interface FloatingButtonProps extends FabProps {
+interface FloatingButtonProps {
   onOpen: (virtualElement: PopoverVirtualElement) => void
   isOpen: boolean
 }
@@ -125,6 +125,7 @@ export const FloatingButton = forwardRef<
                         'floatingButton.label',
                         'Open Danmaku Anywhere'
                       )}
+                      aria-expanded={isOpen}
                       onContextMenu={menu.handleContextMenu}
                       {...toggleProps}
                       ref={mergedFabRefs}

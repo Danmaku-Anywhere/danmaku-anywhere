@@ -261,8 +261,12 @@ test('Enter, Space and the arrow keys work it', async ({
   })
   const title = await page.title()
 
+  const button = integrationPage.floatingButton()
   await tabToButton(page, integrationPage)
   await expectFace(integrationPage, { ...ROUND, left: INSET })
+  const face = integrationPage.edgeButtonFace()
+  await expect(face).toHaveCSS('outline-style', 'solid')
+  await expect(face).toHaveCSS('box-shadow', /0px 0px 0px 2px/)
   const { middle } = await getFace(integrationPage)
 
   await page.keyboard.press('ArrowRight')
@@ -272,9 +276,10 @@ test('Enter, Space and the arrow keys work it', async ({
 
   await page.keyboard.press('Enter')
   await expectWindowBeside(integrationPage, 'right')
-  // The mount list takes the focus when it finishes loading in an open window.
-  await integrationPage.floatingButton().press('Space')
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Space')
   await expect(integrationPage.controllerWindow()).toBeHidden()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
   await expect(page).toHaveTitle(title)
 
   await page.reload()
@@ -328,13 +333,15 @@ test('Enter opens and closes the window in the floating style', async ({
   da,
 }) => {
   const integrationPage = await openPage(page, context, da, 'floating')
+  const button = integrationPage.floatingButton()
 
   await tabToButton(page, integrationPage)
   await page.keyboard.press('Enter')
   await expect(integrationPage.controllerWindow()).toBeVisible()
-  // The mount list takes the focus when it finishes loading in an open window.
-  await integrationPage.floatingButton().press('Enter')
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Enter')
   await expect(integrationPage.controllerWindow()).toBeHidden()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('fades when idle, but not while the keyboard is on it', async ({
@@ -346,15 +353,16 @@ test('fades when idle, but not while the keyboard is on it', async ({
   const button = integrationPage.floatingButton({ includeInert: true })
 
   await page.mouse.move(600, 400)
-  await expect(button).toBeHidden({ timeout: 6_000 })
+  await expect(button).toHaveCSS('opacity', '0', { timeout: 6_000 })
   await page.mouse.move(620, 420)
-  await expect(button).toBeVisible()
+  await expect(button).toHaveCSS('opacity', '1')
 
+  await expect(button).toHaveCSS('opacity', '0', { timeout: 6_000 })
   await tabToButton(page, integrationPage)
-  await page.mouse.move(600, 400)
+  await expect(button).toHaveCSS('opacity', '1')
   // Staying visible past the idle time is the behavior under test.
   await page.waitForTimeout(4_000)
-  await expect(button).toBeVisible()
+  await expect(button).toHaveCSS('opacity', '1')
 })
 
 test('changes at once with reduced motion', async ({ context, page, da }) => {

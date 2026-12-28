@@ -62,8 +62,15 @@ export const CaptureKeypress = ({
   const resetDelay = useRef(true)
 
   useEffect(() => {
-    if (autoFocus) {
-      boxRef.current?.focus()
+    const box = boxRef.current
+    if (!autoFocus || !box) {
+      return
+    }
+    // The button that opened the panel keeps the focus, so that pressing it
+    // again closes the panel.
+    const { activeElement } = box.getRootNode() as Document | ShadowRoot
+    if (activeElement?.getAttribute('aria-expanded') !== 'true') {
+      box.focus()
     }
   }, [])
 
