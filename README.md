@@ -89,7 +89,7 @@
   <tr>
     <td width="50%" valign="top">
       <img src="./assets/readme-sources.webp" width="100%" alt="弹幕源页面列出的弹弹play 和自定义弹幕源">
-      <p><strong>弹幕源</strong><br>默认使用弹弹play，开箱即用；也可添加兼容弹弹play API 的服务器，或添加自己的自定义弹幕源。</p>
+      <p><strong>弹幕源</strong><br>默认启用两个弹幕源，其中一个是弹弹play，开箱即用；也可添加兼容弹弹play API 的服务器，或添加自己的自定义弹幕源。</p>
     </td>
     <td width="50%" valign="top">
       <img src="./assets/readme-filter.webp" width="100%" alt="同一集左右两侧不同弹幕设置的效果对比">
