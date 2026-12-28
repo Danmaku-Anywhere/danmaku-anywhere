@@ -177,7 +177,7 @@ const advancedSettings: AdvancedSettingConfig[] = [
     description: () =>
       i18n.t(
         'optionsPage.shareCommentsDesc',
-        "Sends a copy of the comments you download from supported sites to the Danmaku Anywhere server, which keeps it: the site, the episode id, the show's title and year, the episode's number and title, and the comments. Your account name, the page address, commenter ids and any id for this browser are never sent."
+        "Sends a copy of the comments you download from supported sites to the Danmaku Anywhere server, which keeps it: the site, the episode id, the show's title and year, the episode's number and title, the matching DanDanPlay episode id if one was found, and the comments. Your account name, the page address, commenter ids and any id for this browser are never sent."
       ),
     category: 'advanced',
     group: 'privacy',

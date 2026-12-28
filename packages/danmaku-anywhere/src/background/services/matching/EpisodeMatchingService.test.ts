@@ -11,6 +11,7 @@ import { TitleMappingService } from '@/background/services/persistence/TitleMapp
 import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
 import { DANMAKU_DB_NAME, DanmakuAnywhereDb } from '@/common/db/db'
 import { LoggerSymbol } from '@/common/Logger'
+import { PROXY_DDP_BASE_URL } from '@/common/options/providerConfig/constant'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ProviderConfigService } from '@/common/options/providerConfig/service'
 import { ReadinessService } from '@/common/options/readinessService/ReadinessService'
@@ -25,6 +26,7 @@ import { findEpisodeByNumber } from '../providers/common/findEpisodeByNumber'
 import type { SourceProvider } from '../providers/IDanmakuProvider'
 import { DanmakuProviderFactory } from '../providers/ProviderFactory'
 import { SourceCooldownService } from '../providers/SourceCooldownService'
+import { CommentShareService } from '../sharing/CommentShareService'
 import { EpisodeMatchingService } from './EpisodeMatchingService'
 import { MAX_SOURCES_ASKED } from './SourceMatchingService'
 
@@ -93,7 +95,7 @@ function makeProvider(
           title: `${config.id} episode ${number}`,
           episodeNumber: number,
           indexedId: `episode-${number}`,
-          providerIds: {},
+          providerIds: { episodeId: 1000 + number },
           schemaVersion: EPISODE_SCHEMA_VERSION,
           lastChecked: 0,
         })),
@@ -117,15 +119,32 @@ function makeProvider(
   }
 }
 
-async function build(sources: Record<string, FakeSource>) {
+async function build(
+  sources: Record<string, FakeSource>,
+  overrides: Record<string, Partial<ProviderConfig>> = {}
+) {
   const configs = Object.keys(sources).map((id) =>
-    makeProviderConfig({ id, name: id, manifestId: `manifest-${id}` })
+    makeProviderConfig({
+      id,
+      name: id,
+      manifestId: `manifest-${id}`,
+      ...overrides[id],
+    })
   )
+  const shared: (number | undefined)[] = []
   const log: string[] = []
   const container = createTestContainer(
     [backgroundContainerModule],
     [
       { identifier: LoggerSymbol, value: silentLogger },
+      {
+        identifier: CommentShareService,
+        value: {
+          add: async (_episode: unknown, ddpEpisodeId?: number) => {
+            shared.push(ddpEpisodeId)
+          },
+        },
+      },
       {
         identifier: ReadinessService,
         value: { waitUntilReady: async () => undefined },
@@ -148,6 +167,7 @@ async function build(sources: Record<string, FakeSource>) {
   const mappings = container.get(TitleMappingService)
   return {
     log,
+    shared,
     sources,
     service: container.get(EpisodeMatchingService),
     cooldowns: container.get(SourceCooldownService),
@@ -476,5 +496,73 @@ describe('EpisodeMatchingService runs per tab', () => {
     await service.findMatchingEpisodes(input(), TAB)
 
     expect(log).toEqual(['a search', 'a search'])
+  })
+})
+
+describe('the DanDanPlay episode passed on with a fallback download', () => {
+  const ddp = {
+    a: {
+      manifestId: 'dandanplay',
+      configValues: { baseUrl: PROXY_DDP_BASE_URL },
+    },
+  }
+  const refused = new SourceError('requestRefused', 'refused', 'a')
+
+  async function shareAfter(
+    first: FakeSource,
+    overrides: Record<string, Partial<ProviderConfig>> = ddp,
+    second: FakeSource = {}
+  ) {
+    const { service, shared } = await build({ a: first, b: second }, overrides)
+    const result = await service.findMatchingEpisodes(input())
+    expect(outcome(result)).toMatchObject({ from: 'b' })
+    return shared
+  }
+
+  it.each([
+    ['refused', refused],
+    ['empty', 0],
+  ])('is the one whose comments were %s', async (_, comments) => {
+    expect(await shareAfter({ comments })).toEqual([1002])
+  })
+
+  it.each<[string, FakeSource]>([
+    ['the episode was not found', { episodes: [1] }],
+    ['the show was not found', { shows: [] }],
+    ['the comment call failed', { comments: new Error('HTTP 503') }],
+    [
+      'the loosely matched show is another season',
+      { comments: refused, shows: [{ title: 'Show S2' }] },
+    ],
+  ])('is left out when %s', async (_, first) => {
+    expect(await shareAfter(first)).toEqual([undefined])
+  })
+
+  it('is left out when the years are too far apart', async () => {
+    const { service, shared } = await build(
+      {
+        a: { comments: refused, shows: [{ title: 'Show', year: 2011 }] },
+        b: { shows: [{ title: 'Show', year: 2023 }] },
+      },
+      ddp
+    )
+    await service.findMatchingEpisodes(input())
+    expect(shared).toEqual([])
+  })
+
+  it('is left out for another server with the same API', async () => {
+    const custom = {
+      a: {
+        manifestId: 'dandanplay',
+        configValues: { baseUrl: 'https://comments.example' },
+      },
+    }
+    expect(await shareAfter({ comments: refused }, custom)).toEqual([undefined])
+  })
+
+  it('is left out when the first source has the comments itself', async () => {
+    const { service, shared } = await build({ a: {}, b: {} }, ddp)
+    await service.findMatchingEpisodes(input())
+    expect(shared).toEqual([undefined])
   })
 })

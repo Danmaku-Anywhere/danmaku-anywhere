@@ -60,6 +60,12 @@ function enrichEpisode(
   }
 }
 
+interface DownloadContext {
+  signal?: AbortSignal
+  // The DanDanPlay episode already found for the same video, if any.
+  ddpEpisodeId?: number
+}
+
 @injectable('Singleton')
 export class ProviderService {
   private readonly logger: ILogger
@@ -192,7 +198,7 @@ export class ProviderService {
 
   async getDanmaku(
     request: DanmakuFetchRequest,
-    signal?: AbortSignal
+    { signal, ddpEpisodeId }: DownloadContext = {}
   ): Promise<DanmakuFetchResult> {
     const resolved = await this.resolveMeta(request)
     const { options = {}, meta } = resolved
@@ -262,7 +268,7 @@ export class ProviderService {
 
     const downloaded = { ...episode, season }
     if (complete) {
-      await this.commentShare.add(downloaded)
+      await this.commentShare.add(downloaded, ddpEpisodeId)
     }
     return { episode: downloaded }
   }

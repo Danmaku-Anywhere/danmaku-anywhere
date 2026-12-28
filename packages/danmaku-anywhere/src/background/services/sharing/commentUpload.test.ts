@@ -2,21 +2,27 @@ import { describe, expect, it } from 'vitest'
 import { makeEpisode, makeSeason } from '@/tests/factories'
 import { buildCommentUpload } from './commentUpload'
 
-function build(comments: { p: string; m: string; cid?: number }[]) {
+function build(
+  comments: { p: string; m: string; cid?: number }[],
+  ddpEpisodeId?: number
+) {
   const season = makeSeason({
     manifestId: 'tencent',
     title: 'Show',
     year: 2011,
   })
-  const body = buildCommentUpload({
-    ...makeEpisode({
-      indexedId: 'ep-3',
-      title: 'Arrival',
-      episodeNumber: 3,
-      comments,
-    }),
-    season,
-  })
+  const body = buildCommentUpload(
+    {
+      ...makeEpisode({
+        indexedId: 'ep-3',
+        title: 'Arrival',
+        episodeNumber: 3,
+        comments,
+      }),
+      season,
+    },
+    ddpEpisodeId
+  )
   return { body, upload: body === null ? null : JSON.parse(body) }
 }
 
@@ -38,6 +44,11 @@ describe('buildCommentUpload', () => {
         { p: '2,4,255', m: 'bye' },
       ],
     })
+  })
+
+  it('adds the DanDanPlay episode when one was found', () => {
+    const { upload } = build([{ p: '1,1,255', m: 'hi' }], 123450003)
+    expect(upload.ddpEpisodeId).toBe(123450003)
   })
 
   it('leaves out rows the endpoint refuses and cuts long text', () => {

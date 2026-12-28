@@ -29,6 +29,7 @@ interface QueuedUpload {
   episodeId: number
   timeUpdated: number
   queuedAt: number
+  ddpEpisodeId?: number
 }
 
 interface ShareQueue {
@@ -88,7 +89,10 @@ export class CommentShareService {
   }
 
   /** Queues a fresh download. Never throws, so sharing cannot fail a download. */
-  async add(episode: WithSeason<Episode>): Promise<void> {
+  async add(
+    episode: WithSeason<Episode>,
+    ddpEpisodeId?: number
+  ): Promise<void> {
     try {
       if (!(await this.isShareable(episode))) {
         return
@@ -97,6 +101,7 @@ export class CommentShareService {
         episodeId: episode.id,
         timeUpdated: episode.timeUpdated,
         queuedAt: Date.now(),
+        ddpEpisodeId,
       }
       await this.update((queue) => ({
         ...queue,
@@ -261,7 +266,7 @@ export class CommentShareService {
     if (!episode || episode.timeUpdated !== upload.timeUpdated) {
       return null
     }
-    return buildCommentUpload(episode)
+    return buildCommentUpload(episode, upload.ddpEpisodeId)
   }
 
   private finish(upload: QueuedUpload): Promise<void> {

@@ -54,7 +54,8 @@ function thin<T>(items: T[], count: number): T[] {
  * still covers its whole length.
  */
 export function buildCommentUpload(
-  episode: WithSeason<Episode>
+  episode: WithSeason<Episode>,
+  ddpEpisodeId?: number
 ): string | null {
   const { season } = episode
   let comments = thin(
@@ -71,6 +72,7 @@ export function buildCommentUpload(
       episodeId: episode.indexedId,
       show: { title: season.title, year: season.year },
       episode: { number: episode.episodeNumber, title: episode.title },
+      ddpEpisodeId,
       comments,
     })
     const bytes = new TextEncoder().encode(body).length

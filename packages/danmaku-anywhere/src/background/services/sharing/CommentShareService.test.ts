@@ -115,9 +115,9 @@ function start({ sharing = true, kind = 'preinstalled' as const } = {}) {
 
   return {
     episodes,
-    add: async (episode: WithSeason<Episode>) => {
+    add: async (episode: WithSeason<Episode>, ddpEpisodeId?: number) => {
       episodes.set(episode.id, episode)
-      await service.add(episode)
+      await service.add(episode, ddpEpisodeId)
     },
     setSharing: (value: boolean) => {
       options.shareComments = value
@@ -198,7 +198,7 @@ describe('what is queued', () => {
 describe('sending', () => {
   it('sends one upload at a time, ten seconds apart', async () => {
     const { add } = start()
-    await add(makeStored(1))
+    await add(makeStored(1), 123450003)
     await add(makeStored(2))
 
     await runAlarm()
@@ -212,6 +212,7 @@ describe('sending', () => {
     })
     expect(JSON.parse(String(requests[0].init.body))).toMatchObject({
       episodeId: 'ep-1',
+      ddpEpisodeId: 123450003,
       comments: [{ p: '1,1,255', m: 'hi' }],
     })
     expect(await queued()).toEqual([2])
