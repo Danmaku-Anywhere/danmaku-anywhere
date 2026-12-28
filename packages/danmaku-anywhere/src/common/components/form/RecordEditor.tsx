@@ -58,26 +58,12 @@ export const RecordEditor = ({
     const unsub = subscribe({
       formState: {
         values: true,
-        isDirty: true,
       },
-      callback: ({ values, isDirty }) => {
-        if (!isDirty) {
-          return
-        }
+      callback: ({ values }) => {
         const newRecord: Record<string, string> = {}
         values.entries?.forEach((entry) => {
           if (entry.key) {
-            if (valueType === 'json') {
-              try {
-                // invalid json will throw
-                JSON.parse(entry.value)
-                newRecord[entry.key] = entry.value
-              } catch {
-                // invalid json, noop
-              }
-            } else {
-              newRecord[entry.key] = entry.value
-            }
+            newRecord[entry.key] = entry.value
           }
         })
         stableOnChange(newRecord)
@@ -85,7 +71,7 @@ export const RecordEditor = ({
     })
 
     return () => unsub()
-  }, [subscribe, stableOnChange, valueType])
+  }, [subscribe, stableOnChange])
 
   return (
     <Stack spacing={2}>
@@ -135,6 +121,7 @@ export const RecordEditor = ({
                 error={!!fieldState.error}
                 helperText={fieldState.error?.message}
                 fullWidth
+                required={valueType === 'json'}
               />
             )}
             rules={{
@@ -143,7 +130,7 @@ export const RecordEditor = ({
                   return true
                 }
                 try {
-                  JSON.parse(value || 'null')
+                  JSON.parse(value)
                   return true
                 } catch {
                   return t(

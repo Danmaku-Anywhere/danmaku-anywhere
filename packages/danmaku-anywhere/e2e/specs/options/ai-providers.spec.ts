@@ -1,5 +1,7 @@
+import type { BrowserContext } from '@playwright/test'
 import { LATEST_AI_PROVIDER_CONFIG_VERSION } from '../../../src/common/options/aiProviderConfig/version'
 import { Popup } from '../../pom/Popup'
+import type { DaClient } from '../../setup/daClient'
 import { expect, test } from '../../setup/fixtures'
 import { uiText, uiTextPart } from '../../setup/i18n'
 import { applyProfile } from '../../setup/profile'
@@ -7,10 +9,41 @@ import { applyProfile } from '../../setup/profile'
 /**
  * The built-in AI provider has nothing to configure, so its row says so and
  * clicking it does not open an editor. A provider with JSON provider options
- * can be added, and saved again after editing something else. Asserts the row
- * hint, that the provider list stays on screen, the save toasts and the stored
- * options.
+ * can be added, and saved again after editing something else. An option that is
+ * not valid JSON blocks Save until it is fixed. Asserts the row hint, that the
+ * provider list stays on screen, the error on the option, the save toasts and
+ * the stored options.
  */
+
+const PROVIDER_OPTIONS = { openaiCompatible: { reasoningEffort: 'low' } }
+
+async function seedLocalModel(context: BrowserContext, da: DaClient) {
+  await applyProfile(context, da, {
+    rawStorage: [
+      {
+        area: 'sync',
+        key: 'aiProviderConfig',
+        value: {
+          data: [
+            {
+              id: 'local-model',
+              isBuiltIn: false,
+              name: 'Local model',
+              enabled: true,
+              provider: 'openai-compatible',
+              settings: {
+                baseUrl: 'http://llm.invalid/v1',
+                model: 'test-model',
+                providerOptions: PROVIDER_OPTIONS,
+              },
+            },
+          ],
+          version: LATEST_AI_PROVIDER_CONFIG_VERSION,
+        },
+      },
+    ],
+  })
+}
 
 test('the built-in AI provider row is not editable', async ({
   context,
@@ -71,32 +104,7 @@ test('saves a provider whose provider options were not touched', async ({
   extensionId,
   da,
 }) => {
-  const providerOptions = { openaiCompatible: { reasoningEffort: 'low' } }
-  await applyProfile(context, da, {
-    rawStorage: [
-      {
-        area: 'sync',
-        key: 'aiProviderConfig',
-        value: {
-          data: [
-            {
-              id: 'local-model',
-              isBuiltIn: false,
-              name: 'Local model',
-              enabled: true,
-              provider: 'openai-compatible',
-              settings: {
-                baseUrl: 'http://llm.invalid/v1',
-                model: 'test-model',
-                providerOptions,
-              },
-            },
-          ],
-          version: LATEST_AI_PROVIDER_CONFIG_VERSION,
-        },
-      },
-    ],
-  })
+  await seedLocalModel(context, da)
 
   const popup = await Popup.open(page, extensionId, '/ai-providers')
   await page.getByText('Local model').click()
@@ -110,7 +118,48 @@ test('saves a provider whose provider options were not touched', async ({
     data: expect.arrayContaining([
       expect.objectContaining({
         name: 'Renamed model',
-        settings: expect.objectContaining({ providerOptions }),
+        settings: expect.objectContaining({
+          providerOptions: PROVIDER_OPTIONS,
+        }),
+      }),
+    ]),
+  })
+})
+
+test('a provider option with invalid JSON blocks saving until it is fixed', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await seedLocalModel(context, da)
+
+  const popup = await Popup.open(page, extensionId, '/ai-providers')
+  await page.getByText('Local model').click()
+  await page.getByText(uiText('common.advanced')).click()
+  const option = page.getByLabel(uiTextPart('common.valueJson'))
+  const save = page.getByRole('button', { name: uiText('common.save') })
+  const error = page.getByText(uiText('providers.editor.manifest.invalidJson'))
+  await expect(save).toBeEnabled()
+
+  for (const text of ['{"reasoningEffort":', '']) {
+    await option.fill(text)
+    await expect(error).toBeVisible()
+    await expect(save).toBeDisabled()
+  }
+
+  await option.fill('{"reasoningEffort":"high"}')
+  await expect(error).toBeHidden()
+  await save.click()
+
+  await popup.toast.expectSuccess(uiText('common.updated'))
+  const stored = await da.storage.get('sync', 'aiProviderConfig')
+  expect(stored).toMatchObject({
+    data: expect.arrayContaining([
+      expect.objectContaining({
+        settings: expect.objectContaining({
+          providerOptions: { openaiCompatible: { reasoningEffort: 'high' } },
+        }),
       }),
     ]),
   })
