@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ElementHandle, Frame, Locator, Page } from '@playwright/test'
+import { uiText } from '../setup/i18n'
 
 const FRAME_S = 0.016
 const REST_S = 0.2
@@ -285,6 +286,12 @@ export class IntegrationPage {
     await this.page.mouse.move(x, y)
     await this.page.mouse.move(x + by.x, y + by.y, { steps: 10 })
     await this.page.mouse.up()
+  }
+
+  async unmountFromControllerWindow(): Promise<void> {
+    await this.controllerWindow()
+      .getByRole('button', { name: uiText('danmaku.unmount') })
+      .click()
   }
 
   async openControllerTab(name: RegExp): Promise<void> {

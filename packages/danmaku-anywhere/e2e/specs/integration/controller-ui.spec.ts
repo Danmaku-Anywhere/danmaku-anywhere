@@ -4,12 +4,13 @@ import { seedFixtureIntegration } from '../../setup/integration'
 
 /**
  * The in-page controller stays usable on awkward screens. The window fits a
- * short viewport, also when danmaku mounts and makes it taller, and follows the
- * pointer when dragged, also after the button it opens from has moved. Without
- * a button it opens near the bottom-left corner. The button hides while an
- * iframe is fullscreen, where it could not take clicks, comes back on exit, and
- * shows no tooltip on hover. Asserts the window's on-screen box, the button's
- * presence and the absence of a tooltip.
+ * short viewport, also when danmaku mounts and makes it taller, and returns to
+ * its place once there is room again. It follows the pointer when dragged, also
+ * after the button it opens from has moved. Without a button it opens near the
+ * bottom-left corner. The button hides while an iframe is fullscreen, where it
+ * could not take clicks, comes back on exit, and shows no tooltip on hover.
+ * Asserts the window's on-screen box, the button's presence and the absence of
+ * a tooltip.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -69,6 +70,12 @@ for (const style of ['floating', 'edge'] as const) {
     const mounted = await window.boundingBox()
     expect(mounted?.y).toBe(8)
 
+    await integrationPage.unmountFromControllerWindow()
+    await expect.poll(() => window.boundingBox()).toEqual(unmounted)
+
+    await da.mount.mountCustom(episodeId)
+    await expect.poll(() => window.boundingBox()).toEqual(mounted)
+
     await page.setViewportSize({ width: 1280, height: 1000 })
     await integrationPage.dragControllerWindow({ x: 300, y: 100 })
     await expect
@@ -76,6 +83,50 @@ for (const style of ['floating', 'edge'] as const) {
       .toMatchObject({ x: (mounted?.x ?? 0) + 300, y: 108 })
   })
 }
+
+test('the window returns to where it was dragged', async ({
+  context,
+  page,
+  da,
+}) => {
+  const { episodeId } = await seedFixtureIntegration(
+    context,
+    da,
+    [MOUNT_PATTERN],
+    { matchLocalDanmaku: false }
+  )
+  await page.setViewportSize({ width: 1280, height: 900 })
+
+  const integrationPage = new IntegrationPage(page)
+  await page.bringToFront()
+  await integrationPage.open(NATIVE_URL, 'native-video.html')
+  await integrationPage.floatingButton().click({ timeout: 10_000 })
+  const window = integrationPage.controllerWindow()
+  await expect(window).toBeVisible()
+  const opened = await window.boundingBox()
+
+  await integrationPage.dragControllerWindow({ x: 300, y: -80 })
+  await expect
+    .poll(() => window.boundingBox())
+    .toMatchObject({ x: (opened?.x ?? 0) + 300, y: (opened?.y ?? 0) - 80 })
+  const dragged = await window.boundingBox()
+
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await expect.poll(async () => (await window.boundingBox())?.y).toBe(8)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect.poll(() => window.boundingBox()).toEqual(dragged)
+
+  await integrationPage.dragControllerWindow({ x: 0, y: -400 })
+  await expect.poll(() => window.boundingBox()).toEqual({ ...dragged, y: 8 })
+  const top = await window.boundingBox()
+
+  await da.mount.mountCustom(episodeId)
+  await expect
+    .poll(() => window.boundingBox())
+    .toEqual({ ...top, height: (top?.height ?? 0) + 48 })
+  await integrationPage.unmountFromControllerWindow()
+  await expect.poll(() => window.boundingBox()).toEqual(top)
+})
 
 test('the window follows the pointer after the button has moved', async ({
   context,

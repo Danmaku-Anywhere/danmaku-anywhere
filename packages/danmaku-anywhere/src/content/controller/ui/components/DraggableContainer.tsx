@@ -82,6 +82,9 @@ export const DraggableContainer = ({
     latestPopper.current = popper
     setPopperInst(popper)
   }, [])
+  // Where the user wants the container. It can be out of reach for a while, so
+  // translate holds the offset it actually has.
+  const wantedOffset = useRef(initialOffset)
   const translate = useRef(initialOffset)
   const modifierRef = useRef(popperModifiers)
 
@@ -91,12 +94,8 @@ export const DraggableContainer = ({
       return
     }
 
-    translate.current.x = x
-    translate.current.y = y
-    modifierRef.current[0].options.offset = [
-      translate.current.x,
-      translate.current.y,
-    ]
+    translate.current = { x, y }
+    modifierRef.current[0].options.offset = [x, y]
 
     await popper.setOptions((options) => {
       return {
@@ -111,12 +110,20 @@ export const DraggableContainer = ({
 
     // When overflowing, the translate values will not reflect the actual position, so we need to adjust it by the overflow amount
     if (state.modifiersData?.preventOverflow) {
-      translate.current.x = x + state.modifiersData.preventOverflow.x
-      translate.current.y = y - state.modifiersData.preventOverflow.y
+      translate.current = {
+        x: x + state.modifiersData.preventOverflow.x,
+        y: y - state.modifiersData.preventOverflow.y,
+      }
     }
   }
 
+  const dragBy = async (x: number, y: number) => {
+    await updatePosition(translate.current.x + x, translate.current.y + y)
+    wantedOffset.current = translate.current
+  }
+
   const resetOffset = () => {
+    wantedOffset.current = initialOffset
     void updatePosition(initialOffset.x, initialOffset.y)
   }
 
@@ -134,7 +141,7 @@ export const DraggableContainer = ({
     }
 
     function reposition() {
-      void updatePosition(translate.current.x, translate.current.y)
+      void updatePosition(wantedOffset.current.x, wantedOffset.current.y)
     }
 
     reposition()
@@ -153,7 +160,7 @@ export const DraggableContainer = ({
       }
       if (down) {
         setIsDragging(true)
-        void updatePosition(translate.current.x + mx, translate.current.y - my)
+        void dragBy(mx, -my)
       } else {
         setIsDragging(false)
         onDragEnd?.({ x: translate.current.x, y: translate.current.y })
