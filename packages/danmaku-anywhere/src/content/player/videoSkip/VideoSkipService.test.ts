@@ -85,7 +85,9 @@ describe('VideoSkipService', () => {
 
   it('replaces the button when the comments are set again', () => {
     playTo(40)
-    service.setComments(TWO_TARGETS)
+    act(() => {
+      service.setComments(TWO_TARGETS)
+    })
     playTo(42)
 
     expect(labels()).toEqual(['Skip to 01:00'])
@@ -98,5 +100,28 @@ describe('VideoSkipService', () => {
     })
 
     expect(labels()).toEqual(['Skip to 01:05'])
+  })
+
+  it('hides the button while the offset puts the video outside its range', () => {
+    playTo(40)
+    act(() => {
+      clock.setOffset(-70_000)
+    })
+    expect(labels()).toEqual([])
+
+    act(() => {
+      clock.setOffset(5_000)
+    })
+    playTo(41)
+    expect(labels()).toEqual(['Skip to 01:05'])
+  })
+
+  it('removes the button of the previous comments', () => {
+    playTo(40)
+    act(() => {
+      service.setComments([])
+    })
+
+    expect(labels()).toEqual([])
   })
 })

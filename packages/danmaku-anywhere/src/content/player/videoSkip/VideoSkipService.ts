@@ -41,8 +41,8 @@ export class VideoSkipService {
     this.logger = logger.sub('[VideoSkipService]')
     this.boundHandleTimeUpdate = this.handleTimeUpdate.bind(this)
     this.boundHandleSeek = this.handleSeek.bind(this)
-    this.episodeClock.onChange(() => this.renderSkipButton())
-    this.episodeClock.onOffsetChange(() => this.renderSkipButton())
+    this.episodeClock.onChange(() => this.updateSkipButton())
+    this.episodeClock.onOffsetChange(() => this.updateSkipButton())
   }
 
   enable() {
@@ -56,6 +56,7 @@ export class VideoSkipService {
   }
 
   setComments(comments: CommentEntity[]) {
+    this.removeSkipButton()
     this.jumpTargets = parseCommentsForJumpTargets(comments)
     this.logger.debug(
       `Parsed ${this.jumpTargets.length} jump targets from ${comments.length} comments`,
@@ -149,6 +150,20 @@ export class VideoSkipService {
     this.activeButton = { node: mountNode, root: createRoot(mountNode), target }
     this.renderSkipButton()
     target.show()
+  }
+
+  private updateSkipButton() {
+    if (!this.activeButton || !this.currentVideo) {
+      return
+    }
+    const { target } = this.activeButton
+    const time = this.episodeClock.toEpisodeTime(this.currentVideo.currentTime)
+    if (target.isInRange(time)) {
+      this.renderSkipButton()
+      return
+    }
+    this.removeSkipButton()
+    target.hide()
   }
 
   private renderSkipButton() {
