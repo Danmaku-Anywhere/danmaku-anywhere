@@ -189,6 +189,23 @@ test('dragged across, it settles on the other side and stays there', async ({
   await expectWindowBeside(integrationPage, 'right')
 })
 
+test('a link of the page under the tab does not get in the way of a drag', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  await page.evaluate(() => {
+    const link = document.createElement('a')
+    link.href = '#under-the-button'
+    link.style.cssText = 'position: fixed; inset: 0 auto 0 0; width: 300px'
+    document.body.append(link)
+  })
+
+  await integrationPage.dragFloatingButton({ x: 900, y: 700 })
+  await expectFace(integrationPage, { ...TAB, right: 0, middle: 700 })
+})
+
 test('the open window stays where it is while the button is dragged', async ({
   context,
   page,

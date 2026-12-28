@@ -1,6 +1,6 @@
 import { useDrag } from '@use-gesture/react'
 import type { RefObject } from 'react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BUTTON_INSET, getHomeCenter, toEdgePlace } from './edgeGeometry'
 import { flyToEdge, type Point } from './edgeMotion'
 import type { EdgePlace, EdgeSide } from './useEdgePlace'
@@ -60,6 +60,20 @@ export function useEdgeDrag({
     })
     return stopFlight.current
   }, [state])
+
+  // Chromium looks for something to drag at the place of the press, where a
+  // link or an image of the page shows up once the button has moved away.
+  useEffect(() => {
+    function preventNativeDrag(event: DragEvent) {
+      if (hitAreaRef.current?.style.transform) {
+        event.preventDefault()
+      }
+    }
+    window.addEventListener('dragstart', preventNativeDrag, true)
+    return () => {
+      window.removeEventListener('dragstart', preventNativeDrag, true)
+    }
+  }, [])
 
   function grab(hitArea: HTMLElement, pointer: Point) {
     stopFlight.current?.()
