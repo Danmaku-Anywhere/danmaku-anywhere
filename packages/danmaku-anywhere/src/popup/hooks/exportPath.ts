@@ -1,9 +1,17 @@
 import { sanitizeFilename } from '@/common/utils/utils'
 
+// Windows cannot extract names that end in a dot or a space, or device names
+// such as "CON", with or without an extension.
+function toSafeSegment(segment: string) {
+  return sanitizeFilename(segment)
+    .replace(/[.\s]+$/, '')
+    .replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i, '$1_')
+}
+
 export function exportPath(segments: string[]): string {
   return segments
-    .filter((segment) => !['', '.', '..'].includes(segment.trim()))
-    .map(sanitizeFilename)
+    .map(toSafeSegment)
+    .filter((segment) => segment !== '')
     .join('/')
 }
 

@@ -8,6 +8,11 @@ describe('exportPath', () => {
     [['custom', '..', '.', '.. ', '01.xml'], 'custom/01.xml'],
     [['custom', '..\\..\\01.xml'], 'custom/.._.._01.xml'],
     [['custom', 'AC/DC', '01.xml'], 'custom/AC_DC/01.xml'],
+    [['custom', 'Show ', 'Special...', '01.xml'], 'custom/Show/Special/01.xml'],
+    [['custom', 'Show. .', '01.xml'], 'custom/Show/01.xml'],
+    [['custom', '...', '01.xml'], 'custom/01.xml'],
+    [['custom', 'Con', 'NUL.xml'], 'custom/Con_/NUL_.xml'],
+    [['custom', 'Conan', '01.xml'], 'custom/Conan/01.xml'],
   ])('joins %j', (segments, expected) => {
     expect(exportPath(segments)).toBe(expected)
   })
@@ -33,6 +38,12 @@ describe('withUniqueNames', () => {
       '01 (2).xml',
       '01 (3).xml',
     ])
+  })
+
+  it('numbers names that are the same once trimmed', () => {
+    expect(
+      rename([exportPath(['Show ', '01.xml']), exportPath(['Show', '01.xml'])])
+    ).toEqual(['Show/01.xml', 'Show/01 (2).xml'])
   })
 
   it('treats names that differ only in case as the same', () => {
