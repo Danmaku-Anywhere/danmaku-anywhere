@@ -11,7 +11,11 @@ import { SkipTarget } from '@/content/player/videoSkip/SkipTarget'
 import { VideoEventService } from '../videoEvent/VideoEventService'
 import { parseCommentsForJumpTargets } from './videoSkipParser'
 
-type ActiveButtonEntry = { node: HTMLElement; root: Root }
+interface ActiveButtonEntry {
+  node: HTMLElement
+  root: Root
+  target: SkipTarget
+}
 
 @injectable('Singleton')
 export class VideoSkipService {
@@ -37,6 +41,8 @@ export class VideoSkipService {
     this.logger = logger.sub('[VideoSkipService]')
     this.boundHandleTimeUpdate = this.handleTimeUpdate.bind(this)
     this.boundHandleSeek = this.handleSeek.bind(this)
+    this.episodeClock.onChange(() => this.renderSkipButton())
+    this.episodeClock.onOffsetChange(() => this.renderSkipButton())
   }
 
   enable() {
@@ -59,19 +65,12 @@ export class VideoSkipService {
 
   clear() {
     this.jumpTargets = []
-    if (this.activeButton) {
-      this.activeButton.root.unmount()
-      this.activeButton = null
-    }
+    this.removeSkipButton()
     this.currentVideo = null
   }
 
   debugShowSkipButton() {
     this.logger.debug('Showing debug skip button')
-    if (this.activeButton) {
-      this.activeButton.root.unmount()
-      this.activeButton = null
-    }
     const time = this.episodeClock.toEpisodeTime(
       this.currentVideo?.currentTime ?? 120
     )
@@ -115,22 +114,16 @@ export class VideoSkipService {
     this.currentVideo = video
     const currentTime = this.episodeClock.toEpisodeTime(video.currentTime)
 
-    for (const target of this.jumpTargets) {
-      if (
-        !target.isShown() &&
-        !target.isClosed() &&
-        target.isInRange(currentTime)
-      ) {
-        // show the skip button when we are in its range
-        this.showSkipButton(target)
-      } else if (
-        target.isShown() &&
-        this.activeButton !== null &&
-        !target.isInRange(currentTime)
-      ) {
-        // hide the button after the range elapses
-        this.removeSkipButton()
-      }
+    if (this.activeButton && !this.activeButton.target.isInRange(currentTime)) {
+      this.removeSkipButton()
+    }
+
+    const nextTarget = this.jumpTargets.find(
+      (target) =>
+        !target.isShown() && !target.isClosed() && target.isInRange(currentTime)
+    )
+    if (nextTarget) {
+      this.showSkipButton(nextTarget)
     }
   }
 
@@ -148,11 +141,21 @@ export class VideoSkipService {
     }
 
     this.logger.debug('Creating skip buttons', target)
+    this.removeSkipButton()
 
     const mountNode = document.createElement('div')
     this.layoutManager.uiLayer.appendChild(mountNode)
 
-    const root = createRoot(mountNode)
+    this.activeButton = { node: mountNode, root: createRoot(mountNode), target }
+    this.renderSkipButton()
+    target.show()
+  }
+
+  private renderSkipButton() {
+    if (!this.activeButton) {
+      return
+    }
+    const { root, target } = this.activeButton
     root.render(
       createElement(SkipButton, {
         skipToSec: this.episodeClock.toVideoTime(target.endTime),
@@ -167,9 +170,6 @@ export class VideoSkipService {
         },
       })
     )
-
-    this.activeButton = { node: mountNode, root }
-    target.show()
   }
 
   private jumpToTime(targetTime: number) {

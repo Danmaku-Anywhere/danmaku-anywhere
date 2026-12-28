@@ -12,6 +12,7 @@ export class EpisodeClock {
   private segment: PlayerSegment | null = null
   private offsetMs = 0
   private listeners = new Set<() => void>()
+  private offsetListeners = new Set<() => void>()
 
   get isSegmented() {
     return this.segment !== null
@@ -50,7 +51,13 @@ export class EpisodeClock {
   }
 
   setOffset(offsetMs: number) {
+    if (offsetMs === this.offsetMs) {
+      return
+    }
     this.offsetMs = offsetMs
+    for (const listener of this.offsetListeners) {
+      listener()
+    }
   }
 
   /** null leaves segment mode. */
@@ -69,5 +76,9 @@ export class EpisodeClock {
 
   onChange(listener: () => void) {
     this.listeners.add(listener)
+  }
+
+  onOffsetChange(listener: () => void) {
+    this.offsetListeners.add(listener)
   }
 }
