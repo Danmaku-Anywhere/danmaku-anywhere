@@ -17,3 +17,5 @@ minimumReleaseAgeExclude:
   - '@danmaku-anywhere/dango'
   - '@danmaku-anywhere/dango-manifests'
   - '@mr-quin/danmu'
+patchedDependencies:
+  clarity-js@0.8.77: patches/clarity-js@0.8.77.patch

@@ -15,16 +15,18 @@ export const useSetupTracking = () => {
   )
 
   useEffect(() => {
-    if (data.enableAnalytics) {
-      getTrackingService().init()
+    if (!data.enableAnalytics) {
+      return
     }
+    getTrackingService().init()
+    return () => getTrackingService().stop()
   }, [data.enableAnalytics])
 
   useEffect(() => {
-    if (data.id) {
+    if (data.enableAnalytics && data.id) {
       getTrackingService().identify(data.id)
     }
-  }, [data.id])
+  }, [data.enableAnalytics, data.id])
 
   return trackingServiceRef.current
 }

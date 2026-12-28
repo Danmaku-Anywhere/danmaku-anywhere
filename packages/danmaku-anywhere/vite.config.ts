@@ -172,5 +172,9 @@ export default defineConfig({
     unstubGlobals: true,
     environment: 'jsdom',
     exclude: ['e2e/**', 'node_modules/**'],
+    // The build bundles this file, but Node would resolve the CommonJS copy,
+    // which patches/clarity-js does not cover.
+    alias: { 'clarity-js': 'clarity-js/build/clarity.module.js' },
+    server: { deps: { inline: ['clarity-js'] } },
   },
 })

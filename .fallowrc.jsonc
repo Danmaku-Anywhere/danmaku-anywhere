@@ -27,7 +27,17 @@
   // cannot trace through the Inversify container. ConfigStateService reads the
   // backup schemas through the IStoreService interface, which fallow does not
   // map back to the classes.
-  "usedClassMembers": ["setup", "backupSchema", "backupItemSchema"],
+  "usedClassMembers": [
+    "setup",
+    "backupSchema",
+    "backupItemSchema",
+    // Called on the result of getTrackingService(), which fallow does not map
+    // back to the classes.
+    {
+      "implements": "TrackingService",
+      "members": ["identify", "track", "tag", "init", "stop"]
+    }
+  ],
   // Specs reach POM methods through the composed Popup (popup.appBar.x()),
   // a property chain fallow does not resolve, so every member reads as unused.
   "overrides": [
