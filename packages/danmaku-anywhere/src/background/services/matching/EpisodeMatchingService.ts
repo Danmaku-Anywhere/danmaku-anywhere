@@ -1,46 +1,80 @@
 import { inject, injectable } from 'inversify'
 import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
-import { type ILogger, LoggerSymbol } from '@/common/Logger'
-import type { IMatchingStrategy } from './strategies/IMatchingStrategy'
+import { SourceMatchingService } from './SourceMatchingService'
 import { LocalMatchingStrategy } from './strategies/LocalMatchingStrategy'
-import { MappingMatchingStrategy } from './strategies/MappingMatchingStrategy'
-import { SearchMatchingStrategy } from './strategies/SearchMatchingStrategy'
+
+interface RunningMatch {
+  key: string
+  controller: AbortController
+  result: Promise<MatchEpisodeResult>
+}
+
+function keyOf(input: MatchEpisodeInput): string {
+  return JSON.stringify([
+    input.mapKey,
+    input.title,
+    input.episodeNumber,
+    input.seasonId,
+  ])
+}
 
 @injectable('Singleton')
 export class EpisodeMatchingService {
-  private logger: ILogger
-  private strategies: IMatchingStrategy[]
+  private readonly running = new Map<number, RunningMatch>()
 
   constructor(
-    @inject(LocalMatchingStrategy) localStrategy: LocalMatchingStrategy,
-    @inject(MappingMatchingStrategy) mappingStrategy: MappingMatchingStrategy,
-    @inject(SearchMatchingStrategy) searchStrategy: SearchMatchingStrategy,
-    @inject(LoggerSymbol) logger: ILogger
-  ) {
-    this.strategies = [localStrategy, mappingStrategy, searchStrategy]
-    this.logger = logger.sub('[EpisodeMatchingService]')
+    @inject(LocalMatchingStrategy) private localStrategy: LocalMatchingStrategy,
+    @inject(SourceMatchingService) private sourceMatching: SourceMatchingService
+  ) {}
+
+  /**
+   * A tab has at most one match running: asking again for the same episode
+   * joins it, and moving on to another stops it before its next source.
+   */
+  async findMatchingEpisodes(
+    input: MatchEpisodeInput,
+    tabId?: number
+  ): Promise<MatchEpisodeResult> {
+    if (tabId === undefined) {
+      return this.match(input, new AbortController().signal)
+    }
+    const key = keyOf(input)
+    const current = this.running.get(tabId)
+    if (current?.key === key) {
+      return current.result
+    }
+    current?.controller.abort()
+
+    const controller = new AbortController()
+    const started: RunningMatch = {
+      key,
+      controller,
+      result: this.match(input, controller.signal).finally(() => {
+        if (this.running.get(tabId) === started) {
+          this.running.delete(tabId)
+        }
+      }),
+    }
+    this.running.set(tabId, started)
+    return started.result
   }
 
-  async findMatchingEpisodes(
-    input: MatchEpisodeInput
+  private async match(
+    input: MatchEpisodeInput,
+    signal: AbortSignal
   ): Promise<MatchEpisodeResult> {
-    for (const strategy of this.strategies) {
-      this.logger.debug(`Matching using strategy ${strategy.name}`, input)
-      const result = await strategy.match(input)
-
-      if (result) {
-        this.logger.debug(
-          `Strategy ${strategy.name} returned result`,
-          result.status
-        )
-        return result
+    const local = await this.localStrategy.match(input)
+    if (local) {
+      return local
+    }
+    const { episodeNumber } = input
+    if (episodeNumber === undefined) {
+      return {
+        status: 'notFound',
+        data: null,
+        cause: 'Episode number is undefined',
       }
     }
-
-    return {
-      status: 'notFound',
-      data: null,
-      cause: 'All strategies returned null',
-    }
+    return this.sourceMatching.match({ ...input, episodeNumber }, signal)
   }
 }

@@ -108,6 +108,15 @@ vi.mock('./useWarnIncompleteConfig', () => ({
   useWarnIncompleteConfig: () => false,
 }))
 
+vi.mock('@/common/options/providerConfig/useProviderConfig', () => ({
+  useProviderConfig: () => ({
+    configs: [
+      { id: 'dandanplay', name: 'Main source' },
+      { id: 'second', name: 'Second source' },
+    ],
+  }),
+}))
+
 vi.mock('@/content/controller/common/hooks/useDescribeSourceError', () => ({
   useDescribeSourceError: () => {
     return ({
@@ -400,9 +409,62 @@ describe('useIntegrationPolicy', () => {
     expect(openToasts()).toEqual([
       {
         severity: 'success',
-        message: 'Mounted Show A - Episode 1: 5 comments',
+        message: 'Mounted Show A - Episode 1: 5 comments from Main source',
       },
     ])
+  })
+
+  it('says why earlier sources were skipped', async () => {
+    start()
+    rpc.episodeMatch.mockResolvedValueOnce({
+      data: {
+        status: 'success',
+        data: sourceEpisode('Show A'),
+        metadata: {
+          attempts: [{ providerConfigId: 'second', reason: 'noComments' }],
+        },
+      },
+    })
+    rpc.episodeFetch.mockResolvedValueOnce(fetched('Show A'))
+
+    showEpisode('Show A')
+    await settle()
+
+    expect(openToasts()).toEqual([
+      {
+        severity: 'success',
+        message:
+          'Mounted Show A - Episode 1: 5 comments from Main source (Second source has no comments for this episode)',
+      },
+    ])
+  })
+
+  it.each([
+    [
+      [{ providerConfigId: 'dandanplay', reason: 'noMatch' }],
+      'No episode found for Show A',
+    ],
+    [
+      [{ providerConfigId: 'dandanplay', reason: 'unreachable' }],
+      "Couldn't reach Main source",
+    ],
+    [
+      [
+        { providerConfigId: 'dandanplay', reason: 'unreachable' },
+        { providerConfigId: 'second', reason: 'noEpisode' },
+      ],
+      "No danmaku found for Show A: Couldn't reach Main source; Second source does not have this episode",
+    ],
+  ])('explains why nothing was found: %j', async (attempts, message) => {
+    start()
+    rpc.episodeMatch.mockResolvedValueOnce({
+      data: { status: 'notFound', data: null, cause: 'none', attempts },
+    })
+
+    showEpisode('Show A')
+    await settle()
+
+    expect(openToasts()).toEqual([{ severity: 'error', message }])
   })
 
   it('takes back a local mount that finishes after the observer is replaced', async () => {

@@ -23,6 +23,8 @@ describe('describeSourceError', () => {
     ['sourceRemoved', 'anime.sourceRemovedTooltip'],
     ['noUrlParser', 'searchPage.parse.noSource'],
     ['episodesUnsupported', 'providers.error.episodesUnsupported'],
+    ['sourceBusy', 'providers.error.sourceBusy'],
+    ['noComments', 'integration.attempt.noComments'],
     ['sourceUnavailable', 'providers.error.sourceUnavailable'],
     ['searchUnsupported', 'providers.error.searchUnsupported'],
     ['danmakuUnsupported', 'providers.error.danmakuUnsupported'],
@@ -37,6 +39,14 @@ describe('describeSourceError', () => {
       expect(describeSourceError(error)).toBe(key)
     }
   )
+
+  it('does not show the raw text of an HTTP failure', () => {
+    const error = acrossRpc(new Error('HTTP 503 for https://proxy.example/a'))
+
+    expect(describeSourceError(error)).toBe(
+      'integration.alert.sourceUnreachableUnnamed'
+    )
+  })
 
   it('keeps the message of an unrelated error', () => {
     const error = acrossRpc(new Error('network down'))

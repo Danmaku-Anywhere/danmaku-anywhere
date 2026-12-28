@@ -36,6 +36,7 @@ import type { SourceProvider } from './IDanmakuProvider'
 import { ManifestRegistry } from './ManifestRegistry'
 import { DanmakuProviderFactory } from './ProviderFactory'
 import { ProviderService } from './ProviderService'
+import { SourceCooldownService } from './SourceCooldownService'
 
 /**
  * ProviderService runs each operation through the config's provider after
@@ -357,7 +358,7 @@ describe('ProviderService fetch paths', () => {
     } as WithSeason<EpisodeMeta>
 
     it('serves cached danmaku without fetching or resolving the config', async () => {
-      const cached = { id: 5, comments: [] }
+      const cached = { id: 5, comments: comments(1), commentCount: 1 }
       const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
       const { service } = build(iqiyiConfig, provider, {
         existingDanmaku: [cached],
@@ -373,9 +374,29 @@ describe('ProviderService fetch paths', () => {
       expect(provider.getDanmaku).not.toHaveBeenCalled()
     })
 
-    it('saves an empty result on a first manual fetch', async () => {
-      const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
-      const { service, danmakuService } = build(iqiyiConfig, provider)
+    it.each([{ automatic: false }, { automatic: true }])(
+      'reports an empty download instead of saving it ($automatic)',
+      async (options) => {
+        const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
+        const { service, danmakuService } = build(iqiyiConfig, provider)
+
+        await expect(
+          service.getDanmaku({ type: 'by-meta', meta, options })
+        ).rejects.toMatchObject({
+          problem: 'noComments',
+          sourceName: iqiyiConfig.name,
+        })
+        expect(danmakuService.upsertUnlessFewer).not.toHaveBeenCalled()
+      }
+    )
+
+    it('asks the source again when the stored episode is empty', async () => {
+      const provider = makeProvider({
+        getDanmaku: vi.fn(async () => comments(2)),
+      })
+      const { service } = build(iqiyiConfig, provider, {
+        existingDanmaku: [{ id: 5, comments: [], commentCount: 0 }],
+      })
 
       const result = await service.getDanmaku({
         type: 'by-meta',
@@ -383,15 +404,15 @@ describe('ProviderService fetch paths', () => {
         options: {},
       })
 
-      expect(danmakuService.upsertUnlessFewer).toHaveBeenCalledWith(
-        expect.objectContaining({ comments: [], commentCount: 0 })
-      )
-      expect(result.keptStored).toBeUndefined()
+      expect(result.episode.commentCount).toBe(2)
     })
 
-    it('never saves an empty result from an automatic fetch', async () => {
-      const provider = makeProvider({ getDanmaku: vi.fn(async () => []) })
-      const { service, danmakuService } = build(iqiyiConfig, provider)
+    it('leaves a busy source alone unless the user asks for it', async () => {
+      const provider = makeProvider({
+        getDanmaku: vi.fn(async () => comments(2)),
+      })
+      const { service } = build(iqiyiConfig, provider)
+      const retryAt = await new SourceCooldownService().start(iqiyiConfig, '60')
 
       await expect(
         service.getDanmaku({
@@ -399,8 +420,15 @@ describe('ProviderService fetch paths', () => {
           meta,
           options: { automatic: true },
         })
-      ).rejects.toThrow('No danmaku found')
-      expect(danmakuService.upsertUnlessFewer).not.toHaveBeenCalled()
+      ).rejects.toMatchObject({ problem: 'sourceBusy', retryAt })
+      expect(provider.getDanmaku).not.toHaveBeenCalled()
+
+      const manual = await service.getDanmaku({
+        type: 'by-meta',
+        meta,
+        options: {},
+      })
+      expect(manual.episode.commentCount).toBe(2)
     })
 
     it('saves a non-empty result from an automatic fetch', async () => {

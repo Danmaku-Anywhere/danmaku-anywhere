@@ -45,6 +45,8 @@ import {
   ManifestRegistry,
 } from './ManifestRegistry'
 import { SourceCapabilityService } from './SourceCapabilityService'
+import { SourceCooldownService } from './SourceCooldownService'
+import { sourceBusyError } from './SourceRequests'
 
 function enrichEpisode(
   episode: OmitSeasonId<EpisodeMeta>,
@@ -76,7 +78,9 @@ export class ProviderService {
     @inject(ExtensionOptionsService)
     private extensionOptions: ExtensionOptionsService,
     @inject(SourceCapabilityService)
-    private sourceCapabilities: SourceCapabilityService
+    private sourceCapabilities: SourceCapabilityService,
+    @inject(SourceCooldownService)
+    private sourceCooldowns: SourceCooldownService
   ) {
     invariant(
       isServiceWorker(),
@@ -192,7 +196,11 @@ export class ProviderService {
       seasonId: meta.seasonId,
     })
 
-    if (existingDanmaku && !options.forceUpdate) {
+    // Older versions stored empty downloads, which are not an answer.
+    const hasStoredComments =
+      existingDanmaku !== undefined && existingDanmaku.commentCount > 0
+
+    if (hasStoredComments && !options.forceUpdate) {
       this.logger.debug('Danmaku found in db', existingDanmaku)
       return { episode: existingDanmaku }
     }
@@ -205,6 +213,13 @@ export class ProviderService {
 
     const config = await this.getConfigForSeason(meta.season)
 
+    if (options.automatic) {
+      const busyUntil = await this.sourceCooldowns.activeUntil(config)
+      if (busyUntil !== undefined) {
+        throw sourceBusyError(config.name, busyUntil)
+      }
+    }
+
     const service = await this.sourceCapabilities.sourceProvider(
       config,
       'danmaku'
@@ -212,8 +227,12 @@ export class ProviderService {
 
     const comments = await service.getDanmaku(resolved)
 
-    if (options.automatic && comments.length === 0) {
-      throw new Error(`No danmaku found for ${meta.title}`)
+    if (comments.length === 0 && !hasStoredComments) {
+      throw new SourceError(
+        'noComments',
+        `No danmaku found for ${meta.title}`,
+        config.name
+      )
     }
 
     const { season, ...rest } = meta

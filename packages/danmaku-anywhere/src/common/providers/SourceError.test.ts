@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RpcException } from '@/common/rpc/types'
 import { deserializeError, serializeError } from '@/common/utils/serializeError'
-import { isUnreachableError } from './SourceError'
+import { getSourceError, isUnreachableError, SourceError } from './SourceError'
 
 /**
  * isUnreachableError tells HTTP and network failures apart from other errors,
@@ -40,5 +40,19 @@ describe('isUnreachableError', () => {
     )
     expect(isUnreachableError('HTTP 500')).toBe(false)
     expect(isUnreachableError(undefined)).toBe(false)
+  })
+})
+
+describe('getSourceError', () => {
+  it('keeps when a busy source may be asked again across RPC', () => {
+    const error = overRpc(
+      new SourceError('sourceBusy', 'busy', 'Test source', 1234)
+    )
+
+    expect(getSourceError(error)).toEqual({
+      problem: 'sourceBusy',
+      sourceName: 'Test source',
+      retryAt: 1234,
+    })
   })
 })

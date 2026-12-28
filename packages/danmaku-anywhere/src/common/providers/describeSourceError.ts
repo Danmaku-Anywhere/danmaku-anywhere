@@ -1,5 +1,6 @@
 import { i18n } from '@/common/localization/i18n'
-import { getSourceError } from './SourceError'
+import { formatRetryTime } from './formatRetryTime'
+import { getSourceError, isUnreachableError } from './SourceError'
 
 export function describeSourceError(error: unknown): string {
   const sourceError = getSourceError(error)
@@ -14,6 +15,21 @@ export function describeSourceError(error: unknown): string {
         'providers.error.sourceUnavailable',
         "{{name}} can't be used right now",
         { name: sourceError.sourceName }
+      )
+    case 'sourceBusy':
+      return i18n.t(
+        'providers.error.sourceBusy',
+        '{{name}} is getting too many requests right now. Try again after {{time}}.',
+        {
+          name: sourceError.sourceName,
+          time: formatRetryTime(sourceError.retryAt ?? Date.now()),
+        }
+      )
+    case 'noComments':
+      return i18n.t(
+        'integration.attempt.noComments',
+        '{{source}} has no comments for this episode',
+        { source: sourceError.sourceName }
       )
     case 'noUrlParser':
       return i18n.t('searchPage.parse.noSource', 'No source can read this link')
@@ -42,6 +58,12 @@ export function describeSourceError(error: unknown): string {
         { name: sourceError.sourceName }
       )
     default:
+      if (isUnreachableError(error)) {
+        return i18n.t(
+          'integration.alert.sourceUnreachableUnnamed',
+          "Couldn't reach the danmaku source"
+        )
+      }
       return error instanceof Error ? error.message : String(error)
   }
 }

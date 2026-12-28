@@ -7,11 +7,9 @@ import { ExtensionOptionsService } from '@/common/options/extensionOptions/servi
 import type { NamingRule } from '@/common/options/localMatchingRule/schema'
 import { renderNamingPattern } from '@/common/options/localMatchingRule/schema'
 import { NamingRuleService } from '@/common/options/localMatchingRule/service'
-import type { IMatchingStrategy } from './IMatchingStrategy'
 
 @injectable()
-export class LocalMatchingStrategy implements IMatchingStrategy {
-  readonly name = 'local'
+export class LocalMatchingStrategy {
   private logger: ILogger
 
   constructor(

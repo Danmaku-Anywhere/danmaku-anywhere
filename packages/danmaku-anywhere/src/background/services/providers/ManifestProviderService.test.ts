@@ -1,18 +1,27 @@
-import type { ManifestRunner } from '@danmaku-anywhere/dango'
+import type {
+  FetchLike,
+  ManifestRunner,
+  RunOptions,
+} from '@danmaku-anywhere/dango'
 import {
   type CommentEntity,
   EPISODE_SCHEMA_VERSION,
   SEASON_SCHEMA_VERSION,
 } from '@danmaku-anywhere/danmaku-model'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DanmakuFetchByMeta } from '@/common/danmaku/dto'
 import type { ILogger } from '@/common/Logger'
+import { makeProviderConfig } from '@/tests/factories'
+import { makeHttpResponse } from '@/tests/makeHttpResponse'
+import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { silentLogger } from '@/tests/silentLogger'
 import {
   MANIFEST_RUN_OPTIONS,
   ManifestProviderService,
 } from './ManifestProviderService'
 import type { ManifestRegistry } from './ManifestRegistry'
+import { SourceCooldownService } from './SourceCooldownService'
+import { SourceRequests } from './SourceRequests'
 
 /**
  * Covers ManifestProviderService's host-side responsibilities: applying
@@ -21,7 +30,7 @@ import type { ManifestRegistry } from './ManifestRegistry'
  * reaches the caller. Input precedence is exercised via the configValues path.
  */
 
-const RUN_OPTS = MANIFEST_RUN_OPTIONS
+const RUN_OPTS = expect.objectContaining(MANIFEST_RUN_OPTIONS)
 
 function makeRunner(returns: Record<string, unknown>): ManifestRunner {
   return {
@@ -42,6 +51,18 @@ function makeRegistry(runner: ManifestRunner): ManifestRegistry {
     getRunner: vi.fn<ManifestRegistry['getRunner']>(async () => runner),
   } as unknown as ManifestRegistry // lint-specs-allow-cast: ManifestRegistry has private fields; double only implements getRunner
 }
+
+const testConfig = makeProviderConfig({ name: 'Test source' })
+
+function passThroughRequests(
+  fetchLike: FetchLike = async () => makeHttpResponse(200)
+): SourceRequests {
+  return new SourceRequests(testConfig, new SourceCooldownService(), fetchLike)
+}
+
+beforeEach(() => {
+  installFakePlatform()
+})
 
 describe('ManifestProviderService.search', () => {
   it('adds manifestId / providerConfigId / schemaVersion and strips html on titles', async () => {
@@ -64,7 +85,8 @@ describe('ManifestProviderService.search', () => {
         providerConfigId: 'bilibili',
       },
       makeRegistry(runner),
-      silentLogger
+      silentLogger,
+      passThroughRequests()
     )
 
     const result = await svc.search({ keyword: 'frieren' })
@@ -77,10 +99,7 @@ describe('ManifestProviderService.search', () => {
       providerConfigId: 'bilibili',
       schemaVersion: SEASON_SCHEMA_VERSION,
     })
-    expect(runner.runSearch).toHaveBeenCalledWith(
-      { q: 'frieren' },
-      { allowPrivateHosts: true }
-    )
+    expect(runner.runSearch).toHaveBeenCalledWith({ q: 'frieren' }, RUN_OPTS)
   })
 
   it('merges configValues into the search pipeline inputs', async () => {
@@ -95,7 +114,8 @@ describe('ManifestProviderService.search', () => {
         },
       },
       makeRegistry(runner),
-      silentLogger
+      silentLogger,
+      passThroughRequests()
     )
 
     await svc.search({ keyword: 'x' })
@@ -120,7 +140,8 @@ describe('ManifestProviderService.getSeason', () => {
         providerConfigId: 'tencent',
       },
       makeRegistry(runner),
-      silentLogger
+      silentLogger,
+      passThroughRequests()
     )
     expect(await svc.getSeason({ cid: 'x' })).toBeNull()
   })
@@ -142,7 +163,8 @@ describe('ManifestProviderService.getSeason', () => {
         providerConfigId: 'bilibili',
       },
       makeRegistry(runner),
-      silentLogger
+      silentLogger,
+      passThroughRequests()
     )
     const result = await svc.getSeason({ seasonId: 41410 })
     expect(result).toMatchObject({
@@ -163,7 +185,8 @@ describe('ManifestProviderService.getSeason', () => {
         providerConfigId: 'bilibili',
       },
       makeRegistry(runner),
-      silentLogger
+      silentLogger,
+      passThroughRequests()
     )
     expect(await svc.getSeason({ seasonId: 999 })).toBeNull()
   })
@@ -186,7 +209,8 @@ describe('ManifestProviderService.getEpisodes', () => {
         providerConfigId: 'bilibili',
       },
       makeRegistry(runner),
-      silentLogger
+      silentLogger,
+      passThroughRequests()
     )
 
     const result = await svc.getEpisodes({ seasonId: 123 })
@@ -232,7 +256,8 @@ describe('ManifestProviderService.getDanmaku', () => {
         providerConfigId: 'dandanplay',
       },
       makeRegistry(makeRunner({ danmaku })),
-      logger
+      logger,
+      passThroughRequests()
     )
     return { svc, warn }
   }
@@ -246,7 +271,8 @@ describe('ManifestProviderService.getDanmaku', () => {
         providerConfigId: 'dandanplay',
       },
       makeRegistry(runner),
-      silentLogger
+      silentLogger,
+      passThroughRequests()
     )
 
     const result = await svc.getDanmaku(makeRequest({ episodeId: 42 }))
@@ -254,7 +280,10 @@ describe('ManifestProviderService.getDanmaku', () => {
     expect(result).toEqual(raw)
     expect(runner.runDanmaku).toHaveBeenCalledWith(
       { episodeId: 42 },
-      { allowPrivateHosts: true, continueOnError: true }
+      expect.objectContaining({
+        allowPrivateHosts: true,
+        continueOnError: true,
+      })
     )
   })
 
@@ -292,6 +321,26 @@ describe('ManifestProviderService.getDanmaku', () => {
 
     expect(await svc.getDanmaku(makeRequest({ episodeId: 42 }))).toEqual([])
     expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('reports the failure when the list is empty because a request failed', async () => {
+    const runner = makeRunner({})
+    vi.mocked(runner.runDanmaku).mockImplementation(
+      async (_inputs, options?: RunOptions) => {
+        await options?.fetcher?.('https://source.example/segment/1')
+        return []
+      }
+    )
+    const svc = new ManifestProviderService(
+      { manifestId: 'dandanplay', providerConfigId: 'dandanplay' },
+      makeRegistry(runner),
+      silentLogger,
+      passThroughRequests(async () => makeHttpResponse(503))
+    )
+
+    await expect(
+      svc.getDanmaku(makeRequest({ episodeId: 42 }))
+    ).rejects.toThrow('503')
   })
 
   it('throws when the pipeline emits something that is not an array', async () => {
@@ -337,7 +386,8 @@ describe('ManifestProviderService.parseUrl', () => {
         configValues: { baseUrl: 'https://my-server/api' },
       },
       makeRegistry(runner),
-      silentLogger
+      silentLogger,
+      passThroughRequests()
     )
 
     const result = await svc.parseUrl('https://local.example/v/1')
@@ -367,7 +417,8 @@ describe('ManifestProviderService.parseUrl', () => {
     const svc = new ManifestProviderService(
       { manifestId: 'dandanplay', providerConfigId: 'dandanplay' },
       makeRegistry(runner),
-      silentLogger
+      silentLogger,
+      passThroughRequests()
     )
 
     await expect(svc.parseUrl('https://local.example/v/1')).rejects.toThrow(

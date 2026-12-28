@@ -3,6 +3,8 @@ import { isNetworkError } from '@/common/utils/networkError'
 export type SourceProblem =
   | 'sourceRemoved'
   | 'sourceUnavailable'
+  | 'sourceBusy'
+  | 'noComments'
   | 'noUrlParser'
   | 'searchUnsupported'
   | 'episodesUnsupported'
@@ -12,6 +14,8 @@ export type SourceProblem =
 const SOURCE_PROBLEMS: readonly SourceProblem[] = [
   'sourceRemoved',
   'sourceUnavailable',
+  'sourceBusy',
+  'noComments',
   'noUrlParser',
   'searchUnsupported',
   'episodesUnsupported',
@@ -27,7 +31,9 @@ export class SourceError extends Error {
   constructor(
     readonly problem: SourceProblem,
     message: string,
-    readonly sourceName?: string
+    readonly sourceName?: string,
+    // When a busy source may be asked again, in epoch milliseconds.
+    readonly retryAt?: number
   ) {
     super(message)
     this.name = SOURCE_ERROR_NAME
@@ -50,7 +56,9 @@ function* errorChain(error: unknown): Generator<Error> {
 
 export function getSourceError(
   error: unknown
-): { problem: SourceProblem; sourceName?: string } | undefined {
+):
+  | { problem: SourceProblem; sourceName?: string; retryAt?: number }
+  | undefined {
   for (const current of errorChain(error)) {
     if (
       current.name === SOURCE_ERROR_NAME &&
@@ -61,7 +69,11 @@ export function getSourceError(
         'sourceName' in current && typeof current.sourceName === 'string'
           ? current.sourceName
           : undefined
-      return { problem: current.problem, sourceName }
+      const retryAt =
+        'retryAt' in current && typeof current.retryAt === 'number'
+          ? current.retryAt
+          : undefined
+      return { problem: current.problem, sourceName, retryAt }
     }
   }
   return undefined

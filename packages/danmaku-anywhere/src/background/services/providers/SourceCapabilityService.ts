@@ -96,18 +96,9 @@ export class SourceCapabilityService {
     return provider
   }
 
-  async getFirstSearchMatchProvider(): Promise<ProviderConfig | undefined> {
-    for (const config of await this.providerConfigService.getAll()) {
-      if (!config.enabled) {
-        continue
-      }
-      const provider = this.danmakuProviderFactory.create(config)
-      const capabilities = await this.capabilitiesOrNone(config, provider)
-      if (capabilities && canMatchBySearch(capabilities)) {
-        return config
-      }
-    }
-    return undefined
+  // In the order of the user's source list, like getMappingProviders.
+  async getSearchMatchProviders(): Promise<ProviderConfig[]> {
+    return this.enabledWhere(canMatchBySearch)
   }
 
   async getMappingProviders(): Promise<ProviderConfig[]> {

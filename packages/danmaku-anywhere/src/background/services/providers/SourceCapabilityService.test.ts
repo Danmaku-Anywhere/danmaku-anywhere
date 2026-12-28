@@ -106,17 +106,7 @@ describe('SourceCapabilityService search matching', () => {
       [makeRunner('search-only', ['search']), makeRunner('full', FULL)]
     )
 
-    expect(await service.getFirstSearchMatchProvider()).toEqual(full)
-  })
-
-  it('stops at the first source that can match by search', async () => {
-    const full = makeConfig('full')
-    const service = build(
-      [full, makeConfig(NEVER_LOADS)],
-      [makeRunner('full', FULL)]
-    )
-
-    expect(await service.getFirstSearchMatchProvider()).toEqual(full)
+    expect(await service.getSearchMatchProviders()).toEqual([full])
   })
 
   it('finds nothing when every enabled source is search-only', async () => {
@@ -125,7 +115,7 @@ describe('SourceCapabilityService search matching', () => {
       [makeRunner('search-only', ['search'])]
     )
 
-    expect(await service.getFirstSearchMatchProvider()).toBeUndefined()
+    expect(await service.getSearchMatchProviders()).toEqual([])
   })
 
   it('skips disabled configs, keeping config order', async () => {
@@ -136,7 +126,7 @@ describe('SourceCapabilityService search matching', () => {
       [makeRunner('off', FULL), makeRunner('a', FULL), makeRunner('b', FULL)]
     )
 
-    expect(await service.getFirstSearchMatchProvider()).toEqual(first)
+    expect(await service.getSearchMatchProviders()).toEqual([first, second])
   })
 })
 
@@ -149,7 +139,7 @@ describe('SourceCapabilityService mapping resolution', () => {
     )
 
     expect(await service.getMappingProviders()).toEqual([noSearch])
-    expect(await service.getFirstSearchMatchProvider()).toBeUndefined()
+    expect(await service.getSearchMatchProviders()).toEqual([])
   })
 
   it('needs both episodes and danmaku', async () => {
@@ -183,7 +173,7 @@ describe('SourceCapabilityService with a config whose manifest is missing', () =
   it('still matches through the other sources', async () => {
     const service = build([broken, full], runners())
 
-    expect(await service.getFirstSearchMatchProvider()).toEqual(full)
+    expect(await service.getSearchMatchProviders()).toEqual([full])
     expect(await service.getMappingProviders()).toEqual([full])
   })
 

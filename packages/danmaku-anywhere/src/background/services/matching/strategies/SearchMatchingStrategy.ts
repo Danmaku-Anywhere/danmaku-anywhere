@@ -2,7 +2,8 @@ import type { Season } from '@danmaku-anywhere/danmaku-model'
 import { inject, injectable } from 'inversify'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
 import { TitleMappingService } from '@/background/services/persistence/TitleMappingService'
-import type { MatchEpisodeInput, MatchEpisodeResult } from '@/common/anime/dto'
+import { findConfidentMatch } from '@/common/anime/confidentMatch'
+import type { MatchEpisodeInput } from '@/common/anime/dto'
 import {
   namedSeasonOf,
   narrowCandidates,
@@ -10,16 +11,17 @@ import {
   rankBySeason,
 } from '@/common/anime/seasonRank'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
+import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { SeasonMap } from '@/common/seasonMap/SeasonMap'
-import { serializeError } from '@/common/utils/serializeError'
 import { SourceCapabilityService } from '../../providers/SourceCapabilityService'
-import { EpisodeResolutionService } from '../EpisodeResolutionService'
-import type { IMatchingStrategy } from './IMatchingStrategy'
+
+export type SeasonSearch =
+  | { status: 'found'; season: Season }
+  | { status: 'ambiguous'; seasons: Season[] }
+  | { status: 'none' }
 
 @injectable()
-export class SearchMatchingStrategy implements IMatchingStrategy {
-  readonly name = 'search'
-
+export class SearchMatchingStrategy {
   private logger: ILogger
 
   constructor(
@@ -28,34 +30,23 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
     @inject(SeasonService) private seasonService: SeasonService,
     @inject(TitleMappingService)
     private titleMappingService: TitleMappingService,
-    @inject(EpisodeResolutionService)
-    private episodeResolver: EpisodeResolutionService,
     @inject(LoggerSymbol) logger: ILogger
   ) {
     this.logger = logger.sub('SearchStrategy')
   }
 
-  async match(input: MatchEpisodeInput): Promise<MatchEpisodeResult | null> {
-    const { title, mapKey, episodeNumber } = input
-
-    const autoProvider =
-      await this.sourceCapabilities.getFirstSearchMatchProvider()
-
-    if (!autoProvider) {
-      return null
-    }
-
-    const service = await this.sourceCapabilities.searchProvider(autoProvider)
-
-    const search = async (keyword: string) => {
-      this.logger.debug(`Searching for season: ${keyword}`)
-      return this.seasonService.bulkUpsert(await service.search({ keyword }))
-    }
-
-    const foundSeasons = await search(title)
-
+  /**
+   * Searches the source the user put first. A single plausible result is
+   * mapped to the title, and several are for the user to choose from.
+   */
+  async findSeason(
+    input: MatchEpisodeInput,
+    config: ProviderConfig
+  ): Promise<SeasonSearch> {
+    const search = (keyword: string) => this.search(config, keyword)
+    const foundSeasons = await search(input.title)
     if (foundSeasons.length === 0) {
-      return { status: 'notFound', data: null, cause: 'No seasons found' }
+      return { status: 'none' }
     }
 
     const { chosen, ordered } = await this.pickBySeason(
@@ -63,44 +54,59 @@ export class SearchMatchingStrategy implements IMatchingStrategy {
       input,
       search
     )
-
-    if (chosen) {
-      this.logger.debug('Single season found, auto-mapping', chosen)
-
-      await this.titleMappingService.add(SeasonMap.fromSeason(mapKey, chosen))
-
-      if (episodeNumber === undefined) {
-        return {
-          status: 'notFound',
-          data: null,
-          cause: 'Episode number is undefined',
-        }
-      }
-
-      try {
-        const data = await this.episodeResolver.resolveEpisode(
-          chosen,
-          episodeNumber
-        )
-        return {
-          status: 'success',
-          data,
-          metadata: { strategy: 'search', providerConfig: autoProvider },
-        }
-      } catch (e) {
-        return {
-          status: 'notFound',
-          data: null,
-          cause: serializeError(e).message,
-        }
-      }
+    if (!chosen) {
+      return { status: 'ambiguous', seasons: ordered }
     }
 
-    return {
-      status: 'disambiguation',
-      data: ordered,
-      metadata: { strategy: 'search', providerConfig: autoProvider },
+    this.logger.debug('Single season found, auto-mapping', chosen)
+    await this.titleMappingService.add(
+      SeasonMap.fromSeason(input.mapKey, chosen)
+    )
+    return { status: 'found', season: chosen }
+  }
+
+  /**
+   * Searches a source that is only tried because an earlier one had nothing.
+   * Takes a result only when it is certainly the same show and season, and
+   * saves no mapping: a mapping would put this source ahead of the user's
+   * order from then on. `year` is the show's year according to an earlier
+   * source.
+   */
+  async findFallbackSeason(
+    input: MatchEpisodeInput,
+    config: ProviderConfig,
+    year: number | undefined
+  ): Promise<SeasonSearch> {
+    const found = await this.search(config, input.title)
+    const { match, offer } = findConfidentMatch({ ...input, year }, found)
+    if (match) {
+      return { status: 'found', season: match }
     }
+    if (offer.length > 0) {
+      return { status: 'ambiguous', seasons: offer }
+    }
+    return { status: 'none' }
+  }
+
+  /** The season an earlier search of this source stored for the title. */
+  async findKnownSeason(
+    input: MatchEpisodeInput,
+    config: ProviderConfig,
+    year: number | undefined
+  ): Promise<Season | undefined> {
+    const known = await this.seasonService.filter({
+      providerConfigId: config.id,
+    })
+    return findConfidentMatch({ ...input, year }, known).match
+  }
+
+  private async search(
+    config: ProviderConfig,
+    keyword: string
+  ): Promise<Season[]> {
+    this.logger.debug(`Searching ${config.name} for season: ${keyword}`)
+    const service = await this.sourceCapabilities.searchProvider(config)
+    return this.seasonService.bulkUpsert(await service.search({ keyword }))
   }
 
   private async pickBySeason(

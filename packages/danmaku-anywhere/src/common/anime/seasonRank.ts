@@ -47,8 +47,10 @@ function decimal(captured: string): number | null {
   return Number.isNaN(value) ? null : value
 }
 
+const BARE_NUMBER = /^\d{1,2}$/
+
 const SEASON_PATTERNS: SeasonPattern[] = [
-  { regex: /^\d{1,2}$/, toNumber: decimal },
+  { regex: BARE_NUMBER, toNumber: decimal },
   { regex: /(?:^|\s)S(\d{1,2})(?=$|\s|E\d)/i, toNumber: decimal },
   { regex: /(?:^|\s)Season\s*(\d{1,2})(?=$|\s|\W)/i, toNumber: decimal },
   {
@@ -87,6 +89,24 @@ export function parseSeasonNumber(text: string): number | null {
     }
   }
   return null
+}
+
+/**
+ * Splits a show title into its name and the season it carries. A title that is
+ * only a number, such as "86", is a name and not a season.
+ */
+export function splitSeason(title: string): {
+  name: string
+  season: number | null
+} {
+  const trimmed = title.trim()
+  const season = parseSeasonNumber(trimmed)
+  if (season === null || BARE_NUMBER.test(trimmed)) {
+    return { name: trimmed, season: null }
+  }
+  const pattern = SEASON_PATTERNS.find(({ regex }) => regex.test(trimmed))
+  const name = pattern ? trimmed.replace(pattern.regex, ' ') : trimmed
+  return { name: name.trim(), season }
 }
 
 interface TitledSeason {

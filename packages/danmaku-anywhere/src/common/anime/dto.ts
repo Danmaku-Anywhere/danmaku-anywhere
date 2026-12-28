@@ -37,9 +37,27 @@ export interface MatchEpisodeInput {
   originalTitle?: string
 }
 
+export type SourceAttemptReason =
+  | 'noMatch'
+  | 'noEpisode'
+  | 'noComments'
+  | 'busy'
+  | 'unreachable'
+  | 'failed'
+
+/** Why a source gave no comments for the episode being matched. */
+export interface SourceAttempt {
+  providerConfigId: string
+  reason: SourceAttemptReason
+  // When a busy source may be asked again, in epoch milliseconds.
+  retryAt?: number
+}
+
 export interface MatchEpisodeMetadata {
   providerConfig?: ProviderConfig
   strategy: MatchingStrategyType
+  // The sources tried before this one, in order.
+  attempts?: SourceAttempt[]
 }
 
 export type MatchEpisodeResult =
@@ -57,4 +75,5 @@ export type MatchEpisodeResult =
       status: 'notFound'
       data: null
       cause: string
+      attempts?: SourceAttempt[]
     }
