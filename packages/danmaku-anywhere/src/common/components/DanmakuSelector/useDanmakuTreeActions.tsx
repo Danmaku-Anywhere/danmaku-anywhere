@@ -39,6 +39,20 @@ export const useDanmakuTreeActions = ({
     )
   }
 
+  const getExportRequest = () => {
+    const { allEpisodes } = getSelection()
+    return {
+      filter: {
+        ids: allEpisodes
+          .filter((ep) => !isCustomEpisode(ep))
+          .map((ep) => ep.id),
+      },
+      customFilter: {
+        ids: allEpisodes.filter((ep) => isCustomEpisode(ep)).map((ep) => ep.id),
+      },
+    }
+  }
+
   const handleMountMultiple = () => {
     const { allEpisodes } = getSelection()
     if (allEpisodes.length === 0) {
@@ -51,31 +65,11 @@ export const useDanmakuTreeActions = ({
   }
 
   const handleExport = () => {
-    const { allEpisodes } = getSelection()
-    exportXmlMutation.mutate({
-      filter: {
-        ids: allEpisodes
-          .filter((ep) => !isCustomEpisode(ep))
-          .map((ep) => ep.id),
-      },
-      customFilter: {
-        ids: allEpisodes.filter((ep) => isCustomEpisode(ep)).map((ep) => ep.id),
-      },
-    })
+    exportXmlMutation.mutate(getExportRequest())
   }
 
   const handleExportBackup = () => {
-    const { allEpisodes } = getSelection()
-    exportBackupMutation.mutate({
-      filter: {
-        ids: allEpisodes
-          .filter((ep) => !isCustomEpisode(ep))
-          .map((ep) => ep.id),
-      },
-      customFilter: {
-        ids: allEpisodes.filter((ep) => isCustomEpisode(ep)).map((ep) => ep.id),
-      },
-    })
+    exportBackupMutation.mutate(getExportRequest())
   }
 
   const handleDelete = () => {

@@ -7,10 +7,10 @@ interface SeasonDeleteMessageProps {
   otherEpisodeCount?: number
 }
 
-export const SeasonDeleteMessage = ({
+export function SeasonDeleteMessage({
   seasonCount,
   otherEpisodeCount = 0,
-}: SeasonDeleteMessageProps): ReactElement => {
+}: SeasonDeleteMessageProps): ReactElement {
   const { t } = useTranslation()
 
   return (
