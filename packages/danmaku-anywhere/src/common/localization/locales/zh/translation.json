@@ -492,6 +492,7 @@
       "siteNotEnabled": "尚未在此网站启用弹幕任何地方"
     },
     "clearFilter": "清除筛选",
+    "confirmDeleteAllLocal": "确定要删除全部本地弹幕吗？所有文件夹中的每个导入文件（包括被筛选隐藏的）都会被删除。此操作无法恢复。",
     "confirmDeleteMultiple_other": "确定要删除{{count}}个弹幕吗？",
     "confirmDeleteOtherEpisodes_other": "另外选中的 {{count}} 集弹幕也会一并删除。",
     "confirmDeleteSeasons_other": "确定要删除整部番剧（共 {{count}} 部）吗？其全部剧集（包括被筛选隐藏的）、关注和标题映射都会一并删除。此操作无法恢复。",

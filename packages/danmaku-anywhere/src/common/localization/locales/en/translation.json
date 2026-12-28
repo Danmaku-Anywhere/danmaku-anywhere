@@ -508,6 +508,7 @@
       "siteNotEnabled": "Danmaku Anywhere is not enabled on this site yet"
     },
     "clearFilter": "Clear filter",
+    "confirmDeleteAllLocal": "Delete all local danmaku? Every imported file in every folder is deleted, including any the filter hides. This cannot be undone.",
     "confirmDeleteMultiple_one": "Are you sure you want to delete {{count}} item?",
     "confirmDeleteMultiple_other": "Are you sure you want to delete {{count}} items?",
     "confirmDeleteOtherEpisodes_one": "{{count}} other selected episode is deleted too.",

@@ -78,7 +78,10 @@ export const SeasonContextMenuContainer = ({
     dialog.delete({
       title: t('common.confirmDeleteTitle', 'Confirm delete'),
       content: isCustomSeason(season) ? (
-        t('danmakuPage.confirmDeleteMessage', 'Delete the selected danmaku?')
+        t(
+          'mountPage.confirmDeleteAllLocal',
+          'Delete all local danmaku? Every imported file in every folder is deleted, including any the filter hides. This cannot be undone.'
+        )
       ) : (
         <SeasonDeleteMessage seasonCount={1} />
       ),
