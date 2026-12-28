@@ -15,14 +15,18 @@ export function useHoverIntent() {
     timer.current = setTimeout(() => setIsHovered(next), delayMs)
   }
 
+  function endHover() {
+    settle(false, HOVER_OUT_MS)
+  }
+
   const hoverProps = {
     onPointerEnter: (event: PointerEvent) => {
       if (event.pointerType !== 'touch') {
         settle(true, HOVER_IN_MS)
       }
     },
-    onPointerLeave: () => settle(false, HOVER_OUT_MS),
+    onPointerLeave: endHover,
   }
 
-  return { isHovered, hoverProps }
+  return { isHovered, hoverProps, endHover }
 }

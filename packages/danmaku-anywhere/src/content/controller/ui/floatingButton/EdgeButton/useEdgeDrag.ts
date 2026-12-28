@@ -20,7 +20,7 @@ interface EdgeDragOptions {
   reducedMotion: boolean
   onTap: () => void
   onGrab: () => void
-  onDrop: (place: EdgePlace) => void
+  onDrop: (place: EdgePlace, pointer: Point) => void
 }
 
 export function useEdgeDrag({
@@ -85,8 +85,8 @@ export function useEdgeDrag({
     setState({ phase: 'dragging' })
   }
 
-  function release(center: Point) {
-    onDrop(toEdgePlace(center))
+  function release(center: Point, pointer: Point) {
+    onDrop(toEdgePlace(center), pointer)
     if (reducedMotion) {
       setState({ phase: 'still' })
       return
@@ -125,7 +125,7 @@ export function useEdgeDrag({
         y: start.current.y + y - initialY,
       }
       if (last) {
-        release(center)
+        release(center, { x, y })
         return
       }
       hitArea.style.transform = ''

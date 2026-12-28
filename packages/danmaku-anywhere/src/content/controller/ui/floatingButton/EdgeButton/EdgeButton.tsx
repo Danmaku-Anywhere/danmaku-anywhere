@@ -25,6 +25,7 @@ import {
   HIT_HEIGHT,
   HIT_WIDTH,
   hitAreaTop,
+  isNearEdge,
   TAB_HEIGHT,
   TAB_WIDTH,
   toEdgePlace,
@@ -183,7 +184,7 @@ export function EdgeButton({
   const { place, movePlace } = useEdgePlace()
   const menu = useFabContextMenu()
   const menuCameFromPress = useRef(false)
-  const { isHovered, hoverProps } = useHoverIntent()
+  const { isHovered, hoverProps, endHover } = useHoverIntent()
   const [isKeyboardFocused, setIsKeyboardFocused] = useState(false)
 
   const isInUse = isOpen || menu.isOpen || isKeyboardFocused
@@ -196,7 +197,12 @@ export function EdgeButton({
     reducedMotion,
     onTap: handleTap,
     onGrab: menu.close,
-    onDrop: (dropped) => {
+    onDrop: (dropped, pointer) => {
+      // Firefox reports no leave when the button flies off a pointer that
+      // keeps still.
+      if (!isNearEdge(pointer, dropped.side)) {
+        endHover()
+      }
       movePlace(dropped.side, dropped.y)
       getTrackingService().track('dragFabEnd', dropped)
     },

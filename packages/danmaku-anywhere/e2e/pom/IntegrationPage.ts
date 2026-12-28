@@ -253,6 +253,10 @@ export class IntegrationPage {
     return this.page.getByTestId('floating-button').locator('> span')
   }
 
+  floatingButtonMenu(): Locator {
+    return this.page.getByRole('menu')
+  }
+
   async dragFloatingButton(to: { x: number; y: number }): Promise<void> {
     const box = await this.floatingButton().boundingBox()
     if (!box) {
@@ -512,6 +516,31 @@ export class IntegrationPage {
     }
     const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
     await this.touchDrag(point, point, 0)
+  }
+
+  /**
+   * Holds one finger on the target until its menu opens, then lifts it.
+   * Desktop Chromium recognizes no long press, so the contextmenu event a phone
+   * sends in the middle of one is dispatched by hand.
+   */
+  async touchLongPress(locator: Locator): Promise<void> {
+    const box = await locator.boundingBox()
+    if (!box) {
+      throw new Error('IntegrationPage.touchLongPress: target not laid out')
+    }
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    const cdp = await this.page.context().newCDPSession(this.page)
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y, id: 1 }],
+    })
+    await locator.dispatchEvent('contextmenu', { clientX: x, clientY: y })
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    })
+    await cdp.detach()
   }
 
   // The in-video info panel and its parts, inside the player shadow root.

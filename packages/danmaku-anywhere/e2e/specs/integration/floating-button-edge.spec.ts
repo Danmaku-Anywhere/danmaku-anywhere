@@ -7,9 +7,10 @@ import { seedFixtureIntegration } from '../../setup/integration'
  * The floating button set to hide at the screen edge. It rests as a slim tab,
  * comes out as a round button under the pointer, opens the window beside it on
  * a click, and settles at the nearer side when dragged, where it is found again
- * after a reload. Enter, Space and the arrow keys work it as well, and with
- * reduced motion it changes at once. Asserts the drawn shape, the place of the
- * button and the window on screen, and what the page underneath receives.
+ * after a reload. A finger, Enter, Space and the arrow keys work it as well, a
+ * right click or a long press opens its menu, and with reduced motion it
+ * changes at once. Asserts the drawn shape, the place of the button and the
+ * window on screen, and what the page underneath receives.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -73,6 +74,11 @@ async function getWindow(integrationPage: IntegrationPage) {
     right: Math.round(VIEWPORT.width - box.x - box.width),
     bottom: Math.round(box.y + box.height),
   }
+}
+
+async function emulateTouchScreen(page: Page): Promise<void> {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true })
 }
 
 async function tabToButton(
@@ -206,6 +212,28 @@ test('a link of the page under the tab does not get in the way of a drag', async
   await expectFace(integrationPage, { ...TAB, right: 0, middle: 700 })
 })
 
+test('turns back into the tab after a drop under a mouse that keeps still', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  await integrationPage.floatingButton().hover()
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+
+  // Firefox does not tell a button that moved away from a still pointer that
+  // the pointer has left it.
+  await page.evaluate(() => {
+    window.addEventListener(
+      'pointerout',
+      (event) => event.stopImmediatePropagation(),
+      true
+    )
+  })
+  await integrationPage.dragFloatingButton({ x: 900, y: 700 })
+  await expectFace(integrationPage, { ...TAB, right: 0, middle: 700 })
+})
+
 test('the open window stays where it is while the button is dragged', async ({
   context,
   page,
@@ -261,6 +289,71 @@ test('stays under the pointer when the viewport changes during a drag', async ({
 
   await page.mouse.up()
   await expectFace(integrationPage, { ...TAB, right: 0, middle: 310 })
+})
+
+test('a right click opens the menu, which keeps the button out', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  const button = integrationPage.floatingButton()
+
+  await button.click({ button: 'right' })
+  await expect(integrationPage.floatingButtonMenu()).toBeVisible()
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+
+  await page.mouse.move(600, 400)
+  // Staying out past the idle time is the behavior under test.
+  await page.waitForTimeout(4_000)
+  await expect(integrationPage.floatingButtonMenu()).toBeVisible()
+  await expect(button).toHaveCSS('opacity', '1')
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+
+  await page.mouse.click(600, 400)
+  await expect(integrationPage.floatingButtonMenu()).toBeHidden()
+  await expectFace(integrationPage, { ...TAB, left: 0 })
+})
+
+test('a finger opens, closes and drags it', async ({ context, page, da }) => {
+  const integrationPage = await openPage(page, context, da)
+  await emulateTouchScreen(page)
+  const { middle } = await getFace(integrationPage)
+
+  // The last pixels of the hit area, which is wider without a mouse.
+  const nearTab = { x: 27, y: middle }
+  await integrationPage.touchDrag(nearTab, nearTab, 0)
+  await expectWindowBeside(integrationPage, 'left')
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+
+  await integrationPage.touchTap(integrationPage.floatingButton())
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+  await expectFace(integrationPage, { ...TAB, left: 0 })
+
+  await integrationPage.touchDrag({ x: 4, y: middle }, { x: 900, y: 500 })
+  await expectFace(integrationPage, { ...TAB, right: 0, middle: 500 })
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+})
+
+test('a long press opens the menu and not the window', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  await emulateTouchScreen(page)
+  const button = integrationPage.floatingButton()
+
+  await integrationPage.touchLongPress(button)
+  await expect(integrationPage.floatingButtonMenu()).toBeVisible()
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+
+  await integrationPage.touchTap(button)
+  await expect(integrationPage.floatingButtonMenu()).toBeHidden()
+  await expect(integrationPage.controllerWindow()).toBeVisible()
 })
 
 test('Enter, Space and the arrow keys work it', async ({

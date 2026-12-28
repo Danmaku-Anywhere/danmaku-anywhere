@@ -54,6 +54,11 @@ export function toEdgePlace(center: Point): EdgePlace {
   }
 }
 
+export function isNearEdge(point: Point, side: EdgeSide): boolean {
+  const distance = side === 'left' ? point.x : getViewport().width - point.x
+  return distance <= HIT_WIDTH.out
+}
+
 /** Puts the window beside the button, their bottom edges level. */
 export function getWindowAnchor(
   hitArea: HTMLElement,
