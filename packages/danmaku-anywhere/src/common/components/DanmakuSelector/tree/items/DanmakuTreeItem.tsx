@@ -48,9 +48,7 @@ function areAllEpisodesTicked(
     return api.getItemSelection(item.id) === 'selected'
   }
   const children = item.children ?? []
-  return children.every(
-    (child) => child.kind === 'stub' || areAllEpisodesTicked(child, api)
-  )
+  return children.every((child) => areAllEpisodesTicked(child, api))
 }
 
 interface CustomTreeItemProps
@@ -82,6 +80,7 @@ export const DanmakuTreeItem = forwardRef(function CustomTreeItem(
     itemMap,
     apiRef,
     isMultiSelect,
+    untickRow,
     contextMenu,
     setContextMenu,
     namingRuleByFolderPath,
@@ -116,19 +115,17 @@ export const DanmakuTreeItem = forwardRef(function CustomTreeItem(
       return
     }
     const api = apiRef?.current
-    if (!item || !api || !status.indeterminate) {
+    if (!item || item.kind === 'episode' || !api) {
       return
     }
-    if (!areAllEpisodesTicked(item, api)) {
+    const isRowTicked =
+      status.selected ||
+      (status.indeterminate && areAllEpisodesTicked(item, api))
+    if (!isRowTicked) {
       return
     }
     event.defaultMuiPrevented = true
-    api.setItemSelection({
-      event,
-      itemId,
-      keepExistingSelection: true,
-      shouldBeSelected: false,
-    })
+    untickRow(event, itemId)
   }
 
   const handleContextMenu = (event: React.MouseEvent) => {

@@ -19,7 +19,8 @@ import { DanmakuTree, type DanmakuTreeApi } from './DanmakuTree'
  * tree shows for their season; the season is selected only by its own
  * checkbox, and unticking any of its episodes lets go of it again. Toggling a
  * row whose visible episodes are all ticked clears them first, so excluding a
- * show after "Select all" never picks up its hidden episodes.
+ * show after "Select all" never picks up its hidden episodes. Unticking a row
+ * under a filter also unticks what the filter hides in it.
  */
 
 const library = vi.hoisted(() => ({
@@ -245,6 +246,51 @@ describe('DanmakuTree multi-select', () => {
     expect(selection()).toMatchObject({ seasons: [1], episodes: [4] })
   })
 
+  it('unticks the hidden episodes of a ticked season with it', () => {
+    render()
+    toggle('season-1')
+    render('alpha')
+    toggle('season-1')
+    render()
+
+    expect(selection()).toMatchObject({ seasons: [], episodes: [] })
+  })
+
+  it('unticks the hidden episodes of a season after selecting all', () => {
+    render()
+    selectAll()
+    render('alpha')
+    toggle('season-1')
+    render()
+
+    expect(selection()).toMatchObject({ seasons: [], episodes: [] })
+  })
+
+  it('keeps the hidden episodes when only a visible one is unticked', () => {
+    render()
+    toggle('season-1')
+    render('alpha')
+    toggle('episode-1')
+    render()
+
+    expect(selection()).toMatchObject({ seasons: [], episodes: [2, 3] })
+  })
+
+  it('starts a shift range at the season that was just unticked', () => {
+    library.episodes = [
+      makeEpisodeLite(1, 'Alpha'),
+      { ...makeEpisodeLite(4, 'Delta'), seasonId: 2, season: otherSeason },
+    ]
+    library.seasons = [season, otherSeason]
+    render()
+    selectAll()
+    toggle('episode-4')
+    toggle('season-1')
+    toggle('season-2', { shiftKey: true })
+
+    expect(selection()).toMatchObject({ seasons: [1, 2], episodes: [] })
+  })
+
   it('selects a season that has only some of its episodes ticked', () => {
     render()
     toggle('episode-1')
@@ -295,5 +341,24 @@ describe('DanmakuTree multi-select', () => {
 
     toggle('season-custom')
     expect(selection()).toMatchObject({ customEpisodes: [] })
+  })
+
+  it('unticks the hidden files and folders of a local folder with it', () => {
+    library.episodes = []
+    library.customEpisodes = [
+      makeCustomEpisodeLite(1, 'Show/alpha.xml'),
+      makeCustomEpisodeLite(2, 'Show/Extras/beta.xml'),
+      makeCustomEpisodeLite(3, 'gamma.xml'),
+    ]
+    render()
+    toggle('season-custom')
+    render('alpha')
+    toggle('folder-Show')
+    render()
+
+    expect(selection()).toMatchObject({ customEpisodes: [3] })
+    expect(treeItem('folder-Show/Extras').getAttribute('aria-checked')).toBe(
+      'false'
+    )
   })
 })

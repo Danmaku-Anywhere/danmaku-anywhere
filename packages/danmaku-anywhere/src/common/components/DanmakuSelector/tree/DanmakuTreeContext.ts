@@ -31,6 +31,7 @@ interface DanmakuTreeContextType {
   apiRef: RefObject<MUITreePublicApi> | null
   isMultiSelect: boolean
   setViewingDanmaku: (episode: GenericEpisodeLite) => void
+  untickRow: (event: SyntheticEvent, itemId: string) => void
   contextMenu: DanmakuTreeContextMenuState | null
   setContextMenu: (state: DanmakuTreeContextMenuState | null) => void
   namingRuleByFolderPath: Map<string, NamingRule>
@@ -41,6 +42,7 @@ export const DanmakuTreeContext = createContext<DanmakuTreeContextType>({
   apiRef: null,
   isMultiSelect: false,
   setViewingDanmaku: (episode: GenericEpisodeLite) => undefined,
+  untickRow: (event: SyntheticEvent, itemId: string) => undefined,
   contextMenu: null,
   setContextMenu: (state: DanmakuTreeContextMenuState | null) => undefined,
   namingRuleByFolderPath: new Map(),
