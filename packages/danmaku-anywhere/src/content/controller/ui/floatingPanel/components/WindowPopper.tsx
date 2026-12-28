@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react'
 
 import type { DraggableContainerMethods } from '@/content/controller/ui/components/DraggableContainer'
 import { DraggableContainer } from '@/content/controller/ui/components/DraggableContainer'
+import { CONTROLLER_WINDOW_ANCHOR_GAP } from '@/content/controller/ui/constants/size'
 import { WindowPaneLayout } from '@/content/controller/ui/floatingPanel/layout/WindowPaneLayout'
 
 interface RenderProps {
@@ -37,7 +38,7 @@ export const WindowPopper = ({
   return (
     <DraggableContainer
       anchorEl={anchorEl}
-      initialOffset={{ x: 0, y: 12 }}
+      initialOffset={{ x: 0, y: CONTROLLER_WINDOW_ANCHOR_GAP }}
       sx={{
         pointerEvents: open ? 'auto' : 'none',
       }}

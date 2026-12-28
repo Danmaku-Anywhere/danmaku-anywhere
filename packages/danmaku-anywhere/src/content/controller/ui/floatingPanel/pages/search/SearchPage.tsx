@@ -1,11 +1,9 @@
 import type { Season, SeasonInsert } from '@danmaku-anywhere/danmaku-model'
-import { Box, Typography } from '@mui/material'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { useUpsertSeason } from '@/common/anime/queries/useUpsertSeason'
-import { Center } from '@/common/components/Center'
 import { SearchPageCore } from '@/common/components/SearchPageCore/SearchPageCore'
-import { useProviderConfig } from '@/common/options/providerConfig/useProviderConfig'
+import { usePlatformInfo } from '@/common/hooks/usePlatformInfo'
+import { chromeRpcClient } from '@/common/rpcClient/background/client'
 import { useAllSeasonMap } from '@/common/seasonMap/queries/useAllSeasonMap'
 import { SeasonMap } from '@/common/seasonMap/SeasonMap'
 import { useLoadDanmaku } from '@/content/controller/common/hooks/useLoadDanmaku'
@@ -22,11 +20,10 @@ export function SearchPage() {
 }
 
 function SearchPageContent(): React.ReactElement | null {
-  const { t } = useTranslation()
   const { searchTitle, setSearchTitle, highlighterPortal, searchFocusToken } =
     usePopup()
   const { mediaInfo } = useStore.use.integration()
-  const { enabledProviders } = useProviderConfig()
+  const { isMobile } = usePlatformInfo()
   const { mountChosen } = useLoadDanmaku()
   const { data: seasonMaps } = useAllSeasonMap()
   const upsertSeason = useUpsertSeason()
@@ -62,23 +59,12 @@ function SearchPageContent(): React.ReactElement | null {
     })
   }
 
-  if (!enabledProviders.length) {
-    return (
-      <Box
-        sx={{
-          flexGrow: 1,
-        }}
-      >
-        <Center>
-          <Typography>
-            {t(
-              'searchPage.error.noProviders',
-              'No danmaku sources enabled. Enable one on the Sources page.'
-            )}
-          </Typography>
-        </Center>
-      </Box>
-    )
+  const handleManageSources = () => {
+    if (isMobile) {
+      void chromeRpcClient.openPopupInNewTab({ path: 'providers' })
+      return
+    }
+    void chromeRpcClient.openPopupInNewWindow({ path: 'providers' })
   }
 
   if (selectedSeason) {
@@ -98,6 +84,7 @@ function SearchPageContent(): React.ReactElement | null {
       onSearchTermChange={setSearchTitle}
       providerId={providerId}
       onProviderIdChange={setProviderId}
+      onManageSources={handleManageSources}
       onSeasonClick={handleSeasonClick}
       onImportSuccess={(episode) => mountChosen([episode])}
       dragOverlayPortal={highlighterPortal}

@@ -84,15 +84,15 @@ export const Options = () => {
     : t('optionsPage.menu.retentionOff', 'Retention off')
 
   return (
-    <>
+    <Box
+      sx={{ position: 'relative', height: '100%', maxWidth: 640, mx: 'auto' }}
+    >
       <OptionsPageLayout direction="up">
         <Box
           sx={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}
         >
           <OptionsPageToolBar
-            leftElement={
-              searchParams.get('from') === 'content' ? false : undefined
-            }
+            leftElement={searchParams.has('from') ? false : undefined}
             title={t('optionsPage.name', 'Settings')}
           />
 
@@ -199,6 +199,6 @@ export const Options = () => {
         </Box>
       </OptionsPageLayout>
       <Outlet />
-    </>
+    </Box>
   )
 }

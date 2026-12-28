@@ -9,12 +9,17 @@ import { SearchPage } from './SearchPage'
 /**
  * The in-page search follows the show on the page: when a different show
  * comes on, a season opened for the previous one closes and the search starts
- * over with the new title. Renders the page with the search form and season
- * details replaced by stand-ins, and asserts which one is shown and the term
- * the search starts with.
+ * over with the new title. The Sources page opens in a window of its own, or
+ * in a tab on Android, which has no windows. Renders the page with the search
+ * form and season details replaced by stand-ins, and asserts which one is
+ * shown, the term the search starts with and where Sources opens.
  */
 
-const seen = vi.hoisted(() => ({ committedTerms: [] as string[] }))
+const seen = vi.hoisted(() => ({
+  committedTerms: [] as string[],
+  isMobile: false,
+  opened: [] as { as: 'window' | 'tab'; path: string }[],
+}))
 
 vi.mock('@/common/components/SearchPageCore/SearchPageCore', async () => {
   const { useState } = await import('react')
@@ -22,20 +27,28 @@ vi.mock('@/common/components/SearchPageCore/SearchPageCore', async () => {
     SearchPageCore: (props: {
       searchTerm: string
       onSeasonClick: (season: unknown, provider: unknown) => void
+      onManageSources: () => void
     }) => {
       const [committed] = useState(() => {
         seen.committedTerms.push(props.searchTerm)
         return props.searchTerm
       })
       return (
-        <button
-          type="button"
-          data-testid="search-form"
-          data-committed={committed}
-          onClick={() => {
-            props.onSeasonClick({ id: 1, title: 'A season' }, { id: 'ddp' })
-          }}
-        />
+        <>
+          <button
+            type="button"
+            data-testid="search-form"
+            data-committed={committed}
+            onClick={() => {
+              props.onSeasonClick({ id: 1, title: 'A season' }, { id: 'ddp' })
+            }}
+          />
+          <button
+            type="button"
+            data-testid="manage-sources"
+            onClick={props.onManageSources}
+          />
+        </>
       )
     },
   }
@@ -48,8 +61,19 @@ vi.mock(
   })
 )
 
-vi.mock('@/common/options/providerConfig/useProviderConfig', () => ({
-  useProviderConfig: () => ({ enabledProviders: [{ id: 'ddp' }] }),
+vi.mock('@/common/hooks/usePlatformInfo', () => ({
+  usePlatformInfo: () => ({ isMobile: seen.isMobile }),
+}))
+
+vi.mock('@/common/rpcClient/background/client', () => ({
+  chromeRpcClient: {
+    openPopupInNewWindow: async ({ path }: { path: string }) => {
+      seen.opened.push({ as: 'window', path })
+    },
+    openPopupInNewTab: async ({ path }: { path: string }) => {
+      seen.opened.push({ as: 'tab', path })
+    },
+  },
 }))
 
 vi.mock('@/content/controller/common/hooks/useLoadDanmaku', () => ({
@@ -109,6 +133,8 @@ beforeEach(() => {
   useStore.setState(initialStore, true)
   usePopup.setState(initialPopup, true)
   seen.committedTerms = []
+  seen.isMobile = false
+  seen.opened = []
   container = document.createElement('div')
   root = createRoot(container)
 })
@@ -151,4 +177,23 @@ describe('SearchPage', () => {
 
     expect(byTestId('season-details')).not.toBeNull()
   })
+
+  it.each([
+    { isMobile: false, as: 'window' },
+    { isMobile: true, as: 'tab' },
+  ])(
+    'opens Sources in a $as when isMobile is $isMobile',
+    ({ isMobile, as }) => {
+      seen.isMobile = isMobile
+      showOnPage('Show A')
+      act(() => {
+        root?.render(<SearchPage />)
+      })
+      act(() => {
+        byTestId('manage-sources')?.click()
+      })
+
+      expect(seen.opened).toEqual([{ as, path: 'providers' }])
+    }
+  )
 })

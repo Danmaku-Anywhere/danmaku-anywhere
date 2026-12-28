@@ -30,6 +30,32 @@ export class SearchPage {
     return this.page.getByTestId('parse-no-source')
   }
 
+  get noProvidersNotice(): Locator {
+    return this.page.getByTestId('search-no-providers')
+  }
+
+  // Named exactly like the popup's own settings button, so this is only
+  // unambiguous on the in-page search tab.
+  get settingsButton(): Locator {
+    return this.page.getByRole('button', {
+      name: uiText('searchPage.settings.title'),
+    })
+  }
+
+  // Matched by tag: a sortable row carries the button role, not listitem.
+  settingsSourceSwitch(name: string): Locator {
+    return this.page
+      .locator('[data-testid="dialog-content"] li')
+      .filter({ hasText: name })
+      .getByRole('switch')
+  }
+
+  manageSourcesButtons(): Locator {
+    return this.page.getByRole('button', {
+      name: uiText('searchPage.manageSources'),
+    })
+  }
+
   // Enter, not click: the autocomplete dropdown can intercept the submit
   // button when open.
   async submit(term: string): Promise<void> {

@@ -1,0 +1,391 @@
+import type { Page } from '@playwright/test'
+import { IntegrationPage } from '../../pom/IntegrationPage'
+import { expect, test } from '../../setup/fixtures'
+import { seedFixtureIntegration } from '../../setup/integration'
+
+/**
+ * The floating button set to hide at the screen edge. It rests as a slim tab,
+ * comes out as a round button under the pointer, opens the window beside it on
+ * a click, and settles at the nearer side when dragged, where it is found again
+ * after a reload. Enter, Space and the arrow keys work it as well, and with
+ * reduced motion it changes at once. Asserts the drawn shape, the place of the
+ * button and the window on screen, and what the page underneath receives.
+ */
+
+const ORIGIN = 'https://da-test.invalid'
+const NATIVE_URL = `${ORIGIN}/native/`
+const VIEWPORT = { width: 1280, height: 900 }
+
+const TAB = { width: 8, height: 48 }
+const ROUND = { width: 40, height: 40 }
+const INSET = 7
+
+test.use({ viewport: VIEWPORT })
+
+type Seed = Parameters<typeof seedFixtureIntegration>
+
+async function openPage(
+  page: Page,
+  context: Seed[0],
+  da: Seed[1],
+  floatingButton: 'edge' | 'floating' = 'edge'
+): Promise<IntegrationPage> {
+  await seedFixtureIntegration(context, da, [`${ORIGIN}/*`], { floatingButton })
+  await page.setViewportSize(VIEWPORT)
+  const integrationPage = new IntegrationPage(page)
+  await page.bringToFront()
+  await integrationPage.open(NATIVE_URL, 'native-video.html')
+  await expect(integrationPage.floatingButton()).toBeVisible({
+    timeout: 10_000,
+  })
+  return integrationPage
+}
+
+function getFace(integrationPage: IntegrationPage) {
+  return integrationPage.edgeButtonFace().evaluate((element) => {
+    const { left, right, top, width, height } = element.getBoundingClientRect()
+    const round = (value: number) => Math.round(value * 10) / 10
+    return {
+      left: round(left),
+      right: round(window.innerWidth - right),
+      middle: round(top + height / 2),
+      width: round(width),
+      height: round(height),
+    }
+  })
+}
+
+async function expectFace(
+  integrationPage: IntegrationPage,
+  shape: Record<string, number>
+): Promise<void> {
+  await expect.poll(() => getFace(integrationPage)).toMatchObject(shape)
+}
+
+// The window grows upwards as its content loads, so its top is left out.
+async function getWindow(integrationPage: IntegrationPage) {
+  const box = await integrationPage.controllerWindow().boundingBox()
+  if (!box) {
+    return null
+  }
+  return {
+    left: Math.round(box.x),
+    right: Math.round(VIEWPORT.width - box.x - box.width),
+    bottom: Math.round(box.y + box.height),
+  }
+}
+
+async function tabToButton(
+  page: Page,
+  integrationPage: IntegrationPage
+): Promise<void> {
+  const button = integrationPage.floatingButton({ includeInert: true })
+  await expect(async () => {
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused({ timeout: 100 })
+  }).toPass()
+}
+
+async function expectWindowBeside(
+  integrationPage: IntegrationPage,
+  side: 'left' | 'right'
+): Promise<void> {
+  await expect(integrationPage.controllerWindow()).toBeVisible()
+  const { middle } = await getFace(integrationPage)
+  await expect
+    .poll(() => getWindow(integrationPage))
+    .toMatchObject({
+      [side]: 56,
+      bottom: Math.round(middle + ROUND.height / 2),
+    })
+}
+
+test('rests as a tab, comes out on hover and goes back', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  await expectFace(integrationPage, { ...TAB, left: 0 })
+
+  await integrationPage.floatingButton().hover()
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+
+  await page.mouse.move(600, 400)
+  await expectFace(integrationPage, { ...TAB, left: 0 })
+})
+
+test('a click on the resting tab opens the window beside it', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  const { middle } = await getFace(integrationPage)
+
+  // The last pixels of the hit area, outside of the drawn tab.
+  await page.mouse.click(15, middle)
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+  await expectWindowBeside(integrationPage, 'left')
+
+  await integrationPage.floatingButton().click()
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+  await page.mouse.move(600, 400)
+  await expectFace(integrationPage, { ...TAB, left: 0 })
+})
+
+test('squeezes while pressed and springs back', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  await integrationPage.floatingButton().hover()
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+
+  await page.mouse.down()
+  await expectFace(integrationPage, { width: 34.4, height: 34.4 })
+  await page.mouse.up()
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+  await expect(integrationPage.controllerWindow()).toBeVisible()
+})
+
+test('the page gets the clicks next to the resting tab', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  const { middle } = await getFace(integrationPage)
+  await page.evaluate(() => {
+    document.documentElement.style.minHeight = '100vh'
+    document.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement
+      document.title = `${target.id || target.tagName} ${event.clientX}`
+    })
+  })
+
+  await page.mouse.click(18, middle)
+  await expect(page).toHaveTitle(/^(HTML|BODY) 18$/)
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+})
+
+test('dragged across, it settles on the other side and stays there', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+
+  await integrationPage.dragFloatingButton({ x: 900, y: 700 })
+  await expectFace(integrationPage, { ...TAB, right: 0, middle: 700 })
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+
+  await page.reload()
+  await expectFace(integrationPage, { ...TAB, right: 0, middle: 700 })
+
+  await integrationPage.floatingButton().click()
+  await expectWindowBeside(integrationPage, 'right')
+})
+
+test('the open window stays where it is while the button is dragged', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  await integrationPage.floatingButton().click()
+  await expectWindowBeside(integrationPage, 'left')
+  const before = await getWindow(integrationPage)
+
+  await integrationPage.dragFloatingButton({ x: 1200, y: 200 })
+  await expectFace(integrationPage, { ...ROUND, right: INSET, middle: 200 })
+  expect(await getWindow(integrationPage)).toEqual(before)
+})
+
+test('grabbed again in flight, it still ends up at rest', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+
+  await integrationPage.dragFloatingButton({ x: 700, y: 300 })
+  await page.mouse.down()
+  await page.mouse.move(690, 320)
+  await page.mouse.move(500, 420, { steps: 4 })
+  await page.mouse.up()
+
+  await expectFace(integrationPage, { ...TAB, left: 0, middle: 420 })
+  expect(
+    await integrationPage
+      .floatingButton()
+      .evaluate((element) => element.style.transform)
+  ).toBe('')
+})
+
+test('stays under the pointer when the viewport changes during a drag', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  await integrationPage.floatingButton().hover()
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+  const { middle } = await getFace(integrationPage)
+
+  await page.mouse.move(INSET + ROUND.width / 2, middle)
+  await page.mouse.down()
+  await page.mouse.move(600, 300, { steps: 8 })
+  await page.setViewportSize({ width: 800, height: 500 })
+  await page.mouse.move(610, 310)
+  await expectFace(integrationPage, { left: 588, middle: 310 })
+
+  await page.mouse.up()
+  await expectFace(integrationPage, { ...TAB, right: 0, middle: 310 })
+})
+
+test('Enter, Space and the arrow keys work it', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  await page.evaluate(() => {
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab') {
+        document.title = `page got ${event.key}`
+      }
+    })
+  })
+  const title = await page.title()
+
+  await tabToButton(page, integrationPage)
+  await expectFace(integrationPage, { ...ROUND, left: INSET })
+  const { middle } = await getFace(integrationPage)
+
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expectFace(integrationPage, { right: INSET, middle: middle - 20 })
+
+  await page.keyboard.press('Enter')
+  await expectWindowBeside(integrationPage, 'right')
+  // The mount list takes the focus when it finishes loading in an open window.
+  await integrationPage.floatingButton().press('Space')
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+  await expect(page).toHaveTitle(title)
+
+  await page.reload()
+  await expectFace(integrationPage, {
+    ...TAB,
+    right: 0,
+    middle: middle - 20,
+  })
+})
+
+for (const style of ['edge', 'floating'] as const) {
+  test(`Space after using the mouse is left to the page (${style})`, async ({
+    context,
+    page,
+    da,
+  }) => {
+    const integrationPage = await openPage(page, context, da, style)
+    const button = integrationPage.floatingButton()
+    await page.evaluate(() => {
+      document.addEventListener('keydown', (event) => {
+        document.title = `page got ${event.code}`
+      })
+    })
+
+    async function openAndClose() {
+      await button.click()
+      await expect(integrationPage.controllerWindow()).toBeVisible()
+      await button.click()
+      await expect(integrationPage.controllerWindow()).toBeHidden()
+    }
+
+    async function expectSpaceReachesPage() {
+      await page.keyboard.press('Space')
+      await expect(page).toHaveTitle('page got Space')
+      await expect(integrationPage.controllerWindow()).toBeHidden()
+    }
+
+    await openAndClose()
+    await integrationPage.dragFloatingButton({ x: 300, y: 800 })
+    await expectSpaceReachesPage()
+
+    await tabToButton(page, integrationPage)
+    await openAndClose()
+    await expectSpaceReachesPage()
+  })
+}
+
+test('Enter opens and closes the window in the floating style', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da, 'floating')
+
+  await tabToButton(page, integrationPage)
+  await page.keyboard.press('Enter')
+  await expect(integrationPage.controllerWindow()).toBeVisible()
+  // The mount list takes the focus when it finishes loading in an open window.
+  await integrationPage.floatingButton().press('Enter')
+  await expect(integrationPage.controllerWindow()).toBeHidden()
+})
+
+test('fades when idle, but not while the keyboard is on it', async ({
+  context,
+  page,
+  da,
+}) => {
+  const integrationPage = await openPage(page, context, da)
+  const button = integrationPage.floatingButton({ includeInert: true })
+
+  await page.mouse.move(600, 400)
+  await expect(button).toBeHidden({ timeout: 6_000 })
+  await page.mouse.move(620, 420)
+  await expect(button).toBeVisible()
+
+  await tabToButton(page, integrationPage)
+  await page.mouse.move(600, 400)
+  // Staying visible past the idle time is the behavior under test.
+  await page.waitForTimeout(4_000)
+  await expect(button).toBeVisible()
+})
+
+test('changes at once with reduced motion', async ({ context, page, da }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const integrationPage = await openPage(page, context, da)
+  const { middle } = await getFace(integrationPage)
+
+  await page.mouse.move(4, middle)
+  await expect(integrationPage.floatingButton()).not.toHaveAttribute(
+    'data-rest'
+  )
+  expect(await getFace(integrationPage)).toMatchObject({
+    ...ROUND,
+    left: INSET,
+  })
+
+  await page.mouse.down()
+  await page.mouse.move(900, 300, { steps: 8 })
+  await page.mouse.up()
+  await expect(integrationPage.floatingButton()).toHaveAttribute(
+    'data-side',
+    'right'
+  )
+  expect(await getFace(integrationPage)).toMatchObject({ middle: 300 })
+  const moving = await integrationPage
+    .edgeButtonFace()
+    .evaluate(
+      (face) =>
+        [face, face.parentElement].flatMap(
+          (part) => part?.getAnimations() ?? []
+        ).length
+    )
+  expect(moving).toBe(0)
+})

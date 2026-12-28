@@ -150,9 +150,10 @@ export const extensionOptionsSchema = z.object({
   restrictInitiatorDomain: z.boolean(),
 
   /**
-   * Whether to show the floating action button on video pages
+   * The quick-action button on video pages: dragged anywhere, resting as a tab
+   * at the screen edge, or not shown
    */
-  showFloatingButton: z.boolean(),
+  floatingButton: z.enum(['floating', 'edge', 'off']),
 
   /**
    * Auto-bookmark a show when preloading its next episode, so non-bookmarked

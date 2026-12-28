@@ -45,7 +45,7 @@ test('without the floating button the window opens near the bottom-left', async 
   da,
 }) => {
   await seedFixtureIntegration(context, da, [MOUNT_PATTERN], {
-    showFloatingButton: false,
+    floatingButton: 'off',
   })
   await page.setViewportSize({ width: 1280, height: 900 })
 

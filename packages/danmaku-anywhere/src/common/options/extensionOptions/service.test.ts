@@ -16,7 +16,7 @@ import { ExtensionOptionsService } from './service'
 /**
  * Drives the real extensionOptions upgrade chain (defined inline in
  * ExtensionOptionsService) from the shape a v1.5.0 user has stored, through
- * versions 22 to 28, and asserts the resulting fields. Also covers the
+ * versions 22 to 29, and asserts the resulting fields. Also covers the
  * defensive guards added for stale/partial stored shapes.
  */
 
@@ -79,13 +79,13 @@ function createV21Options(overrides: Record<string, unknown> = {}) {
   }
 }
 
-describe('extensionOptions upgrade chain (v22 to v28)', () => {
-  it('reaches v28 with all new fields defaulted', () => {
+describe('extensionOptions upgrade chain (v22 to v29)', () => {
+  it('reaches v29 with all new fields defaulted', () => {
     const result = upgrade(createV21Options(), 21)
 
-    expect(result.version).toBe(28)
+    expect(result.version).toBe(29)
     expect(result.data.restrictInitiatorDomain).toBe(true)
-    expect(result.data.showFloatingButton).toBe(true)
+    expect(result.data.floatingButton).toBe('floating')
     expect(result.data.autoBookmark).toBe(false)
     expect(result.data.infoPanel).toEqual({})
   })
@@ -145,6 +145,19 @@ describe('extensionOptions upgrade chain (v22 to v28)', () => {
       const result = upgrade(createV27Options({ showOffsetChip: false }), 27)
 
       expect(result.data.playerOptions.showOffsetChip).toBe(false)
+    })
+  })
+
+  describe('v29 floating button choice', () => {
+    it.each([
+      [true, 'floating'],
+      [false, 'off'],
+    ])('turns a switch set to %s into %s', (shown, floatingButton) => {
+      const options = createV21Options()
+
+      const result = upgrade({ ...options, showFloatingButton: shown }, 28)
+
+      expect(result.data).toEqual({ ...options, floatingButton })
     })
   })
 

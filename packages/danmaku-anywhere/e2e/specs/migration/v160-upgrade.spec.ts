@@ -110,13 +110,16 @@ function assertExtensionOptions(
   seeded: OptionsSnapshot,
   upgraded: OptionsSnapshot
 ): void {
-  const before = seeded.extensionOptions?.data as Record<string, unknown>
+  const stored = seeded.extensionOptions?.data as Record<string, unknown>
+  const { showFloatingButton, ...before } = stored
+  expect(showFloatingButton, 'the fixture turned the button off').toBe(false)
   const after = upgraded.extensionOptions?.data as Record<string, unknown>
   expect(upgraded.extensionOptions?.version).toBe(
     LATEST_EXTENSION_OPTIONS_VERSION
   )
   expect(after, 'extensionOptions kept what the user set in v1.6.0').toEqual({
     ...before,
+    floatingButton: 'off',
     showReleaseNotes: after.showReleaseNotes,
     playerOptions: {
       ...(before.playerOptions as Record<string, unknown>),

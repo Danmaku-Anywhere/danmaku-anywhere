@@ -359,17 +359,17 @@ export class RpcManager {
           sender.tab.id
         )
       },
-      openPopupInNewWindow: async ({ path, tabId, width, height }) => {
+      openPopupInNewWindow: async ({ path, tabId, width, height }, sender) => {
         void platform.windows.create({
-          url: buildDetachedPopupUrl(path, tabId),
+          url: buildDetachedPopupUrl(path, tabId ?? sender.tab?.id),
           type: 'popup',
           width: width ?? 550,
           height: height ?? 650,
         })
       },
-      openPopupInNewTab: async ({ path, tabId }) => {
+      openPopupInNewTab: async ({ path, tabId }, sender) => {
         void platform.tabs.create({
-          url: buildDetachedPopupUrl(path, tabId),
+          url: buildDetachedPopupUrl(path, tabId ?? sender.tab?.id),
         })
       },
       providerConfigDelete: async (id, sender) => {

@@ -1,6 +1,6 @@
-import type { BrowserContext } from '@playwright/test'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Popup } from '../../pom/Popup'
+import { getTabId, getWindowCount } from '../../setup/browserTabs'
 import { expect, test } from '../../setup/fixtures'
 import { uiText } from '../../setup/i18n'
 
@@ -13,28 +13,6 @@ import { uiText } from '../../setup/i18n'
  * opened for a tab reads that tab, not itself, when checking whether the page
  * can host danmaku.
  */
-
-async function getWindowCount(context: BrowserContext): Promise<number> {
-  const [sw] = context.serviceWorkers()
-  const worker = sw ?? (await context.waitForEvent('serviceworker'))
-  return worker.evaluate(() => chrome.windows.getAll().then((w) => w.length))
-}
-
-async function getTabId(
-  context: BrowserContext,
-  urlPattern: string
-): Promise<number> {
-  const [sw] = context.serviceWorkers()
-  const worker = sw ?? (await context.waitForEvent('serviceworker'))
-  const tabId = await worker.evaluate(async (url) => {
-    const [tab] = await chrome.tabs.query({ url })
-    return tab?.id
-  }, urlPattern)
-  if (tabId === undefined) {
-    throw new Error(`No tab matches ${urlPattern}`)
-  }
-  return tabId
-}
 
 test('open in new window spawns a detached popup window', async ({
   context,

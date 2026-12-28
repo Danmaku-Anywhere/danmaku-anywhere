@@ -5,7 +5,7 @@ import type {
   WithSeason,
 } from '@danmaku-anywhere/danmaku-model'
 import { Settings } from '@mui/icons-material'
-import { IconButton } from '@mui/material'
+import { Button, IconButton } from '@mui/material'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDialog } from '@/common/components/Dialog/dialogStore'
@@ -25,6 +25,7 @@ export interface SearchPageCoreProps {
   onSearchTermChange: (term: string) => void
   providerId?: string
   onProviderIdChange: (id: string) => void
+  onManageSources: () => void
   dragOverlayPortal?: HTMLElement | null
   resultsRef?: RefObject<HTMLDivElement | null>
   focusToken?: number
@@ -37,6 +38,7 @@ export function SearchPageCore({
   onSearchTermChange,
   providerId,
   onProviderIdChange,
+  onManageSources,
   dragOverlayPortal,
   resultsRef,
   focusToken,
@@ -58,6 +60,13 @@ export function SearchPageCore({
   return (
     <TabLayout>
       <TabToolbar title={t('searchPage.title', 'Search')}>
+        <Button
+          size="small"
+          onClick={onManageSources}
+          sx={{ color: 'text.secondary', flexShrink: 0 }}
+        >
+          {t('searchPage.manageSources', 'Manage sources')}
+        </Button>
         <IconButton
           aria-label={t('searchPage.settings.title', 'Settings')}
           onClick={handleOpenSettings}
@@ -71,6 +80,7 @@ export function SearchPageCore({
         onSearchTermChange={onSearchTermChange}
         providerId={providerId}
         onProviderIdChange={onProviderIdChange}
+        onManageSources={onManageSources}
         onSeasonClick={onSeasonClick}
         onImportSuccess={onImportSuccess}
         focusToken={focusToken}

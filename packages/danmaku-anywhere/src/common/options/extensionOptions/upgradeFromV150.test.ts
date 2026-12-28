@@ -37,7 +37,7 @@ describe('extensionOptions upgrade from the v1.5.0 fixture', () => {
     expect(await service.options.getVersion()).toBe(
       service.options.latestVersion
     )
-    expect(service.options.latestVersion).toBe(28)
+    expect(service.options.latestVersion).toBe(29)
   })
 
   it('equals the stored values plus the new defaults and nothing else', () => {
@@ -52,7 +52,7 @@ describe('extensionOptions upgrade from the v1.5.0 fixture', () => {
         ...fixture.data.hotkeys,
         openSearchPanel: defaultKeymap.openSearchPanel,
       },
-      showFloatingButton: true,
+      floatingButton: 'floating',
       autoBookmark: false,
       infoPanel: {},
     })

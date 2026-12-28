@@ -248,8 +248,29 @@ export class IntegrationPage {
       .and(this.page.getByTestId('floating-button'))
   }
 
+  // The drawn part of the edge button. The button itself is only its hit area.
+  edgeButtonFace(): Locator {
+    return this.page.getByTestId('floating-button').locator('> span')
+  }
+
+  async dragFloatingButton(to: { x: number; y: number }): Promise<void> {
+    const box = await this.floatingButton().boundingBox()
+    if (!box) {
+      throw new Error('IntegrationPage.dragFloatingButton: button not laid out')
+    }
+    await this.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await this.page.mouse.down()
+    await this.page.mouse.move(to.x, to.y, { steps: 8 })
+    await this.page.mouse.up()
+  }
+
   controllerWindow(): Locator {
     return this.page.getByTestId('controller-window')
+  }
+
+  async openControllerTab(name: RegExp): Promise<void> {
+    await this.page.keyboard.press('Alt+K')
+    await this.controllerWindow().getByRole('tab', { name }).click()
   }
 
   // The button's drag container and the controller window are MUI Poppers,

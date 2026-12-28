@@ -29,7 +29,7 @@ export const defaultExtensionOptions: ExtensionOptions = {
   enableAnalytics: true,
   id: undefined,
   restrictInitiatorDomain: true,
-  showFloatingButton: true,
+  floatingButton: 'floating',
   autoBookmark: false,
   infoPanel: {},
 }

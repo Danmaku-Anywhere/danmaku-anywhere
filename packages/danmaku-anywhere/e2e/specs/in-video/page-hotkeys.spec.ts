@@ -31,7 +31,7 @@ async function openWithoutButton(
   da: Parameters<typeof seedFixtureIntegration>[1]
 ) {
   await seedFixtureIntegration(context, da, [MOUNT_PATTERN], {
-    showFloatingButton: false,
+    floatingButton: 'off',
   })
   await integrationPage.open(NATIVE_URL, 'native-video.html')
   await da.mount.waitForMount(undefined, 15_000)

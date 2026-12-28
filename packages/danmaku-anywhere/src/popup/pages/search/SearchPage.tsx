@@ -25,6 +25,7 @@ export const SearchPage = () => {
       onSearchTermChange={(value) => setSearch({ keyword: value })}
       providerId={providerId}
       onProviderIdChange={(id) => setSearch({ providerId: id })}
+      onManageSources={() => navigate('/providers')}
       onSeasonClick={(season) => {
         upsertSeason.mutate(season, {
           onSuccess: (persisted) => {
