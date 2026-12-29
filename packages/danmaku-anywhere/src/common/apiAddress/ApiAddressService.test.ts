@@ -11,8 +11,8 @@ import { silentLogger } from '@/tests/silentLogger'
 import { ApiAddressService } from './ApiAddressService'
 
 const MAIN = 'https://api.danmaku.weeblify.app'
-const SECOND = 'https://danmaku-api.weeblify.app'
-const WEBSITE = 'https://danmaku.weeblify.app/api'
+const SECOND = 'https://danmaku-core.weeblify.app'
+const WEBSITE = 'https://danmaku.weeblify.app/core'
 
 const GIVE_UP_MS = 6000
 

@@ -616,8 +616,8 @@ describe('ManifestRegistry', () => {
 
   it('update reaches the catalog on another address before the index times out', async () => {
     const main = 'https://api.danmaku.weeblify.app'
-    const second = 'https://danmaku-api.weeblify.app'
-    const website = 'https://danmaku.weeblify.app/api'
+    const second = 'https://danmaku-core.weeblify.app'
+    const website = 'https://danmaku.weeblify.app/core'
     vi.stubEnv('VITE_PROXY_URL', main)
     vi.useFakeTimers()
     // The browser's own timer does not follow the fake clock.

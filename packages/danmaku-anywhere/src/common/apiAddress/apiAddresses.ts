@@ -1,11 +1,11 @@
 const FALLBACK_ADDRESSES: Record<string, string[]> = {
   'https://api.danmaku.weeblify.app': [
-    'https://danmaku-api.weeblify.app',
-    'https://danmaku.weeblify.app/api',
+    'https://danmaku-core.weeblify.app',
+    'https://danmaku.weeblify.app/core',
   ],
   'https://api.danmaku-staging.weeblify.app': [
-    'https://danmaku-api-staging.weeblify.app',
-    'https://danmaku-api-staging.weeblify.app/api',
+    'https://danmaku-core-staging.weeblify.app',
+    'https://danmaku-core-staging.weeblify.app/core',
   ],
 }
 

@@ -55,8 +55,8 @@ describe('extensionFetchLike', () => {
 
 describe('extensionFetchLike when the main API address is unreachable', () => {
   const MAIN = 'https://api.danmaku.weeblify.app'
-  const SECOND = 'https://danmaku-api.weeblify.app'
-  const WEBSITE = 'https://danmaku.weeblify.app/api'
+  const SECOND = 'https://danmaku-core.weeblify.app'
+  const WEBSITE = 'https://danmaku.weeblify.app/core'
   const CUSTOM = 'https://dandan.example.com'
 
   function setup() {

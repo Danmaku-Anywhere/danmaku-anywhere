@@ -30,8 +30,8 @@ describe('NetRequestManager', () => {
 
     expect(rules.map((rule) => rule.condition.urlFilter)).toEqual([
       '|https://api.danmaku.weeblify.app/',
-      '|https://danmaku-api.weeblify.app/',
-      '|https://danmaku.weeblify.app/api/',
+      '|https://danmaku-core.weeblify.app/',
+      '|https://danmaku.weeblify.app/core/',
     ])
     for (const rule of rules) {
       expect(rule.action.requestHeaders).toContainEqual({
