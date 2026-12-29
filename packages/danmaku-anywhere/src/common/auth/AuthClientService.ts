@@ -26,7 +26,6 @@ export class AuthClientService {
 
     switch (input.provider) {
       case 'email': {
-        // The server only accepts a link to its main address here.
         const callbackURL = new URL(
           '/pages/verify-email',
           import.meta.env.VITE_PROXY_URL

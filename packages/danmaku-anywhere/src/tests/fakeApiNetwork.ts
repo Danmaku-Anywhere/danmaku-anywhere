@@ -19,7 +19,6 @@ interface SentRequest {
 }
 
 export const SLOW_ANSWER_MS = 10_000
-// Lands while a check that began after three seconds is still waiting.
 export const LATE_ANSWER_MS = 4000
 const SLOW_CHECK_MS = 2000
 

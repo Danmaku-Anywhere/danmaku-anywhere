@@ -12,7 +12,6 @@ interface RequestOptions {
   signal?: AbortSignal | null
 }
 
-// Both a `Response` and what `extensionFetchLike` returns.
 interface Answer {
   headers: { get(name: string): string | null | undefined }
 }
@@ -49,9 +48,7 @@ function followSignal(signal: AbortSignal | null | undefined): AbortController {
   return controller
 }
 
-// A website or a block page can answer at an address too, so only our server's
-// own header counts. The name is in lowercase for the plain map that
-// `extensionFetchLike` returns.
+// Lowercase, because `extensionFetchLike` returns its headers in a plain map.
 function isFromOurServer({ headers }: Answer): boolean {
   return headers.get('x-powered-by') === 'DanmakuAnywhere'
 }
@@ -70,13 +67,6 @@ async function isOurServer(address: string): Promise<boolean> {
   return isFromOurServer(await sent)
 }
 
-/**
- * Sends requests for our API to an address that works on the user's network.
- * The rest of the extension keeps using the build's own address, also in saved
- * settings, and it is replaced here as a request goes out.
- *
- * The background must be the only user: it holds the address in memory.
- */
 @injectable('Singleton')
 export class ApiAddressService {
   private readonly logger: ILogger
@@ -93,7 +83,7 @@ export class ApiAddressService {
     this.logger = logger.sub('[ApiAddressService]')
   }
 
-  /** A drop-in for `fetch`, but a `Request` keeps the address it was made with. */
+  // A `Request` keeps the address it was made with.
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     if (input instanceof Request) {
       return fetch(input, init)
@@ -103,10 +93,6 @@ export class ApiAddressService {
     )
   }
 
-  /**
-   * Calls `send` with the URL to use. A GET may be sent a second time, to
-   * another address; its first signal is then aborted.
-   */
   async request<T extends Answer>(
     url: string,
     { method = 'GET', signal }: RequestOptions,
@@ -126,10 +112,6 @@ export class ApiAddressService {
     )
   }
 
-  /**
-   * Runs a call of the backend SDK, which picks its address from its own store
-   * and never times out.
-   */
   async runSdkCall<T>(call: () => Promise<T>): Promise<T> {
     if (!this.hasFallbacks()) {
       return call()
@@ -147,7 +129,6 @@ export class ApiAddressService {
     if (!this.hasFallbacks()) {
       return null
     }
-    // One address can be the start of another, and the longer one is meant.
     const address = this.addresses
       .filter((known) => url === known || url.startsWith(`${known}/`))
       .sort((a, b) => b.length - a.length)
@@ -184,15 +165,12 @@ export class ApiAddressService {
     return send(`${next}${path}`, signal ?? undefined)
   }
 
-  // A fallback can stop being our server after the switch, and the main address
-  // may work again by then.
   private accept(address: string, answer: Answer): void {
     if (address !== this.addresses[0] && !isFromOurServer(answer)) {
       throw new Error(`${address} is no longer our server`)
     }
   }
 
-  // Another request may have switched already while this one was waiting.
   private async replace(address: string): Promise<string> {
     if (this.active === address) {
       await this.check()
