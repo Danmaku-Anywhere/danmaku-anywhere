@@ -4,12 +4,20 @@ import {
   getCookiesForHost,
 } from '@/background/netRequest/cookieReplay'
 import { setSessionHeader } from '@/background/netRequest/setSessionHeader'
+import { ApiAddressService } from '@/common/apiAddress/ApiAddressService'
+import { container } from '../../ioc'
 import { isBlockedUrl } from './blockedHosts'
+
+export const extensionFetchLike: FetchLike = (input, init) => {
+  return container
+    .get(ApiAddressService)
+    .request(input, init ?? {}, (url, signal) => send(url, { ...init, signal }))
+}
 
 // fetch() drops forbidden request headers, so rewriteHeaders steps use a
 // short-lived DNR session rule. Captured cookies are also injected since
 // Partitioned cookies are not auto-attached on service-worker fetch() calls.
-export const extensionFetchLike: FetchLike = async (input, init) => {
+const send: FetchLike = async (input, init) => {
   if (isBlockedUrl(input)) {
     throw new Error(`Requests to ${new URL(input).hostname} are not allowed`)
   }

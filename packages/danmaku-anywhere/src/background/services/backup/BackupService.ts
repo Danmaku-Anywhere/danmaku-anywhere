@@ -7,6 +7,7 @@ import { inject, injectable } from 'inversify'
 import { ConfigStateService } from '@/background/services/backup/ConfigStateService'
 import type { IBackupSink } from '@/background/services/backup/sinks/IBackupSink'
 import { ProviderService } from '@/background/services/providers/ProviderService'
+import { ApiAddressService } from '@/common/apiAddress/ApiAddressService'
 import { BackupFileError } from '@/common/backup/BackupFileError'
 import type {
   BackupData,
@@ -23,7 +24,8 @@ export class BackupService {
     @inject(UserAuthStore)
     private userAuthStore: UserAuthStore,
     @inject(ProviderService)
-    private providerService: ProviderService
+    private providerService: ProviderService,
+    @inject(ApiAddressService) private apiAddress: ApiAddressService
   ) {}
 
   async getBackupData(): Promise<BackupData> {
@@ -65,31 +67,40 @@ export class BackupService {
   }
 
   async getCloudBackups(): Promise<CloudBackupItem[]> {
-    const result = await listCloudBackups(await this.getAuth())
-    if (!result.success) {
-      throw result.error
-    }
-    return result.data
+    const auth = await this.getAuth()
+    return this.apiAddress.runSdkCall(async () => {
+      const result = await listCloudBackups(auth)
+      if (!result.success) {
+        throw result.error
+      }
+      return result.data
+    })
   }
 
   async createCloudBackup(): Promise<{ success: boolean; id: string }> {
     const data = await this.getBackupData()
-    const result = await createCloudBackupApi(
-      data,
-      data.meta.extensionVersion,
-      await this.getAuth()
-    )
-    if (!result.success) {
-      throw result.error
-    }
-    return result.data
+    const auth = await this.getAuth()
+    return this.apiAddress.runSdkCall(async () => {
+      const result = await createCloudBackupApi(
+        data,
+        data.meta.extensionVersion,
+        auth
+      )
+      if (!result.success) {
+        throw result.error
+      }
+      return result.data
+    })
   }
 
   async downloadCloudBackup(id: string): Promise<unknown> {
-    const result = await downloadCloudBackupApi(id, await this.getAuth())
-    if (!result.success) {
-      throw result.error
-    }
-    return result.data
+    const auth = await this.getAuth()
+    return this.apiAddress.runSdkCall(async () => {
+      const result = await downloadCloudBackupApi(id, auth)
+      if (!result.success) {
+        throw result.error
+      }
+      return result.data
+    })
   }
 }

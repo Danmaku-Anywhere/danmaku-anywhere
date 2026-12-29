@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiAddressService } from '@/common/apiAddress/ApiAddressService'
 import { DEFAULT_MOUNT_CONFIG_AI_CONFIG } from '@/common/options/mountConfig/schema'
 import { silentLogger } from '@/tests/silentLogger'
 import { GenAIService } from './GenAIService'
 
 function createService() {
-  return new GenAIService(silentLogger, null as never)
+  return new GenAIService(
+    silentLogger,
+    null as never,
+    new ApiAddressService(silentLogger)
+  )
 }
 
 function respondWith(body: unknown) {

@@ -5,6 +5,7 @@ import { generateText, NoObjectGeneratedError, Output } from 'ai'
 import { inject, injectable } from 'inversify'
 import { z } from 'zod'
 import { EXTRACT_TITLE_SYSTEM_PROMPT } from '@/common/ai/prompts'
+import { ApiAddressService } from '@/common/apiAddress/ApiAddressService'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { BUILT_IN_AI_PROVIDER_ID } from '@/common/options/aiProviderConfig/constant'
 import type { AiProviderConfigInput } from '@/common/options/aiProviderConfig/schema'
@@ -22,7 +23,8 @@ export class GenAIService {
   constructor(
     @inject(LoggerSymbol) logger: ILogger,
     @inject(AiProviderConfigService)
-    public readonly aiProviderConfig: AiProviderConfigService
+    public readonly aiProviderConfig: AiProviderConfigService,
+    @inject(ApiAddressService) private apiAddress: ApiAddressService
   ) {
     this.logger = logger.sub('[GenAIService]')
   }
@@ -37,14 +39,17 @@ export class GenAIService {
     const activeProviderId = providerId
 
     if (activeProviderId === BUILT_IN_AI_PROVIDER_ID) {
-      const result = await runTask('extractTitle', input)
-      if (!result.success) {
-        throw result.error
-      }
-      if (result.data.title.trim().length === 0) {
+      const extracted = await this.apiAddress.runSdkCall(async () => {
+        const result = await runTask('extractTitle', input)
+        if (!result.success) {
+          throw result.error
+        }
+        return result.data
+      })
+      if (extracted.title.trim().length === 0) {
         throw new Error('No title found')
       }
-      return result.data
+      return extracted
     }
 
     const providerConfig = await this.aiProviderConfig.mustGet(activeProviderId)

@@ -7,11 +7,15 @@ type TokenStore = {
   setToken: (token: string | null) => Promise<void>
 }
 
-export function createAuthClientInstance(tokenStore: TokenStore) {
+export function createAuthClientInstance(
+  tokenStore: TokenStore,
+  customFetchImpl: typeof fetch
+) {
   return createAuthClient({
     baseURL: getAuthBaseUrl(),
     plugins: [jwtClient()],
     fetchOptions: {
+      customFetchImpl,
       auth: {
         type: 'Bearer',
         token: () => tokenStore.getTokenSync(),

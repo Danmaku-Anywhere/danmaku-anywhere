@@ -57,7 +57,7 @@ export const CATALOG_EMPTY_MESSAGE =
 
 export type CatalogSyncResult = 'synced' | 'unreachable' | 'empty'
 
-const INDEX_TIMEOUT_MS = 5000
+const INDEX_TIMEOUT_MS = 8000
 // File fetches run concurrently, so this only stretches a sync when a file is
 // actually slow, typically the first request after a catalog release while
 // the edge cache is still cold.
