@@ -2,6 +2,7 @@ import { uploadFile } from '@danmaku-anywhere/backend-sdk/files'
 import { inject, injectable } from 'inversify'
 import JSZip from 'jszip'
 import { NetRequestManager } from '@/background/netRequest/NetrequestManager'
+import { ApiAddressService } from '@/common/apiAddress/ApiAddressService'
 import { ExtensionOptionsService } from '@/common/options/extensionOptions/service'
 import { IntegrationPolicyService } from '@/common/options/integrationPolicyStore/service'
 import { MountConfigService } from '@/common/options/mountConfig/service'
@@ -30,7 +31,8 @@ export class DebugFileService {
     private extensionOptionsService: ExtensionOptionsService,
     @inject(MountConfigService) private mountConfigService: MountConfigService,
     @inject(IntegrationPolicyService)
-    private integrationPolicyService: IntegrationPolicyService
+    private integrationPolicyService: IntegrationPolicyService,
+    @inject(ApiAddressService) private apiAddress: ApiAddressService
   ) {}
 
   async clear() {
@@ -50,7 +52,7 @@ export class DebugFileService {
       type: 'application/zip',
     })
 
-    const res = await uploadFile(file)
+    const res = await this.apiAddress.runSdkCall(() => uploadFile(file))
 
     return res
   }

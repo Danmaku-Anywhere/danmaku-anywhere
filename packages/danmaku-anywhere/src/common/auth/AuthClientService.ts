@@ -1,4 +1,5 @@
 import { inject, injectable } from 'inversify'
+import { ApiAddressService } from '@/common/apiAddress/ApiAddressService'
 import { createAuthClientInstance } from '@/common/auth/createAuthClient'
 import type {
   AuthActionResult,
@@ -15,13 +16,17 @@ type AuthClient = ReturnType<typeof createAuthClientInstance>
 export class AuthClientService {
   private client: AuthClient | null = null
 
-  constructor(@inject(UserAuthStore) private userAuthStore: UserAuthStore) {}
+  constructor(
+    @inject(UserAuthStore) private userAuthStore: UserAuthStore,
+    @inject(ApiAddressService) private apiAddress: ApiAddressService
+  ) {}
 
   async signUp(input: AuthSignUpInput): Promise<AuthActionResult> {
     const client = await this.getClient()
 
     switch (input.provider) {
       case 'email': {
+        // The server only accepts a link to its main address here.
         const callbackURL = new URL(
           '/pages/verify-email',
           import.meta.env.VITE_PROXY_URL
@@ -140,7 +145,10 @@ export class AuthClientService {
   private async getClient() {
     if (!this.client) {
       await this.userAuthStore.ensureReady()
-      this.client = createAuthClientInstance(this.userAuthStore)
+      this.client = createAuthClientInstance(
+        this.userAuthStore,
+        (input, init) => this.apiAddress.fetch(input, init)
+      )
     }
     return this.client
   }

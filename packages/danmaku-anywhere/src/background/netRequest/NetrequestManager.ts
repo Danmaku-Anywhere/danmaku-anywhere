@@ -1,4 +1,5 @@
 import { inject, injectable } from 'inversify'
+import { getApiAddresses } from '@/common/apiAddress/apiAddresses'
 import { type ILogger, LoggerSymbol } from '@/common/Logger'
 import { platform } from '@/common/platform/platform'
 import { getSelfDomain } from './getSelfDomain'
@@ -35,18 +36,17 @@ enum ResourceType {
   OTHER = 'other',
 }
 
-const PROXY_RULE_ID = 3 // keep old id
+// One for each API address. 3 is the id that installed versions already use.
+const PROXY_RULE_IDS = [3, 4, 5]
 
 // declarativeNetRequest rejects the whole update if any header SET op carries
 // an undefined value, so only emit headers whose value is present and skip the
-// rule entirely when the proxy is not configured.
+// rule entirely when the proxy is not configured. The server only trusts requests
+// with this Origin, so every address it answers on needs the rule. The slash
+// keeps the address that is a path on our website from matching its other pages.
 function buildProxyRules(
   selfDomain: string
 ): chrome.declarativeNetRequest.Rule[] {
-  const proxyUrl = import.meta.env.VITE_PROXY_URL
-  if (!proxyUrl) {
-    return []
-  }
   const proxyOrigin = import.meta.env.VITE_PROXY_ORIGIN
   const requestHeaders: chrome.declarativeNetRequest.ModifyHeaderInfo[] = []
   if (proxyOrigin) {
@@ -64,16 +64,14 @@ function buildProxyRules(
     })
   }
   requestHeaders.push({ header: 'Cookie', operation: HeaderOperation.REMOVE })
-  return [
-    {
-      id: PROXY_RULE_ID,
-      action: { type: RuleActionType.MODIFY_HEADERS, requestHeaders },
-      condition: {
-        urlFilter: `|${proxyUrl}`,
-        resourceTypes: [ResourceType.XMLHTTPREQUEST],
-      },
+  return getApiAddresses().map((address, index) => ({
+    id: PROXY_RULE_IDS[index],
+    action: { type: RuleActionType.MODIFY_HEADERS, requestHeaders },
+    condition: {
+      urlFilter: `|${address}/`,
+      resourceTypes: [ResourceType.XMLHTTPREQUEST],
     },
-  ]
+  }))
 }
 
 @injectable('Singleton')
@@ -90,7 +88,7 @@ export class NetRequestManager {
     platform.runtime.onInstalled.addListener(async () => {
       try {
         await platform.declarativeNetRequest.updateDynamicRules({
-          removeRuleIds: [PROXY_RULE_ID],
+          removeRuleIds: PROXY_RULE_IDS,
           addRules: this.rules,
         })
         this.logger.debug('Updated net request dynamic rules')

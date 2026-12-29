@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { container } from '@/background/ioc'
+import { ApiAddressService } from '@/common/apiAddress/ApiAddressService'
 import { createLogger, type LogEntry } from '@/common/Logger'
 import { publishDataChange } from '@/common/messaging/dataChangeChannel'
+import { stubApiNetwork } from '@/tests/fakeApiNetwork'
 import { installFakePlatform } from '@/tests/platform/createFakePlatform'
 import { silentLogger } from '@/tests/silentLogger'
 import { bundledCatalogIndex, bundledManifestRaw } from './bundledCatalog'
@@ -609,6 +612,48 @@ describe('ManifestRegistry', () => {
     expect(stored?.message).toContain(manifestPath('slow'))
     expect(stored?.message).toContain('"name":"TimeoutError"')
     expect(stored?.message).toContain('"message":"signal timed out"')
+  })
+
+  it('update reaches the catalog on another address before the index times out', async () => {
+    const main = 'https://api.danmaku.weeblify.app'
+    const second = 'https://danmaku-api.weeblify.app'
+    const website = 'https://danmaku.weeblify.app/api'
+    vi.stubEnv('VITE_PROXY_URL', main)
+    vi.useFakeTimers()
+    // The browser's own timer does not follow the fake clock.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController()
+      setTimeout(() => controller.abort(new Error('timed out')), ms)
+      return controller.signal
+    })
+    container
+      .rebind(ApiAddressService)
+      .toConstantValue(new ApiAddressService(silentLogger))
+    const network = stubApiNetwork(
+      { [main]: 'hangs', [second]: 'up', [website]: 'up' },
+      (url) =>
+        Response.json(
+          url.includes('/manifest/file')
+            ? makeManifest('one')
+            : { manifests: [catalogEntry('one')] }
+        )
+    )
+    const logEntries: LogEntry[] = []
+    const logger = createLogger('', {
+      onLog: (entry) => logEntries.push(entry),
+    })
+    const registry = new ManifestRegistry(logger, new InMemoryStore())
+
+    const result = registry.update()
+    await vi.advanceTimersByTimeAsync(6000)
+
+    await expect(result).resolves.toBe('synced')
+    expect(network.urls().slice(0, 2)).toEqual([
+      `${main}/manifest`,
+      `${second}/manifest`,
+    ])
+    expect(nonBundled(await registeredIds(registry))).toEqual(['one'])
+    expect(logEntries).toEqual([])
   })
 
   it('file fetches get a longer timeout than the index fetch', async () => {
