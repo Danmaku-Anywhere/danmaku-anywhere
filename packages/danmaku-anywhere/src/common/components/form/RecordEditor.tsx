@@ -28,16 +28,6 @@ type FormValues = {
   entries: Entry[]
 }
 
-function toEntries(
-  record: Record<string, string>,
-  valueType: 'string' | 'json'
-): Entry[] {
-  return Object.entries(record).map(([k, v]) => ({
-    key: k,
-    value: valueType === 'json' ? JSON.stringify(v, null, 2) : String(v),
-  }))
-}
-
 export const RecordEditor = ({
   value = {},
   onChange,
@@ -49,7 +39,10 @@ export const RecordEditor = ({
   const { t } = useTranslation()
   const { control, subscribe } = useForm<FormValues>({
     defaultValues: {
-      entries: toEntries(value, valueType),
+      entries: Object.entries(value).map(([key, text]) => ({
+        key,
+        value: text,
+      })),
     },
     mode: 'onChange',
   })
@@ -65,26 +58,12 @@ export const RecordEditor = ({
     const unsub = subscribe({
       formState: {
         values: true,
-        isDirty: true,
       },
-      callback: ({ values, isDirty }) => {
-        if (!isDirty) {
-          return
-        }
+      callback: ({ values }) => {
         const newRecord: Record<string, string> = {}
         values.entries?.forEach((entry) => {
           if (entry.key) {
-            if (valueType === 'json') {
-              try {
-                // invalid json will throw
-                JSON.parse(entry.value)
-                newRecord[entry.key] = entry.value
-              } catch {
-                // invalid json, noop
-              }
-            } else {
-              newRecord[entry.key] = entry.value
-            }
+            newRecord[entry.key] = entry.value
           }
         })
         stableOnChange(newRecord)
@@ -92,7 +71,7 @@ export const RecordEditor = ({
     })
 
     return () => unsub()
-  }, [subscribe, stableOnChange, valueType])
+  }, [subscribe, stableOnChange])
 
   return (
     <Stack spacing={2}>
@@ -125,6 +104,7 @@ export const RecordEditor = ({
             )}
             rules={{
               required: t('form.required', 'This field is required'),
+              deps: `entries.${index}.value`,
             }}
           />
 
@@ -142,6 +122,7 @@ export const RecordEditor = ({
                 error={!!fieldState.error}
                 helperText={fieldState.error?.message}
                 fullWidth
+                required={valueType === 'json'}
               />
             )}
             rules={{
@@ -150,7 +131,7 @@ export const RecordEditor = ({
                   return true
                 }
                 try {
-                  JSON.parse(value || 'null')
+                  JSON.parse(value)
                   return true
                 } catch {
                   return t(

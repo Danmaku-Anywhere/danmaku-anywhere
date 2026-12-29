@@ -8,7 +8,7 @@ export const zWevipDanmaku = z
       z
         .tuple([
           zTime, // time
-          z.string().refine((mode) => {
+          z.string().transform((mode) => {
             switch (mode) {
               case 'top':
                 return CommentMode.top

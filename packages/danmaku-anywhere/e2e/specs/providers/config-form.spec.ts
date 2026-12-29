@@ -12,7 +12,8 @@ import { applyProfile } from '../../setup/profile'
  * and a manifest source, asserting the schema-driven fields show,
  * a save toast appears, and the edited values land in stored configValues.
  * Also asserts the schema's `required` constraint blocks saving an empty
- * auth header until it is filled, and that configSchema constraints
+ * auth header until it is filled, that a header name requests cannot carry
+ * is refused, and that configSchema constraints
  * (format: uri, minimum) surface as field errors and block saving until
  * the values are fixed. Field titles localize with the UI language,
  * so they are matched against both the English source and the zh override.
@@ -97,6 +98,41 @@ test('enforces the schema required constraint on auth headers', async ({
   const saved = await da.providerConfig.get('custom-ddp-form')
   expect(saved?.configValues.auth).toMatchObject({
     headers: [{ key: 'X-Token', value: 'secret' }],
+  })
+})
+
+test('rejects an auth header name that requests cannot carry', async ({
+  context,
+  page,
+  extensionId,
+  da,
+}) => {
+  await applyProfile(context, da, {
+    customProviders: [
+      {
+        ...customDdp,
+        configValues: {
+          baseUrl: 'https://compat.example.invalid',
+          auth: {
+            enabled: true,
+            headers: [{ key: 'X-Token', value: 'secret' }],
+          },
+        },
+      },
+    ],
+  })
+
+  const popup = await Popup.open(page, extensionId, '/providers')
+  await popup.providers.edit('My DDP Server')
+  await popup.providers.fillField('auth.headers.0.key', 'Authorization')
+  await popup.providers.save()
+
+  await expect(
+    popup.providers.schemaInput('auth.headers.0.key')
+  ).toHaveAttribute('aria-invalid', 'true')
+  const saved = await da.providerConfig.get('custom-ddp-form')
+  expect(saved?.configValues.auth).toMatchObject({
+    headers: [{ key: 'X-Token' }],
   })
 })
 

@@ -417,7 +417,7 @@ export type PlayerRelayCommands = {
     void,
     FrameContext
   >
-  'relay:command:enterPip': RPCDef<InputWithFrameId<void>, void, FrameContext>
+  'relay:command:togglePip': RPCDef<InputWithFrameId<void>, void, FrameContext>
   'relay:command:controllerReady': RPCDef<
     InputWithFrameId<{ session: ControllerSession }>,
     void,

@@ -8,9 +8,10 @@ import { TabLayout } from '@/common/components/layout/TabLayout'
 import { TabToolbar } from '@/common/components/layout/TabToolbar'
 import { ListAddButton } from '@/common/components/ListAddButton'
 import { useToast } from '@/common/components/Toast/toastStore'
-import type {
-  AiProviderConfig,
-  AiProviderConfigInput,
+import {
+  type AiProviderConfig,
+  type AiProviderConfigInput,
+  toAiProviderConfigInput,
 } from '@/common/options/aiProviderConfig/schema'
 import { useEditAiProviderConfig } from '@/common/options/aiProviderConfig/useAiProviderConfig'
 import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
@@ -29,7 +30,7 @@ export const AiProvidersPage = (): ReactElement => {
     useState<AiProviderConfigInput | null>(null)
 
   const handleEditProvider = (provider: AiProviderConfig) => {
-    setEditingProvider(provider)
+    setEditingProvider(toAiProviderConfigInput(provider))
     setMode('edit')
   }
 

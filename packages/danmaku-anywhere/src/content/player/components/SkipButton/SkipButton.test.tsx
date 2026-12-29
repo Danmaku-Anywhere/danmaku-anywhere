@@ -2,7 +2,6 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/common/localization/i18n'
-import { SkipTarget } from '@/content/player/videoSkip/SkipTarget'
 import { SkipButton } from './SkipButton'
 
 /**
@@ -28,7 +27,7 @@ function renderSkipButton() {
   act(() => {
     root?.render(
       <SkipButton
-        target={new SkipTarget({ startTime: 10, endTime: 95 })}
+        skipToSec={95}
         onClick={() => undefined}
         onClose={() => undefined}
       />

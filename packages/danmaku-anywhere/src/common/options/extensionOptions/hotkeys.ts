@@ -3,7 +3,7 @@ import type { Hotkey } from '@/common/options/extensionOptions/schema'
 import { createLocalizationMap } from '@/common/utils/createLocalizationMap'
 import { properCase } from '@/common/utils/utils'
 
-export const createHotkey = (key: string, enabled = true) => {
+const createHotkey = (key: string, enabled = true) => {
   return {
     key,
     enabled,
@@ -43,6 +43,11 @@ export const defaultKeymap: Keymap = {
   openSearchPanel: createHotkey('alt+k'),
 } as const
 
+/** The name react-hotkeys-hook matches a physical key by. */
+export function hotkeyNameFromCode(code: string) {
+  return code.toLowerCase().replace(/key|digit|numpad/, '')
+}
+
 const macModifierSymbols: Record<string, string> = {
   ctrl: '⌃',
   shift: '⇧',
@@ -55,21 +60,29 @@ const keySymbols: Record<string, string> = {
   shift: 'Shift',
   alt: 'Alt',
   meta: 'Win',
-  arrowLeft: '←',
-  arrowRight: '→',
-  arrowUp: '↑',
-  arrowDown: '↓',
-  ' ': 'Space',
+  arrowleft: '←',
+  arrowright: '→',
+  arrowup: '↑',
+  arrowdown: '↓',
   backspace: '⌫',
+  backquote: '`',
+  minus: '-',
+  equal: '=',
+  bracketleft: '[',
+  bracketright: ']',
+  backslash: '\\',
+  semicolon: ';',
+  quote: "'",
+  comma: ',',
+  period: '.',
+  slash: '/',
 }
 
 interface GetKeySymbolMapOptions {
   isMacOs?: boolean
 }
 
-export const getKeySymbolMap = ({
-  isMacOs = false,
-}: GetKeySymbolMapOptions = {}) => {
+const getKeySymbolMap = ({ isMacOs = false }: GetKeySymbolMapOptions = {}) => {
   if (isMacOs) {
     return { ...keySymbols, ...macModifierSymbols }
   }

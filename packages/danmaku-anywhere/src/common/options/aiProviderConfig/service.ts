@@ -10,11 +10,7 @@ import type { OptionsService } from '@/common/options/optionsService/OptionsServ
 import { aiProviderConfigDescriptor } from '@/common/options/optionStores'
 import { invariant } from '@/common/utils/utils'
 import { BUILT_IN_AI_PROVIDER, BUILT_IN_AI_PROVIDER_ID } from './constant'
-import {
-  type AiProviderConfig,
-  zAiProviderConfig,
-  zStoredAiProviderConfig,
-} from './schema'
+import { type AiProviderConfig, zStoredAiProviderConfig } from './schema'
 import { LATEST_AI_PROVIDER_CONFIG_VERSION } from './version'
 
 @injectable('Singleton')
@@ -55,8 +51,7 @@ export class AiProviderConfigService implements IStoreService {
     return config
   }
 
-  async create(input: unknown) {
-    const config = await zAiProviderConfig.parseAsync(input)
+  async create(config: AiProviderConfig) {
     const configs = await this.getAll()
     await this.options.set([...configs, config])
     return config

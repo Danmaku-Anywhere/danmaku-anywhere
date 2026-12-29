@@ -9,14 +9,10 @@ const areRectsEqual = (rect1: DOMRectReadOnly, rect2: DOMRectReadOnly) => {
 
 const getRect = (node: HTMLElement) => {
   const { top, left, width, height } = node.getBoundingClientRect()
+  const { scrollX, scrollY } = node.ownerDocument.defaultView ?? window
 
   // since rect is relative to the viewport, we need to add the scroll position to get the absolute position
-  return new DOMRectReadOnly(
-    left + window.scrollX,
-    top + window.scrollY,
-    width,
-    height
-  )
+  return new DOMRectReadOnly(left + scrollX, top + scrollY, width, height)
 }
 
 // Players move or scale the video in ways no event reports: a CSS transform

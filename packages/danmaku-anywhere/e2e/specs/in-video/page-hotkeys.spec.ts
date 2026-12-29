@@ -1,3 +1,6 @@
+import type { Page } from '@playwright/test'
+import { formatHotkeyCombo } from '../../../src/common/options/extensionOptions/hotkeys'
+import { getOS } from '../../../src/common/utils/utils'
 import { IntegrationPage } from '../../pom/IntegrationPage'
 import { Toast } from '../../pom/Toast'
 import { expect, test } from '../../setup/fixtures'
@@ -20,10 +23,15 @@ const ORIGIN = 'https://da-test.invalid'
 const NATIVE_URL = `${ORIGIN}/native/`
 const MOUNT_PATTERN = `${ORIGIN}/*`
 
-const HIDDEN = uiText('danmaku.alert.hiddenWithHotkey', { hotkey: 'Shift+B' })
 const SHOWN = uiText('danmaku.alert.shown')
 const UNMOUNTED = uiText('danmaku.alert.unmounted')
 const EPISODE_2_MOUNTED = uiTextPart('anime.numericEpisode', { episode: 2 })
+
+async function hiddenText(page: Page) {
+  const isMacOs = (await page.evaluate(getOS)) === 'MacOS'
+  const hotkey = formatHotkeyCombo('shift+b', { isMacOs })
+  return uiText('danmaku.alert.hiddenWithHotkey', { hotkey })
+}
 
 async function openWithoutButton(
   integrationPage: IntegrationPage,
@@ -50,7 +58,7 @@ test('shortcuts work with the floating button hidden', async ({
   const toast = new Toast(page)
 
   await page.keyboard.press('Shift+B')
-  await toast.expectVisible(HIDDEN)
+  await toast.expectVisible(await hiddenText(page))
 
   await page.keyboard.press('Shift+B')
   await toast.expectVisible(SHOWN)
@@ -73,7 +81,7 @@ test('hidden danmaku follow an episode change and stay hidden', async ({
 
   const toast = new Toast(page)
   await page.keyboard.press('Shift+B')
-  await toast.expectVisible(HIDDEN)
+  await toast.expectVisible(await hiddenText(page))
 
   await integrationPage.setEpisodeText('Episode 2')
   await toast.expectSuccess(EPISODE_2_MOUNTED, { timeout: 15_000 })

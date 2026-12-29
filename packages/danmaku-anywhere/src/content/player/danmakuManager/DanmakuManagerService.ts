@@ -65,8 +65,6 @@ export class DanmakuManagerService {
 
   private rectObs?: RectObserver
 
-  private offsetMs = 0
-
   private occlusion = false
   private occlusionConfidence = 0.5
   private occlusionEdgeSoftness = 4
@@ -133,10 +131,6 @@ export class DanmakuManagerService {
     this.videoNodeObs.start(videoSelector).catch((e) => {
       this.logger.error(e)
     })
-  }
-
-  public getWrapper() {
-    return this.nodes.wrapper
   }
 
   private setupObs(video: HTMLVideoElement) {
@@ -267,33 +261,29 @@ export class DanmakuManagerService {
       this.injectedCss = injectCss(this.parent, [config.customCss])
     }
     if (config.offset !== undefined) {
-      this.offsetMs = config.offset
+      this.episodeClock.setOffset(config.offset)
     }
-    this.renderer.updateConfig({ ...config, offset: this.renderOffset() })
+    this.renderer.updateConfig({
+      ...config,
+      offset: this.episodeClock.danmakuDelayMs,
+    })
     this.updateContainerStyles()
     this.updateOcclusion()
   }
 
   setOffset(offset: number) {
-    this.offsetMs = offset
+    this.episodeClock.setOffset(offset)
     this.applyOffset()
   }
 
   private applyOffset() {
-    this.renderer.setOffset(this.renderOffset())
-  }
-
-  private renderOffset() {
-    if (this.episodeClock.isSegmented) {
-      return -this.episodeClock.startSec * 1000
-    }
-    return this.offsetMs
+    this.renderer.setOffset(this.episodeClock.danmakuDelayMs)
   }
 
   /** Seeks to `episodeSec`, unless it falls in an earlier segment. */
   seek(episodeSec: number) {
-    const time = this.episodeClock.toVideoTime(episodeSec)
-    if (this.video && time >= 0) {
+    const time = this.episodeClock.toSeekTime(episodeSec)
+    if (this.video && time !== null) {
       this.video.currentTime = time
     }
   }

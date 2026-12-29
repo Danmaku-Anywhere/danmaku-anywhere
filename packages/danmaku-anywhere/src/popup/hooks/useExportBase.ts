@@ -16,13 +16,10 @@ import {
   episodeQueryKeys,
 } from '@/common/queries/queryKeys'
 import { chromeRpcClient } from '@/common/rpcClient/background/client'
-import {
-  createDownload,
-  downloadZip,
-  sanitizeFilename,
-} from '@/common/utils/utils'
+import { createDownload, downloadZip } from '@/common/utils/utils'
+import { exportPath, withUniqueNames } from './exportPath'
 
-export type ExportFilter = {
+type ExportFilter = {
   filter?: EpisodeQueryFilter
   customFilter?: CustomEpisodeQueryFilter
 }
@@ -74,10 +71,12 @@ export const useExportWithFormat = (formatter: ExportFormatter) => {
       // Add regular episodes
       episodes.forEach((ep) => {
         const formatted = formatter.formatEpisode(ep)
-        const fileName = `${sanitizeFilename(seasonSourceKey(ep.season))}/${sanitizeFilename(ep.season.title)}/${sanitizeFilename(formatted.name)}`
-
         files.push({
-          name: fileName,
+          name: exportPath([
+            seasonSourceKey(ep.season),
+            ep.season.title,
+            formatted.name,
+          ]),
           data: formatted.data,
         })
       })
@@ -86,7 +85,7 @@ export const useExportWithFormat = (formatter: ExportFormatter) => {
       customEpisodes.forEach((ep) => {
         const formatted = formatter.formatEpisode(ep)
         files.push({
-          name: `custom/${sanitizeFilename(formatted.name)}`,
+          name: exportPath(['custom', ...formatted.name.split('/')]),
           data: formatted.data,
         })
       })
@@ -95,7 +94,7 @@ export const useExportWithFormat = (formatter: ExportFormatter) => {
         downloadSingleFile(files[0])
       } else if (files.length > 1) {
         const collectionName = `export-${new Date().toLocaleDateString()}-${new Date().toLocaleTimeString()}`
-        await downloadZip(collectionName, files)
+        await downloadZip(collectionName, withUniqueNames(files))
       }
     },
     onSuccess: () => {

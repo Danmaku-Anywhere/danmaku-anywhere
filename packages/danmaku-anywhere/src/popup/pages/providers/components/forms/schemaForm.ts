@@ -387,6 +387,41 @@ export function validateConfigValues(
     reported.add(issuePath)
     errors.push({ path: errorPath(issue), message })
   }
+  return [...errors, ...reservedHeaderErrors(values)]
+}
+
+// The engine throws on these names, which fails every request to the server.
+const RESERVED_HEADERS: ReadonlySet<string> = new Set([
+  'authorization',
+  'cookie',
+  'host',
+  'origin',
+  'referer',
+  'set-cookie',
+  'user-agent',
+])
+
+function reservedHeaderErrors(
+  values: Record<string, unknown>
+): ConfigValueError[] {
+  const { auth } = values
+  if (!isRecord(auth) || !auth.enabled || !Array.isArray(auth.headers)) {
+    return []
+  }
+  const errors: ConfigValueError[] = []
+  for (const [index, header] of auth.headers.entries()) {
+    const name = isRecord(header) ? String(header.key).trim() : ''
+    if (RESERVED_HEADERS.has(name.toLowerCase())) {
+      errors.push({
+        path: `auth.headers.${index}.key`,
+        message: i18n.t(
+          'providers.editor.validation.reservedHeader',
+          'The {{name}} header cannot be sent. Use another name.',
+          { name }
+        ),
+      })
+    }
+  }
   return errors
 }
 

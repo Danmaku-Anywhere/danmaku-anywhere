@@ -3,13 +3,16 @@ import type { PlayerSegment } from '@/common/rpcClient/background/types'
 
 /**
  * Converts between the video's own time and the episode's, which danmaku are
- * timed against. They differ in segment mode, for a site that plays an
- * episode as several videos.
+ * timed against. They differ by the user's time offset or, for a site that
+ * plays an episode as several videos, by where the segment starts. Segment
+ * mode ignores the offset.
  */
 @injectable('Singleton')
 export class EpisodeClock {
   private segment: PlayerSegment | null = null
+  private offsetMs = 0
   private listeners = new Set<() => void>()
+  private offsetListeners = new Set<() => void>()
 
   get isSegmented() {
     return this.segment !== null
@@ -25,12 +28,36 @@ export class EpisodeClock {
     return this.segment?.overlapSec ?? 0
   }
 
+  /** How much later than their own time danmaku play in the video. */
+  get danmakuDelayMs() {
+    return this.segment ? -this.segment.startSec * 1000 : this.offsetMs
+  }
+
   toEpisodeTime(videoSec: number) {
-    return videoSec + this.startSec
+    return videoSec - this.danmakuDelayMs / 1000
   }
 
   toVideoTime(episodeSec: number) {
-    return episodeSec - this.startSec
+    return episodeSec + this.danmakuDelayMs / 1000
+  }
+
+  /** Where to seek the video, or null when the time is in an earlier segment. */
+  toSeekTime(episodeSec: number) {
+    const time = this.toVideoTime(episodeSec)
+    if (time >= 0) {
+      return time
+    }
+    return this.segment ? null : 0
+  }
+
+  setOffset(offsetMs: number) {
+    if (offsetMs === this.offsetMs) {
+      return
+    }
+    this.offsetMs = offsetMs
+    for (const listener of this.offsetListeners) {
+      listener()
+    }
   }
 
   /** null leaves segment mode. */
@@ -49,5 +76,9 @@ export class EpisodeClock {
 
   onChange(listener: () => void) {
     this.listeners.add(listener)
+  }
+
+  onOffsetChange(listener: () => void) {
+    this.offsetListeners.add(listener)
   }
 }

@@ -1,4 +1,4 @@
-import { Alert, Box, Typography } from '@mui/material'
+import { Alert, Box, Button, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -14,11 +14,22 @@ import { HotkeyInput } from '@/popup/pages/options/pages/hotkeyOptions/component
 export const HotkeyOptions = () => {
   const { t } = useTranslation()
 
-  const { updateHotkey, getKeyCombo } = useHotkeyOptions()
+  const { updateHotkey, resetHotkeys, getKeyCombo } = useHotkeyOptions()
 
   return (
     <OptionsPageLayout>
-      <OptionsPageToolBar title={t('optionsPage.pages.hotkeys', 'Hotkeys')} />
+      <OptionsPageToolBar
+        title={t('optionsPage.pages.hotkeys', 'Hotkeys')}
+        rightElement={
+          <Button
+            size="small"
+            color="inherit"
+            onClick={() => void resetHotkeys()}
+          >
+            {t('common.reset', 'Reset')}
+          </Button>
+        }
+      />
       <Box sx={{ px: 1.5, pt: 0.5, pb: 1.25 }}>
         <Alert severity="info">
           {t(

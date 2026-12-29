@@ -811,6 +811,7 @@
         "pattern": "Must match the pattern {{pattern}}",
         "required": "This field is required",
         "requiredAlternatives": "Fill in {{fields}}",
+        "reservedHeader": "The {{name}} header cannot be sent. Use another name.",
         "url": "Not a valid URL"
       }
     },

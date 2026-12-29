@@ -27,7 +27,11 @@ import { InfoPanelService } from '@/content/player/infoPanel/InfoPanelService'
 import { OcclusionEntryDeriver } from '@/content/player/infoPanel/occlusionEntry'
 import infoPanelCss from '@/content/player/infoPanel/PlayerInfoPanel.css?inline'
 import { buildSakuraCssVars } from '@/content/player/infoPanel/sakuraCssVars'
-import { createPipWindow, moveElement } from '@/content/player/pipUtils'
+import {
+  createPipShadowRoot,
+  createPipWindow,
+  moveElement,
+} from '@/content/player/pipUtils'
 import { PlayerDanmakuState } from '@/content/player/playerDanmakuState'
 import { EpisodeClock } from '@/content/player/segment/EpisodeClock'
 import { SegmentVideoReporter } from '@/content/player/segment/SegmentVideoReporter'
@@ -49,6 +53,7 @@ export class PlayerCommandHandler {
   private logger: ILogger
   private frameId = -1
   private root!: HTMLDivElement
+  private shadowRoot!: HTMLDivElement
   private enableFullscreenInteraction = true
   private readonly occlusionDeriver = new OcclusionEntryDeriver()
   private sendPlayerReady: () => void = () => {
@@ -110,6 +115,7 @@ export class PlayerCommandHandler {
   private async setupDom() {
     const { root, shadowRoot } = await createPopoverRoot({ id: PLAYER_ROOT_ID })
     this.root = root
+    this.shadowRoot = shadowRoot
 
     this.manager.setParent(shadowRoot)
     injectCss(shadowRoot, [
@@ -338,8 +344,8 @@ export class PlayerCommandHandler {
           this.logger.debug('Controller ready, re-sending playerReady')
           this.sendPlayerReady()
         },
-        'relay:command:enterPip': async () => {
-          await this.enterPip()
+        'relay:command:togglePip': async () => {
+          await this.togglePip()
         },
         'relay:command:debugSkipButton': async () => {
           this.videoSkip.debugShowSkipButton()
@@ -447,16 +453,15 @@ export class PlayerCommandHandler {
     this.density.clear()
   }
 
-  private async enterPip() {
+  private async togglePip() {
+    const openWindow = window.documentPictureInPicture?.window
+    if (openWindow) {
+      openWindow.close()
+      return
+    }
+
     const pipWindow = await createPipWindow()
-
-    const pipContainer = pipWindow.document.createElement('div')
-    pipContainer.style.setProperty('position', 'absolute', 'important')
-    pipContainer.style.setProperty('z-index', '2147483647', 'important')
-    pipContainer.style.setProperty('left', '0', 'important')
-    pipContainer.style.setProperty('top', '0', 'important')
-
-    pipWindow.document.body.appendChild(pipContainer)
+    const video = this.manager.video!
 
     const delayResize = () => {
       setTimeout(() => {
@@ -464,22 +469,20 @@ export class PlayerCommandHandler {
       }, 100)
     }
 
-    const restoreWrapper = moveElement(this.manager.getWrapper(), pipContainer)
-    const restoreVideo = moveElement(
-      this.manager.video!,
-      pipWindow.document.body
+    const restoreOverlay = moveElement(
+      this.shadowRoot,
+      createPipShadowRoot(pipWindow)
     )
+    const restoreVideo = moveElement(video, pipWindow.document.body)
 
-    // The panel's styles live in the player shadow root, which the PiP window
-    // does not inherit. Hide it for the PiP session so it does not render as an
-    // unstyled block, and restore it when PiP closes.
     this.infoPanel.setPipActive(true)
 
     delayResize()
 
     pipWindow.addEventListener('pagehide', () => {
       restoreVideo()
-      restoreWrapper()
+      restoreOverlay()
+      this.videoNodeObs.handlePipClosed(video)
       this.infoPanel.setPipActive(false)
       delayResize()
     })

@@ -107,6 +107,7 @@ describe('backup round trip', () => {
     })
     await aiProviderConfigService.create({
       id: 'ai-1',
+      isBuiltIn: false,
       name: 'Custom AI',
       enabled: true,
       provider: 'openai-compatible',
@@ -115,9 +116,9 @@ describe('backup round trip', () => {
         apiKey: 'sk-test',
         model: 'test-model',
         providerOptions: {
-          reasoning: '{"effort":"low"}',
-          budget: '5',
-          tag: 'null',
+          reasoning: { effort: 'low' },
+          budget: 5,
+          tag: null,
         },
       },
     })

@@ -133,6 +133,14 @@ describe('xmlToJSON', () => {
 })
 
 describe('commentsToXml round trip', () => {
+  it('reads back a file with a single comment', async () => {
+    const xml = commentsToXml([{ p: '12,1,16777215', m: 'only' }])
+
+    expect(await zGenericXml.parseAsync(xml)).toEqual([
+      { p: '12,1,16777215', m: 'only' },
+    ])
+  })
+
   it('keeps an already escaped looking ampersand sequence', () => {
     const text = '&amp; &lt; &#65;'
     const xml = commentsToXml([{ p: '12,1,16777215', m: text }])

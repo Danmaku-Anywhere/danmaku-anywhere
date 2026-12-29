@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { i18n } from '@/common/localization/i18n'
-import type { SkipTarget } from '@/content/player/videoSkip/SkipTarget'
 
 export interface SkipButtonProps {
-  target: SkipTarget
+  /** The video time the button jumps to, in seconds. */
+  skipToSec: number
   onClick: () => void
   onClose: () => void
 }
 
 export function SkipButton(props: SkipButtonProps) {
-  const { target, onClick, onClose } = props
+  const { skipToSec, onClick, onClose } = props
 
   const [isExiting, setIsExiting] = useState(false)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -36,7 +36,7 @@ export function SkipButton(props: SkipButtonProps) {
       <div className={alertClassName}>
         <button type="button" className="da-text-button" onClick={onClick}>
           {i18n.t('skipButton.skipTo', 'Skip to {{time}}', {
-            time: formatTimestamp(target.endTime),
+            time: formatTimestamp(skipToSec),
           })}
         </button>
         <div className="da-actions">
