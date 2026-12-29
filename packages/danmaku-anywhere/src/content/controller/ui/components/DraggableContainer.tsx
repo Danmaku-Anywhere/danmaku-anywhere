@@ -124,8 +124,10 @@ export const DraggableContainer = ({
   const dragBy = async (x: number, y: number, isStart: boolean) => {
     if (isStart) {
       // Popper moves the container on its own when the viewport changes, which
-      // leaves translate out of date.
+      // leaves translate out of date. With a delay set, useDrag always starts
+      // a drag with an empty delta, so there is no movement to apply yet.
       await reposition()
+      return
     }
     await updatePosition(translate.current.x + x, translate.current.y + y)
     wantedOffset.current = translate.current
@@ -168,7 +170,7 @@ export const DraggableContainer = ({
         void dragBy(mx, -my, first)
       } else {
         setIsDragging(false)
-        onDragEnd?.({ x: translate.current.x, y: translate.current.y })
+        onDragEnd?.({ ...wantedOffset.current })
       }
     },
     { delay: 1000 }
