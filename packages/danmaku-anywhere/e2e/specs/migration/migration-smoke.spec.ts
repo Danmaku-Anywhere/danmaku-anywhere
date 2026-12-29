@@ -306,7 +306,7 @@ function assertUserOptions(snapshot: OptionsSnapshot): void {
         unmountComments: { key: 'shift+u', enabled: true },
         openSearchPanel: expect.objectContaining({ enabled: true }),
       },
-      showFloatingButton: true,
+      floatingButton: 'floating',
       autoBookmark: false,
       infoPanel: {},
     })

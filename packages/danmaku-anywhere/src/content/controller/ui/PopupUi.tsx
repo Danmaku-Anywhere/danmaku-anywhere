@@ -11,6 +11,7 @@ import { PopupTab, usePopup } from '@/content/controller/store/popupStore'
 import { ControllerWindow } from '@/content/controller/ui/floatingPanel/ControllerWindow'
 import { CONTROLLER_ROOT_ID } from '../common/constants/rootId'
 import { useStore } from '../store/store'
+import { EdgeButton } from './floatingButton/EdgeButton/EdgeButton'
 import { FloatingButton } from './floatingButton/FloatingButton'
 
 // Where the window opens when there is no floating button to open it from.
@@ -28,14 +29,13 @@ export const PopupUi = () => {
   const { isOpen, toggleOpen, lock, open, triggerSearchFocus } = usePopup()
   const isPicking = useStore((state) => state.integrationForm.isPicking)
   const { data: options } = useExtensionOptions()
-  const { showFloatingButton, playerOptions } = options
+  const { floatingButton, playerOptions } = options
   const fullscreenElement = useFullscreenElement()
-  const canShowFloatingButton =
-    showFloatingButton &&
-    canInteractInFullscreen(
-      fullscreenElement,
-      playerOptions.enableFullscreenInteraction
-    )
+  const canUseButton = canInteractInFullscreen(
+    fullscreenElement,
+    playerOptions.enableFullscreenInteraction
+  )
+  const buttonStyle = canUseButton ? floatingButton : 'off'
   const { getKeyCombo } = useHotkeyOptions()
   const openSearchCombo = getKeyCombo('openSearchPanel')
 
@@ -94,13 +94,18 @@ export const PopupUi = () => {
             anchorEl={anchorEl ?? buttonEl ?? bottomLeftAnchor}
           />
         </Suspense>
-        {canShowFloatingButton && (
+        {buttonStyle === 'floating' && (
           <FloatingButton
-            color="primary"
-            size="small"
             onOpen={handleOpen}
             isOpen={isOpen}
             ref={setButtonEl}
+          />
+        )}
+        {buttonStyle === 'edge' && (
+          <EdgeButton
+            isOpen={isOpen}
+            onToggle={() => toggleOpen()}
+            onWindowAnchorChange={setAnchorEl}
           />
         )}
       </div>

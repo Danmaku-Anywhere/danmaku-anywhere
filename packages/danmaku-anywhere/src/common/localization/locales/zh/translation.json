@@ -606,6 +606,13 @@
     "enableAnalyticsDesc": "记录你如何使用本扩展（包括在运行本扩展页内控件的网页上），并发送给 Microsoft Clarity。关闭此项即可停止发送。",
     "enableFullscreenInteraction": "全屏时启用交互",
     "enableFullscreenInteractionDesc": "在全屏时仍可使用弹幕控制。",
+    "floatingButton": {
+      "desc": "视频页面上的快捷按钮。关闭后可用快捷键打开面板。",
+      "edge": "贴边隐藏",
+      "floating": "自由摆放",
+      "name": "浮动按钮",
+      "off": "关闭"
+    },
     "help": {
       "feedback": "提交意见或建议",
       "reportBug": "报告Bug"
@@ -684,8 +691,6 @@
     },
     "searchUsingSimplified": "使用简体中文搜索",
     "searchUsingSimplifiedDesc": "搜索时将繁体转换为简体。",
-    "showFloatingButton": "显示浮动按钮",
-    "showFloatingButtonDesc": "在视频页面显示快捷操作按钮。",
     "submit": "提交",
     "theme": {
       "switchToDark": "切换到深色主题",
@@ -835,7 +840,7 @@
     "epsCount_other": "{{count}} 集",
     "error": {
       "network": "无法连接{{name}}，请检查网络后重试。",
-      "noProviders": "没有启用的弹幕源，请在「弹幕源」页启用。",
+      "noProviders": "没有可以搜索的弹幕源。",
       "noResultFound": "没有找到结果，请尝试其他关键词"
     },
     "filterEpisodes": "筛选剧集…",
@@ -843,6 +848,7 @@
       "clear": "清除",
       "recent": "最近"
     },
+    "manageSources": "管理弹幕源",
     "moreSources": "更多弹幕源",
     "noEpisodes": "没有剧集",
     "noEpisodesDetail": "该来源没有这部作品的剧集，可能已被网站下架。",

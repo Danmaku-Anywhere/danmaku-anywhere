@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ElementHandle, Frame, Locator, Page } from '@playwright/test'
+import { uiText } from '../setup/i18n'
 
 const FRAME_S = 0.016
 const REST_S = 0.2
@@ -248,8 +249,59 @@ export class IntegrationPage {
       .and(this.page.getByTestId('floating-button'))
   }
 
+  // The drawn part of the edge button. The button itself is only its hit area.
+  edgeButtonFace(): Locator {
+    return this.page.getByTestId('floating-button').locator('> span')
+  }
+
+  floatingButtonMenu(): Locator {
+    return this.page.getByRole('menu')
+  }
+
+  async dragFloatingButton(to: { x: number; y: number }): Promise<void> {
+    const box = await this.floatingButton().boundingBox()
+    if (!box) {
+      throw new Error('IntegrationPage.dragFloatingButton: button not laid out')
+    }
+    await this.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await this.page.mouse.down()
+    await this.page.mouse.move(to.x, to.y, { steps: 8 })
+    await this.page.mouse.up()
+  }
+
   controllerWindow(): Locator {
     return this.page.getByTestId('controller-window')
+  }
+
+  async grabControllerWindow(): Promise<{ x: number; y: number }> {
+    const box = await this.controllerWindow().boundingBox()
+    if (!box) {
+      throw new Error('IntegrationPage.grabControllerWindow: not laid out')
+    }
+    const x = box.x + box.width / 2
+    const y = box.y + 20
+    await this.page.mouse.move(x, y)
+    await this.page.mouse.down()
+    return { x, y }
+  }
+
+  async dragControllerWindow(by: { x: number; y: number }): Promise<void> {
+    const { x, y } = await this.grabControllerWindow()
+    // The window does not follow the move that starts a drag.
+    await this.page.mouse.move(x + 1, y)
+    await this.page.mouse.move(x + 1 + by.x, y + by.y, { steps: 10 })
+    await this.page.mouse.up()
+  }
+
+  async unmountFromControllerWindow(): Promise<void> {
+    await this.controllerWindow()
+      .getByRole('button', { name: uiText('danmaku.unmount') })
+      .click()
+  }
+
+  async openControllerTab(name: RegExp): Promise<void> {
+    await this.page.keyboard.press('Alt+K')
+    await this.controllerWindow().getByRole('tab', { name }).click()
   }
 
   // The button's drag container and the controller window are MUI Poppers,
@@ -476,6 +528,31 @@ export class IntegrationPage {
     }
     const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
     await this.touchDrag(point, point, 0)
+  }
+
+  /**
+   * Holds one finger on the target until its menu opens, then lifts it.
+   * Desktop Chromium recognizes no long press, so the contextmenu event a phone
+   * sends in the middle of one is dispatched by hand.
+   */
+  async touchLongPress(locator: Locator): Promise<void> {
+    const box = await locator.boundingBox()
+    if (!box) {
+      throw new Error('IntegrationPage.touchLongPress: target not laid out')
+    }
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    const cdp = await this.page.context().newCDPSession(this.page)
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y, id: 1 }],
+    })
+    await locator.dispatchEvent('contextmenu', { clientX: x, clientY: y })
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    })
+    await cdp.detach()
   }
 
   // The in-video info panel and its parts, inside the player shadow root.

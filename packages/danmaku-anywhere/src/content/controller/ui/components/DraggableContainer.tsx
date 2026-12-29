@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type Ref,
   type RefObject,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -75,37 +76,65 @@ export const DraggableContainer = ({
 }: DraggableContainerProps) => {
   const [isDragging, setIsDragging] = useState(false)
   const [popperInst, setPopperInst] = useState<PopperInstance | null>(null)
+  // A new anchor replaces the instance before the state above catches up.
+  const latestPopper = useRef<PopperInstance | null>(null)
+  const trackPopper = useCallback((popper: PopperInstance | null) => {
+    latestPopper.current = popper
+    setPopperInst(popper)
+  }, [])
+  // Where the user wants the container. It can be out of reach for a while, so
+  // translate holds the offset it actually has.
+  const wantedOffset = useRef(initialOffset)
   const translate = useRef(initialOffset)
   const modifierRef = useRef(popperModifiers)
 
   const updatePosition = async (x: number, y: number) => {
-    if (!popperInst) {
+    const popper = latestPopper.current
+    if (!popper) {
       return
     }
 
-    translate.current.x = x
-    translate.current.y = y
-    modifierRef.current[0].options.offset = [
-      translate.current.x,
-      translate.current.y,
-    ]
+    translate.current = { x, y }
+    modifierRef.current[0].options.offset = [x, y]
 
-    await popperInst.setOptions((options) => {
+    await popper.setOptions((options) => {
       return {
         ...options,
         modifiers: modifierRef.current,
       }
     })
-    const state = await popperInst.update()
+    const state = await popper.update()
+    if (popper !== latestPopper.current) {
+      return
+    }
 
     // When overflowing, the translate values will not reflect the actual position, so we need to adjust it by the overflow amount
     if (state.modifiersData?.preventOverflow) {
-      translate.current.x += state.modifiersData.preventOverflow.x
-      translate.current.y -= state.modifiersData.preventOverflow.y
+      translate.current = {
+        x: x + state.modifiersData.preventOverflow.x,
+        y: y - state.modifiersData.preventOverflow.y,
+      }
     }
   }
 
+  const reposition = () => {
+    return updatePosition(wantedOffset.current.x, wantedOffset.current.y)
+  }
+
+  const dragBy = async (x: number, y: number, isStart: boolean) => {
+    if (isStart) {
+      // Popper moves the container on its own when the viewport changes, which
+      // leaves translate out of date. With a delay set, useDrag always starts
+      // a drag with an empty delta, so there is no movement to apply yet.
+      await reposition()
+      return
+    }
+    await updatePosition(translate.current.x + x, translate.current.y + y)
+    wantedOffset.current = translate.current
+  }
+
   const resetOffset = () => {
+    wantedOffset.current = initialOffset
     void updatePosition(initialOffset.x, initialOffset.y)
   }
 
@@ -121,21 +150,27 @@ export const DraggableContainer = ({
     if (!popperInst) {
       return
     }
-    // apply the initial offset
-    void updatePosition(translate.current.x, translate.current.y)
+
+    void reposition()
+
+    // Popper does not notice its content growing, which would push the top out
+    // of the viewport.
+    const observer = new ResizeObserver(() => void reposition())
+    observer.observe(popperInst.state.elements.popper)
+    return () => observer.disconnect()
   }, [popperInst])
 
   const bind = useDrag(
-    ({ down, tap, event, delta: [mx, my] }) => {
+    ({ down, first, tap, event, delta: [mx, my] }) => {
       if (tap) {
         onTap?.(event as PointerEvent)
       }
       if (down) {
         setIsDragging(true)
-        void updatePosition(translate.current.x + mx, translate.current.y - my)
+        void dragBy(mx, -my, first)
       } else {
         setIsDragging(false)
-        onDragEnd?.({ x: translate.current.x, y: translate.current.y })
+        onDragEnd?.({ ...wantedOffset.current })
       }
     },
     { delay: 1000 }
@@ -145,7 +180,7 @@ export const DraggableContainer = ({
     <Popper
       open={true}
       anchorEl={anchorEl}
-      popperRef={setPopperInst}
+      popperRef={trackPopper}
       placement="top-start"
       sx={{
         zIndex: 1402,

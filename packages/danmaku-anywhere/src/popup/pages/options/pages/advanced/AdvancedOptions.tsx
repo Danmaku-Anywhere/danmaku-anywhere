@@ -5,6 +5,7 @@ import { settingConfigs } from '@/common/settings/settingConfigs'
 import { OptionsPageToolBar } from '@/popup/components/OptionsPageToolbar'
 import { OptionsPageLayout } from '@/popup/layout/OptionsPageLayout'
 import { DeclarativeButtonSetting } from '@/popup/pages/options/components/DeclarativeButtonSetting'
+import { DeclarativeSelectSetting } from '@/popup/pages/options/components/DeclarativeSelectSetting'
 import { DeclarativeToggleSetting } from '@/popup/pages/options/components/DeclarativeToggleSetting'
 import {
   SettingsGroup,
@@ -39,6 +40,17 @@ export const AdvancedOptions = () => {
                     <DeclarativeButtonSetting
                       key={config.id}
                       config={config}
+                      isLoading={isLoading}
+                    />
+                  )
+                }
+                if (config.type === 'select') {
+                  return (
+                    <DeclarativeSelectSetting
+                      key={config.id}
+                      config={config}
+                      state={data}
+                      onUpdate={partialUpdate}
                       isLoading={isLoading}
                     />
                   )

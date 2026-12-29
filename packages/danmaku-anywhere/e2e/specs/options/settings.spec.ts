@@ -7,7 +7,8 @@ import { uiText, uiTextPart } from '../../setup/i18n'
  * Settings menu (/options) redesign: the grouped menu surfaces an account
  * card plus status subtitles wired to live extension options. Asserts the
  * signed-out account card and the seeded retention subtitle render, and that
- * opening Player Settings and toggling a switch persists the option.
+ * opening Player Settings and toggling a switch persists the option. The
+ * floating button's style is picked from a menu in Advanced and persists too.
  */
 
 // The account card reads the auth session, which better-auth resolves over
@@ -89,4 +90,22 @@ test('toggling a player option persists the option', async ({
 
   await page.goBack()
   await expect(page).toHaveURL(/#\/options$/)
+})
+
+test('picking a floating button style persists the option', async ({
+  page,
+  extensionId,
+  da,
+}) => {
+  const popup = await Popup.open(page, extensionId, '/options/advanced')
+  const name = uiText('optionsPage.floatingButton.name')
+
+  const select = popup.options.select(name)
+  await expect(select).toHaveText(uiText('optionsPage.floatingButton.floating'))
+  await popup.options.choose(name, uiText('optionsPage.floatingButton.edge'))
+  await expect(select).toHaveText(uiText('optionsPage.floatingButton.edge'))
+
+  await expect
+    .poll(() => da.extensionOptions.get().then((o) => o.floatingButton))
+    .toBe('edge')
 })

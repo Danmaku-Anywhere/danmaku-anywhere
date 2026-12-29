@@ -54,6 +54,7 @@ interface SearchFormProps {
   onSearchTermChange: (term: string) => void
   providerId?: string
   onProviderIdChange: (id: string) => void
+  onManageSources: () => void
   onSeasonClick: (season: SeasonOrInsert, provider: ProviderConfig) => void
   onImportSuccess?: (episode: WithSeason<Episode>) => void
   focusToken?: number
@@ -65,6 +66,7 @@ export function SearchForm({
   onSearchTermChange,
   providerId,
   onProviderIdChange,
+  onManageSources,
   onSeasonClick,
   onImportSuccess,
   focusToken,
@@ -248,7 +250,7 @@ export function SearchForm({
         />
       )
     }
-    if (committedSearchTerm && enabledProviders.length === 0) {
+    if (enabledProviders.length === 0) {
       return (
         <Box
           sx={{
@@ -263,10 +265,19 @@ export function SearchForm({
           <NothingHere
             message={t(
               'searchPage.error.noProviders',
-              'No danmaku sources enabled. Enable one on the Sources page.'
+              'No danmaku sources to search.'
             )}
             size={160}
-          />
+          >
+            <Button
+              size="small"
+              variant="contained"
+              onClick={onManageSources}
+              sx={{ mt: 1.5, mb: 1 }}
+            >
+              {t('searchPage.manageSources', 'Manage sources')}
+            </Button>
+          </NothingHere>
         </Box>
       )
     }

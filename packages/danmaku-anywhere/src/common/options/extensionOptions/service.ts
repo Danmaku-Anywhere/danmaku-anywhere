@@ -264,10 +264,7 @@ export class ExtensionOptionsService implements IStoreService {
           }),
       })
       .version(24, {
-        upgrade: (data) =>
-          produce<ExtensionOptions>(data, (draft) => {
-            draft.showFloatingButton = true
-          }),
+        upgrade: (data) => ({ ...data, showFloatingButton: true }),
       })
       .version(25, {
         upgrade: (data) =>
@@ -292,11 +289,18 @@ export class ExtensionOptionsService implements IStoreService {
             draft.infoPanel = {}
           }),
       })
-      .version(LATEST_EXTENSION_OPTIONS_VERSION, {
+      .version(28, {
         upgrade: (data) =>
           produce<ExtensionOptions>(data, (draft) => {
             draft.playerOptions.showOffsetChip ??= true
           }),
+      })
+      .version(LATEST_EXTENSION_OPTIONS_VERSION, {
+        upgrade: (data) => ({
+          ...data,
+          floatingButton:
+            data.showFloatingButton === false ? 'off' : 'floating',
+        }),
       })
   }
 

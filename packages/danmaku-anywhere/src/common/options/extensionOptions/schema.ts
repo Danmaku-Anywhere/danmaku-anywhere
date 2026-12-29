@@ -150,9 +150,16 @@ export const extensionOptionsSchema = z.object({
   restrictInitiatorDomain: z.boolean(),
 
   /**
-   * Whether to show the floating action button on video pages
+   * The quick-action button on video pages: dragged anywhere, resting as a tab
+   * at the screen edge, or not shown
    */
-  showFloatingButton: z.boolean(),
+  floatingButton: z.enum(['floating', 'edge', 'off']),
+
+  /**
+   * @deprecated Replaced by floatingButton in version 29. Synced options keep
+   * it because devices still on version 28 hide the button without it.
+   */
+  showFloatingButton: z.boolean().optional(),
 
   /**
    * Auto-bookmark a show when preloading its next episode, so non-bookmarked

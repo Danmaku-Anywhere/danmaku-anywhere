@@ -39,7 +39,22 @@ export type ButtonSettingConfig = CommonSettingConfig & {
   handler: () => void | Promise<void>
 }
 
-type SettingConfig<S> = ToggleSettingConfig<S> | ButtonSettingConfig
+interface SelectSettingOption<S> {
+  value: string
+  label: () => string
+  update: Partial<S>
+}
+
+export type SelectSettingConfig<S> = CommonSettingConfig & {
+  type: 'select'
+  getValue: (state: S) => string
+  options: SelectSettingOption<S>[]
+}
+
+type SettingConfig<S> =
+  | ToggleSettingConfig<S>
+  | ButtonSettingConfig
+  | SelectSettingConfig<S>
 
 // Every Advanced-page config must declare a group so it lands in a section.
 type AdvancedSettingConfig = SettingConfig<ExtensionOptions> & {
@@ -120,19 +135,35 @@ const advancedSettings: AdvancedSettingConfig[] = [
     createUpdate: (_, newValue) => ({ matchLocalDanmaku: newValue }),
   },
   {
-    id: 'toggle.showFloatingButton',
-    label: () =>
-      i18n.t('optionsPage.showFloatingButton', 'Show floating button'),
+    id: 'select.floatingButton',
+    label: () => i18n.t('optionsPage.floatingButton.name', 'Floating button'),
     description: () =>
       i18n.t(
-        'optionsPage.showFloatingButtonDesc',
-        'Show the quick-action button on video pages.'
+        'optionsPage.floatingButton.desc',
+        'The quick-action button on video pages. When off, open the panel with its hotkey.'
       ),
     category: 'advanced',
     group: 'behavior',
-    type: 'toggle',
-    getValue: (options) => options.showFloatingButton,
-    createUpdate: (_, newValue) => ({ showFloatingButton: newValue }),
+    type: 'select',
+    getValue: (options) => options.floatingButton,
+    options: [
+      {
+        value: 'floating',
+        label: () => i18n.t('optionsPage.floatingButton.floating', 'Floating'),
+        update: { floatingButton: 'floating' },
+      },
+      {
+        value: 'edge',
+        label: () =>
+          i18n.t('optionsPage.floatingButton.edge', 'Hide at screen edge'),
+        update: { floatingButton: 'edge' },
+      },
+      {
+        value: 'off',
+        label: () => i18n.t('optionsPage.floatingButton.off', 'Off'),
+        update: { floatingButton: 'off' },
+      },
+    ],
   },
   {
     id: 'toggle.searchUsingSimplified',

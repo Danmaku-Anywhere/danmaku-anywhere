@@ -39,6 +39,12 @@ export const manifest = defineManifest({
     default_title: '__MSG_extName__',
     default_icon: { 32: 'grey_32.png' },
   },
+  options_ui: {
+    // Chrome ignores the hash when it looks for an options tab to focus, so
+    // options=1 keeps it from picking another open popup page.
+    page: 'pages/popup.html?detached=1&options=1#/options?from=browser',
+    open_in_tab: true,
+  },
   background: {
     service_worker: 'src/background/index.ts',
     scripts: ['src/background/index.ts'],

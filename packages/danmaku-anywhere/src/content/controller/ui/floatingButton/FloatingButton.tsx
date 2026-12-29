@@ -1,4 +1,4 @@
-import type { FabProps, PopoverVirtualElement } from '@mui/material'
+import type { PopoverVirtualElement } from '@mui/material'
 import {
   Badge,
   ClickAwayListener,
@@ -7,23 +7,20 @@ import {
   SpeedDialIcon,
   styled,
 } from '@mui/material'
-import type { MouseEventHandler } from 'react'
 import { forwardRef, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { routeContextMenu } from '@/common/contextMenu/routeContextMenu'
-import { useAnyLoading } from '@/common/hooks/useAnyLoading'
 import { useMergeRefs } from '@/common/hooks/useMergeRefs'
-import { isConfigIncomplete } from '@/common/options/mountConfig/isPermissive'
 import { createVirtualElement } from '@/common/utils/utils'
 import { useWindowActive } from '@/content/common/hooks/useWindowActive'
-import { useActiveConfig } from '@/content/controller/common/context/useActiveConfig'
-import { useStore } from '@/content/controller/store/store'
 import { DraggableContainer } from '@/content/controller/ui/components/DraggableContainer'
 import { FabContextMenu } from '@/content/controller/ui/floatingButton/components/FabContextMenu'
 import { FabLoadingIndicator } from '@/content/controller/ui/floatingButton/components/FabLoadingIndicator'
+import { useFabContextMenu } from './hooks/useFabContextMenu'
+import { useFabStatus } from './hooks/useFabStatus'
 import { usePersistedFabPosition } from './hooks/usePersistedFabPosition'
+import { keyboardToggleProps } from './keyboardToggleProps'
 
-interface FloatingButtonProps extends FabProps {
+interface FloatingButtonProps {
   onOpen: (virtualElement: PopoverVirtualElement) => void
   isOpen: boolean
 }
@@ -51,17 +48,12 @@ export const FloatingButton = forwardRef<
   FloatingButtonProps
 >(({ onOpen, isOpen }: FloatingButtonProps, ref) => {
   const { t } = useTranslation()
-  const isLoading = useAnyLoading()
+  const { color, isLoading, isIncomplete, isPicking } = useFabStatus()
 
   const showFab = useWindowActive()
 
-  const [contextMenuAnchor, setContextMenuAnchor] =
-    useState<PopoverVirtualElement | null>(null)
+  const menu = useFabContextMenu()
   const [fabHover, setFabHover] = useState(false)
-
-  const { isMounted } = useStore.use.danmaku()
-  const isDisconnected = useStore.use.isDisconnected()
-  const activeConfig = useActiveConfig()
 
   const fabAnchor = useInitialAnchor()
 
@@ -71,38 +63,24 @@ export const FloatingButton = forwardRef<
   })
 
   const handleTap = (x: number, y: number) => {
-    handleCloseContextMenu()
+    menu.close()
     const virtualElement = createVirtualElement(x, y)
     onOpen(virtualElement)
   }
 
-  const handleCloseContextMenu = () => {
-    setContextMenuAnchor(null)
-  }
-
-  const handleContextMenu: MouseEventHandler<HTMLElement> = (e) => {
-    routeContextMenu(e, {
-      isOpen: () => contextMenuAnchor !== null,
-      open: () =>
-        setContextMenuAnchor(createVirtualElement(e.clientX, e.clientY)),
-      close: handleCloseContextMenu,
-    })
-  }
+  const toggleProps = keyboardToggleProps((button) => {
+    const { left, top, width, height } = button.getBoundingClientRect()
+    handleTap(left + width / 2, top + height / 2)
+  })
 
   const fabRef = useRef<HTMLButtonElement>(null)
 
   const mergedFabRefs = useMergeRefs(fabRef, ref)
 
-  const dialColor = isDisconnected ? 'error' : isMounted ? 'success' : 'primary'
-
-  const isPicking = useStore((state) => state.integrationForm.isPicking)
-
-  const isIn = !isPicking && (showFab || isOpen || !!contextMenuAnchor)
-
-  const isIncomplete = isConfigIncomplete(activeConfig)
+  const isIn = !isPicking && (showFab || isOpen || menu.isOpen)
 
   return (
-    <ClickAwayListener onClickAway={handleCloseContextMenu}>
+    <ClickAwayListener onClickAway={menu.close}>
       <div>
         <DraggableContainer
           anchorEl={fabAnchor.current}
@@ -147,17 +125,17 @@ export const FloatingButton = forwardRef<
                         'floatingButton.label',
                         'Open Danmaku Anywhere'
                       )}
-                      onContextMenu={handleContextMenu}
+                      aria-expanded={isOpen}
+                      onContextMenu={menu.handleContextMenu}
+                      {...toggleProps}
                       ref={mergedFabRefs}
-                      color={dialColor}
+                      color={color}
                       hover={fabHover}
                       onMouseOver={() => setFabHover(true)}
                       onMouseOut={() => setFabHover(false)}
                     >
                       <SpeedDialIcon />
-                      <FabLoadingIndicator
-                        isLoading={!isDisconnected && isLoading}
-                      />
+                      <FabLoadingIndicator isLoading={isLoading} />
                     </StyledFab>
                   </Badge>
                 </div>
@@ -166,8 +144,8 @@ export const FloatingButton = forwardRef<
           }}
         </DraggableContainer>
         <FabContextMenu
-          open={contextMenuAnchor !== null}
-          anchorEl={contextMenuAnchor}
+          open={menu.isOpen}
+          anchorEl={menu.anchorEl}
           sx={{ zIndex: 1402 }}
         />
       </div>
