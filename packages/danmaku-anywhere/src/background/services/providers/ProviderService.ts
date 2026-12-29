@@ -9,6 +9,7 @@ import { inject, injectable } from 'inversify'
 import { BookmarkService } from '@/background/services/persistence/BookmarkService'
 import { DanmakuService } from '@/background/services/persistence/DanmakuService'
 import { SeasonService } from '@/background/services/persistence/SeasonService'
+import { CommentShareService } from '@/background/services/sharing/CommentShareService'
 import type { SeasonQueryFilter, SeasonSearchRequest } from '@/common/anime/dto'
 import type {
   DanmakuFetchByMeta,
@@ -59,6 +60,12 @@ function enrichEpisode(
   }
 }
 
+interface DownloadContext {
+  signal?: AbortSignal
+  // The DanDanPlay episode already found for the same video, if any.
+  ddpEpisodeId?: number
+}
+
 @injectable('Singleton')
 export class ProviderService {
   private readonly logger: ILogger
@@ -80,7 +87,9 @@ export class ProviderService {
     @inject(SourceCapabilityService)
     private sourceCapabilities: SourceCapabilityService,
     @inject(SourceCooldownService)
-    private sourceCooldowns: SourceCooldownService
+    private sourceCooldowns: SourceCooldownService,
+    @inject(CommentShareService)
+    private commentShare: CommentShareService
   ) {
     invariant(
       isServiceWorker(),
@@ -189,7 +198,7 @@ export class ProviderService {
 
   async getDanmaku(
     request: DanmakuFetchRequest,
-    signal?: AbortSignal
+    { signal, ddpEpisodeId }: DownloadContext = {}
   ): Promise<DanmakuFetchResult> {
     const resolved = await this.resolveMeta(request)
     const { options = {}, meta } = resolved
@@ -228,7 +237,7 @@ export class ProviderService {
       'danmaku'
     )
 
-    const comments = await service.getDanmaku(resolved, signal)
+    const { comments, complete } = await service.getDanmaku(resolved, signal)
 
     if (comments.length === 0 && !hasStoredComments) {
       throw new SourceError(
@@ -257,7 +266,11 @@ export class ProviderService {
       return { episode: { ...episode, season }, keptStored }
     }
 
-    return { episode: { ...episode, season } }
+    const downloaded = { ...episode, season }
+    if (complete) {
+      await this.commentShare.add(downloaded, ddpEpisodeId)
+    }
+    return { episode: downloaded }
   }
 
   async parseUrl(text: string): Promise<WithSeason<EpisodeMeta>> {

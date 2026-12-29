@@ -171,6 +171,21 @@ const advancedSettings: AdvancedSettingConfig[] = [
     createUpdate: (_, newValue) => ({ enableAnalytics: newValue }),
   },
   {
+    id: 'toggle.shareComments',
+    label: () =>
+      i18n.t('optionsPage.shareComments', 'Share downloaded comments'),
+    description: () =>
+      i18n.t(
+        'optionsPage.shareCommentsDesc',
+        "Sends a copy of the comments you download from supported sites to the Danmaku Anywhere server, which keeps it: the site, the episode id, the show's title and year, the episode's number and title, the matching DanDanPlay episode id if one was found, and the comments. Your account name, the page address, commenter ids and any id for this browser are never sent."
+      ),
+    category: 'advanced',
+    group: 'privacy',
+    type: 'toggle',
+    getValue: (options) => options.shareComments,
+    createUpdate: (_, newValue) => ({ shareComments: newValue }),
+  },
+  {
     id: 'toggle.restrictInitiatorDomain',
     label: () =>
       i18n.t(

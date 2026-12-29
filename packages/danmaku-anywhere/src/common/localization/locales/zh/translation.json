@@ -696,6 +696,8 @@
     },
     "searchUsingSimplified": "使用简体中文搜索",
     "searchUsingSimplifiedDesc": "搜索时将繁体转换为简体。",
+    "shareComments": "分享已下载的弹幕",
+    "shareCommentsDesc": "从支持的网站下载弹幕时，向 Danmaku Anywhere 服务器发送一份副本并保存在那里：网站、剧集 ID、作品标题和年份、剧集的集数和标题、找到的对应弹弹play 剧集 ID，以及弹幕。绝不发送你的账号名、网页地址、弹幕发送者的 ID 或此浏览器的任何 ID。",
     "showFloatingButton": "显示浮动按钮",
     "showFloatingButtonDesc": "在视频页面显示快捷操作按钮。",
     "submit": "提交",

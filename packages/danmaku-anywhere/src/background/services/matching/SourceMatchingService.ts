@@ -1,4 +1,8 @@
-import type { Season } from '@danmaku-anywhere/danmaku-model'
+import type {
+  EpisodeMeta,
+  Season,
+  WithSeason,
+} from '@danmaku-anywhere/danmaku-model'
 import { inject, injectable } from 'inversify'
 import type {
   MatchEpisodeInput,
@@ -18,6 +22,7 @@ import { ProviderService } from '../providers/ProviderService'
 import { SourceCapabilityService } from '../providers/SourceCapabilityService'
 import { SourceCooldownService } from '../providers/SourceCooldownService'
 import { EpisodeResolutionService } from './EpisodeResolutionService'
+import { knownDdpEpisodeId, usesDdpEpisodeIds } from './knownDdpEpisode'
 import { MappingMatchingStrategy } from './strategies/MappingMatchingStrategy'
 import {
   SearchMatchingStrategy,
@@ -109,6 +114,8 @@ export class SourceMatchingService {
     const attempts: SourceAttempt[] = []
     let asked = 0
     let year: number | undefined
+    // Found in DanDanPlay, which then had no comments to give.
+    let ddpEpisode: WithSeason<EpisodeMeta> | undefined
     let offer: { seasons: Season[]; step: Step } | undefined
 
     const steps = await this.plan(input)
@@ -146,6 +153,7 @@ export class SourceMatchingService {
       asked += 1
 
       this.logger.debug(`Trying ${config.name}`)
+      let episode: WithSeason<EpisodeMeta> | null = null
       try {
         const found = await this.findSeason(step, wanted, year)
         if (found.status === 'ambiguous') {
@@ -161,7 +169,7 @@ export class SourceMatchingService {
 
         const { season } = found
         year ??= season.year
-        const episode = await this.episodeResolver.findInSource(
+        episode = await this.episodeResolver.findInSource(
           season,
           input.episodeNumber,
           config
@@ -181,7 +189,10 @@ export class SourceMatchingService {
             meta: episode,
             options: { automatic: true },
           },
-          signal
+          {
+            signal,
+            ddpEpisodeId: knownDdpEpisodeId(ddpEpisode, season),
+          }
         )
         return { status: 'success', data: episode, metadata }
       } catch (error) {
@@ -189,7 +200,13 @@ export class SourceMatchingService {
           break
         }
         this.logger.warn(`${config.name} gave no comments:`, error)
-        attempts.push(attemptFromError(config.id, error))
+        const attempt = attemptFromError(config.id, error)
+        attempts.push(attempt)
+        const hasNoComments =
+          attempt.reason === 'noComments' || attempt.reason === 'refused'
+        if (episode && hasNoComments && usesDdpEpisodeIds(config)) {
+          ddpEpisode = episode
+        }
       }
     }
 

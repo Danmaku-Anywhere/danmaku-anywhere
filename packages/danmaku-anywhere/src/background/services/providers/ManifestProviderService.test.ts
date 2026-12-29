@@ -277,7 +277,7 @@ describe('ManifestProviderService.getDanmaku', () => {
 
     const result = await svc.getDanmaku(makeRequest({ episodeId: 42 }))
 
-    expect(result).toEqual(raw)
+    expect(result).toEqual({ comments: raw, complete: true })
     expect(runner.runDanmaku).toHaveBeenCalledWith(
       { episodeId: 42 },
       expect.objectContaining({
@@ -296,7 +296,7 @@ describe('ManifestProviderService.getDanmaku', () => {
 
     const result = await svc.getDanmaku(makeRequest({ episodeId: 42 }))
 
-    expect(result).toEqual([
+    expect(result.comments).toEqual([
       { p: '1,1,16777215', m: 'hi' },
       { p: '3,1,16777215', m: 'bye' },
     ])
@@ -313,14 +313,38 @@ describe('ManifestProviderService.getDanmaku', () => {
 
     const result = await svc.getDanmaku(makeRequest({ episodeId: 42 }))
 
-    expect(result).toEqual([{ p: '1,1,16777215', m: 'hi' }])
+    expect(result.comments).toEqual([{ p: '1,1,16777215', m: 'hi' }])
   })
 
   it('keeps an empty result empty instead of failing', async () => {
     const { svc, warn } = makeDanmakuService([])
 
-    expect(await svc.getDanmaku(makeRequest({ episodeId: 42 }))).toEqual([])
+    expect(await svc.getDanmaku(makeRequest({ episodeId: 42 }))).toEqual({
+      comments: [],
+      complete: true,
+    })
     expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('says so when a request failed and only some comments came back', async () => {
+    const runner = makeRunner({})
+    vi.mocked(runner.runDanmaku).mockImplementation(
+      async (_inputs, options?: RunOptions) => {
+        await options?.fetcher?.('https://source.example/segment/1')
+        return [{ p: '1,1,16777215', m: 'hi' }]
+      }
+    )
+    const svc = new ManifestProviderService(
+      { manifestId: 'dandanplay', providerConfigId: 'dandanplay' },
+      makeRegistry(runner),
+      silentLogger,
+      passThroughRequests(async () => makeHttpResponse(503))
+    )
+
+    expect(await svc.getDanmaku(makeRequest({ episodeId: 42 }))).toEqual({
+      comments: [{ p: '1,1,16777215', m: 'hi' }],
+      complete: false,
+    })
   })
 
   it('reports the failure when the list is empty because a request failed', async () => {

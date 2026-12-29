@@ -1,24 +1,13 @@
 import { injectable } from 'inversify'
 import type { ProviderConfig } from '@/common/options/providerConfig/schema'
 import { ExtStorageService } from '@/common/storage/ExtStorageService'
-
-const DEFAULT_COOLDOWN_MS = 10 * 60_000
-const MAX_COOLDOWN_MS = 24 * 60 * 60_000
+import { retryAfterMs } from './retryAfterMs'
 
 export type SourceIdentity = Pick<ProviderConfig, 'id' | 'configValues'>
 
 // Pointing a source at another server starts it afresh.
 function keyOf({ id, configValues }: SourceIdentity): string {
   return JSON.stringify([id, configValues.baseUrl ?? null])
-}
-
-function retryAfterMs(retryAfter: string | undefined, now: number): number {
-  const text = retryAfter?.trim() ?? ''
-  const wait = /^\d+$/.test(text) ? Number(text) * 1000 : Date.parse(text) - now
-  if (Number.isNaN(wait)) {
-    return DEFAULT_COOLDOWN_MS
-  }
-  return Math.min(Math.max(wait, 0), MAX_COOLDOWN_MS)
 }
 
 /**

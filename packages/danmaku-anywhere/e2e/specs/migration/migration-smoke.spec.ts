@@ -308,6 +308,7 @@ function assertUserOptions(snapshot: OptionsSnapshot): void {
       },
       showFloatingButton: true,
       autoBookmark: false,
+      shareComments: false,
       infoPanel: {},
     })
   expect

@@ -26,8 +26,8 @@ export class SeasonDetailsPage {
     await this.filterInput().fill(text)
   }
 
-  episode(provider: string): Locator {
-    return this.page.locator(SELECTORS.episodeForProvider(provider)).first()
+  episode(provider: string, index = 0): Locator {
+    return this.page.locator(SELECTORS.episodeForProvider(provider)).nth(index)
   }
 
   async fetchDanmakuForFirstEpisode(

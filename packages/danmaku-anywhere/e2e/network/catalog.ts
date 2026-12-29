@@ -127,7 +127,21 @@ export function mockCatalog(
     const version = versionOverrides[id]
     return { id, manifest: version ? { ...manifest, version } : manifest }
   })
+  return serveCatalog(manifests)
+}
 
+// The default catalog plus the example source under another id, for behaviour
+// that depends on which built-in source it is.
+export function mockCatalogWithExampleAs(id: string): NetworkMock {
+  return serveCatalog([
+    ...CATALOG_IDS.map((id) => ({ id, manifest: loadManifest(id) })),
+    { id, manifest: { ...loadManifest('example'), id } },
+  ])
+}
+
+function serveCatalog(
+  manifests: { id: string; manifest: ReturnType<typeof loadManifest> }[]
+): NetworkMock {
   const files: Record<string, unknown> = Object.fromEntries(
     manifests.map(({ id, manifest }) => [manifestFile(id), manifest])
   )

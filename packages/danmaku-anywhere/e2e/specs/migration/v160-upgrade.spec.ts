@@ -118,6 +118,7 @@ function assertExtensionOptions(
   expect(after, 'extensionOptions kept what the user set in v1.6.0').toEqual({
     ...before,
     showReleaseNotes: after.showReleaseNotes,
+    shareComments: false,
     playerOptions: {
       ...(before.playerOptions as Record<string, unknown>),
       showOffsetChip: true,

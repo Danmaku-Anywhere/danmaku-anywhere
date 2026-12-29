@@ -24,4 +24,12 @@ export class OptionsPage {
   toggle(index: number): Locator {
     return this.page.locator('input[type="checkbox"]').nth(index)
   }
+
+  // The switch of the row with this title.
+  toggleFor(title: RegExp): Locator {
+    return this.page
+      .getByText(title)
+      .locator('xpath=ancestor::*[.//input[@type="checkbox"]][1]')
+      .getByRole('switch')
+  }
 }
