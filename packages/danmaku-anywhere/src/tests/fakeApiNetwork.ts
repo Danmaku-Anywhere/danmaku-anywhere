@@ -1,11 +1,17 @@
 import { vi } from 'vitest'
 
 /**
- * How an address behaves: `up` is our server, `slow` is our server taking ten
- * seconds over anything but the check, `hangs` never answers, `refuses` fails
- * at once, and `website` answers without being our server.
+ * How an address behaves: `up` is our server, `slow` and `late` are our server
+ * taking its time, `hangs` never answers, `refuses` fails at once, and `website`
+ * answers without being our server.
  */
-export type AddressState = 'up' | 'slow' | 'hangs' | 'refuses' | 'website'
+export type AddressState =
+  | 'up'
+  | 'slow'
+  | 'late'
+  | 'hangs'
+  | 'refuses'
+  | 'website'
 
 interface SentRequest {
   method: string
@@ -13,6 +19,14 @@ interface SentRequest {
 }
 
 export const SLOW_ANSWER_MS = 10_000
+// Lands while a check that began after three seconds is still waiting.
+export const LATE_ANSWER_MS = 4000
+const SLOW_CHECK_MS = 2000
+
+const DELAYS_MS: Partial<Record<AddressState, number>> = {
+  slow: SLOW_ANSWER_MS,
+  late: LATE_ANSWER_MS,
+}
 
 function rejectOnAbort(signal: AbortSignal | null | undefined) {
   return new Promise<never>((_, reject) => {
@@ -49,16 +63,16 @@ export function stubApiNetwork(
     if (state === 'website') {
       return new Response('Not found', { status: 404 })
     }
-    if (isCheck) {
-      return new Response('{}', {
-        status: 404,
-        headers: { 'X-Powered-By': 'DanmakuAnywhere' },
-      })
+    const delay = DELAYS_MS[state]
+    if (delay !== undefined) {
+      const wait = isCheck ? SLOW_CHECK_MS : delay
+      await new Promise((resolve) => setTimeout(resolve, wait))
     }
-    if (state === 'slow') {
-      await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS))
-    }
-    return respond(url)
+    const response = isCheck
+      ? new Response('{}', { status: 404 })
+      : respond(url)
+    response.headers.set('X-Powered-By', 'DanmakuAnywhere')
+    return response
   }
 
   const fetchMock = vi.fn<typeof fetch>((input, init) => {

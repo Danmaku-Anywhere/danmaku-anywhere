@@ -1,7 +1,9 @@
+import { configureApiStore } from '@danmaku-anywhere/backend-sdk'
 import { runTask } from '@danmaku-anywhere/backend-sdk/genAi'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   type AddressState,
+  LATE_ANSWER_MS,
   SLOW_ANSWER_MS,
   stubApiNetwork,
 } from '@/tests/fakeApiNetwork'
@@ -14,8 +16,29 @@ const WEBSITE = 'https://danmaku.weeblify.app/api'
 
 const GIVE_UP_MS = 6000
 
-function stubAddresses(main: AddressState, second: AddressState = 'up') {
-  return stubApiNetwork({ [MAIN]: main, [SECOND]: second, [WEBSITE]: 'up' })
+function stubAddresses(
+  main: AddressState,
+  second: AddressState = 'up',
+  respond?: (url: string) => Response
+) {
+  return stubApiNetwork(
+    { [MAIN]: main, [SECOND]: second, [WEBSITE]: 'up' },
+    respond
+  )
+}
+
+function answerWithTitle() {
+  return Response.json({
+    success: true,
+    task: 'extractTitle',
+    data: {
+      isShow: true,
+      title: 'Frieren',
+      episode: 1,
+      altTitles: [],
+      episodeTitle: '',
+    },
+  })
 }
 
 // A new instance starts with nothing but storage.session, like a service worker
@@ -28,8 +51,16 @@ async function textOf(response: Promise<Response>) {
   return (await response).text()
 }
 
+async function extractTitle() {
+  const result = await runTask('extractTitle', 'x')
+  if (!result.success) {
+    throw result.error
+  }
+}
+
 beforeEach(() => {
   vi.stubEnv('VITE_PROXY_URL', MAIN)
+  configureApiStore({ baseUrl: MAIN })
   vi.useFakeTimers()
 })
 
@@ -92,6 +123,21 @@ describe('ApiAddressService GET requests', () => {
     expect(network.urls()).toEqual([`${MAIN}/ddp/v1?path=a`])
   })
 
+  it('uses a slow answer that lands during the check', async () => {
+    const network = stubAddresses('late')
+    const service = startWorker()
+
+    const response = service.fetch(`${MAIN}/first`)
+    await vi.advanceTimersByTimeAsync(LATE_ANSWER_MS)
+    expect(await textOf(response)).toBe('ok')
+    expect(network.checked).toHaveLength(3)
+
+    network.states[MAIN] = 'up'
+    await vi.advanceTimersByTimeAsync(GIVE_UP_MS)
+    await service.fetch(`${MAIN}/second`)
+    expect(network.urls()).toEqual([`${MAIN}/first`, `${MAIN}/second`])
+  })
+
   it('keeps the address and the original error when nothing is reachable', async () => {
     const network = stubApiNetwork({
       [MAIN]: 'refuses',
@@ -118,14 +164,25 @@ describe('ApiAddressService GET requests', () => {
   })
 
   it('does not switch on a server error', async () => {
-    const network = stubApiNetwork(
-      { [MAIN]: 'up', [SECOND]: 'up', [WEBSITE]: 'up' },
+    const network = stubAddresses(
+      'up',
+      'up',
       () => new Response('down', { status: 503 })
     )
 
     const response = await startWorker().fetch(`${MAIN}/manifest`)
 
     expect(response.status).toBe(503)
+    expect(network.urls()).toEqual([`${MAIN}/manifest`])
+    expect(network.checked).toEqual([])
+  })
+
+  it('leaves an answer from something else alone on the main address', async () => {
+    const network = stubAddresses('website')
+
+    const response = await startWorker().fetch(`${MAIN}/manifest`)
+
+    expect(response.status).toBe(404)
     expect(network.urls()).toEqual([`${MAIN}/manifest`])
     expect(network.checked).toEqual([])
   })
@@ -171,6 +228,57 @@ describe('ApiAddressService GET requests', () => {
     await responses
 
     expect(network.checked).toEqual([`${MAIN}/`, `${SECOND}/`, `${WEBSITE}/`])
+  })
+})
+
+describe('ApiAddressService GET requests after a switch', () => {
+  async function switchToSecond(respond?: (url: string) => Response) {
+    const network = stubAddresses('refuses', 'up', respond)
+    const service = startWorker()
+    await service.fetch(`${MAIN}/first`)
+    network.states[MAIN] = 'up'
+    network.sent.length = 0
+    network.checked.length = 0
+    return { network, service }
+  }
+
+  it.each(['refuses', 'website'] as const)(
+    'returns to the main address when the fallback %s',
+    async (state) => {
+      const { network, service } = await switchToSecond()
+      network.states[SECOND] = state
+
+      expect(await textOf(service.fetch(`${MAIN}/a`))).toBe('ok')
+      await service.fetch(`${MAIN}/b`)
+
+      expect(network.urls()).toEqual([`${SECOND}/a`, `${MAIN}/a`, `${MAIN}/b`])
+    }
+  )
+
+  it('returns the answer it got when no address is ours', async () => {
+    const { network, service } = await switchToSecond()
+    network.states[MAIN] = 'refuses'
+    network.states[SECOND] = 'website'
+    network.states[WEBSITE] = 'refuses'
+
+    const response = await service.fetch(`${MAIN}/a`)
+
+    expect(await response.text()).toBe('Not found')
+    expect(network.urls()).toEqual([`${SECOND}/a`])
+  })
+
+  it('stays on the fallback when our server answers with an error', async () => {
+    let status = 200
+    const { network, service } = await switchToSecond(
+      () => new Response('down', { status })
+    )
+    status = 503
+
+    const response = await service.fetch(`${MAIN}/a`)
+
+    expect(response.status).toBe(503)
+    expect(network.urls()).toEqual([`${SECOND}/a`])
+    expect(network.checked).toEqual([])
   })
 })
 
@@ -250,15 +358,42 @@ describe('ApiAddressService across worker restarts', () => {
 
 describe('ApiAddressService and the backend SDK', () => {
   it('points the SDK at a working address before the call', async () => {
-    const network = stubAddresses('hangs')
+    const network = stubAddresses('hangs', 'up', answerWithTitle)
 
-    const call = startWorker().runSdkCall(() => runTask('extractTitle', 'x'))
+    const call = startWorker().runSdkCall(extractTitle)
     await vi.advanceTimersByTimeAsync(GIVE_UP_MS)
     await call
 
     expect(network.sent).toEqual([
       { method: 'POST', url: `${SECOND}/llm/v2/run` },
     ])
+  })
+
+  it('sends a failed call once, and the next one to a working address', async () => {
+    const network = stubAddresses('up', 'up', answerWithTitle)
+    const service = startWorker()
+    await service.runSdkCall(extractTitle)
+
+    network.states[MAIN] = 'refuses'
+    await expect(service.runSdkCall(extractTitle)).rejects.toThrow()
+    await service.runSdkCall(extractTitle)
+
+    expect(network.urls()).toEqual([
+      `${MAIN}/llm/v2/run`,
+      `${MAIN}/llm/v2/run`,
+      `${SECOND}/llm/v2/run`,
+    ])
+  })
+
+  it('uses the address the last worker switched to', async () => {
+    const network = stubAddresses('refuses', 'up', answerWithTitle)
+    await startWorker().fetch(`${MAIN}/first`)
+    network.states[MAIN] = 'up'
+    configureApiStore({ baseUrl: MAIN })
+
+    await startWorker().runSdkCall(extractTitle)
+
+    expect(network.urls().at(-1)).toBe(`${SECOND}/llm/v2/run`)
   })
 })
 

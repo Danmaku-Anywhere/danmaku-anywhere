@@ -12,6 +12,11 @@ interface RequestOptions {
   signal?: AbortSignal | null
 }
 
+// Both a `Response` and what `extensionFetchLike` returns.
+interface Answer {
+  headers: { get(name: string): string | null | undefined }
+}
+
 type Send<T> = (url: string, signal: AbortSignal | undefined) => Promise<T>
 
 type Outcome = 'answered' | 'failed' | 'waiting'
@@ -45,7 +50,12 @@ function followSignal(signal: AbortSignal | null | undefined): AbortController {
 }
 
 // A website or a block page can answer at an address too, so only our server's
-// own header counts.
+// own header counts. The name is in lowercase for the plain map that
+// `extensionFetchLike` returns.
+function isFromOurServer({ headers }: Answer): boolean {
+  return headers.get('x-powered-by') === 'DanmakuAnywhere'
+}
+
 async function isOurServer(address: string): Promise<boolean> {
   const controller = new AbortController()
   const sent = fetch(`${address}/`, {
@@ -57,8 +67,7 @@ async function isOurServer(address: string): Promise<boolean> {
     controller.abort()
     return false
   }
-  const response = await sent
-  return response.headers.get('X-Powered-By') === 'DanmakuAnywhere'
+  return isFromOurServer(await sent)
 }
 
 /**
@@ -98,7 +107,7 @@ export class ApiAddressService {
    * Calls `send` with the URL to use. A GET may be sent a second time, to
    * another address; its first signal is then aborted.
    */
-  async request<T>(
+  async request<T extends Answer>(
     url: string,
     { method = 'GET', signal }: RequestOptions,
     send: Send<T>
@@ -146,7 +155,7 @@ export class ApiAddressService {
     return address === undefined ? null : url.slice(address.length)
   }
 
-  private async sendGet<T>(
+  private async sendGet<T extends Answer>(
     path: string,
     signal: AbortSignal | null | undefined,
     send: Send<T>
@@ -154,7 +163,8 @@ export class ApiAddressService {
     const address = this.active
     const controller = followSignal(signal)
     const sent = send(`${address}${path}`, controller.signal)
-    const outcome = await outcomeWithin(sent, SLOW_REQUEST_MS)
+    const accepted = sent.then((answer) => this.accept(address, answer))
+    const outcome = await outcomeWithin(accepted, SLOW_REQUEST_MS)
     if (outcome === 'answered' || signal?.aborted) {
       return sent
     }
@@ -162,7 +172,7 @@ export class ApiAddressService {
     const search = this.replace(address)
     const next = await Promise.race([
       search,
-      sent.then(
+      accepted.then(
         () => address,
         () => (signal?.aborted ? address : search)
       ),
@@ -172,6 +182,14 @@ export class ApiAddressService {
     }
     controller.abort()
     return send(`${next}${path}`, signal ?? undefined)
+  }
+
+  // A fallback can stop being our server after the switch, and the main address
+  // may work again by then.
+  private accept(address: string, answer: Answer): void {
+    if (address !== this.addresses[0] && !isFromOurServer(answer)) {
+      throw new Error(`${address} is no longer our server`)
+    }
   }
 
   // Another request may have switched already while this one was waiting.
