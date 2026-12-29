@@ -26,7 +26,7 @@ describe('NetRequestManager', () => {
   it('sets the trusted origin on every address, and on no other page of the website', async () => {
     vi.stubEnv('VITE_PROXY_URL', 'https://api.danmaku.weeblify.app')
 
-    const rules = await install([3, 4, 5])
+    const rules = await install([3, 5, 6])
 
     expect(rules.map((rule) => rule.condition.urlFilter)).toEqual([
       '|https://api.danmaku.weeblify.app/',
@@ -45,7 +45,7 @@ describe('NetRequestManager', () => {
   it('clears the rules of a build that had more addresses', async () => {
     vi.stubEnv('VITE_PROXY_URL', 'https://api.danmaku.test')
 
-    const rules = await install([3, 4, 5])
+    const rules = await install([3, 5, 6])
 
     expect(rules.map((rule) => rule.condition.urlFilter)).toEqual([
       '|https://api.danmaku.test/',

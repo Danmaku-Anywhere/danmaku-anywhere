@@ -37,7 +37,7 @@ enum ResourceType {
 }
 
 // One for each API address. 3 is the id that installed versions already use.
-const PROXY_RULE_IDS = [3, 4, 5]
+const PROXY_RULE_IDS = [3, 5, 6]
 
 // declarativeNetRequest rejects the whole update if any header SET op carries
 // an undefined value, so only emit headers whose value is present and skip the

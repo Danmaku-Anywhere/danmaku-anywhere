@@ -203,6 +203,25 @@ describe('ApiAddressService POST requests', () => {
     ])
   })
 
+  it('waits for a check that another request started', async () => {
+    const network = stubAddresses('up')
+    const service = startWorker()
+    await service.fetch(`${MAIN}/backup`, { method: 'POST' })
+    network.states[MAIN] = 'hangs'
+
+    const get = service.fetch(`${MAIN}/ddp/v1?path=a`)
+    await vi.advanceTimersByTimeAsync(4000)
+    const post = service.fetch(`${MAIN}/backup`, { method: 'POST' })
+    await vi.advanceTimersByTimeAsync(GIVE_UP_MS)
+    await Promise.all([get, post])
+
+    const posts = network.sent.filter(({ method }) => method === 'POST')
+    expect(posts.map(({ url }) => url)).toEqual([
+      `${MAIN}/backup`,
+      `${SECOND}/backup`,
+    ])
+  })
+
   it('checks once for a worker that sends several', async () => {
     const network = stubAddresses('up')
     const service = startWorker()

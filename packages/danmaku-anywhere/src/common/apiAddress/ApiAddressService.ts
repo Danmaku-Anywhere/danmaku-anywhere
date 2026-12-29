@@ -183,7 +183,7 @@ export class ApiAddressService {
   }
 
   private async confirm(): Promise<void> {
-    if (!this.confirmed) {
+    if (this.checking || !this.confirmed) {
       await this.check()
     }
   }
