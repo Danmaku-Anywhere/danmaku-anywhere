@@ -590,6 +590,53 @@ describe('VideoNodeObserverService', () => {
     })
   })
 
+  describe('picture-in-picture', () => {
+    let pipDocument: Document
+
+    beforeEach(() => {
+      pipDocument = document.implementation.createHTMLDocument()
+      vi.stubGlobal('documentPictureInPicture', {
+        window: { document: pipDocument },
+      })
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    async function startInPip() {
+      service.start('video')
+      const video = makeVideo()
+      container.appendChild(video)
+      await flush()
+      pipDocument.body.appendChild(video)
+      await flush()
+      return video
+    }
+
+    it('switches to the new video when the old one has no place to return to', async () => {
+      const oldVideo = await startInPip()
+      const newVideo = makeVideo()
+      container.appendChild(newVideo)
+      await flush()
+      expect(service.activeVideo).toBe(oldVideo)
+
+      oldVideo.remove()
+      service.handlePipClosed(oldVideo)
+      expect(service.activeVideo).toBe(newVideo)
+    })
+
+    it('keeps the video that is back on the page', async () => {
+      const video = await startInPip()
+      container.appendChild(makeVideo())
+      await flush()
+
+      container.prepend(video)
+      service.handlePipClosed(video)
+      expect(service.activeVideo).toBe(video)
+    })
+  })
+
   describe('src change', () => {
     it('emits videoNodeChange when the src attribute changes on the active video', async () => {
       service.start('video')

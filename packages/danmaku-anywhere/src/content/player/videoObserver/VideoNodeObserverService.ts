@@ -136,6 +136,16 @@ export class VideoNodeObserverService {
     this.state = { type: 'inactive' }
   }
 
+  /**
+   * A video in the picture-in-picture window stays tracked when the page drops
+   * its place, so it has to be checked again once the window closes.
+   */
+  handlePipClosed(video: HTMLVideoElement): void {
+    if (!video.isConnected) {
+      this.handleRemoved(video)
+    }
+  }
+
   private observeRoot(root: Node): void {
     this.rootObs.observe(root, { childList: true, subtree: true })
   }

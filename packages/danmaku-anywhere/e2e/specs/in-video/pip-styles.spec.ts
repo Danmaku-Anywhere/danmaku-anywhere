@@ -24,7 +24,8 @@ import { applyProfile } from '../../setup/profile'
  * its style sheet names by relative address still resolve, the extension's
  * fonts load from the extension, and the site's control bar, which follows the
  * video, can be clicked after the window closes. When the site puts a new video
- * in its player while the window is open, danmaku play over that one afterwards.
+ * in its player while the window is open, danmaku play over that one afterwards,
+ * and the overlay and the shortcut follow it even when it is paused.
  */
 
 const ORIGIN = 'https://da-test.invalid'
@@ -168,6 +169,27 @@ function readPipVideoBackground() {
   return pip.getComputedStyle(video).backgroundImage
 }
 
+function rebuildPlayer() {
+  const pip = window.documentPictureInPicture?.window
+  const oldVideo = pip?.document.querySelector('video')
+  if (!oldVideo) {
+    throw new Error('no video in the picture-in-picture window')
+  }
+  const newVideo = document.createElement('video')
+  newVideo.src = oldVideo.src
+  newVideo.muted = oldVideo.muted
+  newVideo.loop = oldVideo.loop
+  newVideo.autoplay = oldVideo.autoplay
+  newVideo.dataset.testid = oldVideo.dataset.testid
+  document.querySelector('.player')?.replaceChildren(newVideo)
+}
+
+function pauseAllVideos() {
+  const pip = window.documentPictureInPicture?.window
+  document.querySelector('video')?.pause()
+  pip?.document.querySelector('video')?.pause()
+}
+
 test('danmaku keep their look in the picture-in-picture window', async ({
   context,
   page,
@@ -292,14 +314,7 @@ test.describe('on a site served over the network', () => {
     await page.keyboard.press('Shift+P')
     await expect.poll(() => page.evaluate(readPipDanmaku)).not.toBeNull()
 
-    await page.evaluate(() => {
-      const pip = window.documentPictureInPicture?.window
-      const newVideo = pip?.document.querySelector('video')?.cloneNode()
-      if (!newVideo) {
-        throw new Error('no video in the picture-in-picture window')
-      }
-      document.querySelector('.player')?.replaceChildren(newVideo)
-    })
+    await page.evaluate(rebuildPlayer)
     await integrationPage.setVideoTime(40)
 
     await page.keyboard.press('Shift+P')
@@ -308,5 +323,26 @@ test.describe('on a site served over the network', () => {
     const overlay = page.locator('#danmaku-anywhere-manager-container')
     await expect.poll(() => overlay.boundingBox()).toEqual(videoBox)
     await expect(integrationPage.commentElements().first()).toBeVisible()
+  })
+
+  test('the overlay and the shortcut move to a swapped-in video that is paused', async ({
+    context,
+    page,
+    da,
+  }) => {
+    const integrationPage = await openControlBarPage(context, page, da)
+    await page.keyboard.press('Shift+P')
+    await expect.poll(() => page.evaluate(readPipDanmaku)).not.toBeNull()
+    await page.evaluate(rebuildPlayer)
+    await page.evaluate(pauseAllVideos)
+
+    await page.keyboard.press('Shift+P')
+    const videoBox = await integrationPage.videoBox()
+    const overlay = page.locator('#danmaku-anywhere-manager-container')
+    await expect.poll(() => overlay.boundingBox()).toEqual(videoBox)
+
+    await page.keyboard.press('Shift+P')
+    await expect(integrationPage.video()).toHaveCount(0)
+    await expect.poll(() => page.evaluate(readPipOverlayGap)).not.toBeNull()
   })
 })

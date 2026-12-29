@@ -461,6 +461,7 @@ export class PlayerCommandHandler {
     }
 
     const pipWindow = await createPipWindow()
+    const video = this.manager.video!
 
     const delayResize = () => {
       setTimeout(() => {
@@ -472,10 +473,7 @@ export class PlayerCommandHandler {
       this.shadowRoot,
       createPipShadowRoot(pipWindow)
     )
-    const restoreVideo = moveElement(
-      this.manager.video!,
-      pipWindow.document.body
-    )
+    const restoreVideo = moveElement(video, pipWindow.document.body)
 
     this.infoPanel.setPipActive(true)
 
@@ -484,6 +482,7 @@ export class PlayerCommandHandler {
     pipWindow.addEventListener('pagehide', () => {
       restoreVideo()
       restoreOverlay()
+      this.videoNodeObs.handlePipClosed(video)
       this.infoPanel.setPipActive(false)
       delayResize()
     })
